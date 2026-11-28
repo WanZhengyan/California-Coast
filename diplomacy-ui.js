@@ -20,10 +20,14 @@ export function publicContacts(view) {
   return own && CIVILIZATIONS[own.faction] ? [{seat,relation:'self',faction:own.faction,name:own.name,eliminated:own.eliminated}] : [];
 }
 
+function delegatePortrait(civ,hero=false) {
+  return '<span class="delegate-portrait delegate-'+civ.id+(hero?' delegate-hero':'')+'" style="--civ:'+civ.color+'" aria-hidden="true"></span>';
+}
+
 export function ribbonMarkup(rows,lang,active=null,unmet=false) {
   const portraits=rows.map(row=>{
     const name=civName(row,lang),label=name+' · '+relation(row,lang);
-    return '<button type="button" class="delegate-seal" data-relation="'+row.relation+'" data-contact="'+row.seat+'" title="'+esc(label)+'" aria-label="'+esc(label)+'" aria-haspopup="dialog" aria-expanded="'+(row.seat===active)+'" aria-controls="civilization-dossier"><i class="delegate-portrait delegate-'+CIVILIZATIONS[row.faction].id+'" aria-hidden="true"></i></button>';
+    return '<button type="button" class="delegate-seal" data-relation="'+row.relation+'" data-contact="'+row.seat+'" title="'+esc(label)+'" aria-label="'+esc(label)+'" aria-haspopup="dialog" aria-expanded="'+(row.seat===active)+'" aria-controls="civilization-dossier">'+delegatePortrait(CIVILIZATIONS[row.faction])+'</button>';
   }).join('');
   const hint=local(lang,'Unmet civilization · explore to establish contact','未知文明 · 探索地图以建立接触');
   return portraits+(unmet?'<span class="delegate-unmet" role="img" aria-label="'+hint+'" title="'+hint+'">?</span>':'');
@@ -42,7 +46,7 @@ export function dossierMarkup(view,row,stats,lang) {
   const label=civName(row,lang),player=view.state.players[view.seat];
   const leader=row.name && !['You',civ.name,label].includes(row.name)?'<p class="delegate-player">'+esc(row.name)+'</p>':'';
   const close=L('Close civilization dossier','关闭文明档案');
-  let html='<header class="delegate-identity"><div class="delegate-portrait delegate-hero delegate-'+civ.id+'" aria-hidden="true"></div><div><p class="delegate-relation">'+esc(relation(row,lang))+'</p><h2 id="delegate-name">'+esc(label)+'</h2>'+leader+'</div>'+
+  let html='<header class="delegate-identity">'+delegatePortrait(civ,true)+'<div><p class="delegate-relation">'+esc(relation(row,lang))+'</p><h2 id="delegate-name">'+esc(label)+'</h2>'+leader+'</div>'+
     '<button type="button" class="delegate-close" data-dossier-close aria-label="'+close+'" title="'+close+'">×</button></header>';
   if(own && stats){
     const income=n=>L((n>=0?'+':'')+n+' / turn','每回合 '+(n>=0?'+':'')+n);

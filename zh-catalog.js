@@ -251,7 +251,7 @@ Launch a satellite to survey California from orbit. Completing this city project
 Unlocks the Orbital Survey city project for a science victory.|解锁城市项目「轨道勘测计划」，可取得科技胜利。
 Open City production and choose Orbital Survey.|打开城市生产，选择「轨道勘测计划」。
 Research Radio Networks and Motorization to unlock Rocketry.|研究无线电网络和机械化，即可解锁火箭技术。
-Each region and size has its own solo save. Choose a victory condition, a civilization and up to three opponents. In multiplayer the host sets the map and the victory condition.|每种地区和地图大小分别保存单人进度。选择胜利条件、文明和最多三个对手。联机时由房主设置地图和胜利条件。
+Each region and size has its own solo save. Choose a victory condition, a civilization and up to seven computer opponents. Multiplayer rooms have two to eight seats. The host sets the map and the victory condition.|每种地区和地图大小分别保存单人进度。你可以选择胜利条件、文明和最多七名电脑对手。联机房间支持二至八人，由房主设置地图和胜利条件。
 Your side wins by controlling every original capital or by being the last side with a surviving civilization.|己方控制所有初始首都，或成为唯一仍有文明存续的一方，即可获胜。
 Research Radio Networks and Motorization, then Rocketry. In City production, choose Orbital Survey. Finish it in one city to win for your entire side.|先研究无线电网络和机械化，再研究火箭技术。打开城市生产，选择「轨道勘测计划」。在一座城市完成该项目即可为整个阵营赢得胜利。
 In practice, neutral camps remain on the map. Complete the Orbital Survey to win.|练习模式保留中立营地。完成轨道勘测计划即可获胜。
@@ -312,11 +312,13 @@ Construction site|施工地点
 gold|金币
 Specialty terrain|特色地形
 Changing projects saves invested production in this city. A paused university releases its land and refunds the charter fee.|更换项目后，已投入的生产力仍保存在本城。暂停大学建设时会释放其用地并退还特许金。
-Buy with treasury gold to finish immediately. One remaining production costs three gold.|用国库金币购买可立即完成项目。每点剩余生产力需要三枚金币。
+Buy the remaining work at your current era’s rate.|按当前时代的价格购买剩余生产力，项目立即完成。
+Current purchase rate|当前时代的购买单价
+gold per production point|金币／点生产力
 Choose a construction tile|选择建造地块
 Choose a building in City production, then select one of the outlined map tiles and confirm. Municipal buildings can share the city center. Campuses need their own empty parcel. A harbor reserves a shore berth.|在城市生产中选择建筑，再从地图上点选有边线标记的地块并确认。市政建筑可共用市中心，大学校园需要独立空地，港口则使用近岸泊位。
 Change production or buy|更换项目或购买
-You can change the current project. This city keeps its invested production until you resume the same item. Buying an ordinary project uses treasury gold and credits work already done. Universities must use city production.|可以随时更换当前生产项目。本城会保留已投入的生产力，恢复同一项目时继续使用。普通项目可用国库金币购买，已完成的工作抵扣价格。大学奇观必须靠城市生产力建造。
+The city keeps its invested production when you switch projects. Buy the remaining work for 3 gold per point in the Frontier era, 4 in the Industrial era or 5 in the Modern era. University wonders, scenic works and Orbital Survey require city production.|更换项目时，本城会保留已投入的生产力。你可以用金币买下剩余生产力，拓荒时代每点需 3 金币，工业时代需 4 金币，现代需 5 金币。大学奇观、自然奇观工程和轨道勘测计划必须由城市自行完成。
 `);
 section(`
 E|东
@@ -381,7 +383,7 @@ function section(pairs) {
 }
 section(`
 Room setup|房间设置
-Open lobby for 2–4 people|开放房间（2–4 名真人）
+Open lobby for 2–8 people|开放房间（2–8 名真人）
 You vs. computer|你对战电脑
 Two friends vs. two computers|双人合作对战两名电脑
 Four-way free-for-all|四方混战
@@ -397,14 +399,6 @@ Compare computer difficulties|比较电脑难度
 Easy|简单
 Normal|一般
 Hard|困难
-Seat 1|席位 1
-Seat 2|席位 2
-Seat 3|席位 3
-Seat 4|席位 4
-Team A|A 队
-Team B|B 队
-Team C|C 队
-Team D|D 队
 Easy starts with 1 city and keeps military patrols within three hexes of its cities.|简单电脑以 1 座城市开局，军队在己方城市三格范围内巡逻。
 Normal starts with 3 cities and balances scouting, growth and production.|普通电脑以 3 座城市开局，兼顾侦察、城市发展和生产。
 Hard starts with 5 cities, expands early and coordinates attacks across its units.|困难电脑以 5 座城市开局，较早扩张，并协调多支部队发动进攻。
@@ -435,6 +429,10 @@ Team civic target|队伍积分目标
 A team wins immediately when its members collectively hold every original capital.|只要全队合力控制所有初始首府，就会立即赢得统治胜利。
 Living teammates combine their civic points. Compare team totals at the end of the round when a team reaches the target, or after round 30. Tied teams share victory.|队伍积分等于仍在场的队友市政积分之和。当任一队达到目标时，在该轮结束后比较各队总分；最迟在第 30 轮结束后结算。最高分并列的队伍共享胜利。
 Choose two to four seats with a human host.|请选择 2–4 个席位，并由真人担任房主。
+Choose two to eight seats with a human host.|请选择 2–8 个席位，并由真人担任房主。
+Choose two to eight seats.|请选择 2–8 个席位。
+Choose zero to seven computer opponents.|请选择 0–7 名电脑对手。
+A campaign needs two to eight factions.|战役需要 2–8 个阵营。
 Choose a seat type and team for every player.|请为每个席位选择类型和队伍。
 Choose a valid computer difficulty.|请选择有效的电脑难度。
 Choose a valid AI difficulty.|请选择有效的电脑难度。
@@ -451,16 +449,9 @@ Standard|标准
 Large|大型
 playable hexes|块可玩地块
 Computer opponents|电脑对手
-0 rivals|0 名对手
 Solo practice|单人练习
 Solo game setup|单人游戏设置
 In practice, neutral camps remain on the map and you can still earn civic points.|练习中仍会出现中立营地，你也可以赚取市政积分。
-1 rival|1 名对手
-2 rivals|2 名对手
-3 rivals|3 名对手
-2 civilizations total|共 2 个文明
-3 civilizations total|共 3 个文明
-4 civilizations total|共 4 个文明
 Victory target|胜利分数
 Short|短局
 Long|长局
@@ -914,6 +905,7 @@ Join the room to continue.|请先加入房间。
 The room could not be created. Please try again.|创建房间失败，请重试。
 This campaign has already started.|本局战役已经开始。
 All four seats are taken.|四个席位均已满。
+All eight seats are taken.|八个席位均已满。
 The lobby changed while you were joining. Please try again.|大厅在你加入时发生变动，请重试。
 The room has changed. Check the latest map before trying again.|对局已更新，请查看最新地图后重试。
 Only the host can start the campaign.|仅房主可以开始战役。

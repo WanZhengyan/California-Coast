@@ -60,6 +60,7 @@ function influenceOrders(view,lang) {
 }
 
 const sources = {
+  trait:['Civilization trait','文明特性'],
   settlement:['Settled civilization','文明定居'],territory:['Territory size','领土规模'],development:['Settled land','已定居土地'],
   monuments:['Monuments','纪念碑'],civics:['Civics research','市政学研究'],festivals:['Festivals','节庆'],charters:['City charters','城市特许状'],
   atlases:['Published atlases','已出版的地图集'],exposition:['Exposition campuses','博览会大学园区'],portDues:['Port concessions','港口特许经营']

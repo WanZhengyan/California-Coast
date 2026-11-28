@@ -1,4 +1,5 @@
 import {AI_LEVELS} from './ai-levels.js';
+import {MAX_PLAYERS} from './civilizations.js';
 import {teamLabel} from './teams.js';
 import {civilizationPicker,compareCivilizations,validCivilization} from './campaign-choices.js';
 export {teamLabel};
@@ -9,16 +10,18 @@ export const difficultyNotes={
   hard:'Hard starts with 5 cities, expands early and coordinates attacks across its units.'
 };
 const presetLabels={
-  open:'Open lobby for 2–4 people',duel:'You vs. computer',coop:'Two friends vs. two computers',
+  open:'Open lobby for 2–8 people',duel:'You vs. computer',coop:'Two friends vs. two computers',
   free:'Four-way free-for-all',custom:'Custom seats'
 };
 export const difficultyLabel=id=>levels[id] || levels.normal;
 const human=team=>({kind:'human',team});
 const bot=team=>({kind:'bot',team,difficulty:'normal'});
+const seatCounts=Array.from({length:MAX_PLAYERS-1},(_,i)=>String(i+2));
+const teamChoices=Object.fromEntries(Array.from({length:MAX_PLAYERS},(_,i)=>[i,teamLabel(i)]));
 
 // The live builder provisions a human host and an invitation for a second player.
 export function newRoomSetup(count=2) {
-  if (!Number.isInteger(count) || count<2 || count>4) throw new RangeError('Choose two to four seats.');
+  if (!Number.isInteger(count) || count<2 || count>MAX_PLAYERS) throw new RangeError('Choose two to eight seats.');
   return {preset:'custom', seats:Array.from({length:count},(_,seat)=>human(seat))};
 }
 
@@ -37,16 +40,16 @@ export function changeRoomSetup(config,name,value) {
     return value==='custom' && config.seats.length ? {...config,preset:'custom'} : roomPreset(value);
   }
   const seats=config.seats.map(s=>({...s}));
-  if(name==='roomSeatCount' && ['2','3','4'].includes(value)){
+  if(name==='roomSeatCount' && seatCounts.includes(value)){
     while(seats.length<Number(value)) seats.push(human(seats.length));
     seats.length=Number(value);
   }else{
-    const match=/^seat-(kind|team|difficulty|civilization)-([0-3])$/.exec(name);
+    const match=/^seat-(kind|team|difficulty|civilization)-(\d+)$/.exec(name);
     if(!match)return null;
     const [,field,index]=match, seat=seats[index];
     if(!seat)return null;
     if(field==='kind' && index!=='0' && ['human','bot'].includes(value)) seats[index]=value==='human' ? human(seat.team) : bot(seat.team);
-    else if(field==='team' && /^[0-3]$/.test(value)) seat.team=Number(value);
+    else if(field==='team' && Object.hasOwn(teamChoices,value)) seat.team=Number(value);
     else if(field==='difficulty' && seat.kind==='bot' && Object.hasOwn(levels,value)) seat.difficulty=value;
     else if(field==='civilization' && (index==='0' || seat.kind==='bot') && validCivilization(value)
       && (value==='random' || !seats.some((other,i)=>i!==Number(index) && other.civilization===value))) seat.civilization=value;
@@ -63,8 +66,6 @@ function select(name,label,choices,selected,disabled){
   const options=Object.entries(choices).map(([id,text])=>'<option value="'+id+'"'+(String(selected)===id?' selected':'')+'>'+text+'</option>').join('');
   return '<label class="room-select"><span>'+label+'</span><select name="'+name+'"'+(disabled?' disabled':'')+'>'+options+'</select></label>';
 }
-const teamChoices=Object.fromEntries([0,1,2,3].map(id=>[id,teamLabel(id)]));
-
 export function difficultyField(selected,disabled=false) {
   return '<div class="room-difficulty">'+select('soloDifficulty','Computer difficulty',levels,selected,disabled)+
     '<p>'+difficultyNotes[selected]+'</p></div>';
@@ -81,8 +82,8 @@ function difficultyGuide(seats) {
 
 export function roomSetupFields(config,disabled=false) {
   if (!config.seats.length) config=newRoomSetup();
-  const count='<fieldset class="room-size"><legend>Number of seats</legend><div>'+[2,3,4].map(n=>
-    '<label><input type="radio" name="roomSeatCount" value="'+n+'"'+(config.seats.length===n?' checked':'')+(disabled?' disabled':'')+'><span>'+n+'</span></label>'
+  const count='<fieldset class="room-size"><legend>Number of seats</legend><div>'+seatCounts.map(n=>
+    '<label><input type="radio" name="roomSeatCount" value="'+n+'"'+(config.seats.length===Number(n)?' checked':'')+(disabled?' disabled':'')+'><span>'+n+'</span></label>'
   ).join('')+'</div></fieldset>';
   const seats=config.seats.map((seat,i)=>{
     const kind=i===0 ? '<strong class="room-host">Host</strong>' : select('seat-kind-'+i,'Controller',{human:'Human player',bot:'Computer'},seat.kind,disabled);

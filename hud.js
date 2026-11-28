@@ -52,7 +52,7 @@ import {populationSummary,openCitizenLedger,paintCitizenLedger} from "./city-pla
 import {getPopulationReport} from "./rules.js";
 import {wildAt,WILDS} from "./barbarians.js";
 import {addPolicyPanel} from "./policy-panel.js";
-import {draftOrder, orderButtons, orderReview, paintSiteBar, siteOrderAllowed} from './work-orders.js';
+import {draftOrder, orderButtons, orderReview, paintSiteBar, purchaseRateMarkup, siteOrderAllowed} from './work-orders.js';
 import {getProjectSites} from './rules.js';
 import {roomSeatTurn,teamTurnLabels} from './room-turn.js';
 import {sameTeam,teamLabel} from './teams.js';
@@ -735,7 +735,7 @@ function productionOptions(){
         race,timing,upkeep:o.upkeep,controls:orderButtons(o,mayOrder(),growth),lock});
     }).join('')+'</div>'});
   el("production-options").innerHTML=(c.queue?cityQueue(c)+'<p class="work-rules">Changing projects saves invested production in this city. A paused university releases its land and refunds the charter fee.</p>':'')+
-    '<p class="work-rules">Buy with treasury gold to finish immediately. One remaining production costs three gold.</p>'+html.join('');
+    '<p class="work-rules"><span>Buy the remaining work at your current era’s rate.</span> '+purchaseRateMarkup(getEra(view.state,c.seat).id)+'</p>'+html.join('');
 }
 function openProduction(city=cityAt(selectedTile)){
   if(!city || city.seat!==view.seat)return;

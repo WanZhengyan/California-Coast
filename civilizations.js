@@ -25,8 +25,34 @@ export const CIVILIZATIONS = [
     traitName:'Field Institutes', traitNameZh:'地方研究所', bonus:{science:1},
     description:'Your original capital produces 1 extra Science per turn while you control it.',
     descriptionZh:'控制自己的初始首都时，每回合额外获得 1 点科研。'
+  },
+  {
+    id:'redwood', name:'Redwood Assembly', nameZh:'红杉议会', color:'#b19be3',
+    traitName:'Forest Amphitheaters', traitNameZh:'林间剧场', bonus:{culture:1},
+    description:'Your original capital produces 1 extra Culture per turn while you control it.',
+    descriptionZh:'控制自己的初始首都时，该城每回合额外获得 1 点文化。'
+  },
+  {
+    id:'sierra', name:'Sierra League', nameZh:'内华达山同盟', color:'#9ecae8',
+    traitName:'Hillside Terraces', traitNameZh:'山坡台地', bonus:{housing:1},
+    description:'Your original capital has room for 1 extra resident while you control it.',
+    descriptionZh:'控制自己的初始首都时，该城的住房容量增加 1。'
+  },
+  {
+    id:'delta', name:'Delta Cooperative', nameZh:'三角洲合作社', color:'#e58a56',
+    traitName:'River Markets', traitNameZh:'沿河集市', bonus:{food:1,capital:1},
+    description:'Your original capital earns 1 extra Food and 1 extra Gold per turn while you control it.',
+    descriptionZh:'控制自己的初始首都时，该城每回合额外获得 1 点食物和 1 金币。'
+  },
+  {
+    id:'channel', name:'Channel Alliance', nameZh:'海峡联盟', color:'#d5cf77',
+    traitName:'Harbor Envoys', traitNameZh:'港口使团', bonus:{influence:1},
+    description:'Your original capital produces 1 extra Influence per turn while you control it.',
+    descriptionZh:'控制自己的初始首都时，该城每回合额外获得 1 点影响力。'
   }
 ];
+
+export const MAX_PLAYERS = CIVILIZATIONS.length;
 
 const factionIndex = new Map(CIVILIZATIONS.map((civilization,index)=>[civilization.id,index]));
 
@@ -42,10 +68,13 @@ export function validateCivilizationPicks(picks) {
   if (new Set(fixed).size!==fixed.length) throw new Error('Each civilization can be chosen only once. Choose an available civilization or Random.');
 }
 
-export function allocateCivilizations(picks, seed) {
+export function allocateCivilizations(picks, seed, classic = false) {
   validateCivilizationPicks(picks);
   const fixed=new Set(picks.map(pick=>factionIndex.get(pick)));
-  const available=shuffled([...factionIndex.values()],seededRandom(seed,'civilizations')).filter(faction=>!fixed.has(faction));
+  const pool=[...factionIndex.values()];
+  // Explicitly historical campaigns keep their published seed-to-faction draw.
+  const classicPool=classic && picks.length<=4 && picks.every(pick=>(factionIndex.get(pick) ?? 0)<4);
+  const available=shuffled(classicPool ? pool.slice(0,4) : pool,seededRandom(seed,'civilizations')).filter(faction=>!fixed.has(faction));
   let next=0;
   return Array.from(picks,pick=>factionIndex.get(pick) ?? available[next++]);
 }

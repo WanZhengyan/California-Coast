@@ -20,7 +20,9 @@ export function resumeWork(city,item) {
   return progress;
 }
 
-export function purchasePrice(city,item,required) {
+export const goldPerProduction = {frontier:3, industrial:4, modern:5};
+
+export function purchasePrice(city,item,required,era='frontier') {
   const work=city.queue?.item===item ? city.queue.progress : parkedProduction(city,item);
-  return 3 * Math.max(0,required-work);
+  return Math.ceil(goldPerProduction[era] * Math.max(0,required-work));
 }

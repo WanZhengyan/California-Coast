@@ -4,9 +4,13 @@ import {illustration} from './illustrations.js';
 import {SCENIC_WORKS} from './scenic-works.js';
 import {scenicLandmark,scenicSiteHint} from './scenic-project-ui.js';
 import {WONDERS} from './wonders.js';
-import {revisionOf} from './works.js';
+import {goldPerProduction,revisionOf} from './works.js';
+import {ERAS} from './progression.js';
 
 function escape(value) { return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+export function purchaseRateMarkup(eraId) {
+  return '<span>'+escape(ERAS[eraId].name)+'</span> · '+goldPerProduction[eraId]+' <span>gold per production point</span>';
+}
 export function draftOrder(city,option,buy) {
   return {type:buy?'buyProduction':city.queue?'switchProduction':'produce',city:city.id,item:option.item,
     expected:revisionOf(city),...(buy ? {gold:option.gold} : {})};
@@ -40,6 +44,7 @@ export function orderButtons(option,allowed,growth) {
 function workQuote(draft,city,option) {
   const purchase=draft.type==='buyProduction';
   const invested=city.queue?.item===option.item ? city.queue.progress : option.saved || 0;
+  const remaining=Math.max(0,option.required-invested);
   const row=(name,value,unit='')=>'<div><dt>'+name+'</dt><dd>'+escape(value)+
     (unit?' <span>'+unit+'</span>':'')+'</dd></div>';
   const timing=purchase ? 'Immediately' : option.turns===0 && option.kind==='unit' ? 'Awaiting deployment' :
@@ -47,9 +52,14 @@ function workQuote(draft,city,option) {
   let rows=row('Estimated completion',timing);
   if (cityCenterProject(option.item)) rows+=row('City center',city.name+' · '+city.tile);
   if (option.item==='settler') rows+=row('Current residents',city.population)+row('Residents leaving on deployment',SETTLER_RESIDENT_COST);
-  if (purchase) rows+=row('Gold cost',draft.gold);
-  else {
-    rows+=row('Production remaining',Math.max(0,option.required-invested));
+  if (purchase) {
+    const rate=goldPerProduction[option.purchaseEra];
+    const subtotal=remaining+' × '+rate;
+    const calculation=Number.isInteger(remaining*rate) ? subtotal : '⌈'+subtotal+'⌉';
+    rows+=row('Gold cost',calculation+' = '+draft.gold,'gold')+
+      '<div><dt>Current purchase rate</dt><dd>'+purchaseRateMarkup(option.purchaseEra)+'</dd></div>';
+  } else {
+    rows+=row('Production remaining',remaining);
     if (WONDERS[option.item]) rows+=row('Charter fee',WONDERS[option.item].grant,'gold');
   }
   if(invested)rows+=row('Stored production',invested+' / '+option.required);
