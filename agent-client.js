@@ -20,6 +20,7 @@ export async function playRoomAgent({
   const joinCode = code.trim().toUpperCase();
   if (!/^[A-HJ-NP-Z2-9]{6}$/.test(joinCode)) throw new Error('Enter the six-character room code.');
   if (!/^[a-f0-9]{48}$/.test(ticket)) throw new Error('A private 24-byte hexadecimal seat ticket is required.');
+  if (typeof chooseAction !== 'function') throw new Error('The strategy must be ready before joining a room.');
   let auth;
 
   async function request(body, revision) {
@@ -70,6 +71,18 @@ export async function playRoomAgent({
   let turn = '';
   while (room.phase !== 'finished') {
     signal?.throwIfAborted();
+    if (room.phase === 'lobby' && room.readyCheck && !room.players[room.you].ready) {
+      try {
+        const confirmation = await request({op:'ready', code:joinCode, revision:room.revision, ready:true});
+        room = confirmation.room;
+      } catch (error) {
+        if (!(error instanceof RoomRequestError) || error.status !== 409) throw error;
+        // Other seats can join or confirm concurrently, including after our retry reached the server.
+        room = (await request()).room;
+      }
+      if (room.players[room.you].ready) onEvent({type:'ready', seat:room.you});
+      continue;
+    }
     if (room.phase === 'lobby' || roomSeatTurn(room.game, room.you) !== 'active') {
       turn = '';
       await wait(600);
