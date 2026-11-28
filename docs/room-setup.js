@@ -20,10 +20,10 @@ const bot=team=>({kind:'bot',team,difficulty:'normal'});
 const seatCounts=Array.from({length:MAX_PLAYERS-1},(_,i)=>String(i+2));
 const teamChoices=Object.fromEntries(Array.from({length:MAX_PLAYERS},(_,i)=>[i,teamLabel(i)]));
 
-// The live builder provisions a human host and an invitation for a second player.
+// Room leadership is independent of the playing roster.
 export function newRoomSetup(count=2) {
   if (!Number.isInteger(count) || count<2 || count>MAX_PLAYERS) throw new RangeError('Choose two to eight seats.');
-  return {preset:'custom', seats:Array.from({length:count},(_,seat)=>human(seat))};
+  return {preset:'custom',spectatorSeats:[false,false],seats:Array.from({length:count},(_,seat)=>human(seat))};
 }
 
 // Continue to read configurations from the previous setup interface.
@@ -37,26 +37,10 @@ export function roomPreset(preset) {
 }
 
 export function changeRoomSetup(config,name,value) {
-  if(name==='hostRole' && ['player','spectator'].includes(value)){
-    if(value===(config.hostRole || 'player'))return config;
-    const watching=value==='spectator';
-    const current=config.seats.length ? config.seats : newRoomSetup().seats;
-    const defaultSeat=watching ? agent : human;
-    const seats=current.map((seat,index)=>{
-      if(index===0)return {...(config.otherHostSeat || defaultSeat(seat.team)),team:seat.team};
-      return seat.kind==='bot' || config.chosenControllers?.includes(index) ? seat : defaultSeat(seat.team);
-    });
-    // Another seat may have taken the host's former civilization in the other mode.
-    if(seats[0].civilization && seats.slice(1).some(s=>s.civilization===seats[0].civilization))delete seats[0].civilization;
-    const spectatorSeats=[...(config.spectatorSeats || [false,false])];
-    if(watching && !spectatorSeats.includes(true))spectatorSeats[0]=true;
-    return {...config,preset:'custom',hostRole:value,spectatorSeats,seats,otherHostSeat:current[0]};
-  }
   const toggle=/^spectatorSeat-([01])$/.exec(name);
   if(toggle && typeof value==='boolean'){
     const flags=[...(config.spectatorSeats || [false,false])];
     flags[Number(toggle[1])]=value;
-    if(config.hostRole==='spectator' && !flags.includes(true))return null;
     return {...config,spectatorSeats:flags};
   }
   if(name==='roomPreset' && Object.hasOwn(presetLabels,value)) {
@@ -64,23 +48,21 @@ export function changeRoomSetup(config,name,value) {
   }
   const seats=config.seats.map(s=>({...s}));
   if(name==='roomSeatCount' && seatCounts.includes(value)){
-    const defaultSeat=config.hostRole==='spectator' ? agent : human;
-    while(seats.length<Number(value))seats.push(defaultSeat(seats.length));
+    while(seats.length<Number(value))seats.push(human(seats.length));
     seats.length=Number(value);
-    return {...config,preset:'custom',seats,chosenControllers:config.chosenControllers?.filter(i=>i<seats.length)};
+    return {...config,preset:'custom',seats};
   }else{
     const match=/^seat-(kind|team|difficulty|civilization)-(\d+)$/.exec(name);
     if(!match)return null;
     const [,field,index]=match, seat=seats[index];
     if(!seat)return null;
-    if(field==='kind' && (index!=='0' || config.hostRole==='spectator') && ['human','agent','bot'].includes(value)){
+    if(field==='kind' && ['human','agent','bot'].includes(value)){
       if(seat.kind!==value)seats[index]=({human,agent,bot})[value](seat.team);
-      const chosenControllers=Array.from(new Set([...(config.chosenControllers || []),Number(index)]));
-      return {...config,preset:'custom',seats,chosenControllers};
+      return {...config,preset:'custom',seats};
     }
     else if(field==='team' && Object.hasOwn(teamChoices,value)) seat.team=Number(value);
     else if(field==='difficulty' && seat.kind==='bot' && Object.hasOwn(levels,value)) seat.difficulty=value;
-    else if(field==='civilization' && ((index==='0' && config.hostRole!=='spectator') || seat.kind==='bot') && validCivilization(value)
+    else if(field==='civilization' && seat.kind==='bot' && validCivilization(value)
       && (value==='random' || !seats.some((other,i)=>i!==Number(index) && other.civilization===value))) seat.civilization=value;
     else return null;
   }
@@ -118,33 +100,24 @@ export function spectatorSeatFields(flags,disabled=false,lockedSeat=null) {
 
 export function roomSetupFields(config,disabled=false) {
   if (!config.seats.length) config=newRoomSetup();
-  const watching=config.hostRole==='spectator';
-  const hostMode='<fieldset class="room-size room-host-mode"><legend>Host role</legend><div>'+
-    [['player','Play in this room'],['spectator','Host as a spectator']].map(([value,label])=>
-      '<label><input type="radio" name="hostRole" value="'+value+'"'+((watching===(value==='spectator'))?' checked':'')+
-      (disabled?' disabled':'')+'><span>'+label+'</span></label>').join('')+'</div></fieldset>';
   const flags=config.spectatorSeats || [false,false];
   const count='<fieldset class="room-size"><legend>Number of playing seats</legend><div>'+seatCounts.map(n=>
     '<label><input type="radio" name="roomSeatCount" value="'+n+'"'+(config.seats.length===Number(n)?' checked':'')+(disabled?' disabled':'')+'><span>'+n+'</span></label>'
   ).join('')+'</div></fieldset>';
   const seats=config.seats.map((seat,i)=>{
-    const hostSeat=i===0 && !watching;
-    const kind=hostSeat ? '<strong class="room-host">Host</strong>' : select('seat-kind-'+i,'Controller',{human:'Human player',agent:'External agent',bot:'Computer'},seat.kind,disabled);
+    const kind=select('seat-kind-'+i,'Controller',{human:'Human player',agent:'External agent',bot:'Computer'},seat.kind,disabled);
     return '<fieldset class="room-seat"><legend>Seat '+(i+1)+'</legend><div>'+kind+
       select('seat-team-'+i,'Team',teamChoices,seat.team,disabled)+
       (seat.kind==='bot'?select('seat-difficulty-'+i,'Difficulty',levels,seat.difficulty,disabled):'')+'</div>'+
-      (hostSeat||seat.kind==='bot'?civilizationPicker('seat-civilization-'+i,seat.civilization,config.seats.map(s=>s.civilization),disabled):
-        '<small>The invited player chooses their civilization.</small>')+'</fieldset>';
+      (seat.kind==='bot'?civilizationPicker('seat-civilization-'+i,seat.civilization,config.seats.map(s=>s.civilization),disabled):
+        seat.kind==='human'?'<small>Choose a civilization after taking this seat.</small>':'')+'</fieldset>';
   }).join('');
   const sizes=new Map();
   for(const seat of config.seats) sizes.set(seat.team,(sizes.get(seat.team) || 0)+1);
   const unequal=new Set(sizes.values()).size>1;
   const teamHelp=[...sizes.values()].some(count=>count>1) ? '<p class="room-rule">Allies act together. Mark ready when you finish. The next team starts once every active ally is ready.</p>' : '';
   const agents=config.seats.filter(s=>s.kind==='agent').length;
-  const invites=config.seats.filter(s=>s.kind==='human').length-Number(!watching);
-  const invitation=invites ? '<p class="room-rule"><strong>Human seats to invite</strong> · '+invites+'</p>'
-    : !agents && !watching ? '<p class="room-rule">Only the host needs to join. Computer seats are filled automatically.</p>' : '';
-  return hostMode+count+'<div class="room-seats">'+seats+'</div>'+spectatorSeatFields(flags,disabled,watching && flags.filter(Boolean).length===1 ? flags.indexOf(true) : null)+compareCivilizations()+invitation+
+  return count+'<div class="room-seats">'+seats+'</div>'+spectatorSeatFields(flags,disabled)+compareCivilizations()+
     (agents?'<p class="room-rule"><strong>External agents to invite</strong> · '+agents+'</p>':'')+teamHelp+'<p class="room-rule">Allies share sight, discoveries and victory. Each player commands their own units and treasury.</p>'+
     '<p class="room-rule">The starting team is drawn at random.</p>'+
     (unequal?'<p class="room-rule">Teams are uneven. Each civilization controls its own cities and units.</p>':'')+

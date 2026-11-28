@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {newRoomSetup,changeRoomSetup,roomSetupFields} from '../docs/room-setup.js';
 
-test('new rooms reserve human positions, with a host and an invitation on different teams',()=>{
+test('new rooms offer human seats on different teams',()=>{
   for (const count of [2,3,4,5,6,7,8]){
     const setup=newRoomSetup(count);
     assert.deepEqual(setup.seats,Array.from({length:count},(_,team)=>({kind:'human',team})));
@@ -55,10 +55,13 @@ test('every seat is editable before the summary and computers expose their own d
   assert.notEqual(setup.seats[1].difficulty,setup.seats[3].difficulty);
 });
 
-test('host sees the exact invitation requirement in human and bot-only opposition rooms',()=>{
-  assert.match(roomSetupFields(newRoomSetup(4)),/Human seats to invite<\/strong> · 3/);
-  const bots=changeRoomSetup(newRoomSetup(),'seat-kind-1','bot');
-  assert.match(roomSetupFields(bots),/Only the host needs to join/);
+test('the home page offers one code-based entrance and preserves the separate create action',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const home=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
+  const shortcut=home.match(/<p class="join-shortcut">(.+?)<\/p>/)[1];
+  assert.equal((shortcut.match(/<a /g)||[]).length,1);
+  assert.match(shortcut,/setup=join/);
+  assert.match(home,/setup=host/);
 });
 
 import {isComputerActing,roomSeatTurn} from '../docs/room-turn.js';
@@ -156,59 +159,42 @@ test('sequential recovery distinguishes a confirmed order, an open window and a 
   for(const text of [confirmed,changed,'Checking order…','Reconnecting…']) assert.notEqual(translate(text,'zh-CN'),text);
 });
 
-test('a watching host reserves two agent players and can open a second independent spectator seat',()=>{
-  const regular=newRoomSetup();
-  assert.equal((roomSetupFields(regular).match(/type="checkbox" name="spectatorSeat-\d"/g)||[]).length,2);
-  const match=changeRoomSetup(regular,'hostRole','spectator');
-  assert.deepEqual(match.seats,[{kind:'agent',team:0},{kind:'agent',team:1}]);
-  assert.deepEqual(match.spectatorSeats,[true,false]);
-  assert.match(roomSetupFields(match),/name="spectatorSeat-0" checked disabled/);
-  assert.equal(changeRoomSetup(match,'spectatorSeat-0',false),null);
-  const second=changeRoomSetup(match,'spectatorSeat-1',true);
-  assert.deepEqual(changeRoomSetup(second,'spectatorSeat-0',false).spectatorSeats,[false,true]);
-  assert.equal(changeRoomSetup(second,'seat-kind-0','human').seats[0].kind,'human');
-  assert.deepEqual(regular.seats,[{kind:'human',team:0},{kind:'human',team:1}]);
-  for(const text of ['Host as a spectator','Number of playing seats','Host role','External agent','Spectator seat 2','Copy spectator link','Watch room'])
+test('the same room form configures two to eight external agents and zero, one or two optional spectator seats',()=>{
+  for(let count=2;count<=8;count++){
+    let setup=changeRoomSetup(newRoomSetup(),'roomSeatCount',String(count));
+    for(let i=0;i<count;i++)setup=changeRoomSetup(setup,'seat-kind-'+i,'agent');
+    assert.equal((roomSetupFields(setup).match(/<option value="agent" selected/g)||[]).length,count);
+    assert.deepEqual(setup.seats.map(s=>s.team),Array.from({length:count},(_,i)=>i));
+    for(const [a,b] of [[false,false],[false,true],[true,true],[true,false],[false,false]]){
+      setup=changeRoomSetup(changeRoomSetup(setup,'spectatorSeat-0',a),'spectatorSeat-1',b);
+      assert.deepEqual(setup.spectatorSeats,[a,b]);
+      const html=roomSetupFields(setup);
+      assert.equal((html.match(/type="checkbox" name="spectatorSeat-[01]" checked/g)||[]).length,Number(a)+Number(b));
+      assert.doesNotMatch(html,/hostRole|room-host-mode|Play in this room|Host as a spectator/);
+      assert.equal((html.match(/name="seat-kind-\d+"/g)||[]).length,count);
+    }
+  }
+  for(const text of ['Number of playing seats','External agent','Spectator seat 2','Copy spectator link','Choose a civilization after taking this seat.','You are hosting from the lobby. Take an open seat to play or watch.',
+    'Playing seats','Take spectator seat','Set up the playing and spectator seats. After creating the room, you can choose a seat or stay in the lobby as host.'])
     assert.notEqual(translate(text,'zh-CN'),text);
 });
 
-test('spectator hosts can set the playing roster before or after choosing their role',()=>{
-  for(const count of [2,3,4,5,6,7,8]){
-    const resized=changeRoomSetup(newRoomSetup(),'roomSeatCount',String(count));
-    const first=changeRoomSetup(resized,'hostRole','spectator');
-    const second=changeRoomSetup(changeRoomSetup(newRoomSetup(),'hostRole','spectator'),'roomSeatCount',String(count));
-    const expected=Array.from({length:count},(_,team)=>({kind:'agent',team}));
-    assert.deepEqual(first.seats,expected);
-    assert.deepEqual(second.seats,expected);
-    assert.equal(first.spectatorSeats.length,2);
-    assert.match(roomSetupFields(first),new RegExp('External agents to invite</strong> · '+count));
+test('changing the first seat or spectator availability keeps other seats, teams and difficulty choices',()=>{
+  let setup=newRoomSetup(4);
+  setup=changeRoomSetup(setup,'seat-kind-1','bot');
+  setup=changeRoomSetup(setup,'seat-team-1','3');
+  setup=changeRoomSetup(setup,'seat-difficulty-1','hard');
+  setup=changeRoomSetup(setup,'seat-civilization-1','valley');
+  const bot={kind:'bot',team:3,difficulty:'hard',civilization:'valley'};
+  for(const kind of ['agent','bot','human']){
+    setup=changeRoomSetup(setup,'seat-kind-0',kind);
+    setup=changeRoomSetup(setup,'spectatorSeat-1',true);
+    assert.deepEqual(setup.seats[1],bot);
+    assert.equal(setup.seats[0].kind,kind);
   }
-});
-
-test('host changes and resizing preserve assigned controllers, team choices and gallery settings',()=>{
-  let config=newRoomSetup(4);
-  config=changeRoomSetup(config,'seat-kind-1','bot');
-  config=changeRoomSetup(config,'seat-difficulty-1','hard');
-  config=changeRoomSetup(config,'seat-team-2','6');
-  config=changeRoomSetup(config,'seat-kind-2','agent');
-  config=changeRoomSetup(config,'seat-kind-2','human');
-  config=changeRoomSetup(config,'seat-civilization-0','valley');
-  config=changeRoomSetup(config,'spectatorSeat-1',true);
-  config=changeRoomSetup(config,'hostRole','spectator');
-  assert.deepEqual(config.seats.map(s=>s.kind),['agent','bot','human','agent']);
-  assert.equal(config.seats[0].civilization,undefined);
-  assert.equal(config.seats[1].difficulty,'hard');
-  assert.equal(config.seats[2].team,6);
-  assert.deepEqual(config.spectatorSeats,[false,true]);
-  config=changeRoomSetup(config,'seat-kind-0','bot');
-  config=changeRoomSetup(config,'seat-difficulty-0','easy');
-  config=changeRoomSetup(config,'seat-team-0','4');
-  config=changeRoomSetup(config,'hostRole','player');
-  assert.deepEqual(config.seats[0],{kind:'human',team:4,civilization:'valley'});
-  config=changeRoomSetup(config,'hostRole','spectator');
-  assert.deepEqual(config.seats[0],{kind:'bot',team:4,difficulty:'easy'});
-  config=changeRoomSetup(config,'roomSeatCount','2');
-  config=changeRoomSetup(config,'roomSeatCount','7');
-  assert.deepEqual(config.seats[2],{kind:'agent',team:2});
-  assert.equal(config.seats[1].difficulty,'hard');
+  setup=changeRoomSetup(setup,'roomSeatCount','2');
+  setup=changeRoomSetup(setup,'roomSeatCount','5');
+  assert.deepEqual(setup.seats[1],bot);
+  assert.deepEqual(setup.seats[4],{kind:'human',team:4});
+  assert.deepEqual(setup.spectatorSeats,[false,true]);
 });

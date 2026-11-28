@@ -2,6 +2,9 @@
 
 ## v7.3.1 — Read the next turn order at a glance
 
+- Conquest now requires the elimination of every civilization outside your team. A surviving city or Settler keeps its civilization in play. The victory panel counts the remaining rivals.
+- A combat unit can share a hex with one friendly noncombat unit. A garrison blocks another combat purchase in its city. Training deploys the new unit nearby if its usual slot is occupied.
+- Create a room once, choose the playing seats and enable up to two spectator seats. Hosts and guests can choose or switch seats in the lobby. The host can start a fully ready room immediately. Spectators can change zoom while following the action.
 - Border growth and influence spending now follow the acting civilization’s era. A city can expand up to five hexes from its center. An immediate border charter costs 6, 9 or 12 influence in Frontier, Industrial or Modern.
 - Governors and the default external agent can train a Settler when a city has three residents and a safe route to a productive site. New cities can start their own production queues.
 - Field Artillery now requires 22 production, an Escort Destroyer 30 and an Armored Column 32. Their purchase and upgrade prices reflect the higher training costs.

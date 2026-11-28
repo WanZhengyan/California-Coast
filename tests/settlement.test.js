@@ -13,7 +13,7 @@ test("all opening survey results agree with the real move and found orders", () 
   const {state, settler} = opening();
   const original = JSON.stringify(state);
   const destinations = getUnitOptions(state, settler.id).moves;
-  assert.equal(destinations.length, 14);
+  assert.equal(destinations.length, 16);
   const delayed = [];
   for (const tile of destinations) {
     const survey = getSettlementAssessment(state, settler.id, tile);
@@ -79,6 +79,8 @@ test("terrain, hostile ownership and occupied sites have concrete reasons", () =
   state.board[site] = {...state.board[site], owner:null};
   const militia = state.units.find(unit => unit.seat === 0 && unit.type === "melee");
   militia.tile = site;
+  assert.equal(getSettlementAssessment(state, settler.id, site).reachable, true);
+  militia.type = "builder";
   const blocked = getSettlementAssessment(state, settler.id, site);
   assert.equal(blocked.status, "invalid");
   assert.equal(blocked.moveCost, null);

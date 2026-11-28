@@ -24,9 +24,14 @@ test('a query in either language finds a matching guide topic in the chosen disp
 
 test('search uses current campaign rules and filters out irrelevant victory modes',()=>{
   const conquest=gameGuideIndex({campaignVariety:1,victoryMode:'conquest',researchPace:2});
-  assert.ok(conquest.some(topic=>topic.en.title==='Conquest victory'));
+  const goal=conquest.find(topic=>topic.en.title==='Conquest victory');
+  assert.match(goal.en.body,/every opposing civilization is eliminated/);
+  assert.match(goal['zh-CN'].body,/还有其他城市或开拓者/);
   assert.ok(!conquest.some(topic=>topic.en.title==='Science victory'));
+  const oldResult=gameGuideIndex({victoryMode:'standard',phase:'finished',victoryReason:'domination'});
+  assert.match(oldResult.find(topic=>topic.en.title==='Conquest victory').en.body,/controlling every original capital/);
   const legacy=gameGuideIndex({});
+  assert.match(legacy.find(topic=>topic.en.title==='Win by domination').en.body,/original capital/);
   assert.ok(!legacy.some(topic=>topic.en.title==='Carry freight between harbors'));
 });
 

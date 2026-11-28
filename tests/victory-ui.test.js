@@ -27,6 +27,7 @@ test('a seat can relinquish a civilization without reserving it on behalf of ano
   setup=changeRoomSetup(setup,'seat-civilization-2','arroyo');
   assert.equal(changeRoomSetup(setup,'seat-civilization-0','arroyo'),null);
   assert.equal(changeRoomSetup(setup,'seat-civilization-1','valley'),null);
+  setup=changeRoomSetup(setup,'seat-kind-0','bot');
   assert.match(roomSetupFields(setup),/option value="arroyo" disabled/);
   setup=changeRoomSetup(setup,'seat-kind-2','human');
   assert.equal(setup.seats[2].civilization,undefined);
@@ -37,7 +38,7 @@ test('science-only victory progress follows a real launch, respects fog, and tra
   let state=createGame([{name:'Host',civilization:'arroyo'},{name:'Guest'}],'la',{seed:39,victoryMode:'science'});
   const view=seat=>victoryPanel(campaignView(state,seat),seat,encodeURIComponent);
   assert.match(view(0),new RegExp('0 / '+SCIENCE_PROJECT.required));
-  assert.doesNotMatch(view(0),/capitals confirmed|round 30|civic target/);
+  assert.doesNotMatch(view(0),/Opposing civilizations|capitals confirmed|round 30|civic target/);
   assert.match(view(0),/data-act="plan-rocketry"/);
   assert.equal(translate('Plan Rocketry','zh-CN'),'规划火箭技术路线');
   state=applyAction(state,0,{type:'found',unit:state.units[0].id});
@@ -71,14 +72,40 @@ test('science-only victory progress follows a real launch, respects fog, and tra
   assert.equal(translate(state.log.at(-1).text,'zh-CN'),'阿罗约同盟取得了科技胜利。');
 });
 
-test('conquest progress gives confirmed capitals without exposing the other side’s cities or research',()=>{
-  let state=createGame([{name:'Host'},{name:'Guest'}],'la',{seed:39,victoryMode:'conquest'});
-  for(let seat=0;seat<2;seat++){
+test('conquest counts opposing civilizations from public status, even after all capitals change hands',()=>{
+  let state=createGame(['Host','Ally','Guest','Rival'],'la',{seed:39,victoryMode:'conquest',teams:[0,0,1,2]});
+  for(let seat=0;seat<4;seat++){
     state=applyAction(state,seat,{type:'found',unit:state.units.find(u=>u.seat===seat).id});
     state=applyAction(state,seat,{type:'end'});
   }
-  const report=victoryPanel(campaignView(state,0),0,String);
-  assert.match(report,/Original capitals confirmed under your control<\/span><strong>1<\/strong>/);
-  assert.doesNotMatch(report,/Orbital Survey|Rocketry/);
-  assert.ok(!report.includes(state.cities.find(c=>c.seat===1).name));
+  for(const city of state.cities)city.seat=0;
+  state.players[1].eliminated=true;
+  state.players[2].eliminated=true;
+  const report=seat=>victoryPanel(campaignView(state,seat),seat,String);
+  assert.match(report(0),/Opposing civilizations remaining<\/span><strong>1<\/strong>/);
+  assert.match(report(0),/Opposing civilizations eliminated<\/span><strong>1<\/strong>/);
+  assert.match(report(3),/Opposing civilizations eliminated<\/span><strong>2<\/strong>/);
+  assert.doesNotMatch(report(0),/capitals confirmed|Orbital Survey|Rocketry/i);
+  for(const city of state.cities)assert.ok(!report(3).includes(city.name));
+  assert.equal(translate('Opposing civilizations remaining','zh-CN'),'仍在场的敌方文明');
+  assert.equal(translate('Opposing civilizations eliminated','zh-CN'),'已淘汰的敌方文明');
+
+  state.players[3].eliminated=true;
+  Object.assign(state,{phase:'finished',victoryReason:'conquest',winners:[0,1]});
+  assert.match(report(1),/<h3>Victory<\/h3>/);
+  assert.match(report(2),/<h3>Campaign ended<\/h3>/);
+  assert.match(report(0),/Every civilization outside the winning team was eliminated/);
+  assert.equal(translate('Team A won a conquest victory.','zh-CN'),'A 队取得了征服胜利。');
+});
+
+test('historical conquest results keep their recorded cause and their original capital chart',()=>{
+  const state=createGame(['Host','Guest'],'la',{seed:39,victoryMode:'standard'});
+  Object.assign(state,{phase:'finished',winners:[0]});
+  for(const [reason,cause] of [['domination','The winning side controls every original capital.'],['survival','The winning side is the last surviving side.']]){
+    state.victoryReason=reason;
+    const report=victoryPanel(campaignView(state,1),1,String);
+    assert.ok(report.includes(cause));
+    assert.match(report,/Original capitals confirmed/);
+    assert.doesNotMatch(report,/Opposing civilizations remaining/);
+  }
 });

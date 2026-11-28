@@ -4,14 +4,14 @@ import {changeRoomSetup,difficultyField,difficultyNotes,roomPreset,roomSetupFiel
 import {newSolo,restoreSolo} from '../docs/solo-saves.js';
 import {translate} from '../docs/i18n.js';
 
-test('room presets reserve the first human for the host and every custom seat retains its public team',()=>{
+test('room presets retain their public teams and allow editing the first controller',()=>{
   assert.deepEqual(roomPreset('open').seats,[]);
   assert.deepEqual(roomPreset('duel').seats,[{kind:'human',team:0},{kind:'bot',team:1,difficulty:'normal'}]);
   const coop=roomPreset('coop');
   assert.deepEqual(coop.seats.map(s=>s.kind),['human','bot','human','bot']);
   assert.deepEqual(coop.seats.map(s=>s.team),[0,1,0,1]);
   assert.deepEqual(roomPreset('free').seats.map(s=>s.team),[0,1,2,3]);
-  assert.equal(changeRoomSetup(coop,'seat-kind-0','bot'),null);
+  assert.deepEqual(changeRoomSetup(coop,'seat-kind-0','bot').seats[0],{kind:'bot',team:0,difficulty:'normal'});
   let custom=changeRoomSetup(coop,'seat-difficulty-3','hard');
   assert.equal(custom.preset,'custom');
   assert.equal(custom.seats[3].difficulty,'hard');

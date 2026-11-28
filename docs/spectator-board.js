@@ -5,6 +5,7 @@ import {getLanguage,setLanguage,translate} from './i18n.js';
 import {getMap,UNIT_TYPES} from './rules.js';
 
 const words={
+  cameraHelp:['Zoom while following the action. Drag the map to explore. Select Follow the action to resume.','跟随行动时也可缩放。拖动地图可自由浏览，选择“跟随行动”即可恢复跟随。'],
   watching:['Spectator','观战席'],room:['Room','房间'],round:['Round','回合'],
   controls:['Room controls','房间设置'],follow:['Follow the action','跟随行动'],
   world:['Whole map','全图'],city:['Locate a city','定位城市'],players:['Civilizations','文明'],
@@ -42,6 +43,27 @@ export function spectatorFocusTile(state,seat) {
     state.units.find(unit=>unit.seat===seat)?.tile;
 }
 
+const cameraEvents=new Set(['move','found','attack','cityBattery','capture','claim','contest']);
+export function spectatorActionTile(state) {
+  if(state.phase==='finished')return spectatorFocusTile(state,state.winners[0]);
+  const active=state.teamPhase?.activeSeats ?? [state.turn];
+  const action=state.log.findLast(event=>event.round===state.round && active.includes(event.seat) && event.tile && cameraEvents.has(event.type));
+  return action?.tile || spectatorFocusTile(state,active[0]);
+}
+
+export function spectatorInspection(state,id,locale) {
+  if(!id)return '';
+  const tile=getMap(state).byId[id];
+  if(!tile)return '';
+  const city=state.cities.find(c=>c.tile===id), zh=locale==='zh-CN';
+  const entries=[translate(city?.name || tile.name,locale),id];
+  const health=piece=>piece.hp+' / '+piece.maxHp+(zh?' 生命':' HP');
+  if(city)entries.push(zh?city.population+' 人口':'Population '+city.population,health(city));
+  for(const unit of state.units.filter(u=>u.tile===id))
+    entries.push(translate(UNIT_TYPES[unit.type]?.name || unit.type,locale)+' '+health(unit));
+  return entries.join(' · ');
+}
+
 function make(tag,cls,text) {
   const node=document.createElement(tag);
   if(cls)node.className=cls;
@@ -68,15 +90,16 @@ export function mountSpectatorBoard(root,openRoom) {
   const dock=make('div','watch-dock'), actions=make('div','watch-tools');
   const follow=button('watch-button','',()=>{
     following=!following;
-    if(following){selected=null;focusTurn();}
+    if(following){selected=null;updateMap();focusAction();}
     paintControls();
   });
-  const zoomOut=button('watch-button','−',()=>{manualCamera();atlas.zoomBy(.8);});
-  const zoomIn=button('watch-button','+',()=>{manualCamera();atlas.zoomBy(1.25);});
-  const reset=button('watch-button','',()=>{manualCamera();selected=null;atlas.reset();paintControls();});
+  const zoomOut=button('watch-button','−',()=>atlas.zoomBy(.8));
+  const zoomIn=button('watch-button','+',()=>atlas.zoomBy(1.25));
+  const magnification=make('span','watch-zoom');
+  const reset=button('watch-button','',()=>{selected=null;updateMap();atlas.reset();paintControls();});
   const cities=make('select','watch-button watch-cities');
   cities.onchange=()=>{if(cities.value)inspect(cities.value,true);};
-  actions.append(follow,cities,zoomOut,zoomIn,reset);
+  actions.append(follow,cities,zoomOut,magnification,zoomIn,reset);
   const attention=make('p','watch-inspection');
   const chronicle=make('details','watch-chronicle'), summary=make('summary'), activity=make('strong'), latest=make('span');
   summary.append(activity,latest);
@@ -86,41 +109,45 @@ export function mountSpectatorBoard(root,openRoom) {
   root.append(header,roster,map,dock);
   const lang=()=>getLanguage();
   let last=null, atlas=null, following=true, selected=null, observedBattle=null;
-  let signature='',holdUntil=0,holdTimer,turnKey='',controlsKey='',logKey='';
+  let signature='',holdUntil=0,holdTimer,actionTile=null,controlsKey='',logKey='';
 
   function manualCamera(){
     if(following){following=false;paintControls();}
   }
-  for(const type of ['pointerdown','wheel','keydown'])map.addEventListener(type,event=>{
-    if(type!=='keydown' || ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','+','-','=','Home',' ','Enter'].includes(event.key))manualCamera();
-  },{passive:true});
+  const storageKey=code=>'civilization-ca.watch-camera.'+code;
+  function rememberCamera(){
+    if(!atlas || !last)return;
+    try {sessionStorage.setItem(storageKey(last.room.code),JSON.stringify({...atlas.cameraView(),following,selected}));}
+    catch { /* Camera controls also work with storage disabled. */ }
+  }
+  function restoreCamera(){
+    let stored;
+    try {stored=JSON.parse(sessionStorage.getItem(storageKey(last.room.code)));} catch { /* First visit. */ }
+    following=stored?.following!==false;
+    selected=!following && getMap(last.state).byId[stored?.selected] ? stored.selected : null;
+    atlas.restoreCamera(Number.isFinite(stored?.zoom) && stored.zoom>0 ? stored : {zoom:.85});
+  }
+  function updateMap(){
+    atlas.update({state:last.state,campaignKey:last.room.code,selectedId:selected,showResources:true,cityLabelPicking:true});
+  }
   function inspect(tile,focus){
     if(!tile)return;
     manualCamera();selected=tile;
-    if(focus)atlas.focus(tile,{minimumZoom:1.5});
-    atlas.update({state:last.state,campaignKey:last.room.code,selectedId:selected});
+    if(focus)atlas.focus(tile);
+    updateMap();
     paintControls();
   }
-  function focusTurn() {
-    const {state}=last;
-    const seat=state.phase==='finished' ? state.winners[0] : (state.teamPhase?.activeSeats?.[0] ?? state.turn);
-    const tile=spectatorFocusTile(state,seat);
-    if(tile)atlas.focus(tile,{minimumZoom:1.4});
+  function focusAction() {
+    actionTile=spectatorActionTile(last.state);
+    if(actionTile)atlas.focus(actionTile,{track:true});
   }
   function paintControls(){
     if(!last)return;
-    const {state}=last, locale=lang(), region=getMap(state);
+    const {state}=last, locale=lang();
     follow.setAttribute('aria-pressed',String(following));
-    const city=state.cities.find(c=>c.tile===selected), unit=state.units.find(u=>u.tile===selected);
-    const tile=region.byId[selected];
-    const entries=tile ? [translate(city?.name || tile.name,locale),selected] : [];
-    if(city)entries.push(locale==='zh-CN'?city.population+' 人口':'Population '+city.population);
-    if(unit)entries.push(translate(UNIT_TYPES[unit.type]?.name || unit.type,locale));
-    if(unit || city){
-      const piece=unit || city;
-      entries.push(piece.hp+' / '+piece.maxHp+(locale==='zh-CN'?' 生命':' HP'));
-    }
-    write(attention,entries.join(' · '));attention.hidden=!tile;
+    const city=state.cities.find(c=>c.tile===selected);
+    const inspection=spectatorInspection(state,selected,locale);
+    write(attention,inspection);attention.hidden=!inspection;
     cities.value=city?.tile || '';
     for(const node of roster.children)node.setAttribute('aria-pressed',String(
       !following && Boolean(selected) && spectatorFocusTile(state,Number(node.dataset.seat))===selected));
@@ -184,7 +211,8 @@ export function mountSpectatorBoard(root,openRoom) {
     if(fresh){leave();root.hidden=false;document.body.classList.add('watching-game');}
     const newSnapshot=fresh || last.room.revision!==next.room.revision;
     last=next;
-    if(!atlas)atlas=createAtlas(map,{onSelect:tile=>inspect(tile,false)});
+    if(!atlas)atlas=createAtlas(map,{onSelect:tile=>inspect(tile,false),onNavigate:manualCamera,
+      centerZoom:()=>following,onZoom:percent=>write(magnification,percent+'%')});
     const {state,room}=next,locale=lang(),status=spectatorStatus(state,room,locale);
     if(newSnapshot){
       clearTimeout(holdTimer);
@@ -193,20 +221,20 @@ export function mountSpectatorBoard(root,openRoom) {
       if(wait)holdTimer=setTimeout(paintTurn,wait+10);
     }
     if(newSnapshot || signature!==locale){
-      atlas.update({state,campaignKey:room.code,selectedId:selected,showResources:true,cityLabelPicking:true});
-      const nextTurn=JSON.stringify([state.phase,state.round,state.teamPhase?.team ?? state.turn]);
-      if(following && turnKey!==nextTurn)focusTurn();
-      turnKey=nextTurn;
+      updateMap();
+      if(fresh){restoreCamera();if(selected)updateMap();}
+      if(following && actionTile!==spectatorActionTile(state))focusAction();
       const battle=state.battles?.at(-1);
-      if(battle && battle.id!==observedBattle && !fresh && following)atlas.playBattle(battle,false,1100);
+      if(battle && battle.id!==observedBattle && !fresh && following)atlas.playBattle(battle,false,1100,false);
       observedBattle=battle?.id;
       const mapLabel=getMap(state).name+' strategy map. Use arrow keys to preview a district. Press Enter or Space to select it. Use plus and minus to zoom, and Home to reset the view.';
-      map.querySelector('canvas').setAttribute('aria-label',translate(mapLabel,locale));
+      map.querySelector('canvas').setAttribute('aria-label',translate(mapLabel,locale)+' '+copy('cameraHelp',locale));
     }
     signature=locale;
     write(language,locale==='zh-CN'?'EN':'中文');
     language.setAttribute('aria-label',locale==='zh-CN'?'English':'简体中文');
     write(controls,copy('controls',locale));write(follow,copy('follow',locale));write(reset,copy('world',locale));
+    follow.title=copy('cameraHelp',locale);
     write(activity,copy('activity',locale));
     zoomOut.setAttribute('aria-label',copy('zoomOut',locale));zoomIn.setAttribute('aria-label',copy('zoomIn',locale));
     cities.setAttribute('aria-label',copy('city',locale));roster.setAttribute('aria-label',copy('players',locale));
@@ -216,10 +244,12 @@ export function mountSpectatorBoard(root,openRoom) {
   }
   function leave(){
     if(!last)return;
+    rememberCamera();
     root.hidden=true;document.body.classList.remove('watching-game');atlas?.destroy();atlas=null;
     clearTimeout(holdTimer);last=null;selected=null;following=true;observedBattle=null;
-    turnKey='';controlsKey='';logKey='';signature='';chronicle.open=false;
+    actionTile=null;controlsKey='';logKey='';signature='';chronicle.open=false;
   }
+  window.addEventListener('pagehide',rememberCamera);
   document.addEventListener('civitas-language',()=>{if(last)paint(last);});
   document.addEventListener('civitas-screen',()=>{if(document.body.classList.contains('on-title'))leave();});
   return {paint,leave};

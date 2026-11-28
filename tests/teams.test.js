@@ -124,12 +124,12 @@ test('eliminating a team leaves other opponents in play and all members of the l
     state=applyAction(state,0,{type:'attack',unit:striker,tile:founder.tile});
     if (target===2) assert.equal(state.phase,'playing');
   }
-  assert.equal(state.victoryReason,'survival');
+  assert.equal(state.victoryReason,'conquest');
   assert.deepEqual(state.winners,[0,1]);
-  assert.equal(state.log.at(-1).text,'Team A is the last team standing.');
+  assert.equal(state.log.at(-1).text,'Team A won a conquest victory.');
 });
 
-test('original capitals held by separate allies count together, while an unfounded rival keeps domination open',()=>{
+test('allies can eliminate their last opponent together, but a rival settler keeps the game open',()=>{
   for (const unestablished of [false,true]) {
     let state=capitals([0,0,1,1]);
     const target=state.cities.find(c=>c.originalSeat===2),fourth=state.cities.find(c=>c.originalSeat===3);
@@ -142,15 +142,16 @@ test('original capitals held by separate allies count together, while an unfound
     state=applyAction(state,0,{type:'attack',unit:striker,tile:target.tile});
     if (unestablished) assert.equal(state.phase,'playing');
     else {
-      assert.equal(state.victoryReason,'domination');
+      assert.equal(state.victoryReason,'conquest');
       assert.deepEqual(state.winners,[0,1]);
-      assert.equal(state.log.at(-1).text,'Team A controls every original capital.');
+      assert.equal(state.log.at(-1).text,'Team A won a conquest victory.');
     }
   }
 });
 
-test('founding the last missing allied capital completes an otherwise satisfied domination goal',()=>{
+test('historic score-based campaigns retain their original-capital victory',()=>{
   let state=capitals([0,0,1]);
+  delete state.victoryMode;
   const late=state.cities.find(c=>c.originalSeat===1),captured=state.cities.find(c=>c.originalSeat===2);
   state.cities=state.cities.filter(c=>c.id!==late.id);
   captured.seat=0;state.board[captured.tile].owner=0;

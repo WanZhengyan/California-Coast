@@ -1,9 +1,73 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {wakeRoomCountdown} from '../lib/room-service.js';
 import {roomFixture} from './room-fixture.js';
 
 const seats=[{kind:'human',team:0},{kind:'agent',team:1},{kind:'bot',team:2}];
 const ready=(code,revision,value=true)=>({op:'ready',code,revision,ready:value});
+
+for(const hostRole of ['player','spectator']){
+  test(`a ${hostRole} host can immediately launch a fully ready room exactly once`,async t=>{
+    t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,0,1)});
+    const {db,sqlite,call,request}=roomFixture(t);
+    const host=await call('POST',{op:'create',name:'Host',hostRole,spectatorSeats:[true,true],
+      seats:[{kind:'human',team:0},{kind:'human',team:1}]},null,201);
+    const code=host.room.code;
+    const first=hostRole==='player' ? host : await call('POST',{op:'join',code,name:'Player one'});
+    const second=await call('POST',{op:'join',code,name:'Player two'});
+    const watcher=await call('POST',{op:'watch',code,name:'Audience'});
+    const start=revision=>({op:'start',code,revision});
+    let room=(await call('POST',ready(code,watcher.room.revision),first.token)).room;
+    assert.equal(room.canStart,false);
+    await call('POST',start(room.revision),host.token,409);
+    room=(await call('POST',ready(code,room.revision),second.token)).room;
+    assert.equal(room.startInMs,8000);
+    assert.equal(room.canStart,true);
+    await call('POST',start(room.revision),second.token,403);
+    await call('POST',start(room.revision),watcher.token,403);
+    const armedRevision=room.revision;
+    const cancelled=(await call('POST',ready(code,armedRevision,false),second.token)).room;
+    assert.equal(cancelled.canStart,false);
+    await call('POST',start(armedRevision),host.token,409);
+    t.mock.timers.tick(1000);
+    const rearmed=(await call('POST',ready(code,cancelled.revision),second.token)).room;
+    await call('POST',start(armedRevision),host.token,409);
+    const deadline=Date.now()+rearmed.startInMs;
+    const launches=await Promise.all([1,2].map(()=>request('POST',start(rearmed.revision),host.token)));
+    for(const {status,value:{room:playing}} of launches){
+      assert.equal(status,200);
+      assert.equal(playing.phase,'playing');
+      assert.equal(playing.revision,rearmed.revision+1);
+      assert.equal(playing.startInMs,null);
+      assert.equal(playing.canStart,false);
+    }
+    assert.equal(Date.now(),deadline-8000,'the host launched as soon as the clock was armed');
+    t.mock.timers.tick(8000);
+    await wakeRoomCountdown(db,code,deadline);
+    const latest=(await call('GET',{code},watcher.token)).room;
+    assert.equal(latest.revision,rearmed.revision+1);
+    const saved=JSON.parse(sqlite.prepare('SELECT game FROM game_rooms WHERE code=?').get(code).game);
+    assert.equal(saved.log.filter(event=>event.type==='start').length,1);
+    await call('POST',start(armedRevision),second.token,403);
+  });
+}
+
+test('a host click delivered exactly at the automatic deadline returns the same launch',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,0,1)});
+  const {db,call}=roomFixture(t);
+  const host=await call('POST',{op:'create',name:'Host'},null,201),code=host.room.code;
+  const guest=await call('POST',{op:'join',code,name:'Guest'});
+  const first=await call('POST',ready(code,guest.room.revision),host.token);
+  const armed=(await call('POST',ready(code,first.room.revision),guest.token)).room;
+  t.mock.timers.tick(8000);
+  const [clicked]=await Promise.all([
+    call('POST',{op:'start',code,revision:armed.revision},host.token),
+    wakeRoomCountdown(db,code,Date.now())
+  ]);
+  assert.equal(clicked.room.phase,'playing');
+  assert.equal(clicked.room.revision,armed.revision+1);
+  assert.equal((await call('GET',{code},guest.token)).room.revision,clicked.room.revision);
+});
 
 test('only seated participants vote; holds, cancellations and concurrent changes share a single persisted deadline',async t=>{
   t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,0,1)});

@@ -82,6 +82,7 @@ async function openPage(address,storage) {
     dialog.dispatchEvent(event);
   }
   return {Game,dialog,body,location,entries,
+    get setupVisible(){return !title.hidden && dialog.parentNode===setupDock;},
     poll(){document.dispatchEvent(new Event('visibilitychange'));},
     submit(fields){dispatch('submit',{matches:selector=>selector==='[data-room-form]',fields});},
     toggle(name,checked){dispatch('change',{name,checked,type:'checkbox'});},
@@ -386,18 +387,24 @@ test('an observer watches four remote agents ready up and the board opens after 
   const storage=new Map();
   const page=await openPage(url+'?setup=host',storage);
   page.select('roomSeatCount','4');
-  page.select('hostRole','spectator');
+  for(let seat=0;seat<4;seat++)page.select('seat-kind-'+seat,'agent');
+  page.toggle('spectatorSeat-0',true);
   page.toggle('spectatorSeat-1',true);
   page.submit({name:'Watch host'});
   await until(()=>page.dialog.innerHTML.includes('Connect external agents'),'agent lobby opened');
   const code=page.location.searchParams.get('room');
   assert.deepEqual(sent[0].spectatorSeats,[true,true]);
+  assert.equal(sent[0].hostRole,'organizer');
+  const organizerToken=JSON.parse(storage.get('angel-basin.room-seats.v1'))[code];
+  assert.doesNotMatch(page.dialog.innerHTML,/data-act="seat-player-/);
+  page.click('seat-spectator-0');
+  await until(()=>page.location.searchParams.get('watch')==='1' && !page.dialog.innerHTML.includes('data-act="seat-visitor" disabled'),'host took a spectator seat');
   assert.equal(page.location.searchParams.get('watch'),'1');
   assert.equal(sent[0].seats.length,4);
   assert.equal((page.dialog.innerHTML.match(/node scripts\/room-agent\.mjs/g)||[]).length,4);
   assert.match(page.dialog.innerHTML,new RegExp('node scripts/room-agent.mjs '+code+' --name Agent-D'));
-  assert.equal(storage.get('angel-basin.room-seats.v1'),undefined);
   const hostToken=JSON.parse(storage.get('civilization-ca.watch-seats.v1'))[code];
+  assert.equal(hostToken,organizerToken);
   const agents=[];
   for(const name of ['Agent A','Agent B','Agent C','Agent D'])agents.push(await fixture.call('POST',{op:'join',name,code,controller:'agent'}));
   const visitor=await fixture.call('POST',{op:'watch',code,name:'Visitor'});
@@ -411,6 +418,7 @@ test('an observer watches four remote agents ready up and the board opens after 
   }
   page.poll();
   await until(()=>page.dialog.innerHTML.includes('Campaign starts in 8 seconds'),'authoritative clock began');
+  assert.match(page.dialog.innerHTML,/data-act="start"[^>]*>Start now</);
   assert.equal((page.dialog.innerHTML.match(/data-readiness="ready"/g)||[]).length,4);
   t.mock.timers.tick(3000);
   await until(()=>page.dialog.querySelector('[data-start-clock]').textContent==='Campaign starts in 5 seconds','clock updated between revisions');
@@ -432,8 +440,9 @@ test('an observer watches four remote agents ready up and the board opens after 
   reloaded.Game.open('multiplayer');
   reloaded.toggle('spectatorSeat-1',false);
   await until(()=>!reloaded.view.room.spectators[1].enabled,'second seat closed');
-  const denied=await fixture.request('GET',{code},visitor.token);
-  assert.equal(denied.status,401);
+  const released=await fixture.call('GET',{code},visitor.token);
+  assert.equal(released.room.role,'visitor');
+  assert.equal(released.room.game,null);
   const host=await fixture.call('GET',{code},hostToken);
   assert.equal(host.room.spectators[0].occupied,true);
   reloaded.toggle('spectatorSeat-1',true);
@@ -446,8 +455,9 @@ test('an observer watches four remote agents ready up and the board opens after 
   await until(()=>guest.view?.spectating && !guest.view.busy,'watcher joined active room');
   guest.Game.open('multiplayer');
   assert.doesNotMatch(guest.dialog.innerHTML,/name="spectatorSeat-|data-act="start"/);
-  guest.click('leave-watch');
-  await until(()=>!guest.location.searchParams.has('room'),'viewer released their seat');
+  guest.click('seat-visitor');
+  await until(()=>!guest.location.searchParams.has('watch') && guest.dialog.innerHTML.includes('data-act="seat-spectator-1"'),'viewer returned to the lobby');
+  assert.equal(guest.location.searchParams.get('room'),code);
   assert.equal((await fixture.call('GET',{code},hostToken)).room.spectators[1].occupied,false);
 });
 
@@ -461,6 +471,9 @@ test('the playing host controls only their own readiness and can cancel the lobb
   page.select('roomSeatCount','3');
   page.select('seat-kind-2','bot');
   page.submit({name:'Playing host'});
+  await until(()=>page.dialog.innerHTML.includes('data-act="seat-player-0"') && !page.dialog.innerHTML.includes('data-act="seat-player-0" disabled'),'host entered unseated');
+  assert.doesNotMatch(page.dialog.innerHTML,/data-act="ready-up"/);
+  page.click('seat-player-0');
   await until(()=>page.dialog.innerHTML.includes('data-act="ready-up"'),'host got a ready control');
   const code=page.location.searchParams.get('room');
   assert.doesNotMatch(page.dialog.innerHTML,/data-act="start"/);
@@ -474,12 +487,113 @@ test('the playing host controls only their own readiness and can cancel the lobb
   await fixture.call('POST',{op:'ready',code,ready:true,revision:guest.room.revision},guest.token);
   page.poll();
   await until(()=>page.dialog.innerHTML.includes('Campaign starts in 8 seconds'),'everyone ready');
+  assert.match(page.dialog.innerHTML,/data-act="start"[^>]*>Start now</);
   page.click('cancel-ready');
   await until(()=>page.dialog.innerHTML.includes('data-act="ready-up"') && !page.dialog.innerHTML.includes('data-act="ready-up" disabled'),'countdown cancelled');
-  assert.doesNotMatch(page.dialog.innerHTML,/data-start-clock/);
+  assert.doesNotMatch(page.dialog.innerHTML,/data-start-clock|data-act="start"/);
   assert.equal((page.dialog.innerHTML.match(/data-readiness="ready"/g)||[]).length,2);
   t.mock.timers.tick(9000);
   const after=await fixture.call('GET',{code},guest.token);
   assert.equal(after.room.phase,'lobby');
   assert.equal(after.room.startInMs,null);
+  page.click('ready-up');
+  await until(()=>page.dialog.innerHTML.includes('data-act="start"') && !page.dialog.innerHTML.includes('data-act="start" disabled'),'immediate start available again');
+  page.click('start');
+  await until(()=>page.view?.room?.phase==='playing' && !page.view.busy,'host entered the board immediately');
+  assert.equal(page.dialog.open,false);
+});
+
+test('the same room member can switch player and spectator seats before launch and recover from an invitation',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
+  const fixture=roomFixture(t);
+  t.mock.method(globalThis,'fetch',(url,options)=>fixture.fetch(url,options));
+  t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
+  const host=await fixture.call('POST',{op:'create',hostRole:'organizer',name:'Host',
+    seats:[{kind:'human',team:0},{kind:'agent',team:1},{kind:'human',team:2}],spectatorSeats:[true,false]},null,201);
+  const code=host.room.code, storage=new Map(), url='https://example.test/Civilization-CA/game.html?room='+code;
+  const page=await openPage(url,storage);
+  assert.doesNotMatch(page.dialog.innerHTML,/data-act="tab-watch"|name="joinCivilization"/);
+  page.submit({name:'Guest',code});
+  const has=(page,action)=>page.dialog.innerHTML.includes('data-act="'+action+'"') && !page.dialog.innerHTML.includes('data-act="'+action+'" disabled');
+  await until(()=>has(page,'seat-player-2'),'chose from the human seats');
+  assert.doesNotMatch(page.dialog.innerHTML,/data-act="seat-player-1"|data-act="ready-up"/);
+  const token=JSON.parse(storage.get('angel-basin.room-seats.v1'))[code];
+  page.click('seat-player-2');
+  await until(()=>has(page,'ready-up'),'claimed the second human seat');
+  page.click('ready-up');
+  await until(()=>has(page,'cancel-ready'),'marked own seat ready');
+  page.click('seat-spectator-0');
+  await until(()=>page.location.searchParams.has('watch') && has(page,'seat-player-2'),'player seat was freed');
+  const playing=await fixture.call('GET',{code},token);
+  assert.equal(playing.room.spectatorSeat,0);
+  assert.equal(playing.room.players[2].open,true);
+  assert.equal(playing.room.players[2].ready,false);
+  // A generic invitation and a dedicated spectator invitation restore this same unified membership.
+  const recovered=await openPage(url,storage);
+  assert.equal(recovered.location.searchParams.get('watch'),'1');
+  assert.ok(has(recovered,'seat-player-0'));
+  recovered.click('seat-player-0');
+  await until(()=>!recovered.location.searchParams.has('watch') && has(recovered,'ready-up'),'spectator switched to the first human seat');
+  const restored=await openPage(url+'&watch=1',storage);
+  assert.equal(restored.location.searchParams.has('watch'),false);
+  assert.ok(has(restored,'ready-up'));
+  restored.click('seat-visitor');
+  await until(()=>has(restored,'seat-player-0'),'released player seat');
+  const result=await fixture.call('GET',{code},token);
+  assert.equal(result.room.role,'visitor');
+  assert.equal(result.room.players.filter(p=>p.open).length,3);
+  assert.equal(result.room.spectators[0].occupied,false);
+});
+
+test('a generic room link still seats a player in an existing legacy lobby',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
+  const fixture=roomFixture(t);
+  t.mock.method(globalThis,'fetch',(url,options)=>fixture.fetch(url,options));
+  t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
+  const host=await fixture.call('POST',{op:'create',name:'Host',seats:[{kind:'human',team:0},{kind:'human',team:1}]},null,201);
+  const code=host.room.code, storage=new Map();
+  const page=await openPage('https://example.test/Civilization-CA/game.html?room='+code,storage);
+  page.submit({name:'Guest',code});
+  await until(()=>page.dialog.innerHTML.includes('data-act="ready-up"'),'legacy visitor got the normal player seat');
+  assert.doesNotMatch(page.dialog.innerHTML,/data-act="seat-player-|data-act="seat-visitor"/);
+  const token=JSON.parse(storage.get('angel-basin.room-seats.v1'))[code];
+  assert.equal((await fixture.call('GET',{code},token)).room.you,1);
+});
+
+test('a neutral guest sees only the live lobby until seated and loses the board when the gallery closes',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
+  const fixture=roomFixture(t);
+  t.mock.method(globalThis,'fetch',(url,options)=>fixture.fetch(url,options));
+  t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
+  const host=await fixture.call('POST',{op:'create',name:'Director',hostRole:'organizer',
+    seats:[{kind:'bot',difficulty:'easy',team:0},{kind:'bot',difficulty:'easy',team:1}],
+    spectatorSeats:[true,true]},null,201);
+  const code=host.room.code;
+  const started=(await fixture.call('POST',{code,op:'start',revision:host.room.revision},host.token)).room;
+  assert.equal(started.phase,'playing');
+  assert.equal(started.game,null,'organizing a live game does not grant the public map');
+  const storage=new Map();
+  const guest=await openPage('https://example.test/Civilization-CA/game.html?room='+code,storage);
+  guest.submit({code,name:'Visiting viewer'});
+  await until(()=>guest.dialog.innerHTML.includes('data-act="seat-spectator-0"'),'visitor may choose a gallery in a running room');
+  assert.equal(guest.view,undefined);
+  assert.equal(guest.setupVisible,true);
+  assert.equal(guest.dialog.open,true);
+  guest.click('seat-spectator-0');
+  await until(()=>guest.view?.spectating && !guest.view.busy,'the gallery board opens');
+  assert.equal(guest.setupVisible,false);
+  assert.equal(guest.view.room.spectatorSeat,0);
+  assert.ok(guest.view.state.cities.length>=2);
+  const current=(await fixture.call('GET',{code},host.token)).room;
+  await fixture.call('POST',{op:'spectators',code,revision:current.revision,
+    spectatorSeats:[false,true],expectedSpectatorSeats:[true,true]},host.token);
+  guest.poll();
+  await until(()=>guest.setupVisible && guest.dialog.open && guest.dialog.innerHTML.includes('data-act="seat-spectator-1"'),
+    'the closed gallery returns its viewer to the map-free lobby');
+  const refreshed=await openPage(guest.location.href,storage);
+  assert.equal(refreshed.setupVisible,true);
+  assert.equal(refreshed.view,undefined,'reload cannot restore the closed gallery board');
+  refreshed.click('seat-spectator-1');
+  await until(()=>refreshed.view?.spectating && !refreshed.view.busy,'the guest can take the other open gallery with the same ticket');
+  assert.equal(refreshed.view.room.spectatorSeat,1);
 });

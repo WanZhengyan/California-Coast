@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spectatorFocusTile,spectatorStatus} from '../docs/spectator-board.js';
+import {spectatorActionTile,spectatorFocusTile,spectatorInspection,spectatorStatus} from '../docs/spectator-board.js';
 import {createGame,applyAction} from '../docs/rules.js';
 import {galleryGame} from '../lib/room-gallery.js';
 
@@ -30,4 +30,27 @@ test('spectators can locate each agent before and after a city is founded from p
   assert.equal(spectatorFocusTile(second,0),second.cities[0].tile);
   assert.equal(spectatorFocusTile(second,1),other.tile);
   assert.equal(spectatorFocusTile(second,5),undefined);
+});
+
+test('follow uses the current side’s latest map action, then hands off to the next civilization',()=>{
+  const first=galleryGame(createGame(seats,'sd',{seed:523,mapSize:'large'}),[0]);
+  const base=first.units.find(u=>u.seat===0),other=first.units.find(u=>u.seat===1);
+  const move={type:'move',tile:'7,7',round:1,seat:0};
+  const state={...first,log:[...first.log,move,{type:'end',round:1,seat:0}]};
+  assert.equal(spectatorActionTile(state),move.tile);
+  assert.equal(spectatorActionTile({...state,turn:1}),other.tile);
+  assert.equal(spectatorActionTile({...state,round:2}),base.tile);
+  assert.equal(spectatorActionTile({...state,turn:0,teamPhase:{activeSeats:[1,0]}}),move.tile);
+  assert.equal(spectatorActionTile({...state,phase:'finished',winners:[1]}),other.tile);
+});
+
+test('spectator inspection identifies the health of a city and both escort and civilian on its tile',()=>{
+  const state=galleryGame(createGame(seats,'sd',{seed:523,mapSize:'large'}),[0]);
+  const civilian=state.units[0],tile=civilian.tile;
+  state.cities=[{name:'Watchtown',tile,population:3,hp:58,maxHp:100}];
+  state.units=[{...civilian,type:'settler',hp:25,maxHp:60},{...civilian,id:'escort',type:'melee',hp:89,maxHp:100}];
+  const en=spectatorInspection(state,tile,'en'),zh=spectatorInspection(state,tile,'zh-CN');
+  for(const text of ['Population 3','58 / 100 HP','Settler 25 / 60 HP','Militia 89 / 100 HP'])assert.ok(en.includes(text),en);
+  for(const text of ['3 人口','58 / 100 生命','25 / 60 生命','89 / 100 生命'])assert.ok(zh.includes(text),zh);
+  assert.doesNotMatch(zh,/Settler|Militia/);
 });

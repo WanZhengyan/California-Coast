@@ -71,7 +71,7 @@ test('a living unfounded rival prevents domination and losing the last unprotect
   army.tile=neighbors(settler.tile,game).find(id=>!['ocean','mountains'].includes(getMap(game).byId[id].terrain));
   settler.hp=1;
   game=applyAction(game,0,{type:'attack',unit:'army',tile:settler.tile});
-  assert.deepEqual(game.winners,[0]);assert.equal(game.victoryReason,'survival');
+  assert.deepEqual(game.winners,[0]);assert.equal(game.victoryReason,'conquest');
 });
 
 test('a first city can train a Scout; it travels farther than militia and cannot besiege a city',async()=>{

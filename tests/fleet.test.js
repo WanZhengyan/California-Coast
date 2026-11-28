@@ -30,7 +30,7 @@ test('a harbor launches ships into water only and a blocked launch waits rather 
   assert.equal(getProductionOptions(state,city.id).find(p=>p.item==='frigate').enabled,true);
   state=order(state,{type:'produce',city:city.id,item:'cutter'});
   const water=[city.portTile,...neighbors(city.portTile)].filter(id=>TILE_BY_ID[id].terrain==='ocean');
-  state.units.push(...water.map((tile,i)=>vessel('block'+i,1,'workboat',tile)));
+  state.units.push(...water.map((tile,i)=>vessel('block'+i,1,'frigate',tile)));
   for(let i=0;i<8;i++) state=order(state,{type:'end'});
   assert.ok(state.cities[1].queue.progress===state.cities[1].queue.required);
   assert.equal(state.units.some(u=>u.type==='cutter'),false);
@@ -49,7 +49,7 @@ test('a harbor launches ships into water only and a blocked launch waits rather 
     assert.ok(path.every(id=>TILE_BY_ID[id].terrain==='ocean'));
     assert.equal(byId(order(state,{type:'move',tile:dest,unit:ship.id}),ship.id).moves,ship.maxMoves-path.length+1);
   }
-  assert.throws(()=>order(state,{type:'move',unit:ship.id,tile:city.tile}),/within movement range/);
+  assert.throws(()=>order(state,{type:'move',unit:ship.id,tile:city.tile}),/reachable tile/);
 });
 
 test('a fishing crew has two offshore charges which feed and fund its own harbor',()=>{

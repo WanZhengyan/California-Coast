@@ -871,20 +871,31 @@ test('room authority awards the selected science or conquest victory to both mem
       q.progress=q.required-1;write(state);
       room=await order(await read(1),{type:'end'});
     } else {
-      const target=state.cities.find(c=>c.originalSeat===2);
+      const capital=state.cities.find(c=>c.originalSeat===2);
       const map=rules.getMap(state);
-      const from=map.neighbors(target.tile).find(id=>!['ocean','mountains'].includes(map.byId[id].terrain) &&
-        !state.units.some(u=>u.tile===id) && !state.cities.some(c=>c.tile===id));
-      assert.ok(from);
-      target.hp=1;
-      state.units.push({id:'siege',seat:1,tile:from,type:'melee',hp:100,maxHp:100,moves:2,maxMoves:2});
+      const land=id=>!['ocean','mountains'].includes(map.byId[id].terrain);
+      const free=id=>land(id) && !state.units.some(unit=>unit.tile===id) &&
+        !state.cities.some(city=>city.tile===id) && !state.barbarians?.camps.some(camp=>camp.tile===id);
+      const site=map.tiles.find(tile=>free(tile.id) && state.board[tile.id].owner===null &&
+        state.cities.every(city=>rules.hexDistance(city.tile,tile.id)>=3) && map.neighbors(tile.id).some(free));
+      assert.ok(site);
+      const outpost={...capital,id:'outpost',name:'Outpost',tile:site.id,originalSeat:null};
+      state.cities.push(outpost);
+      state.board[site.id].owner=2;
+      for(const [seat,city] of [[1,capital],[0,outpost]]) {
+        const from=map.neighbors(city.tile).find(free);
+        assert.ok(from);
+        city.hp=1;
+        state.units.push({id:'siege'+seat,seat,tile:from,type:'melee',hp:100,maxHp:100,moves:2,maxMoves:2});
+      }
       write(state);
-      const front=await read(1);
-      const targetId=front.game.intel.forecasts.siege[target.tile].defenderId;
-      room=await order(front,{type:'attack',unit:'siege',tile:target.tile,defenderId:targetId});
+      room=await order(await read(1),{type:'attack',unit:'siege1',tile:capital.tile,defenderId:capital.id});
+      assert.equal(room.phase,'playing');
+      assert.ok(!(await read(2)).game.players[2].eliminated);
+      room=await order(await read(0),{type:'attack',unit:'siege0',tile:outpost.tile,defenderId:outpost.id});
     }
     assert.equal(room.phase,'finished');assert.equal(room.victoryMode,victoryMode);
-    assert.equal(room.game.victoryReason,victoryMode==='science'?'science':'domination');
+    assert.equal(room.game.victoryReason,victoryMode);
     const guestView=await read(2);
     assert.deepEqual(room.game.winners,[0,1]);assert.deepEqual(guestView.game.winners,[0,1]);
     assert.equal(guestView.phase,'finished');

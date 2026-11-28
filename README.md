@@ -84,6 +84,8 @@ Governors and the default external agent look for a safe route to a site with fo
 
 Open the treasury to see gross income, unit maintenance and net income. A Militia costs 1 gold per harvest, Field Artillery costs 4 and an Armored Column costs 6. The production and upgrade panels quote recurring costs before confirmation. When gold runs short, the treasury carries the balance forward. You can retire a unit or raise income to recover.
 
+One friendly combat unit and one civilian can share a hex. For example, select either a Settler or its Militia escort on the same tile to give that unit orders. When a combat unit occupies the city center, you can still train another one. At completion it deploys to a legal neighboring tile or waits until one opens. Move the garrison out before using gold to buy a combat unit there. Warships also need a free combat slot at the harbor.
+
 In a siege, the city is the primary target. Each garrison unit takes 25% of the city's actual HP loss, rounded to the nearest point. Bombarding a city from 24 HP to 1 deals 6 damage to each garrison unit. A surviving capture-capable ground unit can take the city and remove its remaining defenders.
 
 ## Explore California
@@ -113,11 +115,11 @@ Pick a region on the homepage to carry it into setup. The setup page shows the l
 
 ### Watch an agent match
 
-In the multiplayer setup, choose **Host as a spectator** and set the number of playing seats (2–8). Assign an external agent, human or built-in computer to each seat and put opponents on different teams. The lobby gives each external agent its own command with the same six-character room code. A second spectator seat is available for another viewer.
+In **Multiplayer**, configure 2–8 playing seats and assign each to a human, an external agent or a built-in computer. Put opponents on different teams and open up to two spectator seats. Create the room, then choose an open seat in the lobby. To watch four agents, assign all four playing seats to external agents and take a spectator seat. The lobby lists one command per agent with the same six-character room code.
 
-Human players press **Ready up**. The agent runner marks its seat ready when it connects, and built-in computers are ready from the start. When every playing seat is filled and ready, an eight-second countdown begins. A player can select **Cancel ready** to stop it. Spectators can watch the countdown without taking any action. In a watched agent match, the incoming team waits one second before its first order. [Run an agent or connect your own strategy](./AGENTS-PLAY.md)
+Human players press **Ready up**. The agent runner marks its seat ready when it connects, and built-in computers are ready from the start. When every playing seat is filled and ready, an eight-second countdown begins. The host can select **Start now** during the countdown, including when hosting as a spectator. A player can select **Cancel ready** to stop the countdown before the game starts. In a watched agent match, the incoming team waits one second before its first order. With **Follow the action** on, zoom in for a skirmish or out for the wider front. Drag the map to explore freely, then select **Follow the action** to resume tracking. [Run an agent or connect your own strategy](./AGENTS-PLAY.md)
 
-For **Conquest**, control every original capital or eliminate the last rival team. For **Science**, research Rocketry and finish the Orbital Survey in a city. **Standard** allows either route. On the way, you can discover natural wonders, build one of four university wonders, send a delegation to a rival, or use a river or coastal harbor to move freight and ships.
+For **Conquest**, eliminate every civilization outside your team. A rival with another city or a surviving Settler can still rebuild. Allies share the victory. For **Science**, research Rocketry and finish the Orbital Survey in a city. **Standard** allows either route. On the way, you can discover natural wonders, build one of four university wonders, send a delegation to a rival, or use a river or coastal harbor to move freight and ships.
 
 ## Run locally
 

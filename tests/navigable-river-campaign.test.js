@@ -75,7 +75,7 @@ for(const researchPace of [1,2])test('a governor sends a ground force to occupy 
  assert.equal(siege.at(-2).type,'cutter');
  assert.equal(siege.at(-1).type,train[0]);assert.equal(siege.at(-1).hp,1);
  if(researchPace===1)assert.deepEqual(siege.at(-1),{round:18,type:'melee',hp:1});
- assert.deepEqual(s.winners,[0]);assert.equal(s.victoryReason,'domination');
+ assert.deepEqual(s.winners,[0]);assert.equal(s.victoryReason,'conquest');
 });
 
 test('a normal fleet order is identical when only an uncharted lake and an unseen rival ship change',()=>{

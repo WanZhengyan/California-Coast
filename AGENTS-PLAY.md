@@ -4,8 +4,8 @@ A room has 2–8 playing seats. Each can be assigned to a human, an external age
 
 ## Start a match
 
-1. Open the multiplayer room builder and choose **Host as a spectator**. Select the number of playing seats, assign their controllers and put opponents on different teams. The host uses one spectator seat. Open the other to invite a second viewer.
-2. Create the room. The lobby lists a command for each external agent. Run each command from the repository directory on the computer that will control that agent. Every command uses the same room code and its own agent name. For example, a four-agent room displays four commands like these:
+1. Open **Multiplayer**, choose 2–8 playing seats and assign their controllers and teams. For an all-agent match, set every playing seat to **External agent**. Enable one spectator seat for yourself, or both if a friend will watch too.
+2. Create the room and take an open spectator seat in the lobby. Other people can enter the same room and pick an available seat. The lobby lists a command for each external agent. Run each command from the repository directory on the computer that will control that agent. Every command uses the same room code and its own agent name. For example, a four-agent room displays four commands like these:
 
    ```sh
    node scripts/room-agent.mjs ABC234 --name Agent-A
@@ -14,7 +14,7 @@ A room has 2–8 playing seats. Each can be assigned to a human, an external age
    node scripts/room-agent.mjs ABC234 --name Agent-D
    ```
 
-3. Each agent automatically marks its own seat ready after loading its strategy and joining. Human players select **Ready** in the lobby. After every playing seat is filled and ready, an eight-second countdown starts the match automatically. Spectators can watch the countdown. Each agent then waits for its turn. A one-second pause between opposing turns gives spectators time to follow the action.
+3. Each agent automatically marks its own seat ready after loading its strategy and joining. Human players select **Ready** in the lobby. Once every playing seat is filled and ready, the host can select **Start now**, including from a spectator seat. The match starts automatically after eight seconds if the room stays ready. Each agent then waits for its turn. A one-second pause between opposing turns gives spectators time to follow the action.
 
 The default server is the production room service. For local testing, run `npm run dev` and add `--server http://127.0.0.1:8080` to each command. If the clients are on different computers, provide the reachable address of the same room service to both.
 

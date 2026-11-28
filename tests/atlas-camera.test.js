@@ -44,7 +44,7 @@ function brush(record=false){
   return new Proxy(target,{get(object,key){return key in object?object[key]:()=>{};}});
 }
 
-function harness(t,{width=1100,height=760,reliefView=true,insets={left:140,right:210,top:70,bottom:90},tiles}={}){
+function harness(t,{width=1100,height=760,reliefView=true,insets={left:140,right:210,top:70,bottom:90},tiles,cameraOptions={}}={}){
   const frames=new Map(),events=new Map(),captures=new Set(),selected=[],hovered=[],zooms=[];
   let nextFrame=0,visibleCanvas,removed=false;
   const allTiles=tiles||Array.from({length:49},(_,i)=>({q:i%7,r:Math.floor(i/7),id:`${i%7},${Math.floor(i/7)}`,terrain:'plains',name:'Test district'}));
@@ -79,7 +79,7 @@ function harness(t,{width=1100,height=760,reliefView=true,insets={left:140,right
     for(const [key,descriptor] of saved)if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];
   });
   atlas=createAtlas({appendChild(){},getBoundingClientRect:()=>dimensions},{
-    tiles:allTiles,reliefView,viewInsets:()=>insets,onSelect:(...args)=>selected.push(args),onHover:id=>hovered.push(id),onZoom:z=>zooms.push(z)
+    ...cameraOptions,tiles:allTiles,reliefView,viewInsets:()=>insets,onSelect:(...args)=>selected.push(args),onHover:id=>hovered.push(id),onZoom:z=>zooms.push(z)
   });
   atlas.setLabels(false);atlas.setTerritories(false);
   const flush=()=>{
@@ -219,4 +219,65 @@ test('production focus returns from a distant city to the open map beside the dr
   h.atlas.focus('6,6',{minimumZoom:1.65});h.flush();
   assert.equal(h.zooms.at(-1),closer);
   assert.equal(h.underlying(center.x,center.y),'6,6');
+});
+
+test('spectator wheel, buttons, keys and two-finger zoom hold the followed subject at the chosen scale',t=>{
+  let following=true,manualMoves=0;
+  const h=harness(t,{cameraOptions:{centerZoom:()=>following,onNavigate(){following=false;manualMoves++;}}});
+  h.atlas.restoreCamera({zoom:.85});
+  h.atlas.focus('3,3',{track:true});
+  h.flush();
+  const subjectCentered=()=>assert.equal(h.underlying(h.view.x,h.view.y),'3,3');
+  assert.equal(h.zooms.at(-1),85);
+  h.emit('wheel',{clientX:80,clientY:90,deltaY:-70});h.flush();subjectCentered();
+  h.atlas.zoomBy(1.25);h.flush();subjectCentered();
+  h.emit('keydown',{key:'-'});h.flush();subjectCentered();
+  const beforePinch=h.zooms.at(-1),touch=(type,id,x,y)=>h.emit(type,{pointerType:'touch',pointerId:id,clientX:x,clientY:y});
+  touch('pointerdown',1,120,110);touch('pointerdown',2,220,110);
+  touch('pointermove',1,95,160);touch('pointermove',2,255,160);
+  touch('pointerup',1,95,160);touch('pointermove',2,256,160);touch('pointerup',2,256,160);
+  h.flush();subjectCentered();
+  assert.equal(following,true);assert.ok(h.zooms.at(-1)>beforePinch);
+  const chosen=h.zooms.at(-1);
+  h.atlas.focus('4,4',{track:true});h.flush();
+  assert.equal(h.underlying(h.view.x,h.view.y),'4,4');
+  assert.equal(h.zooms.at(-1),chosen);
+
+  h.emit('pointerdown',{clientX:160,clientY:200});h.emit('pointermove',{clientX:185,clientY:230});
+  h.emit('pointermove',{clientX:201,clientY:236});h.emit('pointerup',{clientX:201,clientY:236});
+  assert.equal(manualMoves,1);
+  const saved=h.atlas.cameraView();
+  h.atlas.reset();h.atlas.restoreCamera(JSON.parse(JSON.stringify(saved)));h.flush();
+  const restored=h.atlas.cameraView();
+  for(const key of ['x','y','zoom'])assert.ok(Math.abs(restored[key]-saved[key])<1e-8,key);
+});
+
+test('each stacked miniature has its own clickable shield in both projections and keyboard access to the city',t=>{
+  const h=harness(t),tile='3,3';
+  const units=[
+    {id:'builder',seat:0,type:'builder',tile,hp:55,maxHp:55,moves:2,maxMoves:2},
+    {id:'guard',seat:0,type:'melee',tile,hp:100,maxHp:100,moves:2,maxMoves:2}
+  ];
+  const city={id:'port',seat:0,tile,name:'Test port',population:3,buildings:[],hp:120,maxHp:120};
+  const state={units,cities:[city],players:[{color:'#efbb62'}]};
+  h.atlas.update({...state,selectedId:tile,selectedUnitId:null});h.atlas.focus(tile,true);h.flush();
+  for(const relief of [true,false]){
+    h.atlas.setReliefView(relief);h.flush();
+    const badges=units.map(u=>h.calls.find(c=>c.kind==='text' && c.text===(u.type==='melee'?'M':'B')));
+    assert.ok(badges.every(Boolean));
+    assert.ok(Math.abs(badges[0].point[0]-badges[1].point[0])>25,'both shields have separate targets');
+    for(const [i,badge] of badges.entries()){
+      h.click(...badge.point);
+      assert.deepEqual(h.selected.at(-1).slice(0,2),[tile,units[i].id]);
+    }
+    h.atlas.update({...state,selectedId:tile,selectedUnitId:units[0].id});h.flush();
+    h.emit('keydown',{key:'Enter'});
+    assert.deepEqual(h.selected.at(-1).slice(0,2),[tile,units[1].id]);
+    h.atlas.update({...state,selectedId:tile,selectedUnitId:units[1].id});h.flush();
+    h.emit('keydown',{key:'Enter'});
+    assert.deepEqual(h.selected.at(-1).slice(0,3),[tile,undefined,true]);
+  }
+  const known=h.tiles.map(t=>t.id);
+  h.atlas.update({...state,intel:{seat:1,visible:known.filter(id=>id!==tile),explored:known}});h.flush();
+  assert.ok(!h.calls.some(c=>c.kind==='text' && ['M','B'].includes(c.text)),'a remembered tile reveals neither formation');
 });

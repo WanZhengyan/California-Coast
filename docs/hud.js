@@ -1,5 +1,6 @@
 import {TERRAIN_LABELS as terrain} from './maps.js';
 import {trainedAs} from './unit-service.js';
+import {unitLayer} from './unit-occupancy.js';
 import {cityCenterProject,batteryOrder} from './city-defenses.js';
 import {getBatteryTargets} from './rules.js';
 import {mountCampaignExplorer} from './campaign-explorer.js';
@@ -184,7 +185,7 @@ function toast(message){
 function select(tile,unit=null,city=false){
   if(!mapRegion.byId[tile])return;
   moveDraft=null;freightTarget=null;order="";selectedTile=tile;
-  const candidates=view.state.units.filter(u=>u.tile===tile);
+  const candidates=visible.has(tile)?view.state.units.filter(u=>u.tile===tile):[];
   const piece=candidates.find(u=>sameId(u.id,unit)) || (city ? null : candidates.find(u=>u.seat===view.seat)||candidates[0]);
   const place=cityAt(tile);
   kind=piece?"unit":place?"city":"tile";selectedUnit=piece?.id??null;
@@ -219,12 +220,12 @@ function onMapSelect(tileId,unitId,cityPlate=false,pointer="keyboard"){
   if(options && options.attacks.includes(tileId)){
     moveDraft=null;openCombat(unit.id,tileId);return;
   }
-  if(cityPlate && cityAt(tileId)){
+  if(cityPlate && cityAt(tileId) && !(order==='move' && options?.moves.includes(tileId))){
     const inspecting=order==="inspect";
     select(tileId,null,true);if(inspecting)order="inspect";
     redraw();inspectMapOnMobile();return;
   }
-  if(options && targetUnit?.seat!==view.seat){
+  if(options && (order==="move" || !targetUnit)){
     if(options.moves.includes(tileId) && order!=="attack"){
       if(freightTarget || reviewPointerMove(pointer,compactMap(),view.tutorial && !view.tutorialProgress?.completed)){
         moveDraft=previewMove(view.state,unit,tileId);
@@ -334,13 +335,18 @@ function flash(message){
   feedbackTimer=setTimeout(()=>el("map-feedback").hidden=true,3400);
 }
 function entityTabs(tile,selected){
-  const units=view.state.units.filter(u=>u.tile===tile);
-  const choices=units.map(u=>({id:'u'+u.id,label:items[u.type]||u.type,selected:kind==="unit"&&sameId(selected?.id,u.id)}));
+  const units=visible.has(tile)?view.state.units.filter(u=>u.tile===tile):[];
+  const choices=units.map(u=>({id:'u'+u.id,label:items[u.type]||u.type,
+    detail:units.length>1?(unitLayer(u.type,UNIT_TYPES)==='combat'?'Combat unit':'Civilian unit'):'',
+    selected:kind==="unit" && sameId(selected?.id,u.id)}));
   if(cityAt(tile))choices.push({id:'city',label:'City',selected:kind==="city"});
   if(choices.length)choices.push({id:"land",label:"District",selected:kind==="tile"});
   const bar=el("entity-tabs");
   bar.hidden=choices.length<2;
-  bar.innerHTML=choices.map(x=>'<button type="button" data-entity="'+esc(x.id)+'" aria-pressed="'+x.selected+'">'+esc(x.label)+'</button>').join('');
+  bar.classList.toggle('shared-hex',units.length>1);
+  bar.innerHTML=(units.length>1?'<strong class="occupant-count">Units on this tile · '+units.length+'</strong>':'')+
+    choices.map(x=>'<button type="button" data-entity="'+esc(x.id)+'" aria-pressed="'+x.selected+'"><span>'+esc(x.label)+'</span>'+
+      (x.detail?'<small>'+x.detail+'</small>':'')+'</button>').join('');
 }
 function artFor(tile,city){
   if(tile.landmark==="downtown" || (city && tile.terrain==="urban"))return 'downtown';
@@ -373,7 +379,7 @@ function inspect(){
   const state=view.state,tile=tileAt(),unit=getUnit(),city=cityAt(selectedTile);
   if(!tile || !explored.has(selectedTile)){
     text("hex-coord","—");text("entity-kind","Survey");text("entity-name","Uncharted territory");text("entity-location","");
-    el("unit-portrait").hidden=true;el("district-img").style.visibility="hidden";el("entity-tabs").innerHTML="";
+    el("unit-portrait").hidden=true;el("district-img").style.visibility="hidden";el("entity-tabs").innerHTML="";el("entity-tabs").hidden=true;el("entity-tabs").classList.remove("shared-hex");
     selectedOptions=null;updateSurvey();el("entity-info").innerHTML="";el("entity-commands").innerHTML=note("Uncharted territory. Move closer to explore.");return;
   }
   el("district-img").style.visibility="";
@@ -1200,7 +1206,7 @@ function chooseOrder(key){
     return;
   }
   if(key==="move"){
-    order="";redraw();openMapOnMobile();return;
+    order="move";redraw();openMapOnMobile();return;
   }
   if(key==="attack"){
     const targets=getUnitOptions(view.state,u.id).attacks;

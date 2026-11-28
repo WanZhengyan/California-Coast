@@ -29,6 +29,7 @@
 .watch-dock {border-top:1px solid #aa9973;padding:.5rem max(1rem,env(safe-area-inset-right)) max(.45rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
 .watch-tools {display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
 .watch-tools .watch-button {font-size:.89rem}
+.watch-zoom {min-width:3.1em;text-align:center;font-variant-numeric:tabular-nums;color:#e1dcc9}
 .watch-cities {min-width:4rem;max-width:12rem}
 .watch-chronicle,.watch-inspection {margin:.4rem 0 0}
 .watch-chronicle summary {cursor:pointer;color:#d6e3d9;font-size:.89rem;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

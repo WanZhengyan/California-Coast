@@ -1,3 +1,4 @@
+import {blockedUnitTiles} from './unit-occupancy.js';
 import {waterKind,waterDistances} from './water-navigation.js';
 
 export function fleetBasin(state,city,berth,map) {
@@ -39,7 +40,7 @@ export function flotillaMove(state,unit,moves,map,defs,distance,allied,fisheryOr
   const water=[...basin.keys()];
   const ports=state.cities.filter(c=>c.seat===unit.seat && c.portTile && c.buildings.includes('harbor'));
   const course=goals=>sailTo(state,unit,moves,goals,map);
-  const occupied=new Set(state.units.filter(u=>u.id!==unit.id).map(u=>u.tile));
+  const occupied=blockedUnitTiles(state,unit,defs);
   if(unit.type==='workboat'){
     if(unit.fishCargo)return course(ports.map(c=>c.portTile).filter(id=>!occupied.has(id)));
     const accessible=water.filter(id=>state.intel.visible.includes(id) && !occupied.has(id));

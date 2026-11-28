@@ -98,7 +98,7 @@ test('buying a building finishes immediately without advancing food, charging tw
 test('a blocked unit purchase leaves production and the treasury untouched',()=>{
  let s=fresh();s.players[0].capital=100;
  const c=city(s),map=getMap(s);
- for (const id of [c.tile,...map.neighbors(c.tile)]) s.units.push({id:'occupant'+id,type:'melee',seat:0,tile:id,hp:80,maxHp:80,moves:0});
+ for (const id of [c.tile,...map.neighbors(c.tile)]) s.units.push({id:'occupant'+id,type:'builder',seat:0,tile:id,hp:80,maxHp:80,moves:0});
  const quote=getProductionOptions(s,c.id).find(o=>o.item==='builder');
  assert.match(quote.buyReason,/deployment/);
  assert.throws(()=>order(s,'buyProduction','builder',{expected:0,gold:quote.gold}),/deployment/);
@@ -230,4 +230,20 @@ test('purchase review and map placement show the price calculation after stored 
       assert.equal(html.includes('Stored production</dt><dd>4 / 10'),stored>0);
     }
   }
+});
+
+test('garrisoned city cards keep training available and show the disabled purchase price and reason before selection',()=>{
+ const state=fresh(),town=city(state);
+ state.players[0].capital=500;
+ state.units=[{id:'city-guard',seat:0,tile:town.tile,type:'melee',moves:2,maxMoves:2,hp:100,maxHp:100}];
+ for(const view of [state,campaignView(state,0)]){
+   const quote=getProductionOptions(view,town.id,{replace:true}).find(o=>o.item==='scout');
+   const controls=orderButtons(quote,true);
+   assert.match(controls,/data-produce="scout"\s*><span>Train in city/);
+   assert.ok(controls.includes('data-buy="scout" disabled aria-describedby="work-reason-scout-buy"'));
+   assert.ok(controls.includes('<b>'+quote.gold+'</b>'));
+   assert.ok(controls.includes('id="work-reason-scout-buy"'));
+   assert.match(controls,/garrison before buying/);
+   assert.match(translate(quote.buyReason,'zh-CN'),/驻军移出市中心/);
+ }
 });

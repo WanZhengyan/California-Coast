@@ -37,6 +37,7 @@ const phraseRules = [
   [/^The city spent (\d+) influence to incorporate its next district\.$/,n=>'城市花费了 '+n+' 点影响力，将下一块候选地纳入领土。'],
   [/^Ratify for (\d+) influence$/,n=>'花 '+n+' 点影响力颁布政策'],
   [/^(.+) won a science victory\.$/,winner=>zh(winner)+'取得了科技胜利。'],
+  [/^(.+) won a conquest victory\.$/,winner=>zh(winner)+'取得了征服胜利。'],
   [/^Discovered (.+)\.$/,name=>'发现自然奇观“'+zh(name)+'”。'],
   [/^(.+) sent out a settler\. One resident left the city\.$/,city=>cityLabel(city)+'派出了开拓者，1 名居民随队迁出。'],
   [/^(.+) (grew to|fell to) (\d+) residents\.$/,(city,verb,n)=>cityLabel(city)+(verb==='grew to'?'的人口增至':'的人口减至')+n+'。'],

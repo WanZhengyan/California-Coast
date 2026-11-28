@@ -83,7 +83,7 @@ test('starvation or a blocked ring of tiles never consumes a resident before dep
 
   city.focus='balanced';
   state.units=[city.tile,...getMap(state).neighbors(city.tile)].map((tile,i)=>({
-    id:'blocker-'+i,seat:0,type:'melee',tile,maxHp:100,hp:100,moves:0,maxMoves:2
+    id:'blocker-'+i,seat:0,type:'builder',tile,maxHp:100,hp:100,moves:0,maxMoves:2
   }));
   let blocked=applyAction(state,0,{type:'end'});
   assert.equal(blocked.cities[0].population,3);

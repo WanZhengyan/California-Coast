@@ -32,7 +32,7 @@ test("legal destinations have connected traversable paths and spend the unit's o
     for (let i=1; i<path.length; ++i) {
       assert.ok(rules.neighbors(path[i-1]).includes(path[i]),"Nonadjacent path segment");
       assert.ok(!["ocean","mountains"].includes(rules.TILE_BY_ID[path[i]].terrain));
-      assert.ok(!state.units.some(u=>u.tile===path[i] && u.id!==unit.id));
+      assert.ok(state.units.filter(u=>u.tile===path[i] && u.id!==unit.id).every(u=>u.seat===unit.seat && !rules.UNIT_TYPES[u.type].strength));
     }
     const next=order(state,{type:"move",unit:unit.id,tile:dst});
     assert.equal(findUnit(next,unit.id).tile,dst);
@@ -164,7 +164,9 @@ test("four AI seats complete a campaign through legal tactical orders", () => {
     const action=rules.chooseBotAction(state);
     events.add(action.type);
     state=order(state,action);
-    assert.equal(new Set(state.units.map(u=>u.tile)).size,state.units.length);
+    const slots=state.units.map(u=>u.tile+"/"+Boolean(rules.UNIT_TYPES[u.type].strength));
+    assert.equal(new Set(slots).size,state.units.length);
+    for (const u of state.units) assert.ok(state.units.every(other=>other.tile!==u.tile || other.seat===u.seat));
     assert.ok(state.units.every(u=>u.hp>0 && u.hp<=u.maxHp && u.moves>=0));
   }
   assert.equal(state.phase,"finished","AI did not finish in "+limit+" orders");

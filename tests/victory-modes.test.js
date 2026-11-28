@@ -69,7 +69,7 @@ function addMilitia(state,seat,target) {
   const tile=map.neighbors(target).find(id=>!['ocean','mountains'].includes(map.byId[id].terrain)
     && !state.units.some(unit=>unit.tile===id) && !state.cities.some(city=>city.tile===id));
   assert.ok(tile);
-  const id='militia-'+state.units.length;
+  const id='militia-'+state.nextId++;
   state.units.push({id,type:'melee',seat,tile,hp:100,maxHp:100,moves:2,maxMoves:2});
   return id;
 }
@@ -86,7 +86,7 @@ test('a science-only survivor keeps taking turns after a conquest-worthy capital
     if(mode==='conquest')assert.deepEqual(chooseBotAction(s),strike);
     s=applyAction(s,0,strike);
     assert(s.players[1].eliminated);
-    if(mode==='conquest')assert.equal(s.victoryReason,'domination');
+    if(mode==='conquest')assert.equal(s.victoryReason,'conquest');
     else {
       for(let i=0;i<3;i++) {
         const previous=s.round;
@@ -96,7 +96,7 @@ test('a science-only survivor keeps taking turns after a conquest-worthy capital
     }
   }
 });
-test('only a live never-founder can withhold a capital from a domination victory',()=>{
+test('holding all original capitals cannot win while another civilization still has a city',()=>{
   let s=createGame(['A','B','C'],'la',{seed:47,victoryMode:'conquest'});
   for(let seat=0;seat<3;seat++){
     if(seat!==2)s=applyAction(s,seat,{type:'found',unit:s.units.find(u=>u.seat===seat).id});
@@ -113,7 +113,17 @@ test('only a live never-founder can withhold a capital from a domination victory
   s=applyAction(s,0,{type:'end'});
   s.units.find(u=>u.id===founder.id).hp=1;
   s=applyAction(s,1,{type:'attack',unit:addMilitia(s,1,founder.tile),tile:founder.tile});
-  assert.equal(s.victoryReason,'domination');assert.deepEqual(s.winners,[0]);
+  assert.equal(s.phase,'playing');
+  assert.equal(s.players[2].eliminated,true);
+  assert.ok(!s.players[1].eliminated);
+  s=applyAction(s,1,{type:'end'});
+  const finalCity=s.cities.find(city=>city.seat===1);
+  finalCity.hp=1;
+  const lastStrike={type:'attack',unit:addMilitia(s,0,finalCity.tile),tile:finalCity.tile};
+  assert.deepEqual(chooseBotAction(s),lastStrike);
+  s=applyAction(s,0,lastStrike);
+  assert.equal(s.phase,'finished');assert.equal(s.victoryReason,'conquest');
+  assert.deepEqual(s.winners,[0]);
 });
 test('an autonomous science campaign researches, produces and launches from the untouched settler opening',()=>{
   let state=createGame(duo,'sd',{seed:417005,victoryMode:'science'});
