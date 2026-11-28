@@ -56,11 +56,11 @@ test('research in progress or an advanced era alone does not unlock a different 
 });
 
 const buildings={
-  shop:{tech:'civics',cost:12,capital:3},
-  academy:{tech:'cartography',cost:22,science:2},
-  grainMill:{tech:'agriculturalScience',cost:21,food:2,production:1},
-  foundry:{tech:'metallurgy',cost:27,production:3},
-  printingHouse:{tech:'electricity',cost:26,culture:3}
+  shop:{tech:'civics',cost:12,gold:36,capital:3},
+  academy:{tech:'cartography',cost:22,gold:88,science:2},
+  grainMill:{tech:'agriculturalScience',cost:21,gold:84,food:2,production:1},
+  foundry:{tech:'metallurgy',cost:27,gold:108,production:3},
+  printingHouse:{tech:'electricity',cost:26,gold:104,culture:3}
 };
 for (const [item,expected] of Object.entries(buildings)) {
   test(item+' becomes available on its branch and pays its quoted yield once per city',()=>{
@@ -76,7 +76,7 @@ for (const [item,expected] of Object.entries(buildings)) {
     const city=state.cities[0], option=offers(state).find(o=>o.item===item);
     assert.ok(option.enabled && option.buyEnabled);
     assert.equal(option.required,expected.cost);
-    assert.equal(option.gold,3*expected.cost);
+    assert.equal(option.gold,expected.gold);
     const localBefore=getCityYield(state,city.id), empireBefore=getStats(state,0);
     const rivalBefore=getStats(state,1), foodBefore=getPopulationReport(state,city.id);
     const complete=buy(state,item);
@@ -111,7 +111,7 @@ test('a newly built academy pays on the harvest following completion and retains
   state=migrateGame(JSON.parse(JSON.stringify(state)));
   const paused=offers(state).find(o=>o.item==='academy');
   assert.equal(paused.saved,progress);
-  assert.equal(paused.gold,(BUILDINGS.academy.required-progress)*3);
+  assert.equal(paused.gold,(BUILDINGS.academy.required-progress)*4);
   state=switchTo(state,'academy');
   assert.equal(state.cities[0].queue.progress,progress);
   while (!state.cities[0].buildings.includes('academy')) {
@@ -146,7 +146,7 @@ test('a protected science governor commissions the local workshop before its fou
   state.round=2;
   state.victoryMode='science';
   Object.assign(state.players[0],{technologies:['industry','mechanics','steam','metallurgy'],
-    research:'electricity',civic:'charter',capital:50,policyRound:state.round});
+    research:'electricity',civic:'charter',capital:60,policyRound:state.round});
   const city=state.cities[0];
   city.focusRound=state.round;
   for (const [index,type] of ['melee','scout'].entries()) {

@@ -54,7 +54,28 @@ export function selectStarts(map, count, seed, neighbors, distance) {
     }
     return null;
   }
-  const homes = pick([],0);
+  // For big rosters a full search over every possible site is exponential.
+  // Fill the largest remaining gap, using the seeded shuffle to break ties.
+  let homes;
+  if(count>4){
+    homes=[candidates[0]];
+    const nearest=new Map(candidates.map(id=>[id,Infinity]));
+    while(homes.length<count){
+      const last=homes[homes.length-1];
+      let best=null, separation=-1;
+      for(const id of candidates){
+        const gap=Math.min(nearest.get(id),distance(last,id));
+        nearest.set(id,gap);
+        if(gap>separation){best=id;separation=gap;}
+      }
+      if(separation<3)throw new Error('This region has too few separate settlement sites.');
+      homes.push(best);
+    }
+    // Edge sites tend to be picked early. Give every seat the same draw from the final set.
+    homes=shuffled(homes,seededRandom(seed,map.id+'/start-order'));
+  }else{
+    homes=pick([],0);
+  }
   if (!homes) throw new Error('This region has too few separate settlement sites.');
   return homes.map(id => [id,...shuffled(neighbors(id).filter(next => habitable(map.byId[next].terrain)),random).slice(0,2)]);
 }
@@ -151,7 +172,7 @@ export function planGovernorTowns(map, homes, quotas, seed, distance, protectedH
     const result=assign(choices);
     if(result)return result;
   }
-  if(map.scaleFactor===1){
+  if(map.scaleFactor===1 && homes.length<=4){
     const packed=packCompactSites(map,candidates,count,distance);
     if(packed){
       const reserved=new Set(packed);

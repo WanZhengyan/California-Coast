@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {publicContacts,ribbonMarkup} from '../docs/diplomacy-ui.js';
+import {CIVILIZATIONS} from '../docs/civilizations.js';
 const own={seat:0,relation:'self',name:'Host',faction:1};
 const rival={seat:1,relation:'rival',name:'Guest',faction:0};
 const view={seat:0,state:{players:[own,rival],intel:{seat:0,diplomacy:[own]}}};
@@ -45,4 +46,28 @@ test('the unknown marker carries no name, color, count or seat identifier',()=>{
  const hint=html.match(/<span class="delegate-unmet"[^>]*>[\s\S]*?<\/span>/)[0];
  assert.match(hint,/未知文明/);assert.doesNotMatch(hint,/data-contact|太平洋|加州|republic|pacific|arroyo|valley/);
  assert.doesNotMatch(ribbonMarkup([own],'en',null,false),/delegate-unmet/);
+});
+
+
+test('a full diplomatic ribbon and dossier use the civilization of each seat in both languages',()=>{
+  const rows=CIVILIZATIONS.map((_,seat)=>({seat,faction:7-seat,relation:seat===7?'self':'rival'}));
+  const view={seat:7,state:{players:rows,intel:{diplomacy:rows}}};
+  const contacts=publicContacts(view);
+  assert.equal(contacts.length,8);
+  assert.equal(contacts[0].seat,7);
+  for(const lang of ['en','zh-CN']){
+    const buttons=ribbonMarkup(contacts,lang,4).match(/<button[^>]*>[\s\S]*?<\/button>/g);
+    assert.equal(buttons.length,8);
+    for(const row of rows){
+      const civ=CIVILIZATIONS[row.faction],label=lang==='en'?civ.name:civ.nameZh;
+      const seal=buttons.find(button=>button.includes('data-contact="'+row.seat+'"'));
+      const dossier=dossierMarkup(view,row,null,lang);
+      for(const html of [seal,dossier]){
+        assert.ok(html.includes(label));
+        assert.ok(html.includes('delegate-'+civ.id));
+        assert.ok(html.includes('--civ:'+civ.color));
+      }
+      assert.ok(seal.includes('aria-expanded="'+(row.seat===4)+'"'));
+    }
+  }
 });

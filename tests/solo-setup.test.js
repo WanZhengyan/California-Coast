@@ -159,14 +159,17 @@ test('an occupied slot resumes its original campaign, confirms only a replacemen
   reopened.Game.open('campaign-atlas');
   reopened.select('mapSize','large');
   assert.doesNotMatch(reopened.dialog.innerHTML,/data-act="load-region"/);
-  reopened.select('rivals',2);
+  reopened.select('rivals',7);
   reopened.select('soloVictoryMode','conquest');
   reopened.click('start-configured');
   assert.equal(saved().mapId,'sf');
   assert.equal(saved().mapSize,'large');
-  assert.equal(saved().players.length,3);
+  assert.equal(saved().players.length,8);
   assert.equal(saved().victoryMode,'conquest');
   assert.equal(JSON.parse(storage.get(otherKey)).seed,17);
+  const fullCampaign=await openPage(reopened.location.href,storage);
+  fullCampaign.Game.open('campaign-atlas');
+  assert.match(fullCampaign.dialog.innerHTML,/name="rivals" value="7" checked/);
 });
 
 test('a player can search the official field guide, open a topic, and return to the official home',async()=>{

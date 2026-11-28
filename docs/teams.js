@@ -8,4 +8,4 @@ export function sameTeam(state,first,second) {
   return team!==null && team===getTeamId(state,second);
 }
 
-export function teamLabel(id) { return 'Team '+'ABCD'[id]; }
+export function teamLabel(id) { return 'Team '+'ABCDEFGH'[id]; }

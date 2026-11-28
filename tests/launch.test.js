@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {invitationCode,launchDestination} from '../docs/launch.js';
 import {newSolo,restoreSolo,soloSlotKey} from '../docs/solo-saves.js';
+import {CAMPAIGN_SIZES} from '../docs/maps.js';
 import {getMap} from '../docs/rules.js';
 
 const home='https://wanzhengyan.github.io/Civilization-CA/';
@@ -36,7 +37,7 @@ test('solo setups retain the previous standard save keys and resume every suppor
     assert.equal(soloSlotKey(region), 'angel-basin.solo.v1.'+region);
     assert.equal(soloSlotKey(region),soloSlotKey(region,'standard'));
     assert.notEqual(soloSlotKey(region),soloSlotKey(region,'large'));
-    for(const size of ['standard','large']) for(const rivals of [1,2,3]) {
+    for(const size of CAMPAIGN_SIZES) for(const rivals of [1,2,3,4,5,6,7]) {
       const game = newSolo(region,size,rivals);
       const loaded = restoreSolo(JSON.parse(JSON.stringify(game)));
       assert.equal(Object.keys(loaded.board).length,getMap(region,size).tiles.length);
@@ -44,4 +45,5 @@ test('solo setups retain the previous standard save keys and resume every suppor
       assert.equal(loaded.players.length,rivals+1);
     }
   }
+  assert.throws(()=>newSolo('la','large',8),RangeError);
 });

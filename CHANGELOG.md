@@ -2,6 +2,8 @@
 
 ## v7.3.1 — Read the next turn order at a glance
 
+- Solo games support up to seven computer rivals. Online rooms support up to eight human or computer players, with teams assigned by the host.
+- Buying city production uses the purchasing civilization’s current era. Each remaining production point costs 3 gold in Frontier, 4 in Industrial and 5 in Modern.
 - The turn button leaves room for its action label, decision count and border. Both “Unit needs orders” and “给单位下令” remain legible when a unit is waiting.
 - The homepage opens its gameplay gallery with the full Los Angeles map and the settler’s choice of where to found a capital. Both README guides include a close-up of the turn prompt and explain how to move a unit or skip its turn.
 - Updated the Mission Gorge construction, technology tree, civics tree and solo setup screenshots in both languages. The research walkthrough remains available with its original recording version.

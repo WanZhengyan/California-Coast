@@ -1,3 +1,4 @@
+import {teamLabel} from './teams.js';
 import {siegeQuote} from './attack-mode.js';
 // Online games send a seat-specific view. Saved sequential campaigns continue
 // to use their single turn index.
@@ -36,7 +37,7 @@ export function teamTurnLabels(state,seat) {
   const status=roomSeatTurn(state,seat);
   if(status==='active') return {owner:'Your team is playing',button:'Mark ready'};
   if(status==='ready') return {owner:'Ready for next team',button:'Waiting for allies…'};
-  return {owner:'Team '+'ABCD'[phase.team],button:'Waiting…'};
+  return {owner:teamLabel(phase.team),button:'Waiting…'};
 }
 
 export function teamMemberStatus(state,seat) {

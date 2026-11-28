@@ -3,11 +3,11 @@ import test from 'node:test';
 import {newRoomSetup,changeRoomSetup,roomSetupFields} from '../docs/room-setup.js';
 
 test('new rooms reserve human positions, with a host and an invitation on different teams',()=>{
-  for (const count of [2,3,4]){
+  for (const count of [2,3,4,5,6,7,8]){
     const setup=newRoomSetup(count);
     assert.deepEqual(setup.seats,Array.from({length:count},(_,team)=>({kind:'human',team})));
   }
-  assert.throws(()=>newRoomSetup(5),RangeError);
+  for (const count of [1,9,2.5]) assert.throws(()=>newRoomSetup(count),RangeError);
 });
 
 test('the live room builder starts directly with the number of seats',()=>{
@@ -23,12 +23,24 @@ test('a roster can change one position without changing the other players',()=>{
   assert.equal(first.seats[1].kind,'human');
 });
 
-test('seat count works by radio group, includes only 2–4, and adds a human invitation when expanded',()=>{
-  const next=changeRoomSetup(newRoomSetup(2),'roomSeatCount','4');
-  assert.deepEqual(next.seats[3],{kind:'human',team:3});
+test('seat count works by radio group from two to eight and keeps every new seat editable',()=>{
+  const next=changeRoomSetup(newRoomSetup(2),'roomSeatCount','8');
+  assert.deepEqual(next.seats[7],{kind:'human',team:7});
   const html=roomSetupFields(next,true);
-  assert.equal((html.match(/type="radio" name="roomSeatCount"/g)||[]).length,3);
-  assert.match(html,/name="roomSeatCount" value="4" checked disabled/);
+  assert.equal((html.match(/type="radio" name="roomSeatCount"/g)||[]).length,7);
+  assert.match(html,/name="roomSeatCount" value="8" checked disabled/);
+  assert.match(html,/<option value="7" selected>Team H<\/option>/);
+  assert.equal(translate('Seat 8','zh-CN'),'席位 8');
+  assert.equal(translate('Team H','zh-CN'),'H 队');
+  assert.equal(translate('Team H is the last team standing.','zh-CN'),'H 队成为最后幸存的队伍。');
+  let config=changeRoomSetup(next,'seat-kind-7','bot');
+  config=changeRoomSetup(config,'seat-difficulty-7','hard');
+  config=changeRoomSetup(config,'seat-team-0','7');
+  config=changeRoomSetup(config,'seat-civilization-7','arroyo');
+  assert.equal(config.seats[0].team,7);
+  assert.deepEqual(config.seats[7],{kind:'bot',team:7,difficulty:'hard',civilization:'arroyo'});
+  assert.equal(changeRoomSetup(config,'roomSeatCount','9'),null);
+  assert.equal(changeRoomSetup(config,'seat-team-0','8'),null);
 });
 
 test('every seat is editable before the summary and computers expose their own difficulty',()=>{
@@ -81,6 +93,9 @@ test('active, ready and rival seats see distinct turn controls in English and Ch
   assert.deepEqual(teamTurnLabels(state,0),{owner:'Your team is playing',button:'Mark ready'});
   assert.equal(teamTurnLabels(state,1).button,'Waiting for allies…');
   assert.equal(teamTurnLabels(state,2).owner,'Team C');
+  const finalTeam={...state,teamPhase:{team:7,activeSeats:[7],readySeats:[]}};
+  assert.equal(teamTurnLabels(finalTeam,0).owner,'Team H');
+  assert.equal(translate(teamTurnLabels(finalTeam,0).owner,'zh-CN'),'H 队');
   assert.equal(teamTurnLabels({phase:'playing',turn:0},0),null);
   for(const seat of [0,1,2])for(const word of Object.values(teamTurnLabels(state,seat)))assert.notEqual(translate(word,'zh-CN'),word);
 });

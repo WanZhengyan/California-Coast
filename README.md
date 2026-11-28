@@ -1,6 +1,6 @@
 # Civilization CA
 
-A turn-based strategy game for one to four players, set in Los Angeles, San Francisco Bay and San Diego. Start with a settler, found a capital, and explore the coast one hex at a time. A harbor can open a route into the interior. A well-placed university can bring your next discovery several turns closer.
+A turn-based strategy game for one to eight players, set in Los Angeles, San Francisco Bay and San Diego. Start with a settler, found a capital, and explore the coast one hex at a time. A harbor can open a route into the interior. A well-placed university can bring your next discovery several turns closer.
 
 **[Play the Pasadena tutorial](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=tutorial)** · [Start a solo campaign](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) · [Play with friends](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host)
 
@@ -27,6 +27,8 @@ Three decisions will get you through the opening.
 [![Close-up of the Unit needs orders button and its count of remaining decisions. Open the full campaign map.](./docs/art/turn-orders-detail-v731.webp)](./docs/art/turn-orders-v731.webp)
 
 The left production drawer names the city and centers it on the exposed map. Pick a highlighted parcel for buildings such as the Academy. Walls always use the city center. After Motorization, a city with walls can build Modern fortifications and fire once per round at a visible enemy field formation within two hexes.
+
+Buying an eligible unit or building costs gold for its remaining production. In the Frontier era, each remaining production point costs 3 gold. That rate rises to 4 in the Industrial era and 5 in the Modern era. A project with 10 production left therefore costs 30, 40 or 50 gold, depending on your civilization’s current era.
 
 ## Build beside a natural wonder
 
@@ -91,12 +93,12 @@ The gazetteer covers **3 counties, 9 cities and 6 field sites or coastal works**
 
 Pick a region on the homepage to carry it into setup. The setup page shows the landscape for that region and keeps the homepage navigation and language controls while you choose opponents and victory rules.
 
-![Los Angeles single-player setup with one Easy computer opponent](./docs/art/campaign-setup-v731.webp)
+![Los Angeles solo setup with seven computer rivals selected, eight civilizations in total, and Easy difficulty](./docs/art/campaign-setup-eight.webp)
 
 | Mode | How it works |
 | --- | --- |
-| [Solo](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) | Pick a civilization, region and map size. Face up to three computer rivals, or pick zero opponents for practice. Your browser keeps a separate save for each region and map size. |
-| [Create a room](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host) | Set up two to four human or computer seats. Put friends on the same team to share explored terrain and current sight. Each ally controls their own cities, treasury and units. |
+| [Solo](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) | Pick a civilization, region and map size. Face up to seven computer rivals, or pick zero opponents for practice. Your browser keeps a separate save for each region and map size. |
+| [Create a room](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host) | Set up two to eight seats, including the host. Invite friends or fill seats with computer players. Put friends on the same team to share explored terrain and current sight. Each ally controls their own cities, treasury and units. |
 | [Join a room](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=join) | Use the host’s room code or invitation link. Each player can choose English or Simplified Chinese. |
 
 For **Conquest**, control every original capital or eliminate the last rival team. For **Science**, research Rocketry and finish the Orbital Survey in a city. **Standard** allows either route. On the way, you can discover natural wonders, build one of four university wonders, send a delegation to a rival, or use a river or coastal harbor to move freight and ships.

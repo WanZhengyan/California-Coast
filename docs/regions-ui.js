@@ -1,4 +1,5 @@
 import {CAMPAIGN_SIZES,DEFAULT_MAP_SIZE} from './maps.js';
+import {MAX_PLAYERS} from './civilizations.js';
 import {CAMPAIGN_MAPS, SCORE_TARGETS, TARGET_SCORE, getMap} from './rules.js';
 import {chartPerimeter} from './hex-survey.js';
 
@@ -62,7 +63,7 @@ function soloOption(name, value, selected, title, detail, describedBy) {
 }
 
 export function rivalPicker(selected=3) {
-  const choices = [0,1,2,3].map(count => {
+  const choices = Array.from({length:MAX_PLAYERS},(_,count) => {
     if (count===0) return soloOption('rivals',0,selected,'0 rivals','Solo practice','solo-practice-note');
     return soloOption('rivals',count,selected,count===1?'1 rival':count+' rivals',(count+1)+' civilizations total');
   });

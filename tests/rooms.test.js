@@ -63,17 +63,25 @@ test("room ownership and capacity stay consistent across simultaneous joins", as
   const host = await fixture.call("POST", {op:"create",name:"Host"}, null, 201);
   const code = host.room.code;
   await fixture.call("GET", {code}, undefined, 401);
-  const replies = await Promise.all(["A","B","C","D","E"].map(name =>
+  const replies = await Promise.all(["A","B","C","D","E","F","G","H","I"].map(name =>
     fixture.request("POST", {op:"join",name,code})));
-  assert.deepEqual(replies.map(x=>x.status).sort(), [200,200,200,409,409]);
+  assert.deepEqual(replies.map(x=>x.status).sort(), [200,200,200,200,200,200,200,409,409]);
+  assert.ok(replies.filter(x=>x.status===409).every(x=>x.value.error==="All eight seats are taken."));
   const accepted = replies.filter(x=>x.status===200).map(x=>x.value);
-  assert.equal(new Set(accepted.map(x=>x.room.you)).size,3);
+  assert.deepEqual(accepted.map(x=>x.room.you).sort(),[1,2,3,4,5,6,7]);
   const {room} = await fixture.call("GET", {code}, host.token);
-  assert.equal(room.players.length,4);
+  assert.equal(room.players.length,8);
   assert.ok(room.players.every(p=>!("hash" in p) && !("token" in p)));
   await fixture.call("POST", {op:"start",code,revision:room.revision}, accepted[0].token,403);
   const record = fixture.sqlite.prepare("SELECT members FROM game_rooms WHERE code = ?").get(code);
   assert.ok(!record.members.includes(host.token));
+  const started = (await fixture.call("POST", {op:"start",code,revision:room.revision},host.token)).room;
+  assert.equal(new Set(started.players.map(p=>p.civilization)).size,8);
+  const lastGuest = accepted.find(x=>x.room.you===7);
+  const rejoined = (await fixture.call("POST",{op:"join",code,name:"Returned",ticket:lastGuest.token})).room;
+  assert.equal(rejoined.you,7);
+  assert.equal(rejoined.game.intel.seat,7);
+  assert.equal(rejoined.revision,started.revision);
 });
 
 test("independent seats recover their own view of the same round after reconnect and a stale order cannot run twice", async t => {
@@ -412,12 +420,37 @@ test('fixed room seats reserve each human team and computer level across competi
 test('room layouts reject invalid teams, host type, capacity and computer levels', async t => {
   const f = roomFixture(t);
   const human={kind:'human',team:0}, bot={kind:'bot',team:1,difficulty:'normal'};
-  for(const seats of [null,[human],[bot,human],[human,{kind:'bot',team:0}],[human,{...bot,team:4}],
+  for(const seats of [null,[human],[bot,human],[human,{kind:'bot',team:0}],[human,{...bot,team:8}],
       [human,{...bot,team:'1'}],[human,{...bot,difficulty:'unlimited'}],[human,{...bot,kind:'visitor'}],
-      [human,bot,bot,bot,human]]) {
+      Array.from({length:9},(_,i)=>i===0?human:bot)]) {
     await f.call('POST',{op:'create',name:'Host',seats},null,400);
   }
   assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM game_rooms').get().n,0);
+});
+
+test('seven allies in an eight-seat room may mark ready together before control passes to the rival', async t => {
+  const f=roomFixture(t);
+  const seats=Array.from({length:8},(_,i)=>({kind:'human',team:i===7?0:7}));
+  const host=await f.call('POST',{op:'create',name:'Host',seats},null,201);
+  const {code}=host.room;
+  assert.equal(host.room.canStart,false);
+  const guests=await Promise.all(seats.slice(1).map((_,i)=>f.call('POST',{op:'join',code,name:'Player '+(i+2)})));
+  const tokens=[host,...guests].sort((a,b)=>a.room.you-b.room.you).map(p=>p.token);
+  const read=async token=>(await f.call('GET',{code},token)).room;
+  const lobby=await read(host.token);
+  await f.call('POST',{op:'join',code,name:'Ninth'},null,409);
+  let room=(await f.call('POST',{op:'start',code,revision:lobby.revision},host.token)).room;
+  assert.deepEqual(room.game.teams,seats.map(s=>s.team));
+  if(room.game.teamPhase.team===0) {
+    room=(await f.call('POST',{op:'action',code,revision:room.revision,action:{type:'end'}},tokens[7])).room;
+  }
+  const teamRevision=room.revision;
+  const allies=await Promise.all(tokens.slice(0,7).map(read));
+  await Promise.all(allies.map(ally=>f.call('POST',{op:'action',code,revision:teamRevision,
+    orderKey:ally.game.teamPhase.orderKey,action:{type:'end'}},tokens[ally.you])));
+  const rival=await read(tokens[7]);
+  assert.equal(rival.revision,teamRevision+7);
+  assert.deepEqual(rival.game.teamPhase.activeSeats,[7]);
 });
 
 test('server computers execute exactly one authoritative order sequence despite duplicate ends and concurrent polls', async t => {
@@ -743,7 +776,8 @@ test('a host can choose a bot civilization, while open and occupied human seats 
   assert.equal(reset.players[2].civilization,'random');
   const started=(await f.call('POST',{op:'start',code,revision:reset.revision},host.token)).room;
   assert.deepEqual(started.players.slice(0,2).map(p=>p.civilization),['republic','arroyo']);
-  assert(['valley','pacific'].includes(started.players[2].civilization));
+  assert.notEqual(started.players[2].civilization,'random');
+  assert.equal(new Set(started.players.map(p=>p.civilization)).size,3);
   assert.equal(new Set(started.game.players.map(p=>p.faction)).size,3);
   assert.deepEqual((await f.call('GET',{code},guest.token)).room.players,started.players);
 });

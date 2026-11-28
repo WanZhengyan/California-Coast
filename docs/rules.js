@@ -34,7 +34,7 @@ import {extraHousing} from "./civic-agenda.js";
 import { foodForecast, feedCity, settlerPopulationReason, SETTLER_RESIDENT_COST, SETTLER_MIN_POPULATION } from "./population.js";
 // Shared rules for the browser and the authoritative room service.
 import {campaignSeed, selectStarts, seededRandom, planGovernorTowns} from './opening.js';
-import {CIVILIZATIONS, allocateCivilizations, capitalBonus} from './civilizations.js';
+import {CIVILIZATIONS, MAX_PLAYERS, allocateCivilizations, capitalBonus} from './civilizations.js';
 import {validDifficulty,AI_STARTING_CITIES} from './ai-levels.js';
 import {actingPerspective,activeTeamSeats,newTeamPhase,nextTeamPhase,seatMayOrder} from './team-turns.js';
 import {getTeamId,sameTeam,teamLabel} from './teams.js';
@@ -417,7 +417,7 @@ function drawOpeningSeat(seed,teams,count) {
   const pick=options=>options[Math.floor(random()*options.length)];
   return pick(pick([...members.values()]));
 }
-export function createGame(players = [{name:"You"}, ...FACTIONS.slice(1).map(()=>({bot:true}))], mapId = "la", options = {}) {
+export function createGame(players = [{name:"You"}, ...Array.from({length:3},()=>({bot:true}))], mapId = "la", options = {}) {
   const {seed: requestedSeed, mapSize='standard', scoreTarget=TARGET_SCORE, practice=false, teams, difficulty='normal', drawInitiative=false, simultaneousTeams=false, civilizationTraits=true, waterways=true, victoryMode='standard', legacyVictory=false, researchPace=legacyVictory ? 0 : 2, campaignVariety=!legacyVictory && researchPace===2, fieldCommandRevision=campaignVariety ? 1 : 0, influencePlanning=fieldCommandRevision===1} = options;
   if (!validMapId(mapId)) throw new Error("Choose a valid campaign map.");
   if (!validVictoryMode(victoryMode)) throw new Error('Choose a valid victory mode.');
@@ -428,8 +428,8 @@ export function createGame(players = [{name:"You"}, ...FACTIONS.slice(1).map(()=
     if (practice!==true || !Array.isArray(players) || players.length!==1 || players[0]?.bot===true) {
       throw new Error('Practice needs one human player.');
     }
-  } else if (!Array.isArray(players) || players.length<2 || players.length>4) {
-    throw new Error('A campaign needs two to four factions.');
+  } else if (!Array.isArray(players) || players.length<2 || players.length>MAX_PLAYERS) {
+    throw new Error('A campaign needs two to eight factions.');
   }
   if (!validDifficulty(difficulty)) throw new Error('Choose a valid AI difficulty.');
   const quotas=players.map(player=>{
@@ -439,14 +439,14 @@ export function createGame(players = [{name:"You"}, ...FACTIONS.slice(1).map(()=
     return AI_STARTING_CITIES[level];
   });
   if (teams!==undefined) {
-    if (!Array.isArray(teams) || teams.length!==players.length || !Array.from(teams).every(id=>Number.isInteger(id) && id>=0 && id<4)) {
+    if (!Array.isArray(teams) || teams.length!==players.length || !Array.from(teams).every(id=>Number.isInteger(id) && id>=0 && id<MAX_PLAYERS)) {
       throw new Error('Choose a team for every seat.');
     }
     if (!practice && new Set(teams).size<2) throw new Error('A campaign needs at least two opposing teams.');
   }
   const seed = campaignSeed(requestedSeed);
   const firstSeat=drawInitiative===true ? drawOpeningSeat(seed,teams,players.length) : 0;
-  const allocation = allocateCivilizations(players.map(player=>player?.civilization),seed);
+  const allocation = allocateCivilizations(players.map(player=>player?.civilization),seed,legacyVictory);
   const base=getMap(mapId,mapSize);
   const waterPlan=waterways ? planWaterways(base,seed) : null;
   const map=waterwayChart(base,waterPlan);
@@ -631,6 +631,7 @@ export function getCityYield(state,cityId) {
   result.food+=bonus.food || 0;
   result.production+=bonus.production || 0;
   result.capital+=bonus.capital || 0;
+  result.influence+=bonus.influence || 0;
   if (state.campaignVariety===1 && city.atlasCopies) result.influence+=city.atlasCopies;
   if (farms && adopted(state,city.seat,'irrigationDistricts')) result.food += 2;
   if (has('harbor') && adopted(state,city.seat,'harborCommission')) result.capital += 3;
@@ -645,9 +646,12 @@ export function getCityYield(state,cityId) {
   if (policy==='grants') result.capital-=2;
   return result;
 }
+function housingBonus(state,city) {
+  return extraHousing(state.players[city.seat]) + (capitalBonus(state,city.seat,city).housing || 0);
+}
 export function getPopulationReport(state, cityId) {
   const city = cityOrNull(state, cityId);
-  return city ? foodForecast(city, getCityYield(state, cityId).food, extraHousing(state.players[city.seat])) : null;
+  return city ? foodForecast(city, getCityYield(state, cityId).food, housingBonus(state,city)) : null;
 }
 export function getStats(state,seat) {
   return calculateStats(state,seat);
@@ -709,6 +713,8 @@ function calculateStats(state,seat,includeSources=false) {
   }
   const bonus=capitalBonus(state,seat,cities.find(city=>city.originalSeat===seat));
   stats.scienceIncome+=bonus.science || 0;
+  stats.cultureIncome+=bonus.culture || 0;
+  if(bonus.influence)sources.trait=bonus.influence;
   if (state.campaignVariety===1) sources.atlases=cities.reduce((n,city)=>n+(city.atlasCopies || 0),0);
   stats.capitalIncome+=bonus.capital || 0;
   if (adopted(state,seat,'harborCommission')) stats.capitalIncome += 3 * cities.filter(c=>c.buildings.includes('harbor')).length;
@@ -1078,14 +1084,15 @@ export function getProductionOptions(state,cityId,{replace=false}={}) {
     else if (item==='harbor' && !berth) reason='Settle on the shore or claim a shore district connected to this city within two hexes.';
     else if (WONDERS[item] && state.players[city.seat].capital+(replace ? city.queue?.grant || 0 : 0)<def.grant) reason='You need '+def.grant+' capital.';
     else if (WONDERS[item] && !getWonderSites(state,city.id,item).length) reason='Claim an empty land tile within two hexes of the city.';
-    const gold=purchasePrice(city,item,def.required);
     const current=city.queue?.item===item;
+    const required=current ? city.queue.required : def.required;
+    const gold=purchasePrice(city,item,required,era.id);
     const buyReason=kind==='project' ? 'Orbital Survey requires city production.' : WONDERS[item] ? 'University wonders require city production.' : scenicStatus ? 'Scenic works require city production.' :
       (current && state.phase==='playing' && seatMayOrder(state,city.seat) ? populationReason || financing : reason) ||
       (!gold ? 'This project is ready for completion.' : '') ||
       (state.players[city.seat].capital+(replace && !current ? city.queue?.grant || 0 : 0)<gold ? 'Not enough gold.' : '') ||
       (kind==='unit' && !deploymentTile(state,city,item) ? 'No deployment tile is available. Move a unit before buying.' : '');
-    return {gold,buyReason,buyEnabled:!buyReason,item,label:def.name,kind,...(scenicStatus && {scenicWonder:def.landmark}),...(kind==='unit' && {upkeep:unitUpkeep(item)}),era:def.era || null,saved:parkedProduction(city,item),turns:populationReason?null:constructionTurns(state,city,def.required-(current?city.queue.progress:parkedProduction(city,item)),rate),required:def.required,enabled:!reason,reason};
+    return {gold,purchaseEra:era.id,buyReason,buyEnabled:!buyReason,item,label:def.name,kind,...(scenicStatus && {scenicWonder:def.landmark}),...(kind==='unit' && {upkeep:unitUpkeep(item)}),era:def.era || null,saved:parkedProduction(city,item),turns:populationReason?null:constructionTurns(state,city,required-(current?city.queue.progress:parkedProduction(city,item)),rate),required,enabled:!reason,reason};
   });
 }
 const SCIENCE = {bank:'science', income:'scienceIncome', known:'technologies', focus:'research',
@@ -1190,7 +1197,7 @@ function cloneGame(state) {
 function produceCityTurn(state,city) {
   const yieldNow=getCityYield(state,city.id);
   const previousPopulation=city.population;
-  feedCity(city, foodForecast(city,yieldNow.food,extraHousing(state.players[city.seat])));
+  feedCity(city, foodForecast(city,yieldNow.food,housingBonus(state,city)));
   if (city.population!==previousPopulation) {
     const verb=city.population>previousPopulation?' grew to ':' fell to ';
     record(state,city.seat,'population',city.name+verb+city.population+' residents.',city.tile,{city:city.id});

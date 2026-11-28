@@ -48,7 +48,7 @@ test('team assignments are validated, public, and share visible land while keepi
   assert.deepEqual(standard,createGame(['A','B'],'sf',{seed:1,difficulty:'normal'}));
   assert.ok(!Object.hasOwn(standard,'teams'));
   assert.equal(getTeamId(standard,1),1);
-  for(const teams of [[0,0],[0],[0,4],[-1,2],['0',1],new Array(2)]) {
+  for(const teams of [[0,0],[0],[0,8],[-1,2],['0',1],new Array(2)]) {
     assert.throws(()=>createGame(['A','B'],'la',{teams}),/team/i);
   }
   assert.throws(()=>createGame(['A','B'],'la',{difficulty:'unknown'}),/difficulty/i);

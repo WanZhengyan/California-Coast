@@ -1,3 +1,4 @@
+import {CIVILIZATIONS} from './civilizations.js';
 import {paintCampaignLens} from './campaign-lenses.js';
 import {inkWaterways,inkRiverBridge,waterCaptions} from './water-chart.js';
 import {battleMarkers,paintBattleReport} from './battle-overlay.js';
@@ -15,7 +16,6 @@ import {translate} from './i18n.js';
 import {renderReliefAtlas, RELIEF_PITCH} from './terrain-relief.js';
 import {cameraProject,cameraUnproject,centeredCamera,zoomedCamera,pannedCamera,mapFitZoom} from './map-camera.js';
 /* Illustrated, pointy-top, odd-row-offset California campaign maps. */
-const FACTION = ['#efbb62','#69b7c7','#8ab98a','#dc8c9f'];
 const places = {
   griffith: 'Griffith Observatory', hollywood: 'Hollywood', pier: 'Santa Monica',
   downtown: 'Downtown LA', westwood: 'Westwood', rosebowl: 'Rose Bowl', airport: 'LAX'
@@ -483,7 +483,8 @@ function label(g,text,x,y,accent,scale) {
   g.fillStyle='#f3e9cf';g.fillText(text,0,.5);g.restore();
 }
 function factionColor(model,seat) {
-  return model.players[seat]?.color||FACTION[seat%FACTION.length]||FACTION[0];
+  const player=model.players[seat];
+  return player?.color || CIVILIZATIONS[player?.faction ?? seat]?.color || CIVILIZATIONS[0].color;
 }
 function unitAnchor(model,tile) {
   const t=model.byId.get(tile);if(!t)return null;
@@ -909,10 +910,10 @@ function overlayUnitBoxes(model,scale) {
 }
 
 function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxes) {
-  const {board={},players=[]}=model;
+  const {board={}}=model;
   const piece=(tile,paint)=>upright(g,...pos(tile.q,tile.r),model.pitch,paint);
   const pitch=model.pitch||1;
-  const getFaction=owner=>players[owner]?.color||FACTION[owner%4]||FACTION[0];
+  const getFaction=owner=>factionColor(model,owner);
   if(territories){
     for(const t of tiles){
       if(model.fog && !model.fog.visible.has(t.id))continue;
@@ -1397,7 +1398,7 @@ export function createAtlas(host, options = {}) {
       const still=Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
       const player=model.players[report.attacker.seat];
       if(manual && !replay?.pinned && !returnCamera)returnCamera=[cx,cy];
-      replay={report,...points,still,pinned:manual,color:player?.color || FACTION[player?.faction] || '#d58a6c',start:performance.now(),duration};
+      replay={report,...points,still,pinned:manual,color:player ? factionColor(model,report.attacker.seat) : '#d58a6c',start:performance.now(),duration};
       const [x,y]=points.to;
       const outside=obscured(x,y,48);
       if(manual){cancelAnimationFrame(tween);centerAt(x,y);}

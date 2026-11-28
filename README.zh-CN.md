@@ -1,6 +1,6 @@
 # Civilization CA · 加州战役
 
-一款可供 1–4 人游玩的回合制策略游戏。你带领一名开拓者来到加州，选择在哪里建都，然后一步步探索洛杉矶、旧金山湾或圣迭戈湾。沿海城市能修建港口，把船开进内陆水道；擅长科研的城市可以建造大学，缩短通往下一项科技的时间。
+一款可供 1–8 人游玩的回合制策略游戏。你带领一名开拓者来到加州，选择在哪里建都，然后一步步探索洛杉矶、旧金山湾或圣迭戈湾。沿海城市能修建港口，把船开进内陆水道；擅长科研的城市可以建造大学，缩短通往下一项科技的时间。
 
 **[开始帕萨迪纳新手教程](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=tutorial)** · [开始单人战役](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) · [创建联机房间](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host)
 
@@ -25,6 +25,8 @@ Civilization CA 是一款以加州为背景、独立开发的非官方网页游�
 [![「给单位下令」按钮及剩余待办数的局部放大图。点开可查看完整战役地图。](./docs/art/turn-orders-detail-v731-zh.webp)](./docs/art/turn-orders-v731-zh.webp)
 
 打开左侧生产面板，镜头会移到当前城市，标题显示城名和坐标。为学院等建筑选址时，点选高亮地块。城墙固定建在市中心。研究「机械化」后，已有城墙的城市可以建造现代城防。完工后，每轮可炮击一次，目标须是两格内可见的敌方野战部队。
+
+用金币购买可直接购入的单位或建筑时，只需为剩余生产力付费。每点剩余生产力的价格取决于己方文明当前的时代：拓荒时代 3 金币，工业时代 4 金币，现代 5 金币。例如，还差 10 点生产力的同一项目，三个时代的购买价分别是 30、40 和 50 金币。
 
 ## 在自然奇观旁兴建工程
 
@@ -89,12 +91,12 @@ Civilization CA 是一款以加州为背景、独立开发的非官方网页游�
 
 在首页选好地区后打开设置，地图会保留你选的地区。设置页会显示该地区的风景，并沿用首页的导航和语言切换按钮。你可以在这里选择电脑对手和胜利规则。
 
-![洛杉矶单人战役设置，已选一名简单难度的电脑对手](./docs/art/campaign-setup-v731-zh.webp)
+![洛杉矶单人战役设置，已选七名电脑对手和简单难度，共八个文明](./docs/art/campaign-setup-eight-zh.webp)
 
 | 模式 | 可以做什么 |
 | --- | --- |
-| [单人战役](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) | 选择文明、地图地区、尺寸和 0–3 个电脑对手。零对手练习可以按自己的节奏建设。每种地区与地图尺寸分别存档。 |
-| [创建房间](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host) | 房主可安排 2–4 个真人或电脑席位。想合作，就把朋友和自己分在同一队。队友共享视野和已探索的地图，各自指挥本方单位、城市和金库。 |
+| [单人战役](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) | 选择文明、地图地区、尺寸和 0–7 个电脑对手。零对手练习可以按自己的节奏建设。每种地区与地图尺寸分别存档。 |
+| [创建房间](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host) | 房间可设 2–8 个席位，含房主在内。其他席位可邀请朋友，也可安排电脑玩家。想合作，就把朋友和自己分在同一队。队友共享视野和已探索的地图，各自指挥本方单位、城市和金库。 |
 | [加入房间](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=join) | 输入房间码，或使用房主分享的邀请链接。玩家可以各自选择英语或简体中文。 |
 
 征服胜利要求控制所有初始首都，或淘汰最后一个敌对队伍。科技胜利要求研究「火箭技术」，然后在一座城市完成「轨道勘测计划」。标准模式允许这两条获胜路线。沿途可以发现自然奇观，也能为 UCLA、斯坦福、加州大学伯克利分校或加州理工选址；四所大学每局各只能建成一次。

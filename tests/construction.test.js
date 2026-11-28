@@ -38,6 +38,52 @@ test('the advertised gold cost discounts completed work and excludes wonders',()
  assert(opts.find(o=>o.item==='neighborhood').buyEnabled);
  s.players[0].civics=['charter'];assert.match(getProductionOptions(s,city(s).id,{replace:true}).find(o=>o.item==='ucla').buyReason,/wonders/);
 });
+test('the owner’s completed technologies and civics set the same purchase rate for old buildings and units',()=>{
+  const s=fresh(), c=city(s), owner=s.players[0];
+  s.players[1].technologies=['radio'];
+  owner.research='radio';
+  c.queue={item:'granary',required:10,progress:4,site:c.tile};
+  const offers=state=>getProductionOptions(state,c.id,{replace:true});
+  for(const [era,rate,technologies,civics] of [
+    ['frontier',3,[],[]],
+    ['industrial',4,['steam'],[]],
+    ['modern',5,[],['publicRadio']]
+  ]) {
+    Object.assign(owner,{technologies,civics,capital:100});
+    const view=campaignView(s,0);
+    for(const state of [s,view]) {
+      const quoted=offers(state);
+      const granary=quoted.find(o=>o.item==='granary'),scout=quoted.find(o=>o.item==='scout');
+      assert.equal(granary.purchaseEra,era);
+      assert.equal(granary.gold,6*rate);
+      assert.equal(scout.gold,scout.required*rate);
+    }
+    const offer=offers(view).find(o=>o.item==='granary');
+    const bought=applyAction(s,0,draftOrder(c,offer,true));
+    assert.equal(bought.players[0].capital,100-6*rate);
+    assert.ok(city(bought).buildings.includes('granary'));
+  }
+});
+test('parked work keeps its credit across eras and a stale quote cannot charge a higher price',()=>{
+  const s=fresh(), c=city(s);
+  c.parkedProduction={granary:4};
+  s.players[0].capital=120;
+  const quote=()=>getProductionOptions(s,c.id).find(o=>o.item==='granary');
+  const frontier=quote(),draft=draftOrder(c,frontier,true);
+  s.players[0].civics.push('conservation');
+  const industrial=quote();
+  assert.equal(industrial.gold,4*(industrial.required-4));
+  assert.throws(()=>applyAction(s,0,draft),/purchase price changed/);
+  assert.equal(s.players[0].capital,120);
+  const html=orderReview(draftOrder(c,industrial,true),c,industrial,[],String);
+  assert.ok(html.includes('<span>Industrial</span> · 4 <span>gold per production point</span>'));
+  s.players[0].capital=industrial.gold-1;
+  assert.equal(quote().buyEnabled,false);
+  assert.throws(()=>applyAction(s,0,draftOrder(c,industrial,true)),/Not enough gold/);
+  s.players[0].capital=industrial.gold;
+  assert.equal(quote().buyEnabled,true);
+  assert.equal(applyAction(s,0,draftOrder(c,industrial,true)).players[0].capital,0);
+});
 test('buying a building finishes immediately without advancing food, charging twice or accepting a stale quote',()=>{
  let s=fresh();s.players[0].capital=100;
  const quote=getProductionOptions(s,city(s).id).find(o=>o.item==='granary');
@@ -148,7 +194,7 @@ test('inspectable building and worksite data remains limited to observed ground'
 });
 import {translate} from '../docs/i18n.js';
 test('Chinese construction prompts preserve costs, project carryover and placement rules',()=>{
- for(const k of ['Buy with gold','Confirm project change','Work saved if you switch','Choose a highlighted tile on the map.','Confirm site','Gold cost','University wonders require city production.','No deployment tile is available. Move a unit before buying.'])assert.match(translate(k,'zh-CN'),/\p{Script=Han}/u,k);
+ for(const k of ['Buy with gold','Confirm project change','Work saved if you switch','Choose a highlighted tile on the map.','Confirm site','Gold cost','Buy the remaining work at your current era’s rate.','Current purchase rate','gold per production point','University wonders require city production.','No deployment tile is available. Move a unit before buying.'])assert.match(translate(k,'zh-CN'),/\p{Script=Han}/u,k);
 });
 test('old partially built city projects can be resumed, rushed and located without a migration',()=>{
  let s=fresh();const c=city(s);c.queue={item:'workshop',required:13,progress:5};s.players[0].capital=120;
@@ -166,7 +212,22 @@ test('the final review keeps the chosen illustration and quotes banked work or i
  const review=orderReview(draftOrder(c,o,false),c,o,[],String,'Explore & survey');
  for(const evidence of ['./art/scout.webp','Explore &amp; survey','Estimated completion','>'+o.turns+' turn','Production remaining</dt><dd>'+(o.required-2),'Stored production</dt><dd>2 / '+o.required])assert.ok(review.includes(evidence),evidence);
  const purchase=orderReview(draftOrder(c,o,true),c,o,[],String);
- assert.ok(purchase.includes('Immediately') && purchase.includes('Gold cost</dt><dd>'+o.gold));
+ assert.ok(purchase.includes('Immediately') && purchase.includes('Gold cost</dt><dd>'+(o.required-2)+' × 3 = '+o.gold));
  assert.ok(!purchase.includes('Production remaining'));
  for(const phrase of ['Estimated completion','Immediately','Production remaining'])assert.match(translate(phrase,'zh-CN'),/\p{Script=Han}/u,phrase);
+});
+test('purchase review and map placement show the price calculation after stored work is credited',()=>{
+  const s=fresh(), c=city(s);
+  Object.assign(s.players[0],{technologies:['steam'],capital:100});
+  for(const [stored,calculation] of [[0,'10 × 4 = 40'],[4,'6 × 4 = 24']]) {
+    c.parkedProduction={granary:stored};
+    const option=getProductionOptions(s,c.id).find(o=>o.item==='granary');
+    const sites=getProjectSites(s,c.id,'granary'),draft={...draftOrder(c,option,true),site:c.tile};
+    const bar={dataset:{}};
+    paintSiteBar(bar,draft,c,option,sites,true);
+    for(const html of [orderReview(draft,c,option,sites,String),bar.innerHTML]) {
+      assert.ok(html.includes('Gold cost</dt><dd>'+calculation+' <span>gold</span>'));
+      assert.equal(html.includes('Stored production</dt><dd>4 / 10'),stored>0);
+    }
+  }
 });

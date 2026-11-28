@@ -6,7 +6,7 @@ import {freightPanel} from '../docs/harbor-ledger-ui.js';
 import {freightCourse} from '../docs/freight-course.js';
 
 function twoPorts() {
-  let s=createGame(['Coast','Valley'],'la',{seed:17,mapSize:'large',victoryMode:'conquest'});
+  let s=createGame([{name:'Coast',civilization:'valley'},{name:'Valley',civilization:'republic'}],'la',{seed:17,mapSize:'large',victoryMode:'conquest'});
   s.campaignVariety=1;
   const unit=type=>s.units.find(u=>u.seat===0 && u.type===type);
   const city=()=>s.cities.filter(c=>c.seat===0);

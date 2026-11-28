@@ -6,7 +6,7 @@ import {navalStoresOrder} from '../docs/voyage-stores.js';
 // Two founding settlers. The rival settles across a crooked channel. A scout
 // spots that city before the cutter charts the channel and returns to port.
 function bayOpening(){
-  let state=createGame(['Coast','Bank'],'sf',{seed:5,mapSize:'large',victoryMode:'conquest'});
+  let state=createGame([{name:'Coast',civilization:'pacific'},{name:'Bank',civilization:'republic'}],'sf',{seed:5,mapSize:'large',victoryMode:'conquest'});
   state.fieldCommandRevision=1;
   const order=a=>{state=applyAction(state,state.turn,a);};
   const end=()=>order({type:'end'});

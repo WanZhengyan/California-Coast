@@ -33,7 +33,7 @@ test('seats keep their names while a separate draw assigns distinct civilization
     assert.match(applyAction(state,0,{type:'end'}).log.at(-1).text,new RegExp(FACTIONS[a.faction].name));
     assert.equal(createGame(seats,'sd',{seed}).players[0].faction,a.faction);
   }
-  assert.equal(first.size,4);assert.equal(pairs.size,12);
+  assert.equal(first.size,FACTIONS.length);assert.ok(pairs.size>=24);
 });
 
 test('one unclaimed settler becomes a genuine first capital with territory only after founding',async()=>{
@@ -167,4 +167,62 @@ test('the old Los Angeles footprint is retained when twenty spaced towns fit aro
   assert.equal(s.mapSize ?? 'standard','standard');
   assert.equal(s.cities.length,20);
   assert.ok(s.cities.every(city=>s.cities.every(other=>city===other || hexDistance(city.tile,other.tile)>=3)));
+});
+
+test('eight independent civilizations can all found, play a full round and resume their campaign',async()=>{
+  const {FACTIONS,applyAction,campaignView,getSettlementAssessment,migrateGame}=await import('../docs/rules.js');
+  const {teamLabel}=await import('../docs/teams.js');
+  const seats=FACTIONS.map(({id},seat)=>({name:'Player '+(seat+1),civilization:id}));
+  const teams=seats.map((_,seat)=>seat);
+  assert.equal(teams.length,8);
+  assert.equal(teamLabel(teams.at(-1)),'Team H');
+  for (const region of ['la','sf','sd']){
+    const setup={seed:17,mapSize:'large',teams};
+    let game=createGame(seats,region,setup);
+    assert.deepEqual(game,createGame(seats,region,setup));
+    assert.deepEqual(game.players.map(p=>p.faction),teams);
+    assert.equal(new Set(game.players.map(p=>p.color)).size,8);
+    const homes=game.units.map(u=>u.tile);
+    for(const seat of teams){
+      const view=campaignView(game,seat),unit=view.units.find(u=>u.seat===seat);
+      assert.equal(game.turn,seat);
+      assert.equal(getSettlementAssessment(view,unit.id,unit.tile).status,'now');
+      assert.ok(homes.every(id=>id===unit.tile || hexDistance(id,unit.tile)>=5));
+      game=applyAction(game,seat,{type:'found',unit:unit.id});
+      game=applyAction(game,seat,{type:'end'});
+    }
+    assert.equal(game.phase,'playing');
+    assert.equal(game.turn,0);
+    assert.equal(game.round,2);
+    assert.deepEqual(game.cities.map(c=>c.originalSeat),teams);
+    assert.deepEqual(migrateGame(JSON.parse(JSON.stringify(game))),game);
+  }
+  assert.throws(()=>createGame([...seats,{name:'Extra'}]),/two to eight/);
+});
+
+test('seven governors get their full starting cities on each selectable map without blocking the human capital',async()=>{
+  const {getSettlementAssessment}=await import('../docs/rules.js');
+  const difficulty=['hard','normal','easy','hard','normal','easy','hard'];
+  for(const region of ['la','sf','sd'])for(const size of ['large','grand','epic']){
+    const mixed=size==='grand';
+    const seats=[{name:'You'},...difficulty.map(level=>({bot:true,difficulty:mixed ? level : 'hard'}))];
+    const game=createGame(seats,region,{mapSize:size,seed:417003});
+    assert.equal(game.mapSize,size);
+    const [home]=game.units;
+    assert.equal(game.units.length,1);
+    assert.equal(getSettlementAssessment(game,home.id,home.tile).status,'now');
+    for(const site of [home.tile,...getMap(game).neighbors(home.tile)]){
+      assert.equal(game.board[site].owner,null);
+      assert.ok(game.cities.every(c=>hexDistance(site,c.tile)>=3));
+    }
+    for(let seat=1;seat<8;seat++){
+      const cities=game.cities.filter(c=>c.seat===seat);
+      assert.equal(cities.length,{easy:1,normal:3,hard:5}[seats[seat].difficulty]);
+      assert.equal(cities.filter(c=>c.originalSeat===seat).length,1);
+      for(const city of cities){
+        assert.equal(game.board[city.tile].owner,seat);
+        assert.ok(game.cities.every(c=>city===c || hexDistance(city.tile,c.tile)>=3));
+      }
+    }
+  }
 });

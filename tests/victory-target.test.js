@@ -65,7 +65,7 @@ test('default and historical states stay at 125 while nondefault goals survive s
 });
 
 test('practice is an explicit single-human opening with neutral camps, ordinary fog and consecutive player turns',()=>{
-  assert.throws(()=>createGame(['You'],'la',{seed:76}),/two to four/);
+  assert.throws(()=>createGame(['You'],'la',{seed:76}),/two to eight/);
   assert.throws(()=>createGame([{bot:true}],'la',{seed:76,practice:true}),/one human/);
   assert.throws(()=>createGame(seats,'la',{seed:76,practice:true}),/one human/);
   for(const region of ['la','sf','sd']) for(const mapSize of ['standard','large']) {

@@ -1,4 +1,5 @@
 import {DEFAULT_MAP_SIZE,validMapSize} from './maps.js';
+import {MAX_PLAYERS} from './civilizations.js';
 import {createGame, migrateGame, TARGET_SCORE} from './rules.js';
 
 export const SOLO_KEY = 'angel-basin.solo.v1';
@@ -13,13 +14,13 @@ export function restoreSolo(state) {
   if (!Array.isArray(state?.players) || !state.board || !Array.isArray(state.log) || !['finished','playing'].includes(state.phase)) return null;
   const validRoster = state.practice === true
     ? state.players.length === 1 && state.players[0] && !state.players[0].bot
-    : state.players.length >= 2 && state.players.length <= 4;
+    : state.players.length >= 2 && state.players.length <= MAX_PLAYERS;
   if (!validRoster) return null;
   try { return migrateGame(state); } catch { return null; }
 }
 
 export function newSolo(region, mapSize=DEFAULT_MAP_SIZE, rivals = 3, scoreTarget = TARGET_SCORE, difficulty = 'normal', {victoryMode='standard',civilization='random'}={}) {
-  if (!Number.isInteger(rivals) || rivals < 0 || rivals > 3) throw new RangeError('Choose zero to three computer opponents.');
+  if (!Number.isInteger(rivals) || rivals < 0 || rivals >= MAX_PLAYERS) throw new RangeError('Choose zero to seven computer opponents.');
   const players = [{name:'You',civilization}, ...Array.from({length:rivals}, ()=>({bot:true}))];
   return createGame(players, region, {mapSize, scoreTarget, victoryMode, difficulty:rivals ? difficulty : 'normal', practice:rivals === 0});
 }

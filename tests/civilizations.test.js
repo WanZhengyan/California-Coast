@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {CIVILIZATIONS,allocateCivilizations,validCivilizationPick} from '../docs/civilizations.js';
 import {seededRandom,shuffled} from '../docs/opening.js';
-import {applyAction,campaignView,createGame,getCityYield,getStats,migrateGame} from '../docs/rules.js';
+import {applyAction,campaignView,createGame,getCityYield,getPopulationReport,getStats,migrateGame} from '../docs/rules.js';
 import {projectForSeat} from '../docs/vision.js';
 
 const ids=CIVILIZATIONS.map(civ=>civ.id);
@@ -39,19 +39,20 @@ test('every 1–4 seat combination reserves explicit choices before drawing the 
   assert.throws(()=>createGame([{civilization:'republic'},{civilization:'republic'}]),/only once/);
 });
 
-test('unspecified seats retain the published seeded civilization draw',()=>{
-  const pairs=new Set();
-  for (let seed=0;seed<64;seed++) {
-    const before=shuffled([0,1,2,3],seededRandom(seed,'civilizations'));
-    assert.deepEqual(allocateCivilizations([undefined,'random',undefined,'random'],seed),before);
-    pairs.add(allocateCivilizations(['random','random'],seed).join(','));
+test('new draws sample every civilization, while classic seeds reproduce the original four',()=>{
+  const pairs=new Set(), picks=[undefined,'random',undefined,'random'];
+  for (let seed=0;seed<512;seed++) {
+    const draw=shuffled(ids.map((_,index)=>index),seededRandom(seed,'civilizations'));
+    assert.deepEqual(allocateCivilizations(picks,seed),draw.slice(0,4));
+    assert.deepEqual(allocateCivilizations(picks,seed,true),shuffled([0,1,2,3],seededRandom(seed,'civilizations')));
+    pairs.add(draw.slice(0,2).join(','));
   }
-  assert.equal(pairs.size,12);
+  assert.equal(pairs.size,ids.length*(ids.length-1));
 });
 
 test('selecting human and bot civilizations leaves starts, forces, sight, deposits and initiative untouched',()=>{
   for (const map of ['la','sf','sd']) {
-    const inputs=ids.map((id,i)=>({name:'Seat '+i,bot:i>0,civilization:id}));
+    const inputs=ids.slice(0,4).map((id,i)=>({name:'Seat '+i,bot:i>0,civilization:id}));
     const options={seed:32,drawInitiative:true,teams:[0,0,1,1],simultaneousTeams:true};
     const selected=createGame(inputs,map,options);
     const random=createGame(inputs.map(({civilization,...seat})=>seat),map,options);
@@ -80,15 +81,19 @@ test('selecting human and bot civilizations leaves starts, forces, sight, deposi
 });
 
 const expectedBonuses={
-  republic:[1,0,0,0],
-  pacific:[0,0,2,0],
-  valley:[0,2,0,0],
-  arroyo:[0,0,0,1]
+  republic:[1,0,0,0,0,0],
+  pacific:[0,0,2,0,0,0],
+  valley:[0,2,0,0,0,0],
+  arroyo:[0,0,0,1,0,0],
+  redwood:[0,0,0,0,1,0],
+  sierra:[0,0,0,0,0,0],
+  delta:[0,1,1,0,0,0],
+  channel:[0,0,0,0,0,1]
 };
 
 function economy(state, seat, cityId) {
   const city=getCityYield(state,cityId), seatStats=getStats(state,seat);
-  return [city.production,city.food,seatStats.capitalIncome,seatStats.scienceIncome];
+  return [city.production,city.food,seatStats.capitalIncome,seatStats.scienceIncome,seatStats.cultureIncome,seatStats.influenceIncome];
 }
 function difference(after,before) {
   return after.map((value,index)=>value-before[index]);
@@ -115,7 +120,7 @@ for (const civilization of ids) {
     assert.deepEqual(difference(economy(state,0,cityId),economy(historicalLoaded,0,cityId)),expected);
     assert.deepEqual(economy(projected,0,cityId),economy(state,0,cityId));
     assert.equal(getCityYield(projected,cityId).capital-getCityYield(historical,cityId).capital,expected[2]);
-    const ledger=g=>[g.cities[0].queue.progress,g.cities[0].food,g.players[0].capital,g.players[0].science];
+    const ledger=g=>[g.cities[0].queue.progress,g.cities[0].food,g.players[0].capital,g.players[0].science,g.players[0].culture,g.players[0].influence];
     assert.deepEqual(difference(ledger(applyAction(state,0,{type:'end'})),ledger(applyAction(historicalLoaded,0,{type:'end'}))),expected);
   });
 }
@@ -129,7 +134,7 @@ test('losing the original capital pauses the trait, recapturing restores it and 
       city.seat=holder;city.originalSeat=founder;
       const neutral={...game,civilizationTraits:undefined};
       const diff=difference(economy(game,holder,city.id),economy(neutral,holder,city.id));
-      assert.deepEqual(diff,holder===0 && founder===0 ? expectedBonuses[civilization] : [0,0,0,0]);
+      assert.deepEqual(diff,holder===0 && founder===0 ? expectedBonuses[civilization] : [0,0,0,0,0,0]);
     }
     const additional={...city,id:'additional',tile:game.units[0].tile,originalSeat:null};
     game.cities.push(additional);
@@ -142,4 +147,20 @@ test('losing the original capital pauses the trait, recapturing restores it and 
     assert.equal(Object.hasOwn(distant.players[0],'science'),false);
     assert.equal(distant.intel.hasFoundedCapital,false);
   }
+});
+
+test('Sierra housing admits a fourth resident only in the original capital',()=>{
+  let game=createGame([{civilization:'sierra'}],'la',{seed:23,practice:true});
+  game=applyAction(game,0,{type:'found',unit:game.units[0].id});
+  const city=game.cities[0];
+  city.population=3;
+  city.food=24;
+  game.players[0].technologies.push('agronomy');
+  const neutral={...game,civilizationTraits:undefined};
+  assert.equal(getPopulationReport(game,city.id).housing,4);
+  assert.equal(getPopulationReport(neutral,city.id).housing,3);
+  assert.equal(applyAction(game,0,{type:'end'}).cities[0].population,4);
+  assert.equal(applyAction(neutral,0,{type:'end'}).cities[0].population,3);
+  city.originalSeat=null;
+  assert.equal(getPopulationReport(game,city.id).housing,3);
 });

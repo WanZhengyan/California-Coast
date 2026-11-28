@@ -4,7 +4,7 @@ import {createGame,applyAction,campaignView,chooseBotAction,getMap,getProjectSit
 import {waterDistances} from '../docs/water-navigation.js';
 
 function playToFirstLakeStrike(researchPace=2) {
- const fresh=()=>createGame([{name:'Fleet'},{name:'Bank'}],'la',{seed:17,mapSize:'large',victoryMode:'conquest',researchPace});
+ const fresh=()=>createGame([{name:'Fleet',civilization:'valley'},{name:'Bank',civilization:'republic'}],'la',{seed:17,mapSize:'large',victoryMode:'conquest',researchPace});
  let s=fresh();
  const map=getMap(s),destination=s.units[1].tile;
  const lakeside=map.neighbors(destination).find(id=>map.byId[id].waterway);

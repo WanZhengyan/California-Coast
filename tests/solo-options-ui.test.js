@@ -20,11 +20,11 @@ function radioOptions(markup, name) {
 }
 
 test('solo setup identifies the practice board and total civilization count for every rival choice',()=>{
-  for(const selected of [0,1,2,3]) {
+  for(const selected of [0,1,2,3,4,5,6,7]) {
     const markup=rivalPicker(selected);
     assert.match(markup,/<fieldset[^>]*><legend>Computer opponents<\/legend>/);
     const options=radioOptions(markup,'rivals');
-    assert.deepEqual(options.map(option=>option.value),[0,1,2,3]);
+    assert.deepEqual(options.map(option=>option.value),[0,1,2,3,4,5,6,7]);
     assert.deepEqual(options.filter(option=>option.checked).map(option=>option.value),[selected]);
     assert.deepEqual(options[0].text,['0 rivals','Solo practice']);
     for(const {value,text} of options.slice(1)) assert.equal(text[1],(value+1)+' civilizations total');
