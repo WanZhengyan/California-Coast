@@ -21,7 +21,7 @@ In a new tutorial, your settler starts in Pasadena. One Easy computer rival alre
 Three decisions will get you through the opening.
 
 1. **What does the city need?** Start with a Scout to explore. Open **City production** to see the Settler card, your current population and the requirement of 3 residents to train or buy one. One resident leaves when the unit deploys, so a city of 3 goes back to 2. Choose Agronomy for food or Workshop Engineering to unlock the Workshop and speed up construction.
-2. **Do you need the next hex now?** Open **Influence** to see which parcel your city will gain from natural growth. You can wait, or spend 6 influence to take that parcel immediately. The panel shows the location, time saved and balance after purchase.
+2. **Do you need the next hex now?** Open **Influence** to see the next parcel and how long your city needs to claim it naturally. To take it immediately, pay 6 influence in the Frontier era, 9 in the Industrial era or 12 in the Modern era. Expansion stops five hexes from the city center. To reach land farther away, found another city.
 3. **Who still needs orders?** Check the button at the lower right. Its number counts all remaining decisions, including technology, civics and city production. When it reads **Unit needs orders**, click it to select the unit on the map. Move it, or choose **Skip this turn** to leave it in place. You can select it again and use its remaining movement before ending the turn. Once you’ve handled every decision in a solo game, the button reads **End turn**.
 
 [![Close-up of the Unit needs orders button and its count of remaining decisions. Open the full campaign map.](./docs/art/turn-orders-detail.webp)](./docs/art/turn-orders.webp)
@@ -29,6 +29,14 @@ Three decisions will get you through the opening.
 The left production drawer names the city and centers it on the exposed map. Pick a highlighted parcel for buildings such as the Academy. Walls always use the city center. After Motorization, a city with walls can build Modern fortifications and fire once per round at a visible enemy field formation within two hexes.
 
 Buying an eligible unit or building costs gold for its remaining production. In the Frontier era, each remaining production point costs 3 gold. That rate rises to 4 in the Industrial era and 5 in the Modern era. A project with 10 production left therefore costs 30, 40 or 50 gold, depending on your civilization’s current era.
+
+A city starting from zero invested production pays the following prices for advanced units. Each gold quote uses the earliest era in which the unit can be trained.
+
+| Unit | Production | Gold to buy |
+| --- | ---: | ---: |
+| Field Artillery | 22 | 88 |
+| Escort Destroyer | 30 | 150 |
+| Armored Column | 32 | 160 |
 
 ## Build beside a natural wonder
 
@@ -71,6 +79,8 @@ Open **Technology** or **Civics** on the left of the map and scroll down through
 ## Armies and rivals
 
 Each computer starts a new campaign with one city on Easy, three on Normal and five on Hard. Each city starts with one resident. Human players choose where to settle with their original Settler.
+
+Governors and the default external agent look for a safe route to a site with food and production before training another Settler. Each new city gets its own production queue, so it can train a unit while the capital builds something else.
 
 Open the treasury to see gross income, unit maintenance and net income. A Militia costs 1 gold per harvest, Field Artillery costs 4 and an Armored Column costs 6. The production and upgrade panels quote recurring costs before confirmation. When gold runs short, the treasury carries the balance forward. You can retire a unit or raise income to recover.
 

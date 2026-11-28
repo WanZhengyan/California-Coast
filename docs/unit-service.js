@@ -1,15 +1,17 @@
 import {seatMayOrder} from './team-turns.js';
 
+// Artillery, armor and destroyer refits charge 60% of the production difference
+// at the destination era’s gold rate, rounded to the nearest gold.
 const specializations={
   cutter:[{to:'frigate',cost:13},{to:'ironclad',cost:15}],
-  frigate:[{to:'destroyer',cost:14}],
-  ironclad:[{to:'destroyer',cost:13}],
+  frigate:[{to:'destroyer',cost:42}],
+  ironclad:[{to:'destroyer',cost:33}],
   scout:[{to:'skirmisher',cost:7},{to:'cavalry',cost:9}],
   melee:[{to:'pikes',cost:7},{to:'sappers',cost:11}],
   ranged:[{to:'skirmisher',cost:7}],
   pikes:[{to:'riflemen',cost:9}],
-  skirmisher:[{to:'artillery',cost:13}],
-  sappers:[{to:'armor',cost:16}]
+  skirmisher:[{to:'artillery',cost:26}],
+  sappers:[{to:'armor',cost:48}]
 };
 // Existing save files identify formations by type. Derive their service paths from
 // the current unit catalogue, so veterans loaded from older campaigns retain them.

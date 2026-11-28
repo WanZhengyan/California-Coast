@@ -77,7 +77,7 @@ test('adopted stances modify banked income and council labels translate',()=>{
   const bank=s.players[0].capital;
   s=round(s);assert.equal(s.players[0].capital,bank+changed.capitalIncome);
   s.players[0].influence=2;
-  assert.throws(()=>policy(s,'balanced'),/need 3 influence/);
+  assert.throws(()=>policy(s,'balanced'),/need 5 influence/);
   for (const p of policyOptions(s,0)) {
     assert.match(translate(p.name,'zh-CN'),/\p{Script=Han}/u);
     assert.match(translate(p.description,'zh-CN'),/\p{Script=Han}/u);

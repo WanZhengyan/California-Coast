@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,applyAction,campaignView,getMap} from '../docs/rules.js';
+import {cityProfilePage} from '../docs/city-profile.js';
+import {translate} from '../docs/i18n.js';
 import {influencePanelModel,influencePanelHtml} from '../docs/influence-panel.js';
 
 function opening(){
@@ -52,4 +54,40 @@ test('the panel excludes foreign and hidden targets, escapes city names and hono
   const html=influencePanelHtml(model,'en');
   assert.match(html,/&lt;New town&gt;/);
   assert.doesNotMatch(html,/<New town>/);
+});
+
+test('the bilingual influence panel quotes a real land purchase and charter at the acting civilization’s era',()=>{
+  const start=opening();
+  const state=applyAction(start,0,{type:'found',unit:start.units.find(u=>u.seat===0).id});
+  const player=state.players[0],city=state.cities[0];
+  city.name='Preview City';
+  for(const [era,tech,civ,claimFee,charterFee,switchFee] of [
+    ['Frontier',[],[],0,6,3],['Industrial',['steam'],[],2,9,5],['Modern',[],['publicRadio'],4,12,6]
+  ]){
+    Object.assign(player,{technologies:tech,civics:['publicWorks',...civ],capital:20,influence:30,policyRound:0});
+    for(const lang of ['en','zh-CN']){
+      const model=panel(state,lang),html=influencePanelHtml(model,lang);
+      const claim=model.cards.find(c=>c.id==='claim').selected,charter=model.cards.find(c=>c.id==='border').selected;
+      assert.equal(model.era,translate(era,lang));
+      assert.equal(claim.cost,claimFee);
+      assert.equal(claim.gold,4);
+      assert.ok(claim.detail.includes('Preview City'));
+      assert.equal(charter.cost,charterFee);
+      assert.equal(model.cards.find(c=>c.id==='policy').selected.cost,switchFee);
+      assert.ok(html.includes(lang==='en'?'Expand now · '+charterFee+' influence':'立即扩张 · '+charterFee+' 影响力'));
+      const price=(claimFee?claimFee+(lang==='en'?' influence':' 影响力')+' + ':'')+(lang==='en'?'4 gold':'4 金币');
+      assert.ok(html.includes((lang==='en'?'Claim district · ':'拓展领土 · ')+price));
+      const claimed=applyAction(state,0,claim.action),expanded=applyAction(state,0,charter.action);
+      assert.equal(claimed.players[0].influence,30-claimFee);
+      assert.equal(claimed.players[0].capital,16);
+      assert.equal(expanded.players[0].influence,30-charterFee);
+      assert.ok(cityProfilePage(expanded,0,city.id,'history').includes(charterFee+' influence'));
+      assert.ok(translate(expanded.log.at(-1).text,'zh-CN').includes(charterFee+' 点影响力'));
+    }
+  }
+  player.influence=0;
+  const locked=panel(state,'zh-CN');
+  assert.match(locked.cards.find(c=>c.id==='claim').reason,/需要 4 .*影响力/);
+  assert.match(locked.cards.find(c=>c.id==='border').reason,/需要 12 .*影响力/);
+  assert.match(influencePanelHtml(locked,'zh-CN'),/data-issue="claim" disabled/);
 });

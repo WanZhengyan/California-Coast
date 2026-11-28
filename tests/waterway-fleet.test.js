@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {waterKind,waterDistances} from '../docs/water-navigation.js';
 import {fisheryPort,harborSites} from '../docs/maritime.js';
+import {hexDistance} from '../docs/hex-distance.js';
 const chart={sea:{terrain:'ocean'},mouth:{terrain:'ocean',waterway:'river'},bend:{terrain:'ocean',waterway:'river'},lake:{terrain:'ocean',waterway:'lake'},town:{terrain:'plains'},shore:{terrain:'coast'},pond:{terrain:'ocean',waterway:'lake'}};
 const edges={sea:['mouth','shore'],mouth:['sea','bend','town'],bend:['mouth','lake'],lake:['bend','town'],town:['mouth','lake','pond'],shore:['sea'],pond:['town']};
 const neighbors=id=>edges[id];
@@ -23,11 +24,14 @@ test('harbors may launch on a river or lake, and boats cannot cross an interveni
 
 test('inland crews work three charted water steps from port, versus two at sea',()=>{
  const s=fixture();s.cities[0].portTile='sea';
- assert.equal(fisheryPort(s,0,'lake',chart,neighbors)?.id,'riverport');
- assert.equal(fisheryPort(s,0,'lake',chart,neighbors,new Set(['sea','lake','bend'])),null);
- assert.equal(fisheryPort(s,0,'lake',{...chart,lake:{terrain:'ocean'}},neighbors),null);
- s.board.lake.owner=1;assert.equal(fisheryPort(s,0,'lake',chart,neighbors),null);
- s.board.lake.owner=null;s.board.lake.naturalWonder='protected';assert.equal(fisheryPort(s,0,'lake',chart,neighbors),null);
+ const coords={town:'3,3',lake:'4,3'};
+ const distance=(a,b)=>hexDistance(coords[a],coords[b]);
+ const port=(water=chart,charted)=>fisheryPort(s,0,'lake',water,neighbors,charted,distance);
+ assert.equal(port()?.id,'riverport');
+ assert.equal(port(chart,new Set(['sea','lake','bend'])),null);
+ assert.equal(port({...chart,lake:{terrain:'ocean'}}),null);
+ s.board.lake.owner=1;assert.equal(port(),null);
+ s.board.lake.owner=null;s.board.lake.naturalWonder='protected';assert.equal(port(),null);
 });
 
 import {fishingTask,runFishingTask} from '../docs/maritime.js';

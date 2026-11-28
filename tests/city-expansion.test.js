@@ -13,12 +13,12 @@ function founded(mapId='la',mapSize='standard',seed=21895) {
   const setup=createGame([{name:'West'},{name:'East'}],mapId,{seed,mapSize});
   return applyAction(setup,0,{type:'found',unit:setup.units.find(u=>u.seat===0).id});
 }
-test('the frontier follows contiguous friendly land and stops after three steps', () => {
+test('the frontier follows contiguous friendly land and stays within five hexes of its city', () => {
   const s=founded(), c=s.cities[0], map=getMap(s), parcels=borderParcels(s,c,map);
   assert.ok(parcels.length>0);
   for(const {id,distance} of parcels) {
     assert.equal(s.board[id].owner,null);
-    assert.ok(distance<=3 && hexDistance(c.tile,id)<=distance);
+    assert.ok(distance<=5 && hexDistance(c.tile,id)===distance);
     assert.ok(map.neighbors(id).some(n=>s.board[n].owner===0));
   }
   for(const id of map.neighbors(c.tile))s.board[id]={...s.board[id],owner:1};
@@ -194,7 +194,8 @@ test('surveying and federation speed the forecast and the actual annexation whil
   for (const item of ['charter','landRegistry','federation']) state=applyAction(state,0,{type:'civic',item});
   const report=getCityExpansion(state,city.id);
   assert.equal(report.rate,surveyed.rate+2);
-  assert.equal(report.turns,2);
+  assert.equal(report.required,12);
+  assert.equal(report.turns,3);
   assert.deepEqual(getCityExpansion(campaignView(state,0),city.id),report);
   const html=borderSummary(report,getMap(state).byId[report.tile],String);
   assert.match(html,/Land Surveying<\/span><b>\+1/);
@@ -204,6 +205,9 @@ test('surveying and federation speed the forecast and the actual annexation whil
   state=applyAction(state,1,{type:'end'});
   assert.equal(state.actionsLeft,2);
   state=applyAction(state,0,{type:'end'});
+  assert.equal(state.board[report.tile].owner,null);
+  assert.equal(state.cities[0].borderProgress,8);
+  state=applyAction(applyAction(state,1,{type:'end'}),0,{type:'end'});
   assert.equal(state.board[report.tile].owner,0);
   assert.equal(state.cities[0].borderClaims,1);
 });

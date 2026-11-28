@@ -33,7 +33,7 @@ const copy = {
   ],
   influence: [
     ['Expand now or save influence','提前扩地，还是保留影响力？'],
-    ['Compare the next parcel with its natural growth timer. Paying 6 influence claims it now. Waiting keeps your balance and leaves the city to expand on its own.','看看下一格土地在哪里，以及自然扩张还要几回合。花 6 点影响力可以立即取得它，也可以保留余额，等城市自然扩张。'],
+    ['Open Influence to locate the next parcel and see its price. If natural growth is only one turn away, you can save the influence and let the city take it next turn.','打开「影响力」，看看下一块地的位置和当前价格。如果只差一回合就会自然扩张，你可以保留影响力，等城市在下一回合取得它。'],
     ['Review the parcel','查看扩地选项']
   ],
   turn: [

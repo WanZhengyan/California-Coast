@@ -29,7 +29,7 @@ import {fishingTask} from './maritime.js';
 import {modeLabels} from './campaign-choices.js';
 import {SCIENCE_PROJECT} from './victory-rules.js';
 import {borderSummary} from './border-summary.js';
-import {BORDER_CHARTER_COST,getCityExpansions} from './rules.js';
+import {getBorderCharter,getCityExpansions} from './rules.js';
 import {NATURAL_WONDERS,neighboringWonders,discoveredNaturalWonders} from './natural-wonders.js';
 import {SCENIC_WORKS,getScenicWorkStatus} from './scenic-works.js';
 import {scenicProjectFor,scenicProjectDetails,scenicGate,scenicLandmark,scenicSiteHint} from './scenic-project-ui.js';
@@ -490,7 +490,8 @@ function inspect(){
     const expansion=expansionForecasts.get(c.id);
     info+=populationSummary(getPopulationReport(state,c.id))+borderSummary(expansion,mapRegion.byId[expansion?.tile],esc);
     if(own && expansion?.tile && state.intel?.borderCharters){
-      const label=getLanguage()==='zh-CN'?'查看提前扩张 · '+BORDER_CHARTER_COST+' 影响力':'Review expansion · '+BORDER_CHARTER_COST+' influence';
+      const quote=getBorderCharter(state,view.seat,c.id,expansionForecasts);
+      const label=getLanguage()==='zh-CN'?'查看提前扩张 · '+quote.cost+' 影响力':'Review expansion · '+quote.cost+' influence';
       info+='<button type="button" class="border-charter-link" data-influence-open data-influence-city="'+esc(c.id)+'" aria-haspopup="dialog" translate="no">'+esc(label)+'</button>';
     }
     info+=cityQueue(c);
@@ -539,7 +540,7 @@ function inspect(){
     }else if(state.intel?.visibleBerths?.includes(tile.id)){
       text("entity-kind","Marked berth");explanation="A harbor occupies or has reserved this water tile.";
     }else if(territory){
-      const cost=[territory.cost.capital && (territory.cost.capital+" capital"),territory.cost.influence && (territory.cost.influence+" influence"),"1 border order"].filter(Boolean).join(" · ");
+      const cost=[territory.cost.capital && (territory.cost.capital+" gold"),territory.cost.influence && (territory.cost.influence+" influence"),"1 border order"].filter(Boolean).join(" · ");
       actions=actionButton(territory.type,territory.label,cost,"gold",!mayOrder()||!territory.enabled);
       explanation=territory.reason || (state.actionsLeft===1 ? "1 border order remains this turn." : state.actionsLeft+" border orders remain this turn.");
     }else explanation=tile.waterway?"Ships spend one movement per water hex.":tile.terrain==="ocean"?"Land units cannot cross open water.":holding?.owner===view.seat?"Select a city to manage production or send a builder to improve nearby land.":"Select a unit to give orders or a city to set production.";

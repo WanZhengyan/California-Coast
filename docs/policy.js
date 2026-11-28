@@ -1,3 +1,4 @@
+import {influenceCost} from './influence-cost.js';
 // Each faction can fund one program. The saved value is a stable ID, independent of language.
 export const POLICIES = {
   balanced: {name:'Balanced budget', description:'Standard city yields with no program funded.'},
@@ -11,7 +12,7 @@ export const POLICIES = {
 export function policyOptions(state, seat) {
   const player=state.players[seat];
   const active=player.policy || 'balanced';
-  const fee=player.policyRound == null ? 0 : 3;
+  const fee=player.policyRound == null ? 0 : influenceCost(player,3);
   const hasCity=state.cities.some(c=>c.seat===seat);
   return Object.entries(POLICIES).map(([id,program])=>{
     const current=id===active;
@@ -22,7 +23,7 @@ export function policyOptions(state, seat) {
     else if (program.civic && !player.civics?.includes(program.civic)) reason='Civic required';
     else if (!hasCity) reason='Found a city first.';
     else if (player.policyRound===state.round) reason='The assembly has already voted this turn.';
-    else if (player.influence<fee) reason='You need 3 influence.';
+    else if (player.influence<fee) reason='You need '+fee+' influence.';
     return {id,...program,current,fee,reason,enabled:!reason};
   });
 }

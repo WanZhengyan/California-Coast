@@ -21,7 +21,7 @@ export function addPolicyPanel(council, state, seat, mayOrder, order) {
   heading.append(label,selected);
   panel.append(heading);
   const help=document.createElement('p');
-  help.textContent=canChoose ? 'Fund one program at a time. The first vote is free. Later changes cost 3 influence, once per turn.' :
+  help.textContent=canChoose ? 'Fund one program at a time. The first vote is free. Later changes cost influence at your current era’s rate, once per turn.' :
     'Adopt Municipal Charter or Public Works to fund a government program.';
   panel.append(help);
   const choices=document.createElement('div');
@@ -36,7 +36,7 @@ export function addPolicyPanel(council, state, seat, mayOrder, order) {
     name.textContent=option.name;
     effect.textContent=option.description;
     hint.textContent=option.reason==='Civic required' ? 'Requires '+CIVICS[option.civic].name+'.' :
-      option.reason || (option.fee ? 'Ratify for 3 influence' : 'Ratify for free');
+      option.reason || (option.fee ? 'Ratify for '+option.fee+' influence' : 'Ratify for free');
     button.append(name,effect,hint);
     button.onclick=()=>order({type:'policy',item:option.id});
     choices.append(button);

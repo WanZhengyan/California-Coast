@@ -1,4 +1,4 @@
-import {BORDER_CHARTER_COST, getActions, getBorderCharter, getCityExpansions, getInfluenceIncomeSources, getMap} from './rules.js';
+import {getActions, getEra, hexDistance, getBorderCharter, getCityExpansions, getInfluenceIncomeSources, getMap} from './rules.js';
 import {CIVICS, ERAS} from './progression.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {policyOptions} from './policy.js';
@@ -13,19 +13,18 @@ const availableFirst = (a,b) => Number(Boolean(a.reason)) - Number(Boolean(b.rea
 function influenceOrders(view,lang) {
   const {state,seat} = view;
   const map = getMap(state), L = local(lang), t = value => translate(value,lang);
-  const p = state.players[seat];
   function parcelName(id) {
     const tile=map.byId[id];
     return t(tile.name)+' ('+[tile.q,tile.r].map(n=>String(n).padStart(2,'0')).join(' / ')+')';
   }
   const cities = state.cities.filter(city => city.seat === seat);
+  const cityName=city=>city.name===map.byId[city.tile]?.name?t(city.name):city.name;
   const expansions = getCityExpansions(state,seat);
   const borders = cities.map(city => {
     const q = getBorderCharter(state,seat,city.id,expansions);
-    const cityName = city.name === map.byId[city.tile]?.name ? t(city.name) : city.name;
     const parcel = q.tile ? parcelName(q.tile) : '';
     const detail = q.tile ? L(`Annex ${parcel} now. Natural growth is due in ${q.turns} turns. Border progress resets from ${q.progress}/${q.required} to 0.`,`立即将「${parcel}」纳入领土。自然扩张还需 ${q.turns} 回合，扩张进度将从 ${q.progress}/${q.required} 归零。`) : '';
-    return {key:String(city.id),target:cityName,result:parcel,tile:q.tile,detail,reason:t(q.reason),cost:q.cost,action:{type:'charterBorder',city:city.id,tile:q.tile}};
+    return {key:String(city.id),target:cityName(city),result:parcel,tile:q.tile,detail,reason:t(q.reason),cost:q.cost,action:{type:'charterBorder',city:city.id,tile:q.tile}};
   });
   const missions = (state.intel?.diplomacy || []).filter(row => row.relation === 'rival' && row.delegationOrder).map(row => {
     const civ = CIVILIZATIONS[row.faction];
@@ -38,23 +37,28 @@ function influenceOrders(view,lang) {
       ? L('Requires '+t(CIVICS[o.civic].name)+'.','需要先完成「'+t(CIVICS[o.civic].name)+'」。') : t(o.reason),
     cost:o.fee,action:{type:'policy',item:o.id}
   }));
-  const contests = [];
+  const claims=[],contests=[];
   for (const id of state.intel?.visible || []) {
-    const parcel = state.board[id];
-    if (parcel?.owner == null || parcel.owner === seat || !map.neighbors(id).some(tile => state.board[tile]?.owner === seat)) continue;
-    const [order] = getActions(state,seat,id);
-    if (order?.type !== 'contest') continue;
-    contests.push({key:id,target:parcelName(id),tile:id,cost:order.cost.influence,gold:order.cost.capital,reason:t(order.reason),
-      detail:L('Take ownership of this district. Uses one border order.','夺取该地块的控制权，消耗一次边境指令。'),action:{type:'contest',tile:id}});
+    if (state.board[id]?.owner===seat || !map.neighbors(id).some(tile=>state.board[tile]?.owner===seat)) continue;
+    const [order]=getActions(state,seat,id);
+    if (!order) continue;
+    const options=order.type==='claim'?claims:contests;
+    const city=cities.find(c=>c.id===order.city);
+    const distance=city && hexDistance(city.tile,id);
+    const detail=city ? L(distance+' '+(distance===1?'hex':'hexes')+' from '+cityName(city)+'.','距'+cityName(city)+' '+distance+' 格。') : '';
+    options.push({key:id,target:parcelName(id),tile:id,cost:order.cost.influence,gold:order.cost.capital,reason:t(order.reason),detail,
+      action:{type:order.type,tile:id}});
   }
   const soloOnly = state.practice || state.players.length === 1;
   return [
-    {id:'border',title:L('Expand borders now','提前扩张'),description:L('Annex the next neutral district once per city each round.','每座城市每轮可提前收下下一块中立地。'),button:L('Expand now','立即扩张'),cost:BORDER_CHARTER_COST,
+    {id:'border',title:L('Expand borders now','提前扩张'),description:L('Once per city each round, take its next growth parcel immediately. The frontier extends up to five hexes from the city center.','每座城市每轮可立即取得下一块自然扩张地块。扩张范围最远到市中心外五格。'),button:L('Expand now','立即扩张'),
       empty:L('Found your first city to see the district it can annex.','先建立首都，即可看到可以纳入领土的地块。'),options:borders},
-    {id:'mission',title:L('Send a delegation','派遣使团'),description:L('See a rival’s era and total city count for three rounds.','在三轮内查看对方所处的时代和城市总数。'),button:L('Send delegation','派遣使团'),cost:6,
+    {id:'claim',title:L('Buy neutral land','购买中立地块'),description:L('Choose a visible neutral parcel next to your land and within five hexes of one of your cities. Uses one border order.','选择紧邻己方领土、距任一己方城市不超过五格的可见中立地块。消耗一次边境指令。'),button:t('Claim district'),
+      empty:L('No neutral parcel is visible along your border.','你的边界上没有可见的中立地块。'),options:claims},
+    {id:'mission',title:L('Send a delegation','派遣使团'),description:L('See a rival’s era and total city count for three rounds.','在三轮内查看对方所处的时代和城市总数。'),button:L('Send delegation','派遣使团'),
       empty:soloOnly?L('This practice campaign has no rival.','本场单人练习没有对手。'):L('Explore until you meet a rival civilization.','先探索地图，接触另一个文明。'),options:missions},
-    {id:'policy',title:L('Change policy','调整政策'),description:L('Your first vote is free. Later changes cost 3 influence, once per round.','第一次颁布政策免费，此后更换需 3 点影响力，每轮限一次。'),button:L('Enact policy','颁布政策'),cost:p.policyRound == null ? 0 : 3,options:policies},
-    {id:'contest',title:L('Contest a border district','争夺边境地块'),description:L('Take an unguarded rival district beside your land using one border order.','花费一次边境指令，夺取紧邻己方领土且无人守卫的对方地块。'),button:L('Contest district','争夺地块'),cost:5,gold:4,
+    {id:'policy',title:L('Change policy','调整政策'),description:L('Your first vote is free. Later changes cost influence and are limited to one per round.','第一次颁布政策免费，此后更换需花影响力，每轮限一次。'),button:L('Enact policy','颁布政策'),options:policies},
+    {id:'contest',title:L('Contest a border district','争夺边境地块'),description:L('Take an unguarded rival parcel beside your land and within five hexes of one of your cities. Uses one border order.','选择紧邻己方领土、距任一己方城市不超过五格且无人守卫的敌方地块。消耗一次边境指令。'),button:t('Contest district'),
       empty:soloOnly?L('This practice campaign has no rival territory.','本场单人练习没有敌方领土。'):L('No eligible rival district is visible along your border.','当前边境视野内没有可以争夺的敌方地块。'),options:contests}
   ];
 }
@@ -78,20 +82,25 @@ export function influencePanelModel(view,lang,selections={}) {
     card.selected = card.options.find(o => o.key === selections[card.id]) || card.options[0];
     card.reason = wait || card.selected?.reason || (!card.selected && card.empty) || '';
   }
-  return {balance:p.influence,rate:Object.values(income).reduce((sum,n)=>sum+n,0),income,cards};
+  return {era:translate(getEra(state,seat).name,lang),balance:p.influence,gold:p.capital,rate:Object.values(income).reduce((sum,n)=>sum+n,0),income,cards};
 }
 
-function cardHtml(card,lang,balance) {
+function cardHtml(card,lang,model) {
   const L = local(lang), selected = card.selected;
-  const cost = selected?.cost ?? card.cost, gold = selected?.gold ?? card.gold;
-  const price = cost ? L(cost+' influence',cost+' 影响力') : L('Free','免费');
-  const amount = price+(gold ? L(' + '+gold+' gold',' + '+gold+' 金币') : '');
+  const cost=selected?.cost,gold=selected?.gold;
+  const prices=[];
+  if(cost)prices.push(L(cost+' influence',cost+' 影响力'));
+  if(gold)prices.push(L(gold+' gold',gold+' 金币'));
+  const amount=prices.length?prices.join(' + '):L('Free','免费');
   const target = !selected ? '' : card.options.length > 1 ?
     '<select data-pick="'+card.id+'" aria-label="'+escape(card.title)+'">'+card.options.map(o=>'<option value="'+escape(o.key)+'"'+(o.key===selected.key?' selected':'')+'>'+escape(o.target)+'</option>').join('')+'</select>' :
     '<strong class="influence-target">'+escape(selected.target)+'</strong>';
-  const remaining = selected && !card.reason && cost>0 ? '<small class="influence-remaining">'+L((balance-cost)+' influence left after spending','使用后剩余 '+(balance-cost)+' 点影响力')+'</small>' : '';
+  const balances=[];
+  if(cost)balances.push(L((model.balance-cost)+' influence left after spending','使用后剩余 '+(model.balance-cost)+' 点影响力'));
+  if(gold)balances.push(L((model.gold-gold)+' gold left','剩余 '+(model.gold-gold)+' 金币'));
+  const remaining = !card.reason && balances.length ? '<small class="influence-remaining">'+balances.join(' · ')+'</small>' : '';
   const preview = selected?.tile ? '<button type="button" class="influence-map" data-map="'+card.id+'">'+L('Show on map','地图定位')+'</button>' : '';
-  return '<section class="influence-card"><div class="influence-row"><h3>'+card.title+'</h3><span class="influence-price">'+amount+'</span></div><p>'+card.description+'</p>'+
+  return '<section class="influence-card"><div class="influence-row"><h3>'+card.title+'</h3>'+(selected?'<span class="influence-price">'+amount+'</span>':'')+'</div><p>'+card.description+'</p>'+
     (target?'<div class="influence-row influence-selection">'+target+preview+'</div>':'')+
     (selected?.detail?'<p class="influence-detail">'+escape(selected.detail)+'</p>':'')+
     (card.reason?'<p class="influence-reason">'+escape(card.reason)+'</p>':'')+
@@ -102,11 +111,11 @@ export function influencePanelHtml(model,lang,receipt='',incomeOpen=false) {
   const L = local(lang);
   const rows = Object.entries(model.income).filter(([,n])=>n!==0).map(([id,n])=>'<div><dt>'+L(...sources[id])+'</dt><dd>'+signed(n)+'</dd></div>').join('');
   const income = rows ? '<dl>'+rows+'</dl>' : '<p>'+L('Found a city to begin earning influence.','建立首都后开始获得影响力。')+'</p>';
-  return '<header class="influence-head"><div><h2 id="influence-heading">'+L('Spend influence','使用影响力')+'</h2><div class="influence-balance"><span>'+L('Available','可用')+' <b>'+model.balance+'</b></span><span>'+L('Per turn','每回合')+' <b>'+signed(model.rate)+'</b></span></div></div>'+
+  return '<header class="influence-head"><div><h2 id="influence-heading">'+L('Spend influence','使用影响力')+'</h2><div class="influence-balance"><span>'+L('Available','可用')+' <b>'+model.balance+'</b></span><span>'+L('Per turn','每回合')+' <b>'+signed(model.rate)+'</b></span><span>'+L('Era','时代')+' <b>'+escape(model.era)+'</b></span></div></div>'+
     '<button type="button" data-influence-close aria-label="'+L('Close','关闭')+'">×</button></header>'+
     '<div class="influence-scroll"><details class="influence-income"'+(incomeOpen?' open':'')+'><summary>'+L('Where your influence comes from','查看影响力收入来源')+'</summary>'+income+'</details>'+
     '<p class="influence-receipt" role="status"'+(receipt?'':' hidden')+'>'+escape(receipt)+'</p>'+
-    '<div class="influence-cards">'+model.cards.map(card=>cardHtml(card,lang,model.balance)).join('')+'</div></div>';
+    '<div class="influence-cards">'+model.cards.map(card=>cardHtml(card,lang,model)).join('')+'</div></div>';
 }
 
 function applied(state,seat,action) {
@@ -131,10 +140,12 @@ export function mountInfluencePanel({getView,issue,showTile,closeLedger}) {
     if (!dialog.open || !view) return;
     if (session!==JSON.stringify([view.mode,view.session,view.seat])) {dialog.close();return;}
     if (pending && applied(view.state,view.seat,pending.option.action)) {
-      const {card,option,before}=pending;
+      const {card,option,before,goldBefore}=pending;
       const target=option.result || option.target;
-      const newTotal=view.state.players[view.seat].influence;
-      receipt=L(card.button+' · '+target+'. Influence '+before+' → '+newTotal+'.',card.button+' · '+target+'。影响力 '+before+' → '+newTotal+'。');
+      const player=view.state.players[view.seat],paid=[];
+      if(option.cost)paid.push(L('Influence ','影响力 ')+before+' → '+player.influence);
+      if(option.gold)paid.push(L('Gold ','金币 ')+goldBefore+' → '+player.capital);
+      receipt=[card.button,target,...paid].join(' · ');
       pending=null;
     } else if(pending?.settled && !view.busy){
       pending=null;
@@ -188,10 +199,10 @@ export function mountInfluencePanel({getView,issue,showTile,closeLedger}) {
     const view=getView(), lang=getLanguage();
     const card=influencePanelModel(view,lang,picks).cards.find(row=>row.id===group);
     const option=card?.selected;
-    if(!option || JSON.stringify(option.action)!==JSON.stringify(shown.action) || option.cost!==shown.cost) {paint();return;}
+    if(!option || JSON.stringify(option.action)!==JSON.stringify(shown.action) || option.cost!==shown.cost || option.gold!==shown.gold) {paint();return;}
     if(button.dataset.map && option.tile) {focusedMap=true;dialog.close();showTile(option.tile);return;}
     if(!button.dataset.issue || card.reason) return;
-    const request={card,option,before:view.state.players[view.seat].influence};
+    const request={card,option,before:view.state.players[view.seat].influence,goldBefore:view.state.players[view.seat].capital};
     pending=request;
     receipt='';
     try {await issue(option.action);}

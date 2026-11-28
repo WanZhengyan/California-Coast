@@ -8,9 +8,9 @@ function fixture(){
   const unit=state.units.find(u=>u.seat===0 && u.type==='melee');
   return {state,unit};
 }
-test('legacy unit identities keep their original direct advancement and price',()=>{
+test('legacy unit identities keep their direct advancement at the current price',()=>{
   assert.deepEqual(advancementRoutes('melee',UNIT_TYPES)[0],{to:'riflemen',cost:10});
-  assert.deepEqual(advancementRoutes('cavalry',UNIT_TYPES)[0],{to:'armor',cost:18});
+  assert.deepEqual(advancementRoutes('cavalry',UNIT_TYPES)[0],{to:'armor',cost:60});
   assert.deepEqual(advancementRoutes('settler',UNIT_TYPES),[]);
 });
 
@@ -179,6 +179,7 @@ test('an active teammate can refit or rest before the lead seat passes; recovery
 import {CIVICS,TECHS,hexDistance,migrateGame} from '../docs/rules.js';
 import {serviceSpecialties} from '../docs/unit-service.js';
 import {unitUpkeep} from '../docs/unit-upkeep.js';
+import {goldPerProduction} from '../docs/works.js';
 import {matchup} from '../docs/regiments.js';
 import {fieldReport} from '../docs/field-expeditions.js';
 
@@ -198,6 +199,10 @@ test('every field upgrade strengthens the original formation and charges its quo
     assert.equal(source.domain,target.domain);
     assert.ok(!source.captures || target.captures);
     assert.ok(unitUpkeep(route.to)>unitUpkeep(id));
+    if(['armor','artillery','destroyer'].includes(route.to)) {
+      const replacementGold=(target.required-source.required)*goldPerProduction[target.era];
+      assert.equal(plan.cost,Math.round(0.6*replacementGold),id+' → '+route.to);
+    }
     for(const stat of ['strength','range','maxMoves','hp','maxHp'])
       assert.ok(plan.outcome[stat]>=plan.current[stat],id+' → '+route.to+' '+stat);
     const upgraded=applyAction(state,0,{type:'upgrade',unit:unit.id,item:route.to});

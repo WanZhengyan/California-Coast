@@ -89,9 +89,13 @@ test('a field archive forwards written reports once at a published influence fee
   assert.ok(station);s=order(s,'start','transect');s=order(s,'sample');
   const second=map.tiles.find(t=>!['ocean','mountains',map.byId[home.tile].terrain].includes(t.terrain) && hexDistance(t.id,home.tile)>=2);
   s=order(travel(s,second.id),'sample');s=travel(s,station.id);
-  s.players[0].influence=1;assert.throws(()=>order(s,'mail'));s.players[0].influence=4;
-  const next=order(s,'mail');assert.equal(next.players[0].influence,2);assert.equal(next.players[0].fieldReports.transect.city,home.id);
-  assert.throws(()=>order(next,'mail'));
+  for(const [technologies,price] of [[[],2],[['steam'],3],[['radio'],4]]) {
+    s.players[0].technologies=technologies;s.players[0].influence=price-1;
+    assert.equal(read(campaignView(s,0)).mailCost,price);assert.equal(read(s).canMail,false);
+    assert.throws(()=>order(s,'mail'));s.players[0].influence=price;
+    const next=order(s,'mail');assert.equal(next.players[0].influence,0);assert.equal(next.players[0].fieldReports.transect.city,home.id);
+    assert.throws(()=>order(next,'mail'));
+  }
 });
 
 test('a two-angle wonder study must frame the same discovered landmark from different bearings',()=>{
@@ -158,6 +162,13 @@ test('three different filed reports can endow one city with a permanent science 
   const s=start(),p=s.players[0],city=s.cities[0];p.influence=4;p.fieldReports={transect:{city:city.id},basin:{city:city.id}};
   const publish=(state,target)=>order(state,'publish','transect',{target});
   assert.throws(()=>publish(s,'science'));p.fieldReports.assay={city:city.id};const before=getStats(s,0);
+  for(const [tech,price] of [['steam',6],['radio',8]]) {
+    const advanced=structuredClone(s);advanced.players[0].technologies.push(tech);
+    advanced.players[0].influence=price-1;
+    assert.equal(read(campaignView(advanced,0)).publicationCost,price);assert.equal(read(advanced).canPublish,false);
+    assert.throws(()=>publish(advanced,'science'));advanced.players[0].influence=price;
+    assert.equal(publish(advanced,'science').players[0].influence,0);
+  }
   for(const series of ['science','culture']){
     const next=publish(s,series);assert.equal(next.players[0].influence,0);assert.equal(next.cities[0].fieldCollection,series);
     assert.equal(getStats(next,0)[series+'Income'],before[series+'Income']+1);

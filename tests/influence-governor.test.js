@@ -32,6 +32,8 @@ test('a governor buys a productive parcel with a long wait and saves influence w
 
   player.technologies.push('civics');
   player.civics.push('federation');
+  city.borderProgress=4;
+  player.influence=18; // Industrial charter plus its reserve.
   assert.equal(getCityExpansion(state,city.id).turns,2);
   assert.notEqual(chooseBotAction(state).type,'charterBorder');
 });

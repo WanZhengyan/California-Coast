@@ -1,10 +1,34 @@
+import {hexDistance} from './hex-distance.js';
+import {influenceCost} from './influence-cost.js';
+
+export const MAX_CITY_RADIUS = 5;
+
+// Direct claims and contests must connect back to a city inside its five-hex footprint.
+// Older land outside a footprint stays owned, but cannot become an expansion origin.
+export function districtOrigin(state, seat, target, map) {
+  const cities = state.cities.filter(city => city.seat === seat && hexDistance(city.tile, target) <= MAX_CITY_RADIUS)
+    .sort((a,b) => hexDistance(a.tile, target) - hexDistance(b.tile, target));
+  for (const city of cities) {
+    const connected = new Set([target]);
+    for (const tile of connected) {
+      for (const neighbor of map.neighbors(tile)) {
+        if (neighbor === city.tile) return city;
+        if (state.board[neighbor]?.owner === seat && hexDistance(city.tile, neighbor) <= MAX_CITY_RADIUS) {
+          connected.add(neighbor);
+        }
+      }
+    }
+  }
+  return null;
+}
+
 export function borderBudget(city, player) {
   const progress = city.borderProgress || 0;
   const residents = Math.max(1, city.population);
   const surveying = player?.technologies?.includes('civics') ? 1 : 0;
   const federation = player?.civics?.includes('federation') ? 2 : 0;
   const rate = residents + surveying + federation;
-  const required = 8 + Math.min(8, (city.borderClaims || 0) * 2);
+  const required = influenceCost(player,8 + Math.min(8, (city.borderClaims || 0) * 2));
   return {progress, rate, residents, surveying, federation, required, turns: Math.ceil((required - progress) / rate)};
 }
 
@@ -16,12 +40,14 @@ export function borderParcels(state, city, map, visible) {
     ...(state.barbarians?.camps || []), ...(state.barbarians?.parties || []), ...state.cities].map(e=>e.tile));
   const visited = new Set([city.tile]), parcels = [];
   let ring = [city.tile];
-  for (let distance = 1; distance <= 3 && ring.length; distance++) {
+  while (ring.length) {
     const next = [];
     for (const source of ring) {
       for (const id of map.neighbors(source)) {
         if (visited.has(id)) continue;
         visited.add(id);
+        const distance = hexDistance(city.tile, id);
+        if (distance > MAX_CITY_RADIUS) continue;
         const holding = state.board[id];
         if (!holding || !availableLand.has(map.byId[id].terrain)) continue;
         if (holding.owner === city.seat) next.push(id);
@@ -48,7 +74,7 @@ export function planCityBorders(state, seat, map, visible) {
 }
 
 export function advanceCityBorder(state, city, report) {
-  if (!report.tile) return null;
+  if (!report?.tile || hexDistance(city.tile,report.tile)>MAX_CITY_RADIUS || state.board[report.tile]?.owner!==null) return null;
   const balance = report.progress + report.rate;
   if (balance < report.required) {
     city.borderProgress = balance;

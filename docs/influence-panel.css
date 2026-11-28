@@ -8,7 +8,7 @@
 #influence-panel::backdrop {background:#0c161cc4}
 .influence-head {display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:21px 24px 17px;flex:none;border-bottom:1px solid var(--edge);background:linear-gradient(90deg,#1b282bf5 36%,#14212377),url('./art/civic-delegates.webp') center 43%/cover}
 .influence-head h2 {margin:0 0 10px;font:normal clamp(23px,4.5vw,31px)/1.15 var(--serif,Georgia,serif);color:#fff0cc}
-.influence-balance {display:flex;gap:25px;color:#d9ded8;font-size:13px}
+.influence-balance {display:flex;flex-wrap:wrap;gap:4px 18px;color:#d9ded8;font-size:13px}
 .influence-balance b {margin-left:5px;color:#f7e6c7;font-size:19px;font-variant-numeric:tabular-nums}
 #influence-panel button,#influence-panel select {font:inherit}
 #influence-panel :focus-visible {outline:2px solid #f1d598;outline-offset:2px}

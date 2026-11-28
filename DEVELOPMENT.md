@@ -1,5 +1,13 @@
 # Development notes
 
+## Territory, settlement and advanced units
+
+We compared the new rules with `6c3cf61` on the Large Los Angeles, San Francisco and San Diego maps. Two default external-agent strategies played each map at seeds 17 and 63 for up to 24 rounds. In the six reference games, neither side ever trained a second Settler. Under the new rules, all 12 players founded a second city between rounds 8 and 13 (median 10). Across the six games they founded 39 cities after their capitals, and those settlements completed 280 production projects. Both runs used the same starting civilizations, map seeds and turn limit.
+
+To check border growth separately, we held a city at nine residents with nine prior expansions, zero border progress and no surveying or civic bonuses. The old rules needed two harvests for its next parcel in every era. The new thresholds are 16, 24 and 32 points, or two, three and four harvests. On a seeded map we also checked the same tile from two cities. It was six hexes from the first city and three from the second. Only the second city could sponsor its acquisition. Existing holdings remain on the map.
+
+Field Artillery, an Escort Destroyer and an Armored Column previously took two turns in coastal workshop cities producing 10, 12 and 12 production per turn, respectively. At 22, 30 and 32 production, each now takes three turns at the same output. The recruitment tests cover buying a new unit, finishing an active order from an older save, resuming saved production and upgrading a veteran.
+
 ## Should a visible garrison cancel a naval supply order?
 
 On the Large San Francisco conquest map at seed 5, we repeated the round-17 opening from `tests/naval-sortie.test.js` at reference `4610009`. The rival city at 18,20 built a harbor at 18,19, a cutter, then a militia. When the cutter could move, its owner sent it to one of the seven stations below and held it there until the beginning of the comparison. The attacker completed the original scout and cutter route. Both governors then took normal legal orders from their own seat projections until the start of round 21. Each replay started from the same two settlers; only the defender's patrol station varied between pairs.
