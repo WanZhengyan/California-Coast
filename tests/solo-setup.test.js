@@ -3,8 +3,8 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {newSolo,restoreSolo,soloSlotKey,SOLO_KEY} from '../docs/solo-saves.js';
-import {TUTORIAL_KEY} from '../docs/tutorial-save.js';
-import {createGame,getScoreTarget} from '../docs/rules.js';
+import {newTutorial,TUTORIAL_KEY} from '../docs/tutorial-save.js';
+import {applyAction,chooseBotAction,createGame,getScoreTarget} from '../docs/rules.js';
 
 test('all solo setups keep their chosen opponents, civilization and victory condition after reload',()=>{
   for (const region of ['la','sf','sd']) for (const size of ['standard','large','grand','epic']) {
@@ -240,7 +240,12 @@ test('the tutorial uses one independent slot across a deep link, reload, restart
   assert.equal(page.location.search,'');
   assert.equal(page.location.hash,'#tutorial');
   assert.equal(page.view.tutorial,true);
-  assert.equal(JSON.parse(storage.get(TUTORIAL_KEY)).game.seed,24680);
+  const opening=JSON.parse(storage.get(TUTORIAL_KEY)).game;
+  assert.equal(opening.seed,24680);
+  assert.equal(opening.turn,0);
+  assert.deepEqual(opening.players.map(player=>player.bot),[false,true]);
+  assert.equal(opening.difficulty,'easy');
+  assert.equal(opening.cities.filter(city=>city.seat===1).length,1);
   const founder=page.view.state.units[0];
   const id=page.view.tutorialId;
   page.Game.doAction({type:'found',unit:founder.id});
@@ -262,7 +267,7 @@ test('the tutorial uses one independent slot across a deep link, reload, restart
   resumed.click('restart-tutorial');
   resumed.click('confirm-tutorial');
   assert.notEqual(resumed.view.tutorialId,id);
-  assert.equal(resumed.view.state.cities.length,0);
+  assert.equal(resumed.view.state.cities.filter(city=>city.seat===0).length,0);
   assert.deepEqual(resumed.view.tutorialProgress,{});
   assert.equal(storage.get(SOLO_KEY),ordinary);
   assert.equal(storage.get(regionalKey),ordinary);
@@ -279,6 +284,33 @@ test('the tutorial uses one independent slot across a deep link, reload, restart
   assert.equal(resumed.view.tutorial,false);
   assert.equal(resumed.view.session,existing.seed);
   assert.equal(JSON.parse(storage.get(TUTORIAL_KEY)).id,restartedId);
+});
+
+test('reopening a tutorial saved during the Easy turn finishes that turn once and keeps the learner’s progress',async t=>{
+  const slot=newTutorial();
+  const founder=slot.game.units.find(unit=>unit.seat===0);
+  slot.game=applyAction(slot.game,0,{type:'skipUnit',unit:founder.id});
+  slot.game=applyAction(slot.game,0,{type:'end',requireReady:true});
+  assert.equal(slot.game.turn,1);
+  slot.game=applyAction(slot.game,1,chooseBotAction(slot.game));
+  assert.equal(slot.game.turn,1);
+  slot.progress={collapsed:true};
+  const storage=new Map([[TUTORIAL_KEY,JSON.stringify(slot)]]);
+  t.mock.timers.enable({apis:['setTimeout']});
+  const page=await openPage('https://example.test/Civilization-CA/game.html#tutorial',storage);
+  assert.equal(page.view.busy,true);
+  for(let orders=0;page.view.busy && orders<192;orders++){
+    t.mock.timers.tick(80);
+    await Promise.resolve();
+  }
+  const resumed=JSON.parse(storage.get(TUTORIAL_KEY));
+  assert.equal(page.view.busy,false);
+  assert.equal(resumed.game.turn,0);
+  assert.equal(resumed.game.round,2);
+  assert.equal(resumed.game.log.filter(entry=>entry.type==='end' && entry.seat===1).length,1);
+  assert.equal(resumed.id,slot.id);
+  assert.deepEqual(resumed.progress,slot.progress);
+  assert.equal(storage.has(SOLO_KEY),false);
 });
 
 test('official setup remains on its region after refresh and browser Back from a new campaign', async()=>{

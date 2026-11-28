@@ -4,20 +4,34 @@ import {restoreSolo} from './solo-saves.js';
 
 export const TUTORIAL_KEY = 'civilization-ca.tutorial.v1';
 
-export function newTutorial() {
-  // Pasadena can found in place; both neutral camps begin more than 16 hexes away.
-  const game = createGame([{name:'You',civilization:'valley'}], 'la', {
-    seed:24680, mapSize:'large', practice:true, victoryMode:'science'
+const tutorialSeed = 24680;
+function tutorialOpening() {
+  // Pasadena can found in place. The Easy governor's city is ten hexes away.
+  return createGame([{name:'You',civilization:'valley'},{bot:true,civilization:'republic'}], 'la', {
+    seed:tutorialSeed, mapSize:'large', difficulty:'easy', victoryMode:'science'
   });
+}
+
+export function newTutorial() {
   const id = globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-  return {id, game, progress:{}};
+  return {id, game:tutorialOpening(), progress:{}};
 }
 
 export function restoreTutorial(saved) {
-  if (!saved || typeof saved.id !== 'string' || !saved.id || !saved.game?.practice) return null;
+  if (!saved || typeof saved.id !== 'string' || !saved.id) return null;
   const game = restoreSolo(saved.game);
-  if (!game || game.mapId !== 'la' || game.seed !== 24680) return null;
-  return {id:saved.id, game, progress:{...saved.progress}};
+  if (!game || game.mapId !== 'la' || game.mapSize !== 'large' || game.seed !== tutorialSeed) return null;
+  const progress = {...saved.progress};
+  if (game.practice) {
+    // Keep an old player's orders, including an unlogged Skip on the first turn.
+    const untouched=game.phase==='playing' && game.round===1 && game.log.length===1 && game.log[0]?.type==='start'
+      && game.cities.length===0 && game.units.length===1 && game.units[0]?.type==='settler' && game.units[0].skippedRound==null
+      && Object.keys(progress).every(key=>key==='collapsed');
+    return {id:saved.id, game:untouched ? tutorialOpening() : game, progress};
+  }
+  if (game.players.length!==2 || game.players[0].bot || !game.players[1].bot ||
+      (game.players[1].difficulty || game.difficulty)!=='easy') return null;
+  return {id:saved.id, game, progress};
 }
 
 const lessonsByAction = {

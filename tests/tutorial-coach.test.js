@@ -6,6 +6,7 @@ import {newTutorial} from '../docs/tutorial-save.js';
 test('a tutorial settler with no movement gets a turn prompt and a lost settler gets a restart review',()=>{
   const {game}=newTutorial();
   const view={tutorial:true,seat:0,state:game};
+  assert.equal(tutorialLesson({...view,state:{...game,turn:1}}),null);
   game.units[0].moves=0;
   assert.equal(tutorialLesson(view).step,'restFounder');
   game.units=[];
@@ -36,7 +37,7 @@ test('locating a lesson never issues its order, and hiding it is scoped to the p
   assert.equal(card.hidden,false);
   card.querySelector('[data-tutor-go]').onclick();
   assert.equal(located.unit.id,practice.game.units[0].id);
-  assert.equal(practice.game.cities.length,0);
+  assert.equal(practice.game.cities.filter(city=>city.seat===0).length,0);
   assert.equal(card.querySelector('h2').textContent,'Found your capital');
   lang='zh-CN';events['civitas-language']();
   assert.equal(card.querySelector('h2').textContent,'建立首都');

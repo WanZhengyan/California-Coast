@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  applyAction, campaignView, getBorderCharter, getPendingTurnTasks, getMap
+  applyAction, campaignView, chooseBotAction, createGame, getBorderCharter, getPendingTurnTasks, getMap
 } from '../docs/rules.js';
 import {newTutorial, restoreTutorial, tutorialProgressAfter} from '../docs/tutorial-save.js';
 import {tutorialLesson} from '../docs/tutorial-coach.js';
@@ -15,6 +15,10 @@ function campaign() {
     const before=slot.game;
     const after=applyAction(before,0,action);
     slot={...slot,game:after,progress:tutorialProgressAfter(slot.progress,before,action)};
+    for(let orders=0; slot.game.phase==='playing' && slot.game.turn!==0; orders++){
+      assert.ok(orders<192,'the Easy governor finishes its turn');
+      slot.game=applyAction(slot.game,slot.game.turn,chooseBotAction(slot.game));
+    }
   }
   function reload() {
     // Resume from exactly what the browser wrote after the last accepted order.
@@ -25,6 +29,28 @@ function campaign() {
   return {lesson,view,play,reload,remember};
 }
 const end={type:'end',requireReady:true};
+
+test('unplayed legacy tutorials gain the Easy governor, while learner orders and lesson progress survive reload',()=>{
+  const legacy=createGame([{name:'You',civilization:'valley'}],'la',{
+    seed:24680,mapSize:'large',practice:true,victoryMode:'science'
+  });
+  const stored={id:'prior-lesson',game:legacy,progress:{collapsed:true}};
+  const fresh=restoreTutorial(stored);
+  assert.equal(fresh.id,stored.id);
+  assert.deepEqual(fresh.progress,stored.progress);
+  assert.equal(fresh.game.players.length,2);
+  assert.equal(fresh.game.players[1].bot,true);
+  assert.equal(fresh.game.difficulty,'easy');
+  assert.equal(fresh.game.cities.filter(city=>city.seat===1).length,1);
+  assert.equal(fresh.game.units[0].tile,legacy.units[0].tile);
+  for(const type of ['found','skipUnit']){
+    const played=applyAction(legacy,0,{type,unit:legacy.units[0].id});
+    const restored=restoreTutorial({...stored,game:played});
+    assert.deepEqual(restored.game,played,type);
+    assert.equal(restored.id,stored.id);
+    assert.deepEqual(restored.progress,stored.progress);
+  }
+});
 
 test('the guided Pasadena opening buys the quoted district and trains and moves a scout through regular orders',()=>{
   const {lesson,play,view,reload,remember}=campaign();

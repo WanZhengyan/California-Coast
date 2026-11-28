@@ -3,7 +3,7 @@ import {getMap,getUnitOptions} from './rules.js';
 import {scoutingRoutes} from './scout-routes.js';
 import {translate} from './i18n.js';
 
-// The practice campaign uses the regular councils, city queues and unit orders.
+// The tutorial uses the regular councils, city queues and unit orders.
 const stages = ['found','research','civic','produce','influence','turn','explore'];
 const copy = {
   found: [
@@ -58,7 +58,7 @@ const copy = {
   ],
   complete: [
     ['You have played your opening','开局教学已完成'],
-    ['Your capital can now grow, research and produce. Keep exploring this practice map, or choose another campaign when you are ready.','你已经安排好首都的增长、研究和生产。可以留在这张练习地图上继续探索，也可以开始另一场战役。'],
+    ['Your capital can now grow, research and produce. Keep exploring the map, or start another campaign when you are ready.','你已经安排好首都的增长、研究和生产。可以留在这张地图上继续探索，也可以开始另一场战役。'],
     ['Keep playing','继续游玩']
   ]
 };
@@ -66,6 +66,7 @@ const copy = {
 export function tutorialLesson(view) {
   if (!view?.tutorial || !view.state || view.tutorialProgress?.completed) return null;
   const {state,seat}=view, progress=view.tutorialProgress || {};
+  if (state.phase==='playing' && state.turn!==seat) return null;
   const city=state.cities.find(c=>c.seat===seat);
   const units=state.units.filter(u=>u.seat===seat);
   const mobile=units.filter(u=>u.hp>0 && u.moves>0 && !u.fortified && u.skippedRound!==state.round);
@@ -145,7 +146,9 @@ export function mountTutorialCoach({getView,getLanguage,locate,saveProgress}) {
         `到达「${place}」可以探明 ${route.newHexes} 个新地块。移动消耗 ${route.cost} 点，还剩 ${route.left} 点。先预览地图上的虚线范围，再决定是否出发。`));
       write(go,language('Preview this route','预览这条路线'));
     } else {
-      write(field('p'),detail[zh]);write(go,action[zh]);
+      const rivalTurn=lesson.step==='turn' && view.state.players.some(player=>player.bot);
+      const extra=rivalTurn ? language(' Your computer rival then takes its turn automatically.','接下来，电脑对手会自动行动。') : '';
+      write(field('p'),detail[zh]+extra);write(go,action[zh]);
     }
     alt.hidden=!route && lesson.step!=='influence' && lesson.step!=='wait';
     if(route)write(alt,language('Choose my own move','自己决定行动'));

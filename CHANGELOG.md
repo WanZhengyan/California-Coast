@@ -2,6 +2,7 @@
 
 ## v7.3.1 — Read the next turn order at a glance
 
+- New Pasadena tutorials start with one Easy computer rival. The rival begins with one city and takes its turn after the player.
 - Solo games support up to seven computer rivals. Online rooms support up to eight human or computer players, with teams assigned by the host.
 - Buying city production uses the purchasing civilization’s current era. Each remaining production point costs 3 gold in Frontier, 4 in Industrial and 5 in Modern.
 - The turn button leaves room for its action label, decision count and border. Both “Unit needs orders” and “给单位下令” remain legible when a unit is waiting.

@@ -16,7 +16,7 @@ This project has no affiliation with, sponsorship from, or endorsement by Firaxi
 
 ## Your first campaign
 
-The tutorial opens on the Los Angeles map with a settler at Pasadena and no rival civilizations. Found your capital, then make your first technology, civic and production choices with the same controls used in a regular campaign. The tutorial has its own save. Come back to the tutorial link to resume, or keep playing after the last lesson.
+In a new tutorial, your settler starts in Pasadena. One Easy computer rival already has a city elsewhere on the Los Angeles map. Found your capital, choose a technology and a civic, and start your first project. When you end your turn, the rival plays automatically. The tutorial has its own save, so you can return to it or keep exploring after the last lesson. If you already played the older solo tutorial, choose **Game menu → Restart tutorial** to start over with the rival.
 
 Three decisions will get you through the opening.
 
