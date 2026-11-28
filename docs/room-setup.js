@@ -38,9 +38,19 @@ export function roomPreset(preset) {
 
 export function changeRoomSetup(config,name,value) {
   if(name==='hostRole' && ['player','spectator'].includes(value)){
-    if(value===config.hostRole)return config;
-    if(value==='spectator')return {preset:'custom',hostRole:value,spectatorSeats:[true,false],seats:[agent(0),agent(1)]};
-    return {...newRoomSetup(),hostRole:value,spectatorSeats:config.spectatorSeats};
+    if(value===(config.hostRole || 'player'))return config;
+    const watching=value==='spectator';
+    const current=config.seats.length ? config.seats : newRoomSetup().seats;
+    const defaultSeat=watching ? agent : human;
+    const seats=current.map((seat,index)=>{
+      if(index===0)return {...(config.otherHostSeat || defaultSeat(seat.team)),team:seat.team};
+      return seat.kind==='bot' || config.chosenControllers?.includes(index) ? seat : defaultSeat(seat.team);
+    });
+    // Another seat may have taken the host's former civilization in the other mode.
+    if(seats[0].civilization && seats.slice(1).some(s=>s.civilization===seats[0].civilization))delete seats[0].civilization;
+    const spectatorSeats=[...(config.spectatorSeats || [false,false])];
+    if(watching && !spectatorSeats.includes(true))spectatorSeats[0]=true;
+    return {...config,preset:'custom',hostRole:value,spectatorSeats,seats,otherHostSeat:current[0]};
   }
   const toggle=/^spectatorSeat-([01])$/.exec(name);
   if(toggle && typeof value==='boolean'){
@@ -54,14 +64,20 @@ export function changeRoomSetup(config,name,value) {
   }
   const seats=config.seats.map(s=>({...s}));
   if(name==='roomSeatCount' && seatCounts.includes(value)){
-    while(seats.length<Number(value)) seats.push(human(seats.length));
+    const defaultSeat=config.hostRole==='spectator' ? agent : human;
+    while(seats.length<Number(value))seats.push(defaultSeat(seats.length));
     seats.length=Number(value);
+    return {...config,preset:'custom',seats,chosenControllers:config.chosenControllers?.filter(i=>i<seats.length)};
   }else{
     const match=/^seat-(kind|team|difficulty|civilization)-(\d+)$/.exec(name);
     if(!match)return null;
     const [,field,index]=match, seat=seats[index];
     if(!seat)return null;
-    if(field==='kind' && (index!=='0' || config.hostRole==='spectator') && ['human','agent','bot'].includes(value)) seats[index]=({human,agent,bot})[value](seat.team);
+    if(field==='kind' && (index!=='0' || config.hostRole==='spectator') && ['human','agent','bot'].includes(value)){
+      if(seat.kind!==value)seats[index]=({human,agent,bot})[value](seat.team);
+      const chosenControllers=Array.from(new Set([...(config.chosenControllers || []),Number(index)]));
+      return {...config,preset:'custom',seats,chosenControllers};
+    }
     else if(field==='team' && Object.hasOwn(teamChoices,value)) seat.team=Number(value);
     else if(field==='difficulty' && seat.kind==='bot' && Object.hasOwn(levels,value)) seat.difficulty=value;
     else if(field==='civilization' && ((index==='0' && config.hostRole!=='spectator') || seat.kind==='bot') && validCivilization(value)
@@ -104,11 +120,11 @@ export function roomSetupFields(config,disabled=false) {
   if (!config.seats.length) config=newRoomSetup();
   const watching=config.hostRole==='spectator';
   const hostMode='<fieldset class="room-size room-host-mode"><legend>Host role</legend><div>'+
-    [['player','Play in this room'],['spectator','Watch two agents']].map(([value,label])=>
+    [['player','Play in this room'],['spectator','Host as a spectator']].map(([value,label])=>
       '<label><input type="radio" name="hostRole" value="'+value+'"'+((watching===(value==='spectator'))?' checked':'')+
       (disabled?' disabled':'')+'><span>'+label+'</span></label>').join('')+'</div></fieldset>';
   const flags=config.spectatorSeats || [false,false];
-  const count='<fieldset class="room-size"><legend>Number of seats</legend><div>'+seatCounts.map(n=>
+  const count='<fieldset class="room-size"><legend>Number of playing seats</legend><div>'+seatCounts.map(n=>
     '<label><input type="radio" name="roomSeatCount" value="'+n+'"'+(config.seats.length===Number(n)?' checked':'')+(disabled?' disabled':'')+'><span>'+n+'</span></label>'
   ).join('')+'</div></fieldset>';
   const seats=config.seats.map((seat,i)=>{

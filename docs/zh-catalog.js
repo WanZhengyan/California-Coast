@@ -7,7 +7,8 @@ import {positionTranslations} from './field-position.js';
 import {serviceTranslations} from './unit-service-copy.js';
 export const catalog = new Map();
 section(`
-Watch two agents|观战两名智能体
+Host as a spectator|以观众身份建房
+Number of playing seats|参战席位数
 Host role|房主身份
 Play in this room|作为玩家参战
 Spectator name|观战者名称

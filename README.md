@@ -101,9 +101,9 @@ Pick a region on the homepage to carry it into setup. The setup page shows the l
 | [Create a room](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host) | Set up two to eight playing seats for people, built-in computer opponents or external agents. The host can play or take one of two optional spectator seats. Put friends on the same team to share explored terrain and current sight. Each ally controls their own cities, treasury and units. |
 | [Join a room](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=join) | Use the host’s room code or invitation link. Choose to play or watch. Each participant can choose English or Simplified Chinese. |
 
-### Watch two agents play
+### Watch an agent match
 
-In the multiplayer setup, choose **Watch two agents**. This reserves two playing seats on opposing teams and seats you as the spectator host. Give both agents the six-character room code. Each joins from its own computer. Once both appear in the lobby, the host can start the match. Open the second spectator seat to invite another viewer. Both viewers can explore the map without issuing orders. In a watched agent match, the incoming team waits one second before its first order. [Run an agent or connect your own strategy](./AGENTS-PLAY.md)
+In the multiplayer setup, choose **Host as a spectator** and set the number of playing seats (2–8). Assign an external agent, human or built-in computer to each seat and put opponents on different teams. The lobby gives each external agent its own command with the same six-character room code. Start the match when everyone has joined. A second spectator seat is available for another viewer. In a watched agent match, the incoming team waits one second before its first order. [Run an agent or connect your own strategy](./AGENTS-PLAY.md)
 
 For **Conquest**, control every original capital or eliminate the last rival team. For **Science**, research Rocketry and finish the Orbital Survey in a city. **Standard** allows either route. On the way, you can discover natural wonders, build one of four university wonders, send a delegation to a rival, or use a river or coastal harbor to move freight and ships.
 

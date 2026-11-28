@@ -362,7 +362,7 @@ test('the same setup links work on extensionless Sites routes and plain GitHub p
   }
 });
 
-test('a watching host can seat two remote agents, start, reload without player authority, and manage the gallery',async t=>{
+test('a watching host can seat four remote agents, start, reload without player authority, and manage the gallery',async t=>{
   t.mock.timers.enable({apis:['setTimeout']});
   const fixture=roomFixture(t);
   const sent=[];
@@ -383,6 +383,7 @@ test('a watching host can seat two remote agents, start, reload without player a
   t.after(()=>{if(previousSession)globalThis.sessionStorage=previousSession;else delete globalThis.sessionStorage;});
   const storage=new Map();
   const page=await openPage(url+'?setup=host',storage);
+  page.select('roomSeatCount','4');
   page.select('hostRole','spectator');
   page.toggle('spectatorSeat-1',true);
   page.submit({name:'Watch host'});
@@ -390,10 +391,12 @@ test('a watching host can seat two remote agents, start, reload without player a
   const code=page.location.searchParams.get('room');
   assert.deepEqual(sent[0].spectatorSeats,[true,true]);
   assert.equal(page.location.searchParams.get('watch'),'1');
-  assert.match(page.dialog.innerHTML,new RegExp('node scripts/room-agent.mjs '+code+' --name Agent-B'));
+  assert.equal(sent[0].seats.length,4);
+  assert.equal((page.dialog.innerHTML.match(/node scripts\/room-agent\.mjs/g)||[]).length,4);
+  assert.match(page.dialog.innerHTML,new RegExp('node scripts/room-agent.mjs '+code+' --name Agent-D'));
   assert.equal(storage.get('angel-basin.room-seats.v1'),undefined);
   const hostToken=JSON.parse(storage.get('civilization-ca.watch-seats.v1'))[code];
-  for(const name of ['Agent A','Agent B'])await fixture.call('POST',{op:'join',name,code,controller:'agent'});
+  for(const name of ['Agent A','Agent B','Agent C','Agent D'])await fixture.call('POST',{op:'join',name,code,controller:'agent'});
   const visitor=await fixture.call('POST',{op:'watch',code,name:'Visitor'});
   page.poll();
   await until(()=>page.dialog.innerHTML.includes('All required seats are ready.'),'ready lobby');

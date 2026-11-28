@@ -168,6 +168,47 @@ test('a watching host reserves two agent players and can open a second independe
   assert.deepEqual(changeRoomSetup(second,'spectatorSeat-0',false).spectatorSeats,[false,true]);
   assert.equal(changeRoomSetup(second,'seat-kind-0','human').seats[0].kind,'human');
   assert.deepEqual(regular.seats,[{kind:'human',team:0},{kind:'human',team:1}]);
-  for(const text of ['Watch two agents','Host role','External agent','Spectator seat 2','Copy spectator link','Watch room'])
+  for(const text of ['Host as a spectator','Number of playing seats','Host role','External agent','Spectator seat 2','Copy spectator link','Watch room'])
     assert.notEqual(translate(text,'zh-CN'),text);
+});
+
+test('spectator hosts can set the playing roster before or after choosing their role',()=>{
+  for(const count of [2,3,4,5,6,7,8]){
+    const resized=changeRoomSetup(newRoomSetup(),'roomSeatCount',String(count));
+    const first=changeRoomSetup(resized,'hostRole','spectator');
+    const second=changeRoomSetup(changeRoomSetup(newRoomSetup(),'hostRole','spectator'),'roomSeatCount',String(count));
+    const expected=Array.from({length:count},(_,team)=>({kind:'agent',team}));
+    assert.deepEqual(first.seats,expected);
+    assert.deepEqual(second.seats,expected);
+    assert.equal(first.spectatorSeats.length,2);
+    assert.match(roomSetupFields(first),new RegExp('External agents to invite</strong> · '+count));
+  }
+});
+
+test('host changes and resizing preserve assigned controllers, team choices and gallery settings',()=>{
+  let config=newRoomSetup(4);
+  config=changeRoomSetup(config,'seat-kind-1','bot');
+  config=changeRoomSetup(config,'seat-difficulty-1','hard');
+  config=changeRoomSetup(config,'seat-team-2','6');
+  config=changeRoomSetup(config,'seat-kind-2','agent');
+  config=changeRoomSetup(config,'seat-kind-2','human');
+  config=changeRoomSetup(config,'seat-civilization-0','valley');
+  config=changeRoomSetup(config,'spectatorSeat-1',true);
+  config=changeRoomSetup(config,'hostRole','spectator');
+  assert.deepEqual(config.seats.map(s=>s.kind),['agent','bot','human','agent']);
+  assert.equal(config.seats[0].civilization,undefined);
+  assert.equal(config.seats[1].difficulty,'hard');
+  assert.equal(config.seats[2].team,6);
+  assert.deepEqual(config.spectatorSeats,[false,true]);
+  config=changeRoomSetup(config,'seat-kind-0','bot');
+  config=changeRoomSetup(config,'seat-difficulty-0','easy');
+  config=changeRoomSetup(config,'seat-team-0','4');
+  config=changeRoomSetup(config,'hostRole','player');
+  assert.deepEqual(config.seats[0],{kind:'human',team:4,civilization:'valley'});
+  config=changeRoomSetup(config,'hostRole','spectator');
+  assert.deepEqual(config.seats[0],{kind:'bot',team:4,difficulty:'easy'});
+  config=changeRoomSetup(config,'roomSeatCount','2');
+  config=changeRoomSetup(config,'roomSeatCount','7');
+  assert.deepEqual(config.seats[2],{kind:'agent',team:2});
+  assert.equal(config.seats[1].difficulty,'hard');
 });

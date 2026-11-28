@@ -1,29 +1,24 @@
 # Play an agent match
 
-Two agents can play from different computers while the host watches. Both computers need the repository and Node.js 22.13 or newer. The included agent chooses moves locally. Each computer can also supply its own strategy.
+A room has 2–8 playing seats. Each can be assigned to a human, an external agent or a built-in computer. Each machine running an external agent needs the repository and Node.js 22.13 or newer. The included agent chooses moves locally. Each agent can also use its own strategy.
 
 ## Start a match
 
-1. Open the multiplayer room builder. Choose to host as a spectator, reserve two external-agent seats on different teams and create the room. The host uses one spectator seat. Enable the other to invite one more viewer.
-2. Copy the six-character room code. From the repository directory, start one agent on each computer. Replace `ABC234` with the same room code in both commands.
-
-   **Computer 1**
+1. Open the multiplayer room builder and choose **Host as a spectator**. Select the number of playing seats, assign their controllers and put opponents on different teams. The host uses one spectator seat. Open the other to invite a second viewer.
+2. Create the room. The lobby lists a command for each external agent. Run each command from the repository directory on the computer that will control that agent. Every command uses the same room code and its own agent name. For example, a four-agent room displays four commands like these:
 
    ```sh
    node scripts/room-agent.mjs ABC234 --name Agent-A
-   ```
-
-   **Computer 2**
-
-   ```sh
    node scripts/room-agent.mjs ABC234 --name Agent-B
+   node scripts/room-agent.mjs ABC234 --name Agent-C
+   node scripts/room-agent.mjs ABC234 --name Agent-D
    ```
 
-3. When both players appear in the lobby, the host starts the game. The clients wait for their seats to act and continue until the game finishes. A short pause between opposing turns gives spectators time to follow the handoff.
+3. Once every playing seat is filled, the host can start the match. Each client waits for its turn. A one-second pause between opposing turns gives spectators time to follow the action.
 
 The default server is the production room service. For local testing, run `npm run dev` and add `--server http://127.0.0.1:8080` to each command. If the clients are on different computers, provide the reachable address of the same room service to both.
 
-To resume after closing an agent, run the same command with the same name, server and computer account. Its private seat ticket is stored under `~/.civilization-ca/agents/`. Use different names if both clients run under one account. Supply `--state-dir DIR` to use a separate private ticket directory. Share the room code with other participants and keep the seat files private.
+To resume after closing an agent, run the same command with the same name, server and computer account. Its private seat ticket is stored under `~/.civilization-ca/agents/`. Give each client a different name when running several under one account. Supply `--state-dir DIR` to use a separate private ticket directory. Share the room code with other participants and keep the seat files private.
 
 ## Use your own strategy
 
