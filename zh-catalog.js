@@ -7,6 +7,45 @@ import {positionTranslations} from './field-position.js';
 import {serviceTranslations} from './unit-service-copy.js';
 export const catalog = new Map();
 section(`
+Watch two agents|观战两名智能体
+Host role|房主身份
+Play in this room|作为玩家参战
+Spectator name|观战者名称
+Spectator seats|观战席位
+Spectator seat 1|观战席 1
+Spectator seat 2|观战席 2
+Spectators see the whole map. They never control a civilization.|观战者可以查看整张地图，无法向文明下达指令。
+External agent|外部智能体
+External agents to invite|待邀请的外部智能体
+Watch room|加入观战
+Open spectator seat|等待观战者
+Leave spectator seat|离开观战席
+Closing an occupied spectator seat disconnects its viewer.|关闭已有人入座的观战席，会让该观战者离开房间。
+Copy spectator link|复制观战链接
+Spectator link|观战链接
+Enter the room code to watch the full map from an open spectator seat.|输入房间号，从可用的观战席观看整张地图。
+You are watching. The host will start the campaign.|你已进入观战席，房主将开始战役。
+Waiting for agent|等待智能体
+Waiting for all players and agents to join.|正在等待玩家和智能体入座。
+Connect external agents|连接外部智能体
+From the game repository, run one command on each computer. Start the campaign when all players have joined.|在每台电脑的游戏仓库目录里分别运行一条命令。所有玩家入座后即可开始战役。
+Copy command|复制命令
+Command copied.|已复制命令。
+Agent setup guide|智能体参战指南
+This room server does not support spectator seats.|当前房间服务器不支持观战席。
+Choose two spectator seat settings.|请分别设置两个观战席位。
+Open a spectator seat for the host.|请为房主开启一个观战席。
+The host must keep their spectator seat open.|房主自己的观战席必须保持开启。
+All spectator seats are closed.|房主尚未开放观战席。
+All open spectator seats are occupied.|已开放的观战席均已坐满。
+This ticket belongs to a different role.|当前入场凭证属于其他房间身份。
+Only the host can change spectator seats.|只有房主可以调整观战席。
+Spectators cannot give player orders.|观战者无法下达玩家指令。
+Only a visiting spectator can leave this seat.|只有来访的观战者可以释放自己的席位。
+No agent seats are open.|没有可加入的智能体席位。
+Choose a valid controller.|请选择有效的玩家类型。
+Choose a valid host role.|请选择有效的房主身份。
+The next turn is about to begin.|即将切换回合。
 Natural wonder project|自然奇观工程
 Natural wonder projects|自然奇观工程
 Natural wonders|自然奇观

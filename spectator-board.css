@@ -1,0 +1,58 @@
+#spectator-board[hidden],.on-title #spectator-board {display:none!important}
+.watching-game:not(.on-title) .app > :not(dialog):not(#toast) {display:none!important}
+#spectator-board {
+  position:fixed;inset:0;z-index:55;display:grid;max-width:none;margin:0;padding:0;
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+  background:#142827;color:#ecedde;color-scheme:dark;
+  font: .95rem/1.35 var(--sans,system-ui,sans-serif);
+}
+.watch-header,.watch-roster,.watch-dock {background:#172b2a}
+.watch-header {display:flex;align-items:center;gap:.65rem;padding:.6rem max(1rem,env(safe-area-inset-right)) .55rem max(1rem,env(safe-area-inset-left))}
+.watch-heading {flex:1;min-width:0}
+.watch-kicker {margin:0;color:#e8cc93;font-weight:650;letter-spacing:.055em;font-size:.78rem}
+.watch-heading h1 {margin:.1rem 0 0;font:600 clamp(1rem,2.5vw,1.48rem)/1.17 var(--sans,system-ui,sans-serif);overflow-wrap:anywhere}
+.watch-round {color:#e1dcc9;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+.watch-button,.watch-seat {
+  border:1px solid #76867d;background:#213a35;color:#f1f1e3;border-radius:5px;
+  font:inherit;font-weight:550;line-height:1.15;min-height:2.4rem;padding:.4rem .65rem;cursor:pointer;
+}
+.watch-button:hover,.watch-seat:hover {background:#345047}
+.watch-button:focus-visible,.watch-seat:focus-visible,.watch-chronicle summary:focus-visible {outline:2px solid #f6d692;outline-offset:2px}
+.watch-button[aria-pressed=true] {background:#c8decc;color:#172f28;border-color:#c8decc}
+.watch-button:disabled,.watch-seat:disabled {cursor:default;opacity:.55}
+.watch-roster {display:flex;gap:.4rem;overflow-x:auto;padding:.15rem max(1rem,env(safe-area-inset-right)) .55rem max(1rem,env(safe-area-inset-left));border-bottom:1px solid #aa9973}
+.watch-seat {white-space:nowrap;background:#1b302d;display:flex;gap:.45rem;align-items:center;min-height:2rem;font-size:.86rem}
+.watch-seat::before {content:"";width:.68rem;height:.68rem;border-radius:50%;background:var(--civ-color);flex-shrink:0}
+.watch-seat.is-active {box-shadow:inset 0 -2px var(--civ-color);border-color:var(--civ-color)}
+.watch-seat[aria-pressed=true] {background:#3a4c42}
+.watch-map {position:relative;min-height:0;overflow:hidden;background:#243c44}
+.watch-dock {border-top:1px solid #aa9973;padding:.5rem max(1rem,env(safe-area-inset-right)) max(.45rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
+.watch-tools {display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.watch-tools .watch-button {font-size:.89rem}
+.watch-cities {min-width:4rem;max-width:12rem}
+.watch-chronicle,.watch-inspection {margin:.4rem 0 0}
+.watch-chronicle summary {cursor:pointer;color:#d6e3d9;font-size:.89rem;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watch-chronicle summary {list-style:none}
+.watch-chronicle summary::-webkit-details-marker {display:none}
+.watch-chronicle summary strong {margin-right:.6rem;color:#e8cc93}
+.watch-chronicle summary::before {content:'▸';margin-right:.4rem}
+.watch-chronicle[open] summary::before {content:'▾'}
+.watch-chronicle ol {max-height:min(22vh,8.5rem);overflow:auto;list-style:none;padding:0;margin:.35rem 0 0}
+.watch-chronicle li {display:flex;align-items:baseline;gap:.75rem;padding:.18rem 0}
+.watch-chronicle li small {color:#d8c69e;white-space:nowrap}
+.watch-inspection {color:#ebdbba;font-weight:550}
+@media(max-width:640px) {
+  .watch-header {gap:.35rem;flex-wrap:wrap;padding:.4rem .55rem}
+  .watch-heading {flex-basis:calc(100% - 5.5rem);order:0}
+  .watch-header .watch-round {order:1;font-size:.82rem}
+  .watch-header .watch-button {order:2;min-height:2rem}
+  .watch-roster,.watch-dock {padding-left:.55rem;padding-right:.55rem}
+  .watch-tools {gap:.28rem}
+  .watch-tools .watch-button {font-size:.83rem;padding:.35rem .48rem;min-height:2rem}
+  .watch-cities {max-width:8.4rem}
+}
+@media(max-height:490px) and (orientation:landscape) {
+  .watch-header,.watch-dock {padding-block:.2rem}
+  .watch-kicker {font-size:.72rem}
+  .watch-chronicle,.watch-inspection {margin-top:.15rem}
+}
