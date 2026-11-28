@@ -1,5 +1,29 @@
 # Development notes
 
+## Should a visible garrison cancel a naval supply order?
+
+On the Large San Francisco conquest map at seed 5, we repeated the round-17 opening from `tests/naval-sortie.test.js` at reference `4610009`. The rival city at 18,20 built a harbor at 18,19, a cutter, then a militia. When the cutter could move, its owner sent it to one of the seven stations below and held it there until the beginning of the comparison. The attacker completed the original scout and cutter route. Both governors then took normal legal orders from their own seat projections until the start of round 21. Each replay started from the same two settlers; only the defender's patrol station varied between pairs.
+
+We tested whether keeping six gold and declining voyage stores whenever the enemy port had a visible garrison could preserve more attacking cutters while sustaining pressure on the city. The militia was visible in all seven positions. The defending cutter was initially visible only at 19,18 and 18,17. The experimental rule used the visible militia alone.
+
+| Defender's starting station | Attacker HP with current orders | Attacker HP with garrison veto | Enemy city HP with current orders | Enemy city HP with veto |
+| --- | ---: | ---: | ---: | ---: |
+| 19,19 | 0 | 46 | 82 | 100 |
+| 19,18 | 46 | 0 | 100 | 100 |
+| 20,19 | 0 | 2 | 82 | 100 |
+| 20,18 | 46 | 46 | 100 | 100 |
+| 20,20 | 0 | 46 | 82 | 100 |
+| 18,17 | 0 | 0 | 100 | 100 |
+| 19,17 | 46 | 0 | 100 | 100 |
+
+The veto saved six gold in each case and increased attacking cutter survival from three cases to four. It delayed the first attacking cutter hit past round 18 in three cases. City HP reached the end of the comparison below 100 in three reference games and zero trial games. At 19,18 the veto lost a cutter that otherwise survived with 46 HP. We withdrew the candidate. These are linked positions in one bay; they cannot estimate the policy's value across random openings.
+
+We also loaded the legally played 19,19 position into the local room service. Two independently authenticated seats issued 87 orders per policy and reconnected at revision 90, round 21. The defender could see its patrol ship while the attacker initially could not. The attacker's first cutter shot did 36 damage on round 18 with current orders and on round 20 with the veto. A separate public room confirmed that both seats could found their capitals and reconnect on round 2.
+
+Both builds passed all 671 tests. Each ran the 18 standard campaigns twice. 18 of the 18 paired campaign summaries and replay hashes matched across builds.
+
+Next, hold the defenders at 19,18 and vary one player-visible fact: whether a friendly escort can cover the attacking cutter's first firing position. Measure surviving ships, first-hit round and remaining city HP by round 21.
+
 ## Research and civics tree layout
 
 The table counts distinct crossing points in the full overview with no project selected. At each viewport size, we compared the rendered SVG prerequisite paths in v7.2.0 and v7.2.1. A crossing is a point where two paths pass through each other. Several pairs crossing at the same screen coordinate count once. A branch splitting from a shared stem contributes zero crossings at that fork.
