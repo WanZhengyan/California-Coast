@@ -1,6 +1,7 @@
 // Plan only from the captain's projected chart. A remembered channel can be
 // charted, but only the normal move preview can authorize sailing its next leg.
-import {getFreightManifest,getMap} from './rules.js';
+import {blockedUnitTiles} from './unit-occupancy.js';
+import {getFreightManifest,getMap,UNIT_TYPES} from './rules.js';
 import {seatMayOrder} from './team-turns.js';
 import {voyageAllowance} from './voyage-stores.js';
 import {waterDistances} from './water-navigation.js';
@@ -12,8 +13,9 @@ export function freightCourse(state,unit,berth,legalMoves) {
   if(!port)return null;
   const waters=new Set(state.intel.explored);
   const visible=new Set(state.intel.visible);
-  const occupants=[...state.units,...(state.barbarians?.parties || []),...(state.barbarians?.camps || [])];
-  for(const piece of occupants)if(piece.tile!==unit.tile && visible.has(piece.tile))waters.delete(piece.tile);
+  const blocked=blockedUnitTiles(state,unit,UNIT_TYPES);
+  for(const piece of [...(state.barbarians?.parties || []),...(state.barbarians?.camps || [])])blocked.add(piece.tile);
+  for(const tile of blocked)if(tile!==unit.tile && visible.has(tile))waters.delete(tile);
   const map=getMap(state);
   const distance=waterDistances(berth,map.byId,map.neighbors,Infinity,waters);
   const steps=distance.get(unit.tile);

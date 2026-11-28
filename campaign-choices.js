@@ -3,8 +3,8 @@ import {victoryModes} from './victory-rules.js';
 
 export const modeLabels={standard:'Standard victory',conquest:'Conquest victory',science:'Science victory'};
 export const modeDetails={
-  standard:'Win by conquest or launch the Orbital Survey.',
-  conquest:'Control every original capital or be the last surviving side.',
+  standard:'Eliminate every opposing civilization or launch the Orbital Survey.',
+  conquest:'Eliminate every civilization outside your team.',
   science:'Research Rocketry, then complete the Orbital Survey in one city.'
 };
 export const validCivilization=value=>value==='random'||CIVILIZATIONS.some(c=>c.id===value);

@@ -46,7 +46,7 @@ function retainedWorkPage(state,city){
       const current=o.item===city.queue?.item;
       const rush=o.kind!=='project'&&!WONDERS[o.item]&&!o.scenicWonder;
       return [label(o.label)+(current?local(' (current)','（当前）'):local(' (paused)','（暂停）')),
-        (current?city.queue.progress:o.saved)+' / '+o.required,o.turns??'—',rush?o.gold:'—',o.buyEnabled?treasury+(current?0:city.queue?.grant||0)-o.gold:'—'];
+        (current?city.queue.progress:o.saved)+' / '+o.required,o.turns??'—',rush?(o.buyReason?o.gold+' · '+label(o.buyReason):o.gold):'—',o.buyEnabled?treasury+(current?0:city.queue?.grant||0)-o.gold:'—'];
     }))+'<div class="city-study-actions">'+choices.map(o=>(o.enabled?action('work-quote',local('Review resuming ','查看恢复')+label(o.label),o.item):'')+
       (o.buyEnabled?action('rush-quote',local('Review purchase of ','查看购买')+label(o.label),o.item):'')).join('')+'</div>',
     local('Buying credits invested production. Open a quote to check the order and its site before confirming.',

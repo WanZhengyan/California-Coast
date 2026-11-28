@@ -48,7 +48,6 @@
 .room-seat{margin:0;padding:.4rem .6rem .6rem;min-width:0;border:1px solid #63675b;border-radius:5px}
 .room-seat legend{padding:0 .2rem;color:#e7c992;font-weight:600}
 .room-seat>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(6rem,100%),1fr));align-items:end;gap:.35rem}
-.room-host{align-self:center;color:#e8ddc4;font-weight:600}
 .room-seats{display:grid;gap:.5rem}
 .modal-body .room-rule,.room-difficulty>p,.room-difficulty-guide p{margin:.1rem 0 .3rem;color:#c3c4bd;font-size:.84rem;line-height:1.45}
 .room-difficulty{margin:0 0 .9rem}
@@ -91,8 +90,6 @@
 .victory-result{border:1px solid #7e7257;border-radius:6px;padding:.62rem .8rem;background:#57492c30}
 .victory-result h3,.victory-result p{margin:.25rem 0}
 
-.room-host-mode>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.room-host-mode span{text-align:center;padding:.3rem .5rem}
 .room-watch-settings{min-width:0;margin:.5rem 0;padding:.5rem .7rem;border:1px solid #7b847a;border-radius:5px}
 .room-watch-settings legend{padding:0 .3rem;font-weight:600}
 .room-watch-settings label{display:inline-flex;align-items:center;gap:.4rem;min-height:42px;margin-right:1.1rem}
@@ -104,7 +101,7 @@
 
 .lobby-preparation{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .9rem;align-items:center;margin:1rem 0;padding:.8rem .9rem;border:1px solid #8a9d8b;border-radius:.35rem;background:#97b89920;font-variant-numeric:tabular-nums}
 .lobby-preparation>div{grid-column:1;line-height:1.45}
-.lobby-preparation>button{grid-column:2;grid-row:1 / 3}
+.lobby-preparation>.lobby-ready-actions{grid-column:2;grid-row:1 / 3;display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
 .seat-readiness{display:inline-block;padding:.12rem .45rem;border:1px solid #91998b;border-radius:.3rem;font-size:.82rem;white-space:nowrap}
 .seat-readiness[data-readiness="ready"]{background:#dcead9;color:#284e38;border-color:#87a28a}
-@media(max-width:420px){.lobby-preparation{grid-template-columns:1fr}.lobby-preparation>button{grid-column:1;grid-row:auto}}
+@media(max-width:540px){.lobby-preparation{grid-template-columns:1fr}.lobby-preparation>.lobby-ready-actions{grid-column:1;grid-row:auto}}

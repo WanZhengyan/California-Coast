@@ -491,6 +491,19 @@ function unitAnchor(model,tile) {
   const [x,y]=pos(t.q,t.r);
   return model.cityTiles.has(tile)||t.landmark?[x+17,y+17]:[x,y+16];
 }
+// Split the two miniatures and their shields around the same ground hex.
+function unitFigure(model,unit) {
+  const anchor=unitAnchor(model,unit.tile);
+  if(!anchor)return null;
+  const stacked=model.stackedTiles?.has(unit.tile),selected=unit.id===model.selectedUnitId;
+  const side=stacked && unitLayer(unit.type,UNIT_TYPES)==='combat'?-1:1;
+  if(stacked){
+    const cell=model.byId.get(unit.tile);
+    anchor[0]=pos(cell.q,cell.r)[0]+side*16;
+    anchor[1]+=side*2+4;
+  }
+  return {anchor,side,factor:stacked?(selected?1.13:.99):(selected?1.48:1.30)};
+}
 function drawImprovement(g,tile,kind) {
   const [x,y]=pos(tile.q,tile.r);
   g.save();g.translate(x,y+5);
@@ -687,8 +700,9 @@ function updateBattleMotion(model,state,now) {
     const path=e.type==='move'&&e.path?.length>=2?e.path:[e.from,e.tile];
     if(path.some(id=>!model.byId.has(id)))continue;
     const span=e.type==='move'?Math.max(470,Math.min(1500,(path.length-1)*410+110)):950;
-    const defender=e.type==='attack'?model.units.find(v=>v.tile===e.tile&&v.id!==u.id):null;
-    model.motions.push({kind:e.type,unit:u,defender,from:e.from,tile:e.tile,path,damage:e.damage||0,retaliation:e.retaliation||0,start:now+offset,end:now+offset+span});
+    const defender=e.type==='attack' && e.defenderType!=='city'
+      ? model.units.find(v=>e.defenderId!=null?v.id===e.defenderId:v.tile===e.tile && v.id!==u.id) : null;
+    model.motions.push({kind:e.type,unit:u,defender,garrison:(e.cityGarrison || []).map(g=>g.id),from:e.from,tile:e.tile,path,damage:e.damage||0,retaliation:e.retaliation||0,start:now+offset,end:now+offset+span});
     offset+=Math.min(span*.37,185);
   }
   // A restored game snapshot may arrive between log writes; still move existing units visibly.
@@ -769,16 +783,18 @@ function paintUnits(g,model,scale,now) {
   }
   const paint=[];const effects=[];
   for(const u of data.values()) {
-    let xy=unitAnchor(model,u.tile);if(!xy)continue;
+    if(model.fog && !model.fog.visible.has(u.tile))continue;
+    const figure=unitFigure(model,u);if(!figure)continue;
+    let xy=figure.anchor;
     let stride=0,strike=0,facing=(u.seat%2===0?1:-1);
     const active=motion.find(e=>e.unit.id===u.id);
     if(active){
       const f=Math.max(0,Math.min(1,(now-active.start)/(active.end-active.start)));
-      const start=unitAnchor(model,active.from),end=unitAnchor(model,active.tile);
+      const start=unitAnchor(model,active.from),end=u.tile===active.tile?figure.anchor:unitAnchor(model,active.tile);
       if(!start||!end)continue;
       facing=end[0]>=start[0]?1:-1;
       if(active.kind==='move'){
-        const path=active.path.map(id=>unitAnchor(model,id)).filter(Boolean);
+        const path=active.path.map((id,i)=>i===active.path.length-1?end:unitAnchor(model,id)).filter(Boolean);
         if(path.length>=2){
           const step=f*(path.length-1),j=Math.min(path.length-2,Math.floor(step)),local=step-j;
           const p=path[j],next=path[j+1];xy=[p[0]+(next[0]-p[0])*local,p[1]+(next[1]-p[1])*local];
@@ -798,14 +814,14 @@ function paintUnits(g,model,scale,now) {
         if(now>=active.start)effects.push([active,f]);
       }
     } else {
-      const hit=motion.find(e=>e.kind==='attack'&&e.tile===u.tile&&e.unit.id!==u.id);
+      const hit=motion.find(e=>e.kind==='attack' && (e.defender?.id===u.id || e.garrison.includes(u.id)));
       if(hit){const f=(now-hit.start)/(hit.end-hit.start);if(f>.43&&f<.67)xy[0]+=Math.sin((f-.43)*62)*3.8*(1-(f-.43)/.24);}
     }
-    paint.push({u,xy,stride,strike,facing,moving:Boolean(active)});
+    paint.push({u,xy,stride,strike,facing,factor:figure.factor,side:figure.side});
   }
   paint.sort((a,b)=>a.xy[1]-b.xy[1]);
-  for(const {u,xy:[x,y],stride,strike,facing} of paint){
-    const selected=u.id===model.selectedUnitId,colour=factionColor(model,u.seat),factor=selected?1.48:1.30;
+  for(const {u,xy:[x,y],stride,strike,facing,factor,side} of paint){
+    const selected=u.id===model.selectedUnitId,colour=factionColor(model,u.seat);
     g.save();
     const defeated=faded.get(u.id);
     if(defeated){const f=(now-defeated.start)/(defeated.end-defeated.start);g.globalAlpha=Math.min(1,Math.max(0,(1-f)*2.75));}
@@ -819,7 +835,7 @@ function paintUnits(g,model,scale,now) {
     }
     const pitch=model.pitch||1;
     upright(g,x,y,pitch,()=>drawUnitArt(g,u.type,x,y,{color:colour,facing,stride,strike,scale:factor}));
-    const badgeScale=Math.max(1.0,Math.min(1.4,1.04/scale)),bx=x+13.2*factor,by=y-29*factor/pitch;
+    const badgeScale=Math.max(1.0,Math.min(1.4,1.04/scale)),bx=x+side*13.2*factor,by=y-29*factor/pitch;
     upright(g,bx,by,pitch,()=>shield(g,bx,by,colour,UNIT_INSIGNIA[u.type]||'U',selected,u.hp,u.maxHp,badgeScale));
     if(!defeated)model.hitUnits.push({id:u.id,tile:u.tile,x,y,width:16*factor,height:40*factor/pitch,bx,by,badgeScale});
     g.restore();
@@ -897,10 +913,10 @@ export function fitAtlasCaption(x,y,halfWidth,halfHeight,region=getMap('la')) {
 function overlayUnitBoxes(model,scale) {
   const boxes=[],pitch=model.pitch||1;
   for(const u of model.units){
-    const a=unitAnchor(model,u.tile);if(!a)continue;
-    const f=u.id===model.selectedUnitId?1.48:1.30, badge=Math.max(1,Math.min(1.4,1.04/scale));
+    const figure=unitFigure(model,u);if(!figure)continue;
+    const {anchor:a,side,factor:f}=figure, badge=Math.max(1,Math.min(1.4,1.04/scale));
     boxes.push([a[0]-16*f,a[1]-40*f/pitch,a[0]+16*f,a[1]+5]);
-    boxes.push([a[0]+13.2*f-9*badge,a[1]-(29*f+8*badge)/pitch,a[0]+13.2*f+9*badge,a[1]+(-29*f+12*badge)/pitch]);
+    boxes.push([a[0]+side*13.2*f-9*badge,a[1]-(29*f+8*badge)/pitch,a[0]+side*13.2*f+9*badge,a[1]+(-29*f+12*badge)/pitch]);
   }
   if(model.motions.length)for(const u of model.hitUnits){
     boxes.push([u.x-u.width,u.y-u.height,u.x+u.width,u.y+5]);
@@ -1053,7 +1069,8 @@ function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxe
     }
   }
 }
-import { getMap, getMovePath } from './rules.js';
+import { getMap, getMovePath, UNIT_TYPES } from './rules.js';
+import {unitLayer} from './unit-occupancy.js';
 import { drawUnitArt } from './unit-art.js';
 export function createAtlas(host, options = {}) {
   const canvas=document.createElement('canvas');
@@ -1246,7 +1263,8 @@ export function createAtlas(host, options = {}) {
   function hitUnitAt(x,y){
     const [wx,wy]=toWorld(x,y);
     if(!chartHit(wx,wy,id=>model.byId.has(id)))return null;
-    return model.hitUnits.findLast(u=>(Math.abs(wx-u.bx)<=9*u.badgeScale && wy>=u.by-8*u.badgeScale/pitch() && wy<=u.by+12*u.badgeScale/pitch())||(Math.abs(wx-u.x)<=u.width && wy>u.y-u.height && wy<u.y+5));
+    return model.hitUnits.findLast(u=>Math.abs(wx-u.bx)<=9*u.badgeScale && wy>=u.by-8*u.badgeScale/pitch() && wy<=u.by+12*u.badgeScale/pitch()) ||
+      model.hitUnits.findLast(u=>Math.abs(wx-u.x)<=u.width && wy>u.y-u.height && wy<u.y+5);
   }
   function hit(x,y){
     return chartHit(...toWorld(x,y),id=>model.byId.has(id));
@@ -1263,6 +1281,7 @@ export function createAtlas(host, options = {}) {
   function overviewZoom(){return mapFitZoom(clearView(),extent,base,pitch());}
   function clampZoom(target){return Math.max(Math.min(.75,overviewZoom()),Math.min(3,target));}
   function setZoom(target,x=boxW/2,y=boxH/2) {
+    if(options.centerZoom?.()){const view=clearView();x=view.x;y=view.y;}
     const next=zoomedCamera(camera(),base*clampZoom(target),x,y);zoom=clampZoom(target);
     cx=next.cx;cy=next.cy;
     bound();options.onZoom?.(Math.round(zoom*100));schedule();
@@ -1290,11 +1309,13 @@ export function createAtlas(host, options = {}) {
     pointers.set(e.pointerId,xy);
     if(pointers.size===2 && gesture?.dist) {
       const [a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
-      setZoom(gesture.initial*d/gesture.dist,...gesture.mid);cx+=(gesture.mid[0]-mx)/(base*zoom);cy+=(gesture.mid[1]-my)/(base*zoom*pitch());gesture.mid=[mx,my];bound();schedule();
+      setZoom(gesture.initial*d/gesture.dist,...gesture.mid);
+      if(!options.centerZoom?.()){cx+=(gesture.mid[0]-mx)/(base*zoom);cy+=(gesture.mid[1]-my)/(base*zoom*pitch());}
+      gesture.mid=[mx,my];bound();schedule();
     } else if(pointers.size===1 && gesture?.start){
       const dx=xy[0]-gesture.start[0],dy=xy[1]-gesture.start[1];
-      if(Math.hypot(dx,dy)>4)didDrag=true;
-      if(didDrag){const next=pannedCamera({...camera(),cx:gesture.center[0],cy:gesture.center[1]},dx,dy);cx=next.cx;cy=next.cy;bound();schedule();}
+      if(Math.hypot(dx,dy)>4 && !gesture.panning){gesture.panning=true;didDrag=true;options.onNavigate?.();}
+      if(didDrag && (gesture.panning || !options.centerZoom?.())){const next=pannedCamera({...camera(),cx:gesture.center[0],cy:gesture.center[1]},dx,dy);cx=next.cx;cy=next.cy;bound();schedule();}
     }
   });
   function finishPointer(e,allowSelect) {
@@ -1317,9 +1338,19 @@ export function createAtlas(host, options = {}) {
     let target=null;
     const dirs={ArrowRight:1,ArrowLeft:4,ArrowUp:5,ArrowDown:2};
     if(e.key in dirs&&t){target=model.byId.get(idFor(...adjacent(t.q,t.r,dirs[e.key])));e.preventDefault();}
-    if(target){hoverTile(target.id);const [px,py]=pos(target.q,target.r);if(obscured(px,py,24))centerAt(px,py);schedule();}
+    if(target){options.onNavigate?.();hoverTile(target.id);const [px,py]=pos(target.q,target.r);if(obscured(px,py,24))centerAt(px,py);schedule();}
     if(['+','=','-','Home'].includes(e.key)){e.preventDefault();if(e.key==='Home')api.reset();else api.zoomBy(e.key==='-'?1/1.2:1.2);}
-    if((e.key==='Enter'||e.key===' ')&&t){e.preventDefault();model.selectedId=t.id;const unit=model.units.find(u=>u.tile===t.id);options.onSelect?.(t.id,unit?.id);if(unit)options.onUnitSelect?.(unit.id,t.id);schedule();}
+    if((e.key==='Enter'||e.key===' ')&&t){
+      e.preventDefault();
+      const units=model.units.filter(u=>u.tile===t.id);
+      const previous=model.selectedId===t.id?units.findIndex(u=>u.id===model.selectedUnitId):-1;
+      const city=model.cityTiles.has(t.id) && previous===units.length-1;
+      const unit=city?null:units[previous+1] || units[0];
+      model.selectedId=t.id;
+      options.onSelect?.(t.id,unit?.id,city);
+      if(unit)options.onUnitSelect?.(unit.id,t.id);
+      schedule();
+    }
   });
   const observer=new ResizeObserver(()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(measure);});observer.observe(host);
   const api={
@@ -1370,7 +1401,14 @@ export function createAtlas(host, options = {}) {
       }
       if(state.players)model.players=state.players;
       if(Array.isArray(state.units)){
-        updateBattleMotion(model,state,performance.now());model.units=state.units;
+        updateBattleMotion(model,state,performance.now());
+        model.units=model.fog?state.units.filter(u=>model.fog.visible.has(u.tile)):state.units;
+        model.stackedTiles=new Set();
+        const occupied=new Set();
+        for(const unit of model.units){
+          if(occupied.has(unit.tile))model.stackedTiles.add(unit.tile);
+          occupied.add(unit.tile);
+        }
       }
       if(Array.isArray(state.cities)){model.cities=state.cities;model.cityTiles=new Set(state.cities.map(c=>c.tile));}
       if(Object.hasOwn(o,'selectedUnitId')&&o.selectedUnitId!==model.selectedUnitId){model.selectedUnitId=o.selectedUnitId;model.previewPath=[];}
@@ -1393,7 +1431,7 @@ export function createAtlas(host, options = {}) {
       if(model.previewPath?.length && !model.moveTiles.includes(model.previewPath.at(-1)))model.previewPath=[];
       schedule();return api;
     },
-    playBattle(report,manual,duration){
+    playBattle(report,manual,duration,recenter=true){
       const points=battleMarkers(report,model.byId);if(!points)return;
       const still=Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
       const player=model.players[report.attacker.seat];
@@ -1402,7 +1440,7 @@ export function createAtlas(host, options = {}) {
       const [x,y]=points.to;
       const outside=obscured(x,y,48);
       if(manual){cancelAnimationFrame(tween);centerAt(x,y);}
-      else if(outside && !still && !gesture && performance.now()-lastCameraInput>2600){
+      else if(recenter && outside && !still && !gesture && performance.now()-lastCameraInput>2600){
         if(!returnCamera)returnCamera=[cx,cy];
         centerAt(x,y);
       }
@@ -1410,13 +1448,15 @@ export function createAtlas(host, options = {}) {
     },
     stopBattle(){replay=null;if(returnCamera){[cx,cy]=returnCamera;returnCamera=null;bound();}schedule();},
     zoomBy(factor){manualCamera();if(Number.isFinite(factor)&&factor>0){const view=clearView();animateZoom(zoom*factor,view.x,view.y);}},
-    reset(){manualCamera();cancelAnimationFrame(tween);zoom=overviewZoom();resetCenter();options.onZoom?.(Math.round(zoom*100));schedule();},
+    reset(){options.onNavigate?.();manualCamera();cancelAnimationFrame(tween);zoom=overviewZoom();resetCenter();options.onZoom?.(Math.round(zoom*100));schedule();},
     focus(id,optionsOrOpening=false){
       const tile=model.byId.get(id);
       if(!tile)return;
       const opening=optionsOrOpening===true;
-      if(!opening)manualCamera();
-      cancelAnimationFrame(tween);
+      if(!optionsOrOpening?.track) {
+        if(!opening)manualCamera();
+        cancelAnimationFrame(tween);
+      }
       const minimumZoom=optionsOrOpening?.minimumZoom;
       if(opening || (Number.isFinite(minimumZoom) && zoom<minimumZoom)){
         zoom=opening?1.65:clampZoom(minimumZoom);
@@ -1425,6 +1465,18 @@ export function createAtlas(host, options = {}) {
       const point=pos(tile.q,tile.r);
       if(fresh || boxW!==Math.round(host.getBoundingClientRect().width))pendingFocus=point;
       centerAt(...point);schedule();
+    },
+    cameraView(){
+      const view=clearView(),[x,y]=toWorld(view.x,view.y);
+      return {zoom,x,y};
+    },
+    restoreCamera(view){
+      if(!Number.isFinite(view?.zoom) || view.zoom<=0)return;
+      cancelAnimationFrame(tween);
+      const area=clearView();
+      setZoom(view.zoom,area.x,area.y);
+      if(Number.isFinite(view.x) && Number.isFinite(view.y))centerAt(view.x,view.y);
+      schedule();
     },
     setReliefView(show){
       const next=Boolean(show);if(next===reliefView)return;

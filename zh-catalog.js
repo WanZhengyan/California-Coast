@@ -7,6 +7,24 @@ import {positionTranslations} from './field-position.js';
 import {serviceTranslations} from './unit-service-copy.js';
 export const catalog = new Map();
 section(`
+Take player seat|在此参战
+That player seat is unavailable.|这个参战席位已不可用。
+That spectator seat is unavailable.|这个观战席位已不可用。
+Player seats are locked after the campaign starts.|战役开始后，参战席位将锁定。
+This room uses its original seat assignments.|这个房间沿用原有的席位安排。
+Agents must stay in their player seat.|智能体需要留在自己的参战席位。
+Agents must join a player seat.|智能体需要加入参战席位。
+Only a human can organize a room.|只有人类玩家可以创建并管理房间。
+Take spectator seat|在此观战
+Release seat|离开当前席位
+Playing seats|参战席位
+You are hosting from the lobby. Take an open seat to play or watch.|你正在大厅主持房间。选择空闲的席位即可参战或观战。
+Take an open seat to play or watch.|选择空闲的席位即可参战或观战。
+Take an open spectator seat to see the campaign map.|选择空闲的观战席，即可观看对局地图。
+There are no open spectator seats. You can wait in the lobby.|目前没有空闲的观战席，你可以在大厅等候。
+There are no open seats. You can wait in the lobby.|目前没有空闲席位，你可以在大厅等候。
+Closing an occupied spectator seat returns its viewer to the lobby.|关闭已有人入座的观战席后，观战者将返回大厅。
+Enter a room code or invitation link, then choose a seat in the lobby.|输入房间码或邀请链接，再到大厅选择席位。
 Players ready|参战席位就绪
 Only a player can change their ready status.|只有参战玩家可以更改准备状态。
 Only a player can change their own ready status.|玩家只能更改自己的准备状态。
@@ -14,15 +32,16 @@ This lobby uses the host start button.|这个房间由房主点击开始。
 Choose a valid ready status.|请选择有效的准备状态。
 The campaign starts automatically after everyone is ready.|所有参战席位准备就绪后，战役会自动开始。
 Ready up|准备就绪
+Start now|立即开始
+Wait for every player to be ready.|请等待所有参战玩家准备就绪。
 Cancel ready|取消准备
 Seat open|等待入座
 Not ready|未准备
-All playing seats must be filled and ready. The game then starts in eight seconds.|所有参战席位入座并准备就绪后，战役将在 8 秒后开始。
+Once all playing seats are filled and ready, the host can start immediately. The game starts automatically after eight seconds.|所有参战席位入座并准备就绪后，房主可以立即开局。8 秒后，对局会自动开始。
 From the game repository, run one command on each computer. The agent runner marks its seat ready when it connects.|在每台电脑的游戏仓库目录里分别运行一条命令。智能体接入后会自动准备就绪。
-Host as a spectator|以观众身份建房
+Choose a civilization after taking this seat.|入座后选择自己的文明。
+Set up the playing and spectator seats. After creating the room, you can choose a seat or stay in the lobby as host.|设置参战席和观战席。建房后，你可以选座，也可以留在大厅主持房间。
 Number of playing seats|参战席位数
-Host role|房主身份
-Play in this room|作为玩家参战
 Spectator name|观战者名称
 Spectator seats|观战席位
 Spectator seat 1|观战席 1
@@ -265,8 +284,8 @@ Victory conditions|胜利条件
 Standard victory|标准胜利
 Conquest victory|征服胜利
 Science victory|科技胜利
-Win by conquest or launch the Orbital Survey.|通过征服获胜，或率先发射轨道勘测卫星。
-Control every original capital or be the last surviving side.|控制所有初始首都，或成为唯一幸存的一方。
+Eliminate every opposing civilization or launch the Orbital Survey.|淘汰所有敌方文明，或率先发射轨道勘测卫星。
+Eliminate every civilization outside your team.|淘汰己方队伍以外的所有文明。
 Research Rocketry, then complete the Orbital Survey in one city.|研究火箭技术，再在一座城市完成轨道勘测计划。
 Conquest requires a rival.|征服模式至少需要一个对手。
 Random civilization|随机文明
@@ -286,11 +305,15 @@ Conquest|征服
 Victory project|胜利项目
 Your civilization|你的文明
 The winning side completed the Orbital Survey.|获胜方率先完成了轨道勘测计划。
+Every civilization outside the winning team was eliminated.|获胜队伍以外的所有文明均已被淘汰。
 The winning side controls every original capital.|获胜方控制了所有文明的初始首都。
 The winning side is the last surviving side.|获胜方是场上唯一仍然存续的一方。
 Campaign ended|战役结束
 Original capitals confirmed under your control|已确认由己方控制的初始首都
 The chart counts only capitals visible to your side.|仅统计己方视野内已确认的首都。
+Opposing civilizations remaining|仍在场的敌方文明
+Opposing civilizations eliminated|已淘汰的敌方文明
+A civilization survives while it has a city or a settler.|只要还有城市或开拓者，文明就会继续留在场上。
 Pending|未完成
 Launch city|发射城市
 Paused project|暂停的发射项目
@@ -305,6 +328,7 @@ Open City production and choose Orbital Survey.|打开城市生产，选择「�
 Research Radio Networks and Motorization to unlock Rocketry.|研究无线电网络和机械化，即可解锁火箭技术。
 Each region and size has its own solo save. Choose a victory condition, a civilization and up to seven computer opponents. Multiplayer rooms have two to eight seats. The host sets the map and the victory condition.|每种地区和地图大小分别保存单人进度。你可以选择胜利条件、文明和最多七名电脑对手。联机房间支持二至八人，由房主设置地图和胜利条件。
 Your side wins by controlling every original capital or by being the last side with a surviving civilization.|己方控制所有初始首都，或成为唯一仍有文明存续的一方，即可获胜。
+Your team wins when every opposing civilization is eliminated. A rival that loses its capital stays in the game as long as it has another city or a settler.|所有敌方文明被淘汰后，己方队伍即获胜。对手失去首都后，只要还有其他城市或开拓者，就能继续参战。
 Research Radio Networks and Motorization, then Rocketry. In City production, choose Orbital Survey. Finish it in one city to win for your entire side.|先研究无线电网络和机械化，再研究火箭技术。打开城市生产，选择「轨道勘测计划」。在一座城市完成该项目即可为整个阵营赢得胜利。
 In practice, neutral camps remain on the map. Complete the Orbital Survey to win.|练习模式保留中立营地。完成轨道勘测计划即可获胜。
 Orbital Survey requires city production.|轨道勘测计划必须使用城市生产力。
@@ -340,6 +364,12 @@ This project is ready for completion.|项目已准备完成。
 Not enough gold.|金币不足。
 Choose a purchasable project.|请选择可用金币购买的项目。
 The purchase price changed. Review the new quote.|购买价格已经变化，请查看新报价。
+Units on this tile|同格单位
+Combat unit|战斗单位
+Train in city|在城中训练
+Move the city's garrison before buying another combat unit.|请先将驻军移出市中心，再购买战斗单位。
+Move the warship from the harbor before buying another combat vessel.|请先将战舰驶离港口，再购买战舰。
+Choose a reachable tile with an open slot for this unit.|请选择移动范围内可容纳该类单位的地块。
 No deployment tile is available. Move a unit before buying.|没有可部署的地块，请先移走一个单位再购买。
 Choose an available construction tile.|请选择可用的建造地块。
 Units deploy from the city.|单位从城市部署。
@@ -482,6 +512,7 @@ Team civic target|队伍积分目标
 A team wins immediately when its members collectively hold every original capital.|只要全队合力控制所有初始首府，就会立即赢得统治胜利。
 Living teammates combine their civic points. Compare team totals at the end of the round when a team reaches the target, or after round 30. Tied teams share victory.|队伍积分等于仍在场的队友市政积分之和。当任一队达到目标时，在该轮结束后比较各队总分；最迟在第 30 轮结束后结算。最高分并列的队伍共享胜利。
 Choose two to four seats with a human host.|请选择 2–4 个席位，并由真人担任房主。
+Choose two to eight player seats.|请选择 2 至 8 个参战席位。
 Choose two to eight seats with a human host.|请选择 2–8 个席位，并由真人担任房主。
 Choose two to eight seats.|请选择 2–8 个席位。
 Choose zero to seven computer opponents.|请选择 0–7 名电脑对手。
@@ -951,6 +982,7 @@ Choose an available production project.|请选择一个可用的生产项目。
 Choose a district.|请选择地区。
 That order is unavailable in this district.|该地区无法执行此指令。
 Enter the six-character room code.|请输入六位房间码。
+Enter a name between 1 and 24 characters.|请输入 1 至 24 个字符的名字。
 Choose a player name between 1 and 24 characters.|玩家名称长度应为 1 至 24 个字符。
 Your seat could not be verified. Rejoin the room.|无法验证你的席位，请重新加入房间。
 No room matches that code.|找不到与此房间码匹配的房间。
@@ -1297,7 +1329,7 @@ Open Change map for Los Angeles, San Francisco or San Diego. Each region has a s
 Open Technology and Civics beside the map. Choose a project in each council. Once you found your first city, your faction earns science and culture separately every turn.|打开地图旁的「科技」和「市政」，分别选择一项议程。建立首都后，你的文明每回合分别积累科研点和文化。
 Each turn you have two border orders. Choose a visible tile next to your land and within five hexes of one of your city centers. The tile panel shows the price to claim neutral land or contest an unguarded rival tile.|每回合有两次边境指令。选择紧邻己方领土、距任一己方市中心不超过五格的可见地块。地块面板会显示认领中立土地或争夺无人守卫的敌方地块所需的费用。
 Check the selected unit’s movement allowance. Land units spend one point on coast, lowlands or urban land and two in woodland or foothills. Ships travel on open water. Occupied hexes block movement.|先查看所选单位的移动力。陆地单位进入海岸、低地或城区耗一点，进入林地或丘陵耗两点。船只在水面航行。已被其他单位占据的地块无法通行。
-Land units deploy in the city or an adjacent open, passable hex in friendly or neutral territory. Ships deploy at the harbor or in neighboring open water. Clear a deployment space before ending your turn.|陆地单位部署在城内或相邻的己方、中立可通行空地。舰船从港口或相邻空水域下水。结束回合前请留出部署空间。
+Each tile holds one friendly combat unit and one civilian. Select either miniature or its name in the tile panel. To buy a combat unit, first move the military garrison out of the city center. Buying a combat ship also requires a free combat slot at the harbor. Training takes production and can deploy into an adjacent eligible tile.|每格可同时驻扎一支友方战斗单位和一支平民单位。点击模型，或在地块面板中选择名称，即可分别指挥。用金币购买战斗单位前，须先将驻军移出市中心。购买战舰还需留出港口的战斗单位位置。训练消耗城市生产力，可以部署到相邻的可用地块。
 Upgrade in the field|战场升级
 After the required discovery, select a veteran in your territory and pay the displayed capital cost to upgrade it. The unit keeps its health proportion and spends the rest of its movement.|研究所需科技后，在己方领土内选中部队，支付显示的资金即可升级。部队保留当前生命值比例，并消耗本回合剩余移动力。
 Workshop Engineering opens Steam Power and then Radio Networks. Field Tactics leads to Ballistics. Learn both Steam Power and Ballistics to unlock Motorization and train an Armored Column.|工坊工程解锁蒸汽动力，随后可研究无线电网络。野战战术解锁弹道学。掌握蒸汽动力和弹道学后可研究机械化，训练装甲纵队。

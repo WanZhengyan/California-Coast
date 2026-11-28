@@ -63,7 +63,7 @@ html[lang="zh-CN"] .setup-page { --site-serif: "Songti SC", "Noto Serif CJK SC",
 .setup-home { flex: none; color: #405b4e; font-size: .9rem; text-decoration: underline; text-underline-offset: .2em; }
 .setup-form #modal h3 { color: #364e43; font: 500 1.45rem/1.3 var(--site-serif); }
 .setup-form #modal :is(.modal-copy,.modal-muted,.room-rule,.room-difficulty>p,.room-difficulty-guide p,.trait-note,.modal-row small,.region-details small,.setup-setting small,#solo-practice-note,.solo-save-card p) { color: #506258; }
-.setup-form #modal :is(legend,.room-host,.room-select,.modal-field,.civilization-guide h4,.room-difficulty-guide summary,.modal-row strong,.modal-code,.region-details strong,.modal-number) { color: #263e34; }
+.setup-form #modal :is(legend,.room-select,.modal-field,.civilization-guide h4,.room-difficulty-guide summary,.modal-row strong,.modal-code,.region-details strong,.modal-number) { color: #263e34; }
 .setup-form #modal fieldset { min-width: 0; }
 .setup-form #modal :is(.setup-setting,.room-difficulty,.region-picker,.civilization-choice) { margin-bottom: 1.2rem; }
 .setup-form #modal :is(.setup-setting label,.region-choice,.room-seat,.solo-save-card,.room-size span,.modal-input,select,.modal-secondary,.modal-tab,.modal-room) { border: 1px solid #acb5a9; background: #fcfaf4; color: #223a33; box-shadow: none; border-radius: 4px; }

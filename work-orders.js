@@ -35,7 +35,7 @@ export function orderButtons(option,allowed,growth) {
       (reason?'disabled aria-describedby="'+id+'"':'')+'><span>'+label+'</span>'+price+'</button>'+
       (reason && !shared?'<small class="works-reason" id="'+id+'">'+escape(reason)+'</small>':'')+'</div>';
   };
-  const controls=make('produce','City production','',production)+
+  const controls=make('produce',option.kind==='unit'?'Train in city':'City production','',production)+
     (canBuy?make('buy','Buy with gold',' <b>'+option.gold+'</b>',purchase):'');
   const forecast=option.item==='settler' ? settlerGrowth(growth) : '';
   return '<div class="work-choices">'+controls+

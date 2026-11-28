@@ -18,7 +18,7 @@ import {ledgerBody} from './resource-ledger.js';
 import {getResourceLedger} from './rules.js';
 import {getLanguage, translate, installLanguage, languageControl, observeCityNames, setLanguage} from './i18n.js';
 import {SCIENCE_PROJECT} from './victory-rules.js';
-import {victoryPanel} from './victory-panel.js';
+import {historicalConquestResult,victoryPanel} from './victory-panel.js';
 import {modeLabels,modePicker,civilizationPicker,civilizationName,compareCivilizations,validCivilization} from './campaign-choices.js';
 import {mapPicker, sizePicker, sizeName, rivalPicker, installMapStyles} from './regions-ui.js';
 import {TUTORIAL_KEY, newTutorial, restoreTutorial, tutorialProgressAfter} from './tutorial-save.js';
@@ -30,6 +30,7 @@ import {councilTree, ERAS, getEra, getScoreTarget, TARGET_SCORE, MAX_ROUNDS} fro
 
 const SEATS_KEY = 'angel-basin.room-seats.v1';
 const WATCH_KEY = 'civilization-ca.watch-seats.v1';
+const LOBBY_ROLE_KEY = 'civilization-ca.lobby-roles.v1';
 const TAB_SEAT_KEY = 'civilization-ca.active-tab-seat.v1';
 const LAST_ROLE_KEY = 'civilization-ca.last-room-role.v1';
 const LAST_ROOM_KEY = 'angel-basin.active-room.v1';
@@ -109,7 +110,7 @@ let renderView, locateDistrict, toast, dialog, solo, room = null, token = null;
 let mode = 'home', modal = '', roomTab = 'create', joinCode = '', formName = '';
 let selectedMap = 'la';
 let selectedSize = DEFAULT_MAP_SIZE, selectedRivals = 3, selectedDifficulty = 'normal';
-let selectedMode='standard', selectedCivilization='random', roomVictoryMode='standard', joinCivilization='random';
+let selectedMode='standard', selectedCivilization='random', roomVictoryMode='standard';
 let roomSetup=newRoomSetup();
 let supplyCity='', retirement=null;
 let gazetteer = newGazetteer();
@@ -121,8 +122,8 @@ let inviteOpen = false, resultShown = '', guideTab = 'start';
 let renderedSource, renderedSeat, renderedView;
 const spectating=()=>mode==='online' && room?.role==='spectator';
 function getState() {
-  if(spectating())return room.game;
-  const source=mode==='online' && room?.game ? room.game : solo;
+  if(mode==='online' && (!room?.game || spectating()))return room?.game ?? null;
+  const source=mode==='online' ? room.game : solo;
   const seat=currentSeat();
   if (source!==renderedSource || renderedSeat!==seat) {
     renderedSource=source;
@@ -218,18 +219,26 @@ function emit() {
 }
 function savedSeats(watching) {
   const seats=read(watching?WATCH_KEY:SEATS_KEY,{}) || {};
+  const otherSeats=read(watching?SEATS_KEY:WATCH_KEY,{}) || {};
+  for(const [code,role] of Object.entries(read(LOBBY_ROLE_KEY,{}) || {})){
+    if(!seats[code] && (role==='spectator')!==watching && otherSeats[code])seats[code]=otherSeats[code];
+  }
   try{
     const tab=JSON.parse(sessionStorage.getItem(TAB_SEAT_KEY));
-    if(tab?.watching===watching && validCode(tab.code) && tab.token)seats[tab.code]=tab.token;
+    if(tab && (tab.unified || tab.watching===watching) && validCode(tab.code) && tab.token)seats[tab.code]=tab.token;
   }catch{ /* Device storage can still restore a fresh tab. */ }
   return seats;
 }
-function rememberSeat(code, seatToken, watching) {
+function rememberSeat(code, seatToken, watching, unified) {
   const key=watching?WATCH_KEY:SEATS_KEY;
   const saved=read(key,{}) || {};
   saved[code]=seatToken;
   save(key,saved);
-  try{ sessionStorage.setItem(TAB_SEAT_KEY,JSON.stringify({code,watching,token:seatToken})); }
+  const roles=read(LOBBY_ROLE_KEY,{}) || {};
+  if(unified)roles[code]=watching?'spectator':'member';
+  else delete roles[code];
+  save(LOBBY_ROLE_KEY,roles);
+  try{ sessionStorage.setItem(TAB_SEAT_KEY,JSON.stringify({code,watching,unified,token:seatToken})); }
   catch{ /* The device copy remains available across tabs. */ }
 }
 function forgetSeat(code,watching,expiredToken) {
@@ -240,6 +249,14 @@ function forgetSeat(code,watching,expiredToken) {
     const tab=JSON.parse(sessionStorage.getItem(TAB_SEAT_KEY));
     if(tab?.code===code && tab.watching===watching && tab.token===expiredToken)sessionStorage.removeItem(TAB_SEAT_KEY);
   }catch{ /* No tab credential to clear. */ }
+}
+function forgetCredential(code,expiredToken) {
+  const roles=read(LOBBY_ROLE_KEY,{}) || {};
+  if(read(roles[code]==='spectator'?WATCH_KEY:SEATS_KEY,{})?.[code]===expiredToken){
+    delete roles[code];save(LOBBY_ROLE_KEY,roles);
+  }
+  forgetSeat(code,false,expiredToken);
+  forgetSeat(code,true,expiredToken);
 }
 function roomURL(code,watching=false) {
   const url = new URL(location.href);
@@ -338,18 +355,28 @@ async function requestRoom({ op, code, revision, auth, ...payload }) {
 
 function syncRoom(incoming) {
   if (room?.code === incoming.code && room.revision >= incoming.revision) return;
-  const previousPhase = room?.phase;
+  const previous=room;
   room = incoming;
+  if(!previous || room.role!==previous.role || room.you!==previous.you){
+    const watching=room.role==='spectator';
+    // A seat change keeps its credential. Remove only this identity from its previous role.
+    forgetSeat(room.code,!watching,token);
+    rememberSeat(room.code,token,watching,room.unifiedLobby);
+    save(LAST_ROLE_KEY,room.role || 'player');
+    save(LAST_ROOM_KEY,room.code);
+    updateURL(room.code,false,watching);
+    unconfirmedOrder=room.you==null?null:restoreOrder(room);
+  }
   lobbyStartAt=room.phase==='lobby' && Number.isFinite(room.startInMs) ? Date.now()+room.startInMs : null;
   mode = 'online';
   showTitle(!room.game);
   emit();
-  if (room.phase === 'lobby') {
-    if (modal === 'multiplayer') drawDialog();
+  if (!room.game) {
+    open('multiplayer');
   } else {
-    if (modal === 'multiplayer' && previousPhase === 'lobby') {
+    if (modal === 'multiplayer' && !previous?.game) {
       close();
-      toast?.('The campaign has begun.');
+      if(previous?.phase==='lobby')toast?.('The campaign has begun.');
     } else if (['standings', 'log', 'multiplayer'].includes(modal)) {
       drawDialog();
     }
@@ -387,34 +414,26 @@ function settleOrder() {
   toast?.(message);
   return true;
 }
-function connect(incoming, auth, showLobby = true) {
+function connect(incoming, auth) {
   clearTimeout(pollTimer);
   roomEpoch++;
   polling = false;
   token = auth;
   offline = false;
   inviteOpen = false;
-  const watching=incoming.role==='spectator';
-  rememberSeat(incoming.code, auth,watching);
-  save(LAST_ROLE_KEY,watching?'spectator':'player');
-  save(LAST_ROOM_KEY, incoming.code);
-  updateURL(incoming.code,false,watching);
   mode = 'online';
   room = null;
-  unconfirmedOrder=watching?null:restoreOrder(incoming);
   syncRoom(incoming);
-  if (incoming.phase === 'lobby' && showLobby) open('multiplayer');
-  else if (modal === 'multiplayer') close();
   settleOrder();
   schedulePoll();
 }
 
 function schedulePoll() {
   clearTimeout(pollTimer);
-  if (mode !== 'online' || !room || (room.phase === 'finished' && !unconfirmedOrder)) return;
+  if (mode !== 'online' || !room || (room.phase === 'finished' && !unconfirmedOrder && !(room.unifiedLobby && room.you==null))) return;
   const computerTurn=!offline && isComputerActing(room.game);
   const activeWatch=spectating() && room.phase==='playing' && !offline;
-  let delay=document.hidden ? 7000 : activeWatch ? 380 : computerTurn ? 450 : 1400;
+  let delay=document.hidden || room.phase==='finished' ? 7000 : activeWatch ? 380 : computerTurn ? 450 : 1400;
   if(!offline && room.phase==='lobby' && lobbyStartAt!==null){
     const remaining=lobbyStartAt-Date.now();
     delay=Math.min(delay,remaining>0 ? remaining+20 : 250);
@@ -439,7 +458,7 @@ async function poll() {
     if ([401, 403, 404].includes(error.status)) {
       const code = room.code;
       const watching=spectating();
-      forgetSeat(code,watching,token);
+      forgetCredential(code,token);
       beginSetup();
       open('multiplayer', watching?'watch':'join', code);
       showError(error.message);
@@ -513,7 +532,7 @@ async function seatRequest(form) {
   const code = invitationCode(rawCode);
   if(roomTab==='join' && code && /^https?:\/\//i.test(rawCode) && new URL(rawCode).searchParams.get('watch')==='1')roomTab='watch';
   formName = name;
-  if (!name || name.length > 24) return showError('Choose a player name between 1 and 24 characters.');
+  if (!name || name.length > 24) return showError('Enter a name between 1 and 24 characters.');
   const creating=roomTab==='create', watching=roomTab==='watch';
   if (!creating && !validCode(code)) return showError('Enter the six-character room code.');
   if (roomTab === 'create' && !validRoomTeams(roomSetup)) return showError('Assign the seats to at least two different teams.');
@@ -533,12 +552,12 @@ async function seatRequest(form) {
         return;
       } catch (error) {
         if (![401, 403, 404].includes(error.status)) throw error;
-        forgetSeat(code,watching,savedToken);
+        forgetCredential(code,savedToken);
       }
     }
     const payload=creating ? {mapId:selectedMap,mapSize:selectedSize,seats,victoryMode:roomVictoryMode,
-      civilization:seats?.[0].civilization || 'random',hostRole:roomSetup.hostRole || 'player',
-      spectatorSeats:roomSetup.spectatorSeats || [false,false]} : watching ? {code} : {code,civilization:joinCivilization};
+      hostRole:'organizer',
+      spectatorSeats:roomSetup.spectatorSeats || [false,false]} : {code};
     const intent=JSON.stringify([roomTab,name,payload]);
     let ticket = read(TICKET_KEY, null);
     if (ticket?.intent !== intent) {
@@ -546,8 +565,9 @@ async function seatRequest(form) {
       ticket = {intent, token:Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')};
       save(TICKET_KEY, ticket);
     }
-    const data = await requestRoom({op:roomTab,name,ticket:ticket.token,...payload});
-    if((watching || creating && payload.hostRole==='spectator') && data.room.role!=='spectator')throw new Error('This room server does not support spectator seats.');
+    const data = await requestRoom({op:roomTab==='join'?'enter':roomTab,name,ticket:ticket.token,...payload});
+    if(creating && !data.room.unifiedLobby)throw new Error('This server cannot create the requested roster. Reload the game and try again.');
+    if(watching && data.room.role!=='spectator')throw new Error('This room server does not support spectator seats.');
     if(creating && payload.spectatorSeats.some(Boolean) && !Array.isArray(data.room.spectators))throw new Error('This room server does not support spectator seats.');
     if (seats && !data.room.configured) {
       save(TICKET_KEY,null);
@@ -567,10 +587,10 @@ async function seatRequest(form) {
 
 async function mutate(op, action, retry=null) {
   if (pending || !room || !token || (unconfirmedOrder && !retry)) return;
-  if(spectating() && !['start','spectators','leaveWatch'].includes(op))return;
-  if(op==='start' && room.readyCheck)return;
+  if(room.you==null && !['start','spectators','leaveWatch','chooseSeat','civilization'].includes(op))return;
+  if(op==='start' && (room.phase!=='lobby' || !isRoomHost() || !(room.canStart ?? room.players.length>=2)))return;
   const epoch = roomEpoch;
-  const request = retry || (op==='action' ? captureRoomOrder(room,action) : {op,code:room.code,revision:room.revision,...(['civilization','spectators','ready'].includes(op)?action:{})});
+  const request = retry || (op==='action' ? captureRoomOrder(room,action) : {op,code:room.code,revision:room.revision,...(['civilization','spectators','ready','chooseSeat'].includes(op)?action:{})});
   const journaled=Boolean(request.actionId || request.orderKey);
   if(journaled) rememberOrder(request);
   pending = true;
@@ -581,7 +601,7 @@ async function mutate(op, action, retry=null) {
     const result = await requestRoom({...request,auth:token});
     if (epoch === roomEpoch) {
       if(op==='leaveWatch' && result.left){
-        const code=room.code;forgetSeat(code,true,token);
+        const code=room.code;forgetCredential(code,token);
         if(read(LAST_ROOM_KEY,'')===code && read(LAST_ROLE_KEY,'')==='spectator')save(LAST_ROOM_KEY,null);
         pending=false;beginSetup();open('multiplayer','watch',code);updateURL(null);updateSetupAddress(true);
         return;
@@ -660,7 +680,7 @@ function open(kind, tab, code) {
   if (changed) errorMessage = '';
   if (tab) roomTab = tab;
   if (code) joinCode = code;
-  if (changed && ['multiplayer','campaign-atlas','restart'].includes(kind) && !['campaign-atlas','restart'].includes(previousModal) && mode !== 'home' && !spectating()) selectCampaignSettings(getState());
+  if (changed && ['multiplayer','campaign-atlas','restart'].includes(kind) && !['campaign-atlas','restart'].includes(previousModal) && mode !== 'home' && !spectating() && getState()) selectCampaignSettings(getState());
   if (changed && kind === 'multiplayer') inviteOpen = false;
   drawDialog();
   if (!dialog.open) {
@@ -776,14 +796,19 @@ function updateLobbyClock() {
   if(label)label.textContent=countdownLabel(remaining);
   if(remaining>0)lobbyClockTimer=setTimeout(updateLobbyClock,(remaining-1)%1000+1);
 }
+function isRoomHost() {
+  return room.isHost ?? (room.you!=null && room.you===room.host);
+}
 function lobbyPreparation() {
   const ready=room.players.filter(p=>p.ready && !p.open);
   const player=room.players.find(p=>p.id===room.you);
   const control=player ? button(player.ready?'cancel-ready':'ready-up',player.ready?'Cancel ready':'Ready up',player.ready?'secondary':'primary',pending):'';
+  const startNow=isRoomHost() && room.canStart ? button('start','Start now','primary',pending):'';
   const summary='<strong><span>Players ready</span> · '+ready.length+' / '+room.players.length+'</strong>';
-  const status=lobbyStartAt===null ? '<span>All playing seats must be filled and ready. The game then starts in eight seconds.</span>'
+  const status=lobbyStartAt===null ? '<span>Once all playing seats are filled and ready, the host can start immediately. The game starts automatically after eight seconds.</span>'
     : '<strong role="timer" data-start-clock translate="no">'+countdownLabel(lobbyStartAt-Date.now())+'</strong>';
-  return '<section class="lobby-preparation">'+summary+'<div>'+status+'</div>'+control+'</section>';
+  const controls=(startNow || control) ? '<div class="lobby-ready-actions">'+startNow+control+'</div>':'';
+  return '<section class="lobby-preparation">'+summary+'<div>'+status+'</div>'+controls+'</section>';
 }
 function seatReadiness(seat) {
   const state=seat.open?'open':seat.ready?'ready':'waiting';
@@ -808,25 +833,28 @@ function spectatorRoster(host) {
   const seats=room.spectators;
   const flags=seats.map(s=>s.enabled);
   const hostSlot=host && spectating()?room.spectatorSeat:null;
+  const mayWatch=room.unifiedLobby && (room.phase==='lobby' || room.you==null);
   const lines=seats.filter(s=>s.enabled).map(s=>row('<span>Spectator seat '+(s.id+1)+'</span>',
     s.occupied?'<span translate="no">'+escapeHTML(s.name)+'</span>':'<span>Open spectator seat</span>',
-    (spectating() && room.spectatorSeat===s.id?'<span>You</span>':'')+(s.host?' <span>Host</span>':'')));
+    (spectating() && room.spectatorSeat===s.id?'<span>You</span>':'')+(s.host?' <span>Host</span>':''),
+    mayWatch && !s.occupied ? button('seat-spectator-'+s.id,'Take spectator seat','secondary',pending):''));
   const options=host?spectatorSeatFields(flags,pending,hostSlot)+
-    (seats.some(s=>s.occupied && !s.host)?muted('Closing an occupied spectator seat disconnects its viewer.'):''):'';
-  return options+(lines.length?list(lines):'');
+    (seats.some(s=>s.occupied && !s.host)?muted(room.unifiedLobby?'Closing an occupied spectator seat returns its viewer to the lobby.':'Closing an occupied spectator seat disconnects its viewer.'):''):'';
+  return '<section class="lobby-seats">'+(host ? options : lines.length?'<h3>Spectator seats</h3>':'')+(lines.length?list(lines):'')+'</section>';
 }
 function multiplayerContent() {
   if (room && mode === 'online') {
     const lobby = room.phase === 'lobby';
-    const host = room.isHost ?? (room.you!=null && room.you===room.host);
+    const host = isRoomHost();
     const roster = room.players.map(p => {
       const name=p.open ? (p.controller==='agent'?'<span>Waiting for agent</span>':'<span>Waiting for player</span>') : p.bot ? '<span>Computer</span> '+(p.id+1) : '<span translate="no">'+escapeHTML(p.name)+'</span>';
-      const attributes=[room.configured && 'Seat '+(p.id+1),room.configured && teamLabel(p.team),p.controller==='agent' && 'External agent',p.bot && difficultyLabel(p.difficulty || 'normal'),!lobby && FACTION_NAMES[seatFaction(p.id)]].filter(Boolean);
+      const attributes=[room.configured && 'Seat '+(p.id+1),room.configured && teamLabel(p.team),p.controller==='agent' && 'External agent',p.bot && difficultyLabel(p.difficulty || 'normal'),room.game && FACTION_NAMES[seatFaction(p.id)]].filter(Boolean);
       const canChoose=lobby && room.victoryMode && (p.id===room.you || (host && p.bot));
       if(lobby && room.victoryMode && !p.open && !canChoose) attributes.push(civilizationName(p.civilization));
       const badge=lobby && room.readyCheck ? seatReadiness(p) : '';
-      const pick=canChoose?civilizationPicker('lobby-civilization-'+p.id,p.civilization,room.players.map(other=>other.civilization),pending):'';
-      return row((lobby ? '' : factionMark(p.id))+name,attributes.map(word=>'<span>'+escapeHTML(word)+'</span>').join(' · ') || 'Civilization drawn at start',
+      const take=room.unifiedLobby && lobby && p.open && !p.bot && p.controller!=='agent';
+      const pick=take ? button('seat-player-'+p.id,'Take player seat','secondary',pending) : canChoose ? civilizationPicker('lobby-civilization-'+p.id,p.civilization,room.players.map(other=>other.civilization),pending):'';
+      return row((room.game ? factionMark(p.id) : '')+name,attributes.map(word=>'<span>'+escapeHTML(word)+'</span>').join(' · ') || 'Civilization drawn at start',
         [p.id===room.host && 'Host',p.id===room.you && 'You',teamMemberStatus(room.game,p.id),room.configured && !lobby && !room.game?.teamPhase && p.id===room.game?.firstSeat && 'Drew first turn'].filter(Boolean).map(word=>'<span>'+word+'</span>').concat(badge?[badge]:[]).join(' · '),pick);
     });
     const sharing = `<div class="modal-room"><span class="modal-muted">Room code</span><strong class="modal-code" translate="no">${escapeHTML(room.code)}</strong></div>` +
@@ -838,21 +866,34 @@ function multiplayerContent() {
              : spectating() ? 'You are watching. The host will start the campaign.' : 'You have a seat. The host will start the campaign.'
       : room.phase === 'finished' ? 'This campaign has ended.' : 'Campaign in progress.';
     const footer = lobby && host && !room.readyCheck ? button('start', pending ? 'Starting…' : 'Start campaign', 'primary', pending || !ready)
-      : (lobby ? '' : button('back', 'Return to map', 'primary'));
+      : (room.game ? button('back', 'Return to map', 'primary') : '');
     const target=room.victoryMode ? muted('<span>Victory conditions</span> · <strong>'+modeLabels[room.victoryMode]+'</strong>') : room.configured ? muted('<span>Legacy civic rules</span> · '+'<span>Team civic target</span> · '+getScoreTarget(room.game || {teams:room.players.map(p=>p.team)})) : '';
     const teamHelp=room.game?.teamPhase && room.phase==='playing' ? muted('Allies act together. Mark ready when you finish. The next team starts once every active ally is ready.') : '';
-    return { title: lobby ? 'Room lobby' : 'Your room', kicker: 'Multiplayer', body:
-      sharing +(lobby && room.readyCheck?lobbyPreparation():'')+ muted(campaignSummary(room.game ? getMap(room.game) : getMap(room.mapId,room.mapSize),room.mapSize)) +target+ list(roster) +spectatorRoster(host)+(lobby && host?agentInvitations(room.players,room.code,room.readyCheck):'')+ (lobby && room.victoryMode?compareCivilizations():'') + teamHelp + (lobby && room.readyCheck?'':muted(status)) + actions(footer,spectating() && !host?button('leave-watch','Leave spectator seat','secondary',pending):'', button('title-screen', 'Return to website', 'secondary', pending)) };
+    let roleNote='';
+    if(room.unifiedLobby && room.you==null && !spectating()){
+      const openGallery=room.spectators?.some(s=>s.enabled && !s.occupied);
+      const openPlayer=lobby && room.players.some(p=>p.open && !p.bot && p.controller!=='agent');
+      roleNote=desc(lobby ? (openPlayer || openGallery ? (host?'You are hosting from the lobby. Take an open seat to play or watch.':'Take an open seat to play or watch.') : 'There are no open seats. You can wait in the lobby.') :
+        (openGallery?'Take an open spectator seat to see the campaign map.':'There are no open spectator seats. You can wait in the lobby.'));
+    }
+    const playerList=(room.unifiedLobby?'<h3>Playing seats</h3>':'')+list(roster);
+    const release=room.unifiedLobby && (spectating() || (lobby && room.you!=null)) ? button('seat-visitor','Release seat','secondary',pending) :
+      spectating() && !host?button('leave-watch','Leave spectator seat','secondary',pending):'';
+    return { title: lobby || !room.game ? 'Room lobby' : 'Your room', kicker: 'Multiplayer', body:
+      sharing+roleNote+(lobby && room.readyCheck?lobbyPreparation():'')+playerList+spectatorRoster(host)+release+
+      muted(campaignSummary(room.game ? getMap(room.game) : getMap(room.mapId,room.mapSize),room.mapSize))+target+
+      (lobby && host?agentInvitations(room.players,room.code,room.readyCheck):'')+(lobby && room.victoryMode?compareCivilizations():'')+teamHelp+
+      (lobby && room.readyCheck?'':muted(status))+actions(footer,button('title-screen','Return to website','secondary',pending)) };
   }
   const watching=roomTab==='watch', joining=roomTab!=='create';
   const disabled = pending ? ' disabled' : '';
   const codeField = joining ? `<label class="modal-field">Room code<input class="modal-input" type="text" name="code" aria-label="Room code or invite link" placeholder="Room code or invite link" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="2048" value="${escapeHTML(joinCode)}" required${disabled}></label>` : '';
-  const tabs = `<div class="modal-tabs" role="tablist" aria-label="Room options">${['create','join','watch'].map(t =>
-    `<button type="button" class="modal-tab" role="tab" aria-selected="${t === roomTab}" data-act="tab-${t}"${disabled}>${({create:'Create room',join:'Join room',watch:'Watch room'})[t]}</button>`).join('')}</div>`;
-  const playerField = `<label class="modal-field"><span>${watching || !joining && roomSetup.hostRole==='spectator' ? 'Spectator name' : 'Player name'}</span><input class="modal-input" type="text" name="name" placeholder="Your name" maxlength="24" autocomplete="nickname" value="${escapeHTML(formName)}" required${disabled}></label>`;
+  const tabs = `<div class="modal-tabs" role="tablist" aria-label="Room options">${['create','join'].map(t =>
+    `<button type="button" class="modal-tab" role="tab" aria-selected="${joining ? t==='join' : t==='create'}" data-act="tab-${t}"${disabled}>${t==='create'?'Create room':'Join room'}</button>`).join('')}</div>`;
+  const playerField = `<label class="modal-field"><span>${watching ? 'Spectator name' : 'Your name'}</span><input class="modal-input" type="text" name="name" placeholder="Your name" maxlength="24" autocomplete="nickname" value="${escapeHTML(formName)}" required${disabled}></label>`;
   return { kicker: 'Multiplayer', title: watching?'Watch room':joining ? 'Join room' : 'Create room', body: tabs +
-    desc(watching?'Enter the room code to watch the full map from an open spectator seat.':joining ? 'Enter a room code or invitation link. New players take the first open human seat. This device remembers your seat.' : 'Choose the number of seats, then set a player and team for each.') +
-    `<form class="modal-form" data-room-form>${joining ? playerField+codeField+(watching?'':civilizationPicker('joinCivilization',joinCivilization,[],pending)+compareCivilizations()) : roomSetupFields(roomSetup,pending)+modePicker('roomVictoryMode',roomVictoryMode,false,pending)+playerField+campaignPicker(pending)}<button class="modal-primary" type="submit"${disabled || (!joining && !validRoomTeams(roomSetup) ? ' disabled' : '')}>${pending ? 'Connecting…' : watching?'Watch room':joining ? 'Join room' : 'Create room'}</button></form>` };
+    desc(watching?'Enter the room code to watch the full map from an open spectator seat.':joining ? 'Enter a room code or invitation link, then choose a seat in the lobby.' : 'Set up the playing and spectator seats. After creating the room, you can choose a seat or stay in the lobby as host.') +
+    `<form class="modal-form" data-room-form>${joining ? playerField+codeField : playerField+roomSetupFields(roomSetup,pending)+modePicker('roomVictoryMode',roomVictoryMode,false,pending)+campaignPicker(pending)}<button class="modal-primary" type="submit"${disabled || (!joining && !validRoomTeams(roomSetup) ? ' disabled' : '')}>${pending ? 'Connecting…' : watching?'Watch room':joining ? 'Join room' : 'Create room'}</button></form>` };
 }
 
 function campaignPicker(disabled=false) {
@@ -903,7 +944,7 @@ const guideSections = {
     ['Choose a construction tile', 'Choose a building in City production, then select one of the outlined map tiles and confirm. Municipal buildings can share the city center. Campuses need their own empty parcel. A harbor reserves a shore berth.'],
     ['Change production or buy', 'The city keeps its invested production when you switch projects. Buy the remaining work for 3 gold per point in the Frontier era, 4 in the Industrial era or 5 in the Modern era. University wonders, scenic works and Orbital Survey require city production.'],
     ['Choose a building', 'Build a Granary for food or a Monument for influence from the start. Research Workshop Engineering for a Workshop, Land Surveying for a Shop or Topographic Mapping for an Academy. Each city can build one of each.'],
-    ['Make room for recruits', 'Land units deploy in the city or an adjacent open, passable hex in friendly or neutral territory. Ships deploy at the harbor or in neighboring open water. Clear a deployment space before ending your turn.']
+    ['Make room for recruits', 'Each tile holds one friendly combat unit and one civilian. Select either miniature or its name in the tile panel. To buy a combat unit, first move the military garrison out of the city center. Buying a combat ship also requires a free combat slot at the harbor. Training takes production and can deploy into an adjacent eligible tile.']
   ]},
   formations: {label:'Unit handbook'},
   battle: {label:'Field tactics', entries:[
@@ -962,7 +1003,9 @@ function guideTopics(chapter, language, state) {
   if(state && state.campaignVariety!==1)entries=entries.filter(entry=>entry!==freightGuide && entry!==voyageGuide);
   if(chapter==='research' && (!state || state.victoryMode)){
     entries=entries.filter(([title])=>!['Win by domination','Win on civic points'].includes(title));
-    if(!state || (!state.practice && state.victoryMode!=='science')) entries.push(['Conquest victory','Your side wins by controlling every original capital or by being the last side with a surviving civilization.']);
+    if(!state || (!state.practice && state.victoryMode!=='science')) entries.push(['Conquest victory',historicalConquestResult(state)
+      ? 'Your side wins by controlling every original capital or by being the last side with a surviving civilization.'
+      : 'Your team wins when every opposing civilization is eliminated. A rival that loses its capital stays in the game as long as it has another city or a settler.']);
     if(!state || state.victoryMode!=='conquest') entries.push(['Science victory',
       '<span>Research Radio Networks and Motorization, then Rocketry. In City production, choose Orbital Survey. Finish it in one city to win for your entire side.</span> <strong>Production required</strong> · '+SCIENCE_PROJECT.required]);
   }
@@ -1274,9 +1317,14 @@ function modalAction(act) {
   } else if (act === 'back') dismissDialog();
   else if (act === 'copy' || act==='copy-watch') copyInvite(act==='copy-watch');
   else if (act==='leave-watch' && spectating() && !room.isHost) mutate('leaveWatch');
+  else if(act==='seat-visitor' && room?.unifiedLobby)mutate('chooseSeat',{role:'visitor'});
+  else if(room?.unifiedLobby && /^seat-(player|spectator)-[0-7]$/.test(act)){
+    const [,role,seat]=act.split('-');
+    mutate('chooseSeat',{role,seat:Number(seat)});
+  }
   else if (act === 'show-link') { inviteOpen = !inviteOpen; drawDialog(); }
   else if (act === 'to-solo' && !pending) { returnToSolo(); }
-  else if (['ready-up','cancel-ready'].includes(act) && room?.readyCheck && room.phase==='lobby' && !spectating())mutate('ready',{ready:act==='ready-up'});
+  else if (['ready-up','cancel-ready'].includes(act) && room?.readyCheck && room.phase==='lobby' && room.you!=null)mutate('ready',{ready:act==='ready-up'});
   else if (act === 'start') mutate('start');
   else if (act === 'campaign-atlas') open('campaign-atlas');
   else if ((act==='load-region'||act==='load-classic') && modal==='campaign-atlas') {
@@ -1303,7 +1351,7 @@ async function reconnectRoom(code,watching=false) {
     connect(result.room,savedToken);
   } catch (error) {
     if ([401,403,404].includes(error.status)) {
-      forgetSeat(code,watching,savedToken);
+      forgetCredential(code,savedToken);
       if (read(LAST_ROOM_KEY,'') === code) save(LAST_ROOM_KEY,null);
 
     }
@@ -1364,12 +1412,11 @@ async function init({ render, locate, toast: showToast }) {
         return;
       }
     }
-    if (['soloVictoryMode','roomVictoryMode','soloCivilization','joinCivilization'].includes(name)) {
+    if (['soloVictoryMode','roomVictoryMode','soloCivilization'].includes(name)) {
       keepForm();
       if(name==='soloVictoryMode' && Object.hasOwn(modeLabels,value) && (selectedRivals || value!=='conquest')) selectedMode=value;
       if(name==='roomVictoryMode' && Object.hasOwn(modeLabels,value)) roomVictoryMode=value;
       if(name==='soloCivilization' && validCivilization(value)) selectedCivilization=value;
-      if(name==='joinCivilization' && validCivilization(value)) joinCivilization=value;
       drawDialog();
       dialog.querySelector('[name="'+name+'"]'+(name.endsWith('Mode')?':checked':''))?.focus({preventScroll:true});
       return;
