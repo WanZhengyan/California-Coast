@@ -40,6 +40,11 @@ test('the homepage, campaign setup and README guides identify the same release',
   assert.ok(notes.match(/^## .+$/m)[0].startsWith('## ' + release + ' '));
 });
 
+test('showcase media, including social previews and both languages, use release-neutral links', () => {
+  const references = homepage.matchAll(/(?:href|src|content|poster)="([^"]+\.(?:webp|mp4|jpe?g|png)(?:\?[^"]*)?)"/gi);
+  for (const [, url] of references) assert.doesNotMatch(url, /(?:^|[\/_.?=-])v?\d+\.\d+|[\/_-]v\d+/i, url);
+});
+
 test('each homepage screen opens its full capture and matches the README in the selected language', () => {
   const panels = homepage.match(/<article\b[^>]*data-screen="[^"]+"[^>]*>[\s\S]*?<\/article>/g);
   assert.ok(panels?.length >= 3);
@@ -59,23 +64,26 @@ test('each homepage screen opens its full capture and matches the README in the 
     checkLocalizedCaptures(full);
     assert.deepEqual(previews, full);
     if (attribute(panel, 'id') === openingId) {
-      assert.match(full[0], /^\.\/art\/turn-orders-v\d+\.webp$/);
+      assert.equal(full[0], './art/turn-orders.webp');
       for (const [language, url] of full.entries()) {
         const map = './docs/' + url.slice(2);
-        const detail = map.replace('turn-orders-v', 'turn-orders-detail-v');
+        const detail = map.replace('turn-orders', 'turn-orders-detail');
         assert.ok(readmes[language].includes('](' + detail + ')](' + map + ')'));
-        assert.ok(existsSync(new URL(url.replace('turn-orders-v', 'turn-orders-detail-v'), site)));
+        assert.ok(existsSync(new URL(url.replace('turn-orders', 'turn-orders-detail'), site)));
       }
     }
   }
 });
 
 test('the homepage and both README walkthrough links lead to published MP4 files', () => {
-  const link = homepage.match(/<a\b[^>]*data-zh-href="[^"]+\.mp4"[^>]*>/)[0];
+  const link = homepage.match(/<a\b[^>]*data-zh-href="[^"]+\.mp4"[^>]*>[^<]*<\/a>/)[0];
+  assert.doesNotMatch(link, /v\d+\.\d+/i);
   const urls = [attribute(link, 'href'), attribute(link, 'data-zh-href')];
   for (const [language, url] of urls.entries()) {
     assert.ok(readmes[language].includes('/' + url.slice(2)), url);
     const video = readFileSync(new URL(url, site));
     assert.equal(video.toString('ascii', 4, 8), 'ftyp');
+    const oldName=language ? 'councils-v721-zh.mp4' : 'councils-v721.mp4';
+    assert.deepEqual(readFileSync(new URL('./film/'+oldName,site)),video,'Existing shared links should also play the version-free cut');
   }
 });

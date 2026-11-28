@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {newSolo,restoreSolo,soloSlotKey,SOLO_KEY} from '../docs/solo-saves.js';
+import {roomFixture} from './room-fixture.js';
 import {newTutorial,TUTORIAL_KEY} from '../docs/tutorial-save.js';
 import {applyAction,chooseBotAction,createGame,getScoreTarget} from '../docs/rules.js';
 
@@ -79,7 +80,11 @@ async function openPage(address,storage) {
     Object.defineProperty(event,'target',{value:target});
     dialog.dispatchEvent(event);
   }
-  return {Game,dialog,body,location,entries,get view(){return rendered;},
+  return {Game,dialog,body,location,entries,
+    poll(){document.dispatchEvent(new Event('visibilitychange'));},
+    submit(fields){dispatch('submit',{matches:selector=>selector==='[data-room-form]',fields});},
+    toggle(name,checked){dispatch('change',{name,checked,type:'checkbox'});},
+    get view(){return rendered;},
     select(name,value){dispatch('change',{name,value:String(value)});},
     click(act){
       assert.ok(dialog.innerHTML.includes('data-act="'+act+'"'),'Missing dialog action '+act);
@@ -355,4 +360,72 @@ test('the same setup links work on extensionless Sites routes and plain GitHub p
     assert.equal(invite.location.searchParams.has('room'),false);
     assert.equal(invite.location.searchParams.get('setup'),'host');
   }
+});
+
+test('a watching host can seat two remote agents, start, reload without player authority, and manage the gallery',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const fixture=roomFixture(t);
+  const sent=[];
+  t.mock.method(globalThis,'fetch',(url,options)=>{
+    if(options.method==='POST')sent.push(JSON.parse(options.body));
+    return fixture.fetch(url,options);
+  });
+  t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
+  async function until(check,description){
+    const untilTime=Date.now()+3000;
+    while(!check() && Date.now()<untilTime)await new Promise(resolve=>setImmediate(resolve));
+    assert.ok(check(),description);
+  }
+  const url='https://example.test/Civilization-CA/game.html';
+  const tabData=new Map();
+  const previousSession=globalThis.sessionStorage;
+  globalThis.sessionStorage={getItem:key=>tabData.get(key)??null,setItem:(key,v)=>tabData.set(key,v),removeItem:key=>tabData.delete(key)};
+  t.after(()=>{if(previousSession)globalThis.sessionStorage=previousSession;else delete globalThis.sessionStorage;});
+  const storage=new Map();
+  const page=await openPage(url+'?setup=host',storage);
+  page.select('hostRole','spectator');
+  page.toggle('spectatorSeat-1',true);
+  page.submit({name:'Watch host'});
+  await until(()=>page.dialog.innerHTML.includes('Connect external agents'),'agent lobby opened');
+  const code=page.location.searchParams.get('room');
+  assert.deepEqual(sent[0].spectatorSeats,[true,true]);
+  assert.equal(page.location.searchParams.get('watch'),'1');
+  assert.match(page.dialog.innerHTML,new RegExp('node scripts/room-agent.mjs '+code+' --name Agent-B'));
+  assert.equal(storage.get('angel-basin.room-seats.v1'),undefined);
+  const hostToken=JSON.parse(storage.get('civilization-ca.watch-seats.v1'))[code];
+  for(const name of ['Agent A','Agent B'])await fixture.call('POST',{op:'join',name,code,controller:'agent'});
+  const visitor=await fixture.call('POST',{op:'watch',code,name:'Visitor'});
+  page.poll();
+  await until(()=>page.dialog.innerHTML.includes('All required seats are ready.'),'ready lobby');
+  page.click('start');
+  await until(()=>page.view?.state?.phase==='playing' && !page.view.busy,'observer board started');
+  assert.equal(page.view.spectating,true);
+  assert.equal(page.view.seat,null);
+  const count=sent.length;
+  page.Game.endTurn();
+  assert.equal(sent.length,count,'gallery has no player order path');
+  storage.delete('civilization-ca.watch-seats.v1'); // A full localStorage or a second tab cannot strand the current watcher.
+  const reloaded=await openPage(page.location.href,storage);
+  assert.equal(reloaded.view.room.isHost,true);
+  assert.equal(reloaded.view.seat,null);
+  reloaded.Game.open('multiplayer');
+  reloaded.toggle('spectatorSeat-1',false);
+  await until(()=>!reloaded.view.room.spectators[1].enabled,'second seat closed');
+  const denied=await fixture.request('GET',{code},visitor.token);
+  assert.equal(denied.status,401);
+  const host=await fixture.call('GET',{code},hostToken);
+  assert.equal(host.room.spectators[0].occupied,true);
+  reloaded.toggle('spectatorSeat-1',true);
+  await until(()=>reloaded.view.room.spectators[1].enabled,'second gallery seat reopened');
+  tabData.clear();
+  const guestStorage=new Map();
+  const guest=await openPage(url+'?room='+code+'&watch=1',guestStorage);
+  assert.match(guest.dialog.innerHTML,/Watch room/);
+  guest.submit({code,name:'Viewer'});
+  await until(()=>guest.view?.spectating && !guest.view.busy,'watcher joined active room');
+  guest.Game.open('multiplayer');
+  assert.doesNotMatch(guest.dialog.innerHTML,/name="spectatorSeat-|data-act="start"/);
+  guest.click('leave-watch');
+  await until(()=>!guest.location.searchParams.has('room'),'viewer released their seat');
+  assert.equal((await fixture.call('GET',{code},hostToken)).room.spectators[1].occupied,false);
 });

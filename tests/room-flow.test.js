@@ -155,3 +155,19 @@ test('sequential recovery distinguishes a confirmed order, an open window and a 
   assert.match(confirmed,/was confirmed/);
   for(const text of [confirmed,changed,'Checking order…','Reconnecting…']) assert.notEqual(translate(text,'zh-CN'),text);
 });
+
+test('a watching host reserves two agent players and can open a second independent spectator seat',()=>{
+  const regular=newRoomSetup();
+  assert.equal((roomSetupFields(regular).match(/type="checkbox" name="spectatorSeat-\d"/g)||[]).length,2);
+  const match=changeRoomSetup(regular,'hostRole','spectator');
+  assert.deepEqual(match.seats,[{kind:'agent',team:0},{kind:'agent',team:1}]);
+  assert.deepEqual(match.spectatorSeats,[true,false]);
+  assert.match(roomSetupFields(match),/name="spectatorSeat-0" checked disabled/);
+  assert.equal(changeRoomSetup(match,'spectatorSeat-0',false),null);
+  const second=changeRoomSetup(match,'spectatorSeat-1',true);
+  assert.deepEqual(changeRoomSetup(second,'spectatorSeat-0',false).spectatorSeats,[false,true]);
+  assert.equal(changeRoomSetup(second,'seat-kind-0','human').seats[0].kind,'human');
+  assert.deepEqual(regular.seats,[{kind:'human',team:0},{kind:'human',team:1}]);
+  for(const text of ['Watch two agents','Host role','External agent','Spectator seat 2','Copy spectator link','Watch room'])
+    assert.notEqual(translate(text,'zh-CN'),text);
+});

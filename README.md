@@ -24,7 +24,7 @@ Three decisions will get you through the opening.
 2. **Do you need the next hex now?** Open **Influence** to see which parcel your city will gain from natural growth. You can wait, or spend 6 influence to take that parcel immediately. The panel shows the location, time saved and balance after purchase.
 3. **Who still needs orders?** Check the button at the lower right. Its number counts all remaining decisions, including technology, civics and city production. When it reads **Unit needs orders**, click it to select the unit on the map. Move it, or choose **Skip this turn** to leave it in place. You can select it again and use its remaining movement before ending the turn. Once you’ve handled every decision in a solo game, the button reads **End turn**.
 
-[![Close-up of the Unit needs orders button and its count of remaining decisions. Open the full campaign map.](./docs/art/turn-orders-detail-v731.webp)](./docs/art/turn-orders-v731.webp)
+[![Close-up of the Unit needs orders button and its count of remaining decisions. Open the full campaign map.](./docs/art/turn-orders-detail.webp)](./docs/art/turn-orders.webp)
 
 The left production drawer names the city and centers it on the exposed map. Pick a highlighted parcel for buildings such as the Academy. Walls always use the city center. After Motorization, a city with walls can build Modern fortifications and fire once per round at a visible enemy field formation within two hexes.
 
@@ -38,7 +38,7 @@ Open **Wonders** to check a discovery and its research requirement. From a nearb
 
 On turn 11 in San Diego, North Park lowlands has two places to build the Mission Gorge Geology Trail. Both green hexes touch the gorge. Choose one on the map, then select **Confirm site** in the production panel.
 
-![The production panel at left and two green parcels beside Mission Gorge where North Park can build its geology trail](./docs/art/scenic-construction-v731.webp)
+![The production panel at left and two green parcels beside Mission Gorge where North Park can build its geology trail](./docs/art/scenic-construction.webp)
 
 | Region | Project | Technology or civic | Cost in production | Yield per turn |
 | --- | --- | --- | ---: | --- |
@@ -60,13 +60,13 @@ Open **Technology** or **Civics** on the left of the map and scroll down through
 
 **How do you reach Ballistics?** Both **Field Tactics** and **Applied Mechanics** lead into it. In the screenshot, Field Tactics is available and Applied Mechanics is still locked. Select Applied Mechanics to find its own prerequisite, **Workshop Engineering**. Once you complete both branches, you can research Ballistics and train a Rifle Company.
 
-![Ballistics selected in the technology tree, with incoming lines from Field Tactics and Applied Mechanics](./docs/art/technology-tree-v731.webp)
+![Ballistics selected in the technology tree, with incoming lines from Field Tactics and Applied Mechanics](./docs/art/technology-tree.webp)
 
 **How can a port city earn more gold?** Find **Harbor Commissions** in the civics tree. It requires both **Public Works** and **County Federation**. Trace County Federation back to **Land Registry**. Adopting Harbor Commissions raises income in each city with a harbor.
 
-![Harbor Commissions selected in the civics tree, with Public Works and County Federation as its immediate prerequisites](./docs/art/civics-tree-v731.webp)
+![Harbor Commissions selected in the civics tree, with Public Works and County Federation as its immediate prerequisites](./docs/art/civics-tree.webp)
 
-[Watch the 27-second research walkthrough from v7.2.1 (MP4)](https://wanzhengyan.github.io/Civilization-CA/film/councils-v721.mp4)
+[Watch the technology and civics walkthrough (MP4)](https://wanzhengyan.github.io/Civilization-CA/film/research-walkthrough.mp4)
 
 ## Armies and rivals
 
@@ -93,13 +93,17 @@ The gazetteer covers **3 counties, 9 cities and 6 field sites or coastal works**
 
 Pick a region on the homepage to carry it into setup. The setup page shows the landscape for that region and keeps the homepage navigation and language controls while you choose opponents and victory rules.
 
-![Los Angeles solo setup with seven computer rivals selected, eight civilizations in total, and Easy difficulty](./docs/art/campaign-setup-eight.webp)
+![Los Angeles solo setup with seven computer rivals selected, eight civilizations in total, and Easy difficulty](./docs/art/campaign-setup.webp)
 
 | Mode | How it works |
 | --- | --- |
 | [Solo](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) | Pick a civilization, region and map size. Face up to seven computer rivals, or pick zero opponents for practice. Your browser keeps a separate save for each region and map size. |
-| [Create a room](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host) | Set up two to eight seats, including the host. Invite friends or fill seats with computer players. Put friends on the same team to share explored terrain and current sight. Each ally controls their own cities, treasury and units. |
-| [Join a room](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=join) | Use the host’s room code or invitation link. Each player can choose English or Simplified Chinese. |
+| [Create a room](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host) | Set up two to eight playing seats for people, built-in computer opponents or external agents. The host can play or take one of two optional spectator seats. Put friends on the same team to share explored terrain and current sight. Each ally controls their own cities, treasury and units. |
+| [Join a room](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=join) | Use the host’s room code or invitation link. Choose to play or watch. Each participant can choose English or Simplified Chinese. |
+
+### Watch two agents play
+
+In the multiplayer setup, choose **Watch two agents**. This reserves two playing seats on opposing teams and seats you as the spectator host. Give both agents the six-character room code. Each joins from its own computer. Once both appear in the lobby, the host can start the match. Open the second spectator seat to invite another viewer. Both viewers can explore the map without issuing orders. In a watched agent match, the incoming team waits one second before its first order. [Run an agent or connect your own strategy](./AGENTS-PLAY.md)
 
 For **Conquest**, control every original capital or eliminate the last rival team. For **Science**, research Rocketry and finish the Orbital Survey in a city. **Standard** allows either route. On the way, you can discover natural wonders, build one of four university wonders, send a delegation to a rival, or use a river or coastal harbor to move freight and ships.
 

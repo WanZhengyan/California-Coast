@@ -47,3 +47,11 @@ test('solo setups retain the previous standard save keys and resume every suppor
   }
   assert.throws(()=>newSolo('la','large',8),RangeError);
 });
+
+test('spectator invitations restore only the spectator credential, including when a browser also has a player seat',()=>{
+  const code='ABC123',players={[code]:'p'},watchers={[code]:'w'};
+  assert.deepEqual(launchDestination(home+'?room='+code+'&watch=1',false,players,watchers),{screen:'reconnect',code,watch:true});
+  assert.deepEqual(launchDestination(home+'?room='+code+'&watch=1',false,players,{}),{screen:'join',code,watch:true});
+  assert.deepEqual(launchDestination(home+'?room='+code,false,{},watchers),{screen:'join',code});
+  assert.deepEqual(launchDestination(home+'?setup=watch',false,{},{}),{screen:'setup',mode:'watch',region:null});
+});

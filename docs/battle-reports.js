@@ -23,6 +23,12 @@ export function prepareBattle(state, attacker, target, result, details = {}) {
     }
   }
   return function recordResult() {
+    if (Array.isArray(state.spectatorReports)) {
+      const id=(state.spectatorReports.at(-1)?.id || 0)+1;
+      state.spectatorReports=[...state.spectatorReports.slice(1-historyLimit),{id,round:state.round,
+        attacker:source,target:victim,outcome,damage:result.damage,retaliation:result.retaliation,
+        attackerLost:Boolean(result.attackerDefeated),targetLost:Boolean(result.defeated)}];
+    }
     const journals = [...(state.battleReports || [])];
     for (const {seat, sawOrigin} of witnesses) {
       let observedAttacker = {kind:'unknown'};

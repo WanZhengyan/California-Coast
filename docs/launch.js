@@ -11,18 +11,20 @@ export function invitationCode(input) {
   return /^[a-z0-9]{6}$/i.test(candidate) ? candidate.toUpperCase() : '';
 }
 
-export function launchDestination(url, hasSolo, seats) {
+export function launchDestination(url, hasSolo, seats, watchSeats = {}) {
   const location = new URL(url);
   if (location.searchParams.has('room')) {
     const code = invitationCode(location.searchParams.get('room'));
-    return {screen: code && seats[code] ? 'reconnect' : 'join', code};
+    const watch=location.searchParams.get('watch')==='1';
+    const saved=watch?watchSeats:seats;
+    return {screen: code && saved[code] ? 'reconnect' : 'join', code,...(watch && {watch:true})};
   }
   if (location.hash === '#tutorial' || location.searchParams.get('setup') === 'tutorial') return {screen:'tutorial'};
   if (location.hash === '#campaign') return {screen: hasSolo ? 'solo' : 'home'};
   const setup = location.searchParams.get('setup');
   if (setup === 'guide') return {screen:'guide'};
   if (location.searchParams.get('play') === '1' && !setup) return hasSolo ? {screen:'solo'} : {screen:'setup',mode:'solo',region:null};
-  if (['solo','create','host','join'].includes(setup)) {
+  if (['solo','create','host','join','watch'].includes(setup)) {
     const region = location.searchParams.get('region');
     return {screen:'setup',mode:setup === 'host' ? 'create' : setup,region:validMapId(region) ? region : null};
   }

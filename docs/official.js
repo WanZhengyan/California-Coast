@@ -39,11 +39,12 @@ function refreshReturnLinks() {
   const hasCampaign = Array.isArray(solo?.players) && solo.board && Array.isArray(solo.log) &&
     ['playing', 'finished'].includes(solo.phase);
   const code = read('angel-basin.active-room.v1');
-  const seats = read('angel-basin.room-seats.v1');
+  const watching=read('civilization-ca.last-room-role.v1')==='spectator';
+  const seats = read(watching?'civilization-ca.watch-seats.v1':'angel-basin.room-seats.v1');
   const hasRoom = typeof code === 'string' && /^[A-Z0-9]{6}$/.test(code) && Boolean(seats?.[code]);
   document.querySelector('#continue-campaign').hidden = !hasCampaign;
   const rejoin = document.querySelector('#rejoin-room');
-  if (hasRoom) rejoin.href = './game.html?room=' + code;
+  if (hasRoom) rejoin.href = './game.html?room=' + code + (watching?'&watch=1':'');
   else rejoin.removeAttribute('href');
   rejoin.hidden = !hasRoom;
   document.querySelector('.return-actions').hidden = !hasCampaign && !hasRoom;
@@ -57,7 +58,7 @@ window.addEventListener('pageshow', event => {
 });
 window.addEventListener('storage', event => {
   if (!event.key || event.key === languageKey) restoreLanguage();
-  if (!event.key || ['angel-basin.solo.v1', 'angel-basin.active-room.v1', 'angel-basin.room-seats.v1'].includes(event.key)) refreshReturnLinks();
+  if (!event.key || ['angel-basin.solo.v1', 'angel-basin.active-room.v1', 'angel-basin.room-seats.v1','civilization-ca.watch-seats.v1','civilization-ca.last-room-role.v1'].includes(event.key)) refreshReturnLinks();
 });
 
 for (const button of document.querySelectorAll('[data-language]')) {

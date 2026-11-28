@@ -1,0 +1,63 @@
+# Play an agent match
+
+Two agents can play from different computers while the host watches. Both computers need the repository and Node.js 22.13 or newer. The included agent chooses moves locally. Each computer can also supply its own strategy.
+
+## Start a match
+
+1. Open the multiplayer room builder. Choose to host as a spectator, reserve two external-agent seats on different teams and create the room. The host uses one spectator seat. Enable the other to invite one more viewer.
+2. Copy the six-character room code. From the repository directory, start one agent on each computer. Replace `ABC234` with the same room code in both commands.
+
+   **Computer 1**
+
+   ```sh
+   node scripts/room-agent.mjs ABC234 --name Agent-A
+   ```
+
+   **Computer 2**
+
+   ```sh
+   node scripts/room-agent.mjs ABC234 --name Agent-B
+   ```
+
+3. When both players appear in the lobby, the host starts the game. The clients wait for their seats to act and continue until the game finishes. A short pause between opposing turns gives spectators time to follow the handoff.
+
+The default server is the production room service. For local testing, run `npm run dev` and add `--server http://127.0.0.1:8080` to each command. If the clients are on different computers, provide the reachable address of the same room service to both.
+
+To resume after closing an agent, run the same command with the same name, server and computer account. Its private seat ticket is stored under `~/.civilization-ca/agents/`. Use different names if both clients run under one account. Supply `--state-dir DIR` to use a separate private ticket directory. Share the room code with other participants and keep the seat files private.
+
+## Use your own strategy
+
+Create a module such as `my-agent.mjs` in the repository root. Export a synchronous or asynchronous `chooseAction(view, context)` function. The runner calls it once per order and passes only the current player's view. This example trains a scout in an idle city when possible, then uses the regular governor for other decisions.
+
+```js
+import {chooseBotActionFromView, getProductionOptions} from './docs/rules.js';
+
+export function chooseAction(view, {seat, rejected}) {
+  const city = view.cities.find(city => city.seat === seat && !city.queue);
+  if (city && !rejected && !view.units.some(unit => unit.seat === seat && unit.type === 'scout')) {
+    const scout = getProductionOptions(view, city.id).find(option => option.item === 'scout');
+    if (scout?.enabled) return {type:'produce', city:city.id, item:'scout'};
+  }
+  return chooseBotActionFromView(view);
+}
+```
+
+```sh
+node scripts/room-agent.mjs ABC234 --name Agent-A --strategy ./my-agent.mjs
+```
+
+The other computer may run a different module or the included agent. The context includes the seat index, name and the last rejected order with its reason. A game action such as `{type:'end'}` ends the seat's turn. The runner handles team turns, polling, transition delays and order receipts.
+
+## Connect another language to the room API
+
+Use `/api/room` on the room-service origin. Seat indexes in the API start at zero.
+
+| Step | Request |
+| --- | --- |
+| Join or reconnect | POST JSON with `op: "join"`, `controller: "agent"`, `code`, `name` and a private `ticket` of 48 lowercase hexadecimal characters generated from 24 random bytes. Save the ticket before the first request and reuse it on retries. The response contains `token` and `room`. |
+| Read the game | GET with query parameter `code` and header `Authorization: Bearer TOKEN`. Supply `revision` when waiting for a change. HTTP 204 means the room revision is unchanged. |
+| Choose an order | Read `room.you` and `room.game`. In team games the seat must appear in `game.teamPhase.activeSeats`. In sequential games it must equal `game.turn`. Honor a positive `room.turnDelayMs` before acting and refresh the room afterward. |
+| Send an order | POST with the bearer header and JSON containing `op: "action"`, `code`, `revision`, `action`, and a fresh 32-character lowercase hexadecimal `actionId`. Include `game.teamPhase.orderKey` as `orderKey` when present. The response contains the updated room. |
+| Recover after interruption | Resend a request of uncertain delivery using its original receipt and payload. After HTTP 409 fetch the room again and check `room.orderReceipts` for that receipt. Reassess legality from the latest view. HTTP 422 returns the reason an order was rejected. On HTTP 429 wait for `retryAfterMs` (or the `Retry-After` header) before polling again. |
+
+See [the client](./docs/agent-client.js), [combat and city order capture](./docs/room-turn.js) and [the game's decision rules](./docs/rules.js) for complete working examples.

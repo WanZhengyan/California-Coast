@@ -65,6 +65,7 @@ import {advancementPanel,recoveryPanel,retainedTraining} from './unit-service-ui
 import {canSkipUnit,getUpgradePlans,getRecoveryForecast} from './rules.js';
 import {mountSurveyControls, showSelectedFrontier} from './survey-controls.js';
 import {createAtlas} from "./atlas.js";
+import {mountSpectatorBoard} from "./spectator-board.js";
 import {drawUnitPortrait} from "./unit-art.js";
 import {Game} from "./game.js";
 import {FACTIONS,getMap,getCivicOptions,getEra,ERAS,MAX_ROUNDS,getRouteDetail,getSettlementAssessment,getResearchOptions,combatPreview,getActions,getStats,getCityYield,getProductionOptions,getUnitOptions,getWorkingCity,UNIT_TYPES,BUILDINGS,IMPROVEMENTS} from "./rules.js";
@@ -1000,9 +1001,15 @@ function locateTutorialOrder(lesson){
     displayMapOnMobile();el("atlas").querySelector("canvas")?.focus({preventScroll:true});
   }
 }
-let turnResults;
+let turnResults,spectatorBoard;
 let expansionForecasts = new Map();
 function paint(next){
+  if(next.spectating){
+    view=null;
+    spectatorBoard.paint(next);
+    return;
+  }
+  spectatorBoard.leave();
   expansionForecasts=getCityExpansions(next.state,next.seat);
   const previousKey=matchKey;view=next;const {state,seat,mode,room}=next;
   mapRegion=getMap(state);
@@ -1215,6 +1222,7 @@ function nextReady(){
 function showRoster(type){activeRoster=type;roster()}
 function toggleLayers(open){el("layers-menu").hidden=!open;el("layers").setAttribute("aria-expanded",String(open))}
 function mount(){
+  spectatorBoard=mountSpectatorBoard(el('spectator-board'),()=>Game.open('multiplayer'));
   const reliefPreference='civilization-ca.relief-view.v1';
   let reliefView=true;
   try {reliefView=localStorage.getItem(reliefPreference)!=='false';} catch {/* Rendering still works when browser storage is unavailable. */}
@@ -1482,7 +1490,7 @@ function mount(){
   el("combat-modal").addEventListener("close",()=>{battle=null;updateMap()});
   el("combat-modal").onclick=e=>{if(e.target===el("combat-modal"))closeCombat()};
   el("confirm-combat").onclick=()=>{if(!battle||!drawCombat())return;const action=battle.shot || {type:"attack",unit:battle.unit,tile:battle.tile};closeCombat();order="";Game.doAction(action)};
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(moveDraft){moveDraft=null;updateMap();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(parcelOrder){endPlacement();redraw();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(el("layers-menu").contains(document.activeElement))el("layers").focus();toggleLayers(false);if(order){order="";redraw()}}});
+  document.addEventListener("keydown",e=>{if(!view)return;if(e.key==="Escape"){if(moveDraft){moveDraft=null;updateMap();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(parcelOrder){endPlacement();redraw();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(el("layers-menu").contains(document.activeElement))el("layers").focus();toggleLayers(false);if(order){order="";redraw()}}});
   el("close-production").onclick=closeProduction;
   el("production-modal").addEventListener("close",()=>{if(!el("production-modal").open)productionCity=null});
   el("production-modal").onclick=e=>{if(e.target===el("production-modal"))closeProduction()};
