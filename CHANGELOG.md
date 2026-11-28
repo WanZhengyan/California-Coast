@@ -2,6 +2,7 @@
 
 ## v7.3.1 — Read the next turn order at a glance
 
+- New multiplayer rooms start automatically eight seconds after all playing seats are filled and ready. Human players can ready up or cancel in the lobby, the external agent runner signals readiness on connection, and built-in computers are ready immediately. Spectators can follow the countdown.
 - Online rooms can reserve two independent spectator seats. A spectator host can configure 2–8 playing seats, including external agents running on different computers, and follow team changes with a one-second pause.
 - Homepage screenshots and footage use presentation assets without a release number.
 - New Pasadena tutorials start with one Easy computer rival. The rival begins with one city and takes its turn after the player.

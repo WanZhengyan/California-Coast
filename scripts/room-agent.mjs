@@ -49,6 +49,7 @@ async function main() {
   const ticket = await seatTicket(origin, code, name);
   const onEvent = event => {
     if (event.type === 'joined') console.log(name + ' joined ' + code + ' in player seat ' + (event.seat + 1) + '.');
+    if (event.type === 'ready') console.log(name + ' is ready. The match starts automatically once all playing seats are ready.');
     if (event.type === 'turn') console.log('Turn ' + event.round + ' · ' + name);
     if (event.type === 'order') console.log('  ' + event.action);
     if (event.type === 'retry' || event.type === 'rejected') console.warn(event.message);

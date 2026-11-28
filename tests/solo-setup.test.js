@@ -34,6 +34,7 @@ async function openPage(address,storage) {
   const document = new EventTarget();
   const body = {scrollTop:0};
   const guideNodes=new Map(), guideSelectors={
+    '[data-start-clock]':'data-start-clock',
     '#guide-query':'id="guide-query"', '#guide-results':'id="guide-results"',
     '[data-guide-chapter]':'data-guide-chapter', '[data-clear-search]':'data-clear-search',
     '.guide-result-count':'class="guide-result-count"'
@@ -362,8 +363,14 @@ test('the same setup links work on extensionless Sites routes and plain GitHub p
   }
 });
 
-test('a watching host can seat four remote agents, start, reload without player authority, and manage the gallery',async t=>{
-  t.mock.timers.enable({apis:['setTimeout']});
+async function until(check,description){
+  const deadline=performance.now()+3000;
+  while(!check() && performance.now()<deadline)await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(check(),description);
+}
+
+test('an observer watches four remote agents ready up and the board opens after eight seconds',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
   const fixture=roomFixture(t);
   const sent=[];
   t.mock.method(globalThis,'fetch',(url,options)=>{
@@ -371,11 +378,6 @@ test('a watching host can seat four remote agents, start, reload without player 
     return fixture.fetch(url,options);
   });
   t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
-  async function until(check,description){
-    const untilTime=Date.now()+3000;
-    while(!check() && Date.now()<untilTime)await new Promise(resolve=>setImmediate(resolve));
-    assert.ok(check(),description);
-  }
   const url='https://example.test/Civilization-CA/game.html';
   const tabData=new Map();
   const previousSession=globalThis.sessionStorage;
@@ -396,12 +398,28 @@ test('a watching host can seat four remote agents, start, reload without player 
   assert.match(page.dialog.innerHTML,new RegExp('node scripts/room-agent.mjs '+code+' --name Agent-D'));
   assert.equal(storage.get('angel-basin.room-seats.v1'),undefined);
   const hostToken=JSON.parse(storage.get('civilization-ca.watch-seats.v1'))[code];
-  for(const name of ['Agent A','Agent B','Agent C','Agent D'])await fixture.call('POST',{op:'join',name,code,controller:'agent'});
+  const agents=[];
+  for(const name of ['Agent A','Agent B','Agent C','Agent D'])agents.push(await fixture.call('POST',{op:'join',name,code,controller:'agent'}));
   const visitor=await fixture.call('POST',{op:'watch',code,name:'Visitor'});
   page.poll();
-  await until(()=>page.dialog.innerHTML.includes('All required seats are ready.'),'ready lobby');
-  page.click('start');
+  await until(()=>page.dialog.innerHTML.includes('>Agent D<'),'agent roster filled');
+  assert.equal((page.dialog.innerHTML.match(/data-readiness="waiting"/g)||[]).length,4);
+  assert.doesNotMatch(page.dialog.innerHTML,/data-act="(?:start|ready-up|cancel-ready)"/);
+  for(const agent of agents){
+    const read=await fixture.call('GET',{code},agent.token);
+    await fixture.call('POST',{op:'ready',code,ready:true,revision:read.room.revision},agent.token);
+  }
+  page.poll();
+  await until(()=>page.dialog.innerHTML.includes('Campaign starts in 8 seconds'),'authoritative clock began');
+  assert.equal((page.dialog.innerHTML.match(/data-readiness="ready"/g)||[]).length,4);
+  t.mock.timers.tick(3000);
+  await until(()=>page.dialog.querySelector('[data-start-clock]').textContent==='Campaign starts in 5 seconds','clock updated between revisions');
+  const countdownReload=await openPage(page.location.href,storage);
+  assert.ok(countdownReload.dialog.innerHTML.includes('Campaign starts in 5 seconds'),'refresh kept the server deadline');
+  t.mock.timers.tick(5000);
+  page.poll();
   await until(()=>page.view?.state?.phase==='playing' && !page.view.busy,'observer board started');
+  assert.equal(page.dialog.open,false,'the lobby closed as soon as the campaign began');
   assert.equal(page.view.spectating,true);
   assert.equal(page.view.seat,null);
   const count=sent.length;
@@ -431,4 +449,37 @@ test('a watching host can seat four remote agents, start, reload without player 
   guest.click('leave-watch');
   await until(()=>!guest.location.searchParams.has('room'),'viewer released their seat');
   assert.equal((await fixture.call('GET',{code},hostToken)).room.spectators[1].occupied,false);
+});
+
+
+test('the playing host controls only their own readiness and can cancel the lobby countdown',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
+  const fixture=roomFixture(t);
+  t.mock.method(globalThis,'fetch',(url,options)=>fixture.fetch(url,options));
+  t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
+  const page=await openPage('https://example.test/Civilization-CA/game.html?setup=host',new Map());
+  page.select('roomSeatCount','3');
+  page.select('seat-kind-2','bot');
+  page.submit({name:'Playing host'});
+  await until(()=>page.dialog.innerHTML.includes('data-act="ready-up"'),'host got a ready control');
+  const code=page.location.searchParams.get('room');
+  assert.doesNotMatch(page.dialog.innerHTML,/data-act="start"/);
+  assert.equal((page.dialog.innerHTML.match(/data-readiness="open"/g)||[]).length,1);
+  assert.equal((page.dialog.innerHTML.match(/data-readiness="ready"/g)||[]).length,1,'built-in bot is ready');
+  page.click('ready-up');
+  await until(()=>page.dialog.innerHTML.includes('data-act="cancel-ready"') && !page.dialog.innerHTML.includes('data-act="cancel-ready" disabled'),'host ready');
+  assert.equal((page.dialog.innerHTML.match(/data-readiness="ready"/g)||[]).length,2);
+  assert.doesNotMatch(page.dialog.innerHTML,/data-start-clock/);
+  const guest=await fixture.call('POST',{op:'join',name:'Guest',code});
+  await fixture.call('POST',{op:'ready',code,ready:true,revision:guest.room.revision},guest.token);
+  page.poll();
+  await until(()=>page.dialog.innerHTML.includes('Campaign starts in 8 seconds'),'everyone ready');
+  page.click('cancel-ready');
+  await until(()=>page.dialog.innerHTML.includes('data-act="ready-up"') && !page.dialog.innerHTML.includes('data-act="ready-up" disabled'),'countdown cancelled');
+  assert.doesNotMatch(page.dialog.innerHTML,/data-start-clock/);
+  assert.equal((page.dialog.innerHTML.match(/data-readiness="ready"/g)||[]).length,2);
+  t.mock.timers.tick(9000);
+  const after=await fixture.call('GET',{code},guest.token);
+  assert.equal(after.room.phase,'lobby');
+  assert.equal(after.room.startInMs,null);
 });

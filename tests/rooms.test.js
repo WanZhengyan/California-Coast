@@ -12,7 +12,7 @@ async function twoPlayers(fixture) {
   return {
     code, host:host.token, guest:guest.token, revision:guest.room.revision,
     read: async token => (await call("GET", {code}, token)).room,
-    start: async () => (await call("POST", {op:"start", code, revision:guest.room.revision}, host.token)).room,
+    start: async () => (await fixture.launch(code,host.token)).room,
     act: async (token, revision, action, expected=200) =>
       call("POST", {op:"action",code,revision,action}, token, expected),
   };
@@ -31,7 +31,7 @@ test("a gallery can read each agent handoff before the incoming player can submi
     players.push(await fixture.call('POST',{op:'join',code,controller:'agent',name}));
   }
   let last=players[1].room;
-  last=(await fixture.call('POST',{op:'start',code,revision:last.revision},observer.token)).room;
+  last=(await fixture.launch(code,observer.token)).room;
   assert.equal(last.turnDelayMs,1000);
   for(let handoff=0;handoff<3;handoff++){
     const seat=last.game.turn;
@@ -63,7 +63,7 @@ test("a deferred built-in computer wakes on a gallery poll and yields to the ext
     seats:[{kind:'agent',team:0},{kind:'bot',team:1,difficulty:'easy'}]},null,201);
   const code=watcher.room.code;
   const agent=await fixture.call('POST',{op:'join',code,name:'Visitor',controller:'agent'});
-  let room=(await fixture.call('POST',{op:'start',code,revision:agent.room.revision},watcher.token)).room;
+  let room=(await fixture.launch(code,watcher.token)).room;
   if(room.game.turn===agent.room.you){
     t.mock.timers.tick(1000);
     room=(await fixture.call('POST',{op:'action',code,revision:room.revision,action:{type:'end'}},agent.token)).room;
@@ -97,7 +97,7 @@ test("room ownership and capacity stay consistent across simultaneous joins", as
   await fixture.call("POST", {op:"start",code,revision:room.revision}, accepted[0].token,403);
   const record = fixture.sqlite.prepare("SELECT members FROM game_rooms WHERE code = ?").get(code);
   assert.ok(!record.members.includes(host.token));
-  const started = (await fixture.call("POST", {op:"start",code,revision:room.revision},host.token)).room;
+  const started = (await fixture.launch(code,host.token)).room;
   assert.equal(new Set(started.players.map(p=>p.civilization)).size,8);
   const lastGuest = accepted.find(x=>x.room.you===7);
   const rejoined = (await fixture.call("POST",{op:"join",code,name:"Returned",ticket:lastGuest.token})).room;
@@ -272,7 +272,7 @@ test("a host chooses the region before inviting players and both seats recover t
   const code=host.room.code;
   const guest=await fixture.call("POST",{op:"join",code,name:"Guest",mapId:"la"});
   assert.equal(guest.room.mapId,"sf");
-  const {room}=await fixture.call("POST",{op:"start",code,mapId:"la",revision:guest.room.revision},host.token);
+  const {room}=await fixture.launch(code,host.token);
   assert.equal(room.game.mapId,"sf");
   assert.equal(room.game.cities.length,0);
   assert.equal(room.game.units.length,1);
@@ -290,7 +290,7 @@ test("host map sizes persist through lobby, territorial orders and reconnection 
     const code=host.room.code;
     const guest=await fixture.call('POST',{op:'join',code,name:'访客',mapSize:'standard'});
     assert.equal(guest.room.mapSize,size);
-    let {room}=await fixture.call('POST',{op:'start',code,revision:guest.room.revision,mapSize:'standard'},host.token);
+    let {room}=await fixture.launch(code,host.token);
     const count=rules.getMap(region,size).tiles.length;
     assert.ok(count>rules.getMap(region).tiles.length);
     assert.equal(Object.keys(room.game.board).length,count);
@@ -316,7 +316,7 @@ test('both seats see different server projections on every region, including cre
     const host=await fixture.call('POST',{op:'create',name:'North',mapId},null,201);
     const code=host.room.code;
     const guest=await fixture.call('POST',{op:'join',name:'南方',code});
-    let {room}=await fixture.call('POST',{op:'start',code,revision:guest.room.revision},host.token);
+    let {room}=await fixture.launch(code,host.token);
     const visitor=(await fixture.call('GET',{code},guest.token)).room.game;
     assert.ok(!('seed' in room.game) && !('nextId' in room.game) && !('exploration' in room.game));
     assert.equal(room.game.units.length,1);
@@ -437,10 +437,10 @@ test('fixed room seats reserve each human team and computer level across competi
   assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,409]);
   const guest = concurrent.find(r=>r.status===200).value;
   assert.equal(guest.room.you,2);
-  assert.equal(guest.room.canStart,true);
+  assert.ok(guest.room.readyCheck && guest.room.players.every(player=>!player.open));
   assert.equal(guest.room.players[2].team,0);
   await f.call('POST',{op:'start',code,revision:guest.room.revision,seats},guest.token,403);
-  const started = (await f.call('POST',{op:'start',code,revision:guest.room.revision,seats:[]},host.token)).room;
+  const started = (await f.launch(code,host.token)).room;
   assert.deepEqual(started.game.teams,[0,1,0,1]);
   assert.deepEqual(started.game.players.map(p=>p.bot),[false,true,false,true]);
   assert.equal(started.mapSize,'large');
@@ -474,7 +474,7 @@ test('seven allies in an eight-seat room may mark ready together before control 
   const read=async token=>(await f.call('GET',{code},token)).room;
   const lobby=await read(host.token);
   await f.call('POST',{op:'join',code,name:'Ninth'},null,409);
-  let room=(await f.call('POST',{op:'start',code,revision:lobby.revision},host.token)).room;
+  let room=(await f.launch(code,host.token)).room;
   assert.deepEqual(room.game.teams,seats.map(s=>s.team));
   if(room.game.teamPhase.team===0) {
     room=(await f.call('POST',{op:'action',code,revision:room.revision,action:{type:'end'}},tokens[7])).room;
@@ -495,9 +495,9 @@ test('server computers execute exactly one authoritative order sequence despite 
   const host = await f.call('POST',{op:'create',name:'Host',seats},null,201);
   const {code} = host.room;
   const getRow=()=>f.sqlite.prepare('SELECT revision,members,game FROM game_rooms WHERE code=?').get(code);
-  assert.equal(host.room.canStart,true);
+  assert.ok(host.room.readyCheck && host.room.players.every(player=>!player.open));
   await f.call('POST',{op:'join',code,name:'Intruder'},null,409);
-  let room=(await f.call('POST',{op:'start',code,revision:host.room.revision},host.token)).room;
+  let room=(await f.launch(code,host.token)).room;
   assert.equal(room.players[3].difficulty,'normal');
   const initial=JSON.parse(getRow().game);
   assert.deepEqual(seats.map((_,seat)=>initial.cities.filter(c=>c.seat===seat).length),[0,1,5,3]);
@@ -542,7 +542,7 @@ test('an eliminated human watching a saved computer turn can finish the campaign
   const f=roomFixture(t), seats=[{kind:'human',team:0},{kind:'bot',team:1},{kind:'bot',team:2}];
   const host=await f.call('POST',{op:'create',name:'Spectator',seats},null,201);
   const {code}=host.room;
-  const start=(await f.call('POST',{op:'start',code,revision:host.room.revision},host.token)).room;
+  const start=(await f.launch(code,host.token)).room;
   const row=f.sqlite.prepare('SELECT game,members FROM game_rooms WHERE code=?').get(code);
   const game=JSON.parse(row.game),members=JSON.parse(row.members);
   delete game.victoryMode; // This saved campaign uses the historical round-limit rules.
@@ -573,7 +573,7 @@ test('a configured bot can win initiative and take its opening turn before the g
   const host=await f.call('POST',{op:'create',name:'Host',seats,mapId:'sf'},null,201);
   const {code}=host.room;
   const guest=await f.call('POST',{op:'join',code,name:'Guest'});
-  let room=(await f.call('POST',{op:'start',code,revision:guest.room.revision},host.token)).room;
+  let room=(await f.launch(code,host.token)).room;
   assert.equal(room.game.firstSeat,1);
   for(let i=0;i<32 && room.game.turn===1;i++)room=(await f.call('GET',{code,revision:room.revision},guest.token)).room;
   assert.equal(room.game.turn,2);assert.equal(room.game.round,1);
@@ -589,7 +589,7 @@ test('a new fixed allied room opens commands for both authenticated teammates',a
   const f=roomFixture(t),seats=[{kind:'human',team:0},{kind:'human',team:0},{kind:'human',team:1}];
   const host=await f.call('POST',{op:'create',name:'Host',seats},null,201),code=host.room.code;
   const friend=await f.call('POST',{op:'join',code,name:'Friend'}),other=await f.call('POST',{op:'join',code,name:'Other'});
-  let room=(await f.call('POST',{op:'start',code,revision:other.room.revision},host.token)).room;
+  let room=(await f.launch(code,host.token)).room;
   if(room.game.teamPhase.team===1)room=(await f.call('POST',{op:'action',code,revision:room.revision,action:{type:'end'}},other.token)).room;
   const view=(await f.call('GET',{code},friend.token)).room;
   assert.equal(view.game.turn,1);assert.equal(view.game.teamPhase.team,0);
@@ -602,7 +602,7 @@ test('an allied computer founds and readies even while its human keeps giving or
   const f=roomFixture(t),seats=[{kind:'human',team:0},{kind:'bot',team:0},{kind:'human',team:1}];
   const host=await f.call('POST',{op:'create',name:'Host',seats},null,201),code=host.room.code;
   const guest=await f.call('POST',{op:'join',code,name:'Visitor'});
-  let room=(await f.call('POST',{op:'start',code,revision:guest.room.revision},host.token)).room;
+  let room=(await f.launch(code,host.token)).room;
   if(room.game.teamPhase.team===1)room=(await f.call('POST',{op:'action',code,revision:room.revision,action:{type:'end'}},guest.token)).room;
   for(let i=0;i<24 && !room.game.teamPhase.readySeats.includes(1);i++)room=(await f.call('GET',{code},host.token)).room;
   room=(await f.call('GET',{code},host.token)).room;
@@ -616,7 +616,7 @@ test('simultaneous allies can both commit a same-revision order; a duplicate can
   const f=roomFixture(t),seats=[{kind:'human',team:0},{kind:'human',team:0},{kind:'human',team:1}];
   const host=await f.call('POST',{op:'create',name:'H',seats},null,201),code=host.room.code;
   const friend=await f.call('POST',{op:'join',code,name:'F'}),rival=await f.call('POST',{op:'join',code,name:'R'});
-  let room=(await f.call('POST',{op:'start',code,revision:rival.room.revision},host.token)).room;
+  let room=(await f.launch(code,host.token)).room;
   if(room.game.teamPhase.team===1)await f.call('POST',{op:'action',code,revision:room.revision,action:{type:'end'}},rival.token);
   const actors=[host,friend];
   const views=await Promise.all(actors.map(a=>f.call('GET',{code},a.token).then(r=>r.room)));
@@ -635,7 +635,7 @@ test('existing configured matches retain sequential turns even after a server up
   const f=roomFixture(t),seats=[{kind:'human',team:0},{kind:'human',team:0},{kind:'human',team:1}];
   const host=await f.call('POST',{op:'create',name:'Host',seats},null,201),code=host.room.code;
   const ally=await f.call('POST',{op:'join',code,name:'Ally'}),rival=await f.call('POST',{op:'join',code,name:'Rival'});
-  const started=(await f.call('POST',{op:'start',code,revision:rival.room.revision},host.token)).room;
+  const started=(await f.launch(code,host.token)).room;
   const old=rules.createGame([{name:'Host'},{name:'Ally'},{name:'Rival'}],'la',{seed:39,teams:[0,0,1]});
   f.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(old),code);
   const resumed=(await f.call('GET',{code},ally.token)).room;
@@ -649,7 +649,7 @@ test('a concurrent city strike requires a fresh damage and capture forecast even
   const f=roomFixture(t),seats=[{kind:'human',team:0},{kind:'human',team:0},{kind:'human',team:1}];
   const host=await f.call('POST',{op:'create',name:'H',seats},null,201),code=host.room.code;
   const ally=await f.call('POST',{op:'join',code,name:'A'}),rival=await f.call('POST',{op:'join',code,name:'R'});
-  const start=(await f.call('POST',{op:'start',code,revision:rival.room.revision},host.token)).room;
+  const start=(await f.launch(code,host.token)).room;
   let s=rules.createGame([{name:'H'},{name:'A'},{name:'R'}],'la',{seed:39,teams:[0,0,1],simultaneousTeams:true});
   for(const seat of [0,1,2]){
     s=rules.applyAction(s,seat,{type:'found',unit:s.units.find(u=>u.seat===seat).id});
@@ -685,7 +685,7 @@ test('two simultaneous Ready orders and a lost acknowledgment settle both cities
   const f=roomFixture(t),seats=[{kind:'human',team:0},{kind:'human',team:0},{kind:'human',team:1}];
   const host=await f.call('POST',{op:'create',name:'Host',seats},null,201),code=host.room.code;
   const ally=await f.call('POST',{op:'join',code,name:'Ally'}),rival=await f.call('POST',{op:'join',code,name:'Rival'});
-  let room=(await f.call('POST',{op:'start',code,revision:rival.room.revision},host.token)).room;
+  let room=(await f.launch(code,host.token)).room;
   if(room.game.teamPhase.team===1)room=(await f.call('POST',{op:'action',code,revision:room.revision,action:{type:'end'}},rival.token)).room;
   const actors=[host,ally];
   for(const [seat,actor] of actors.entries()){
@@ -785,7 +785,7 @@ test('open rooms reserve civilizations atomically at join and preserve a confirm
   assert.equal(rejoin.room.revision,room.revision);
   const rejected=await f.call('POST',{op:'civilization',code,revision:room.revision,civilization:0},guest.token,400);
   assert.ok(rejected.error);
-  const started=(await f.call('POST',{op:'start',code,revision:room.revision},host.token)).room;
+  const started=(await f.launch(code,host.token)).room;
   assert.equal(started.victoryMode,'science');assert.equal(started.game.victoryMode,'science');
   assert.equal(started.game.civilizationTraits,1);
   assert.deepEqual(started.players.map(p=>p.civilization),room.players.map(p=>p.civilization));
@@ -809,7 +809,7 @@ test('a host can choose a bot civilization, while open and occupied human seats 
   await f.call('POST',{op:'civilization',code,revision:guest.room.revision,seat:1,civilization:'random'},guest.token,403);
   const reset=(await f.call('POST',{op:'civilization',code,revision:guest.room.revision,civilization:'random'},guest.token)).room;
   assert.equal(reset.players[2].civilization,'random');
-  const started=(await f.call('POST',{op:'start',code,revision:reset.revision},host.token)).room;
+  const started=(await f.launch(code,host.token)).room;
   assert.deepEqual(started.players.slice(0,2).map(p=>p.civilization),['republic','arroyo']);
   assert.notEqual(started.players[2].civilization,'random');
   assert.equal(new Set(started.players.map(p=>p.civilization)).size,3);
@@ -844,7 +844,7 @@ test('room authority awards the selected science or conquest victory to both mem
     const tokens=[host.token,ally.token,rival.token];
     const read=async seat=>(await f.call('GET',{code},tokens[seat])).room;
     const order=async (room,action)=>(await f.call('POST',{op:'action',code,revision:room.revision,orderKey:room.game.teamPhase.orderKey,action},tokens[room.you])).room;
-    let room=(await f.call('POST',{op:'start',code,revision:rival.room.revision},host.token)).room;
+    let room=(await f.launch(code,host.token)).room;
     // Found all three original capitals through normal seat orders before staging the final turn.
     while(room.game.cities.length<3) {
       const row=f.sqlite.prepare('SELECT game FROM game_rooms WHERE code=?').get(code);
@@ -991,7 +991,7 @@ test('allied observation opens an authenticated private delegation, with one deb
     const room=await read(actor);
     return f.call('POST',{op:'action',code,revision:room.revision,orderKey:room.game.teamPhase.orderKey,action},actor.token);
   };
-  let room=(await f.call('POST',{op:'start',code,revision:rival.room.revision},host.token)).room;
+  let room=(await f.launch(code,host.token)).room;
   if(room.game.teamPhase.team===1)await act(rival,{type:'end'});
   const state=JSON.parse(f.sqlite.prepare('SELECT game FROM game_rooms WHERE code=?').get(code).game);
   state.units.forEach(unit=>{unit.tile=['9,6','2,5','10,6'][unit.seat];});
@@ -1112,7 +1112,7 @@ test('reconnected allies resolve their own turn reminders and mark ready indepen
     return task.id;
   };
   const end={type:'end',requireReady:true};
-  const start=(await f.call('POST',{op:'start',code,revision:rival.room.revision},host.token)).room;
+  const start=(await f.launch(code,host.token)).room;
   if(start.game.teamPhase.team===1) {
     await skipFounder(rival);
     await act(rival,end);
@@ -1169,7 +1169,7 @@ test('two allied city batteries must recheck a common target when an earlier sho
   const f=roomFixture(t),seats=[{kind:'human',team:0},{kind:'human',team:0},{kind:'human',team:1}];
   const host=await f.call('POST',{op:'create',name:'North',seats},null,201),code=host.room.code;
   const ally=await f.call('POST',{op:'join',code,name:'South'}),rival=await f.call('POST',{op:'join',code,name:'East'});
-  await f.call('POST',{op:'start',code,revision:rival.room.revision},host.token);
+  await f.launch(code,host.token);
   let game=rules.createGame(['North','South','East'],'la',{seed:39,teams:[0,0,1],simultaneousTeams:true});
   for(const seat of [0,1,2]){
     game=rules.applyAction(game,seat,{type:'found',unit:game.units.find(u=>u.seat===seat).id});
@@ -1196,7 +1196,7 @@ test('two allied city batteries must recheck a common target when an earlier sho
 });
 
 test('two independently gated gallery seats support late entry, reconnect and revocation outside the player roster',async t=>{
-  const {call,request,sqlite}=roomFixture(t);
+  const {call,request,sqlite,launch}=roomFixture(t);
   const {room:first,token:host}=await call('POST',{op:'create',name:'Player host'},null,201);
   const code=first.code;
   assert.equal(first.role,'player');
@@ -1205,7 +1205,7 @@ test('two independently gated gallery seats support late entry, reconnect and re
   const {room:lobby,token:player}=await call('POST',{op:'join',code,name:'Guest'});
   await call('POST',{op:'spectators',code,spectatorSeats:[true,true],revision:lobby.revision},player,403);
   const {room:opened}=await call('POST',{op:'spectators',code,spectatorSeats:[true,true],revision:lobby.revision},host);
-  await call('POST',{op:'start',code,revision:opened.revision},host);
+  await launch(code,host);
   const results=await Promise.all(['Alpha','Beta','Gamma'].map(name=>request('POST',{op:'watch',code,name})));
   assert.deepEqual(results.map(r=>r.status).sort(),[200,200,409]);
   const spectators=results.filter(r=>r.status===200).map(r=>r.value).sort((a,b)=>a.room.spectatorSeat-b.room.spectatorSeat);
@@ -1242,7 +1242,7 @@ test('two independently gated gallery seats support late entry, reconnect and re
 
 test('spectator hosts stage two independent external agents; seat zero has no host authority',async t=>{
   t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,0,1)});
-  const {call}=roomFixture(t);
+  const {call,launch}=roomFixture(t);
   const payload={op:'create',hostRole:'spectator',spectatorSeats:[false,true],name:'Director',
     seats:[{kind:'agent',team:0},{kind:'agent',team:1}]};
   const host=await call('POST',payload,null,201);
@@ -1263,7 +1263,7 @@ test('spectator hosts stage two independent external agents; seat zero has no ho
   assert.equal(first.room.isHost,false);
   assert.equal(second.room.you,1);
   await call('POST',{op:'start',code,revision:second.room.revision},first.token,403);
-  const {room}=await call('POST',{op:'start',code,revision:second.room.revision},ticket);
+  const {room}=await launch(code,ticket);
   assert.ok(room.game.players.every(p=>!p.bot));
   assert.deepEqual(room.game.players.map(p=>p.name),['First PC','Second PC']);
   assert.ok(room.game.units.length===2 && room.game.units.every(u=>u.type==='settler'));
@@ -1291,7 +1291,7 @@ test('eight playing seats and both gallery seats can be occupied together',async
   const full=(await call('GET',{code},host.token)).room;
   assert.equal(full.players.length,8);
   assert.deepEqual(full.spectators.map(s=>s.occupied),[true,true]);
-  assert.equal(full.canStart,true);
+  assert.ok(full.readyCheck && full.players.every(player=>!player.open));
   await call('POST',{op:'join',code,name:'Extra player'},null,409);
   await call('POST',{op:'watch',code,name:'Extra viewer'},null,409);
 });

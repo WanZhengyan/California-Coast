@@ -56,8 +56,11 @@ const server = createServer(async (req, res) => {
       }
       const body = parts.length ? Buffer.concat(parts) : undefined;
       const request = new Request(url, {method:req.method, headers:req.headers, body});
-      const handler = url.pathname === "/api/visits" ? handleVisitsHTTP : handleRoomHTTP;
-      const response = await handler(request, db);
+      const response = url.pathname === "/api/visits"
+        ? await handleVisitsHTTP(request, db)
+        : await handleRoomHTTP(request, db, undefined, task => {
+          task.catch(error => console.error("Room countdown failed:", error.message));
+        });
       res.writeHead(response.status,Object.fromEntries(response.headers));
       res.end(Buffer.from(await response.arrayBuffer()));
       return;

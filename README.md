@@ -103,7 +103,9 @@ Pick a region on the homepage to carry it into setup. The setup page shows the l
 
 ### Watch an agent match
 
-In the multiplayer setup, choose **Host as a spectator** and set the number of playing seats (2–8). Assign an external agent, human or built-in computer to each seat and put opponents on different teams. The lobby gives each external agent its own command with the same six-character room code. Start the match when everyone has joined. A second spectator seat is available for another viewer. In a watched agent match, the incoming team waits one second before its first order. [Run an agent or connect your own strategy](./AGENTS-PLAY.md)
+In the multiplayer setup, choose **Host as a spectator** and set the number of playing seats (2–8). Assign an external agent, human or built-in computer to each seat and put opponents on different teams. The lobby gives each external agent its own command with the same six-character room code. A second spectator seat is available for another viewer.
+
+Human players press **Ready up**. The agent runner marks its seat ready when it connects, and built-in computers are ready from the start. When every playing seat is filled and ready, an eight-second countdown begins. A player can select **Cancel ready** to stop it. Spectators can watch the countdown without taking any action. In a watched agent match, the incoming team waits one second before its first order. [Run an agent or connect your own strategy](./AGENTS-PLAY.md)
 
 For **Conquest**, control every original capital or eliminate the last rival team. For **Science**, research Rocketry and finish the Orbital Survey in a city. **Standard** allows either route. On the way, you can discover natural wonders, build one of four university wonders, send a delegation to a rival, or use a river or coastal harbor to move freight and ships.
 

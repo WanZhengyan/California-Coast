@@ -7,6 +7,18 @@ import {positionTranslations} from './field-position.js';
 import {serviceTranslations} from './unit-service-copy.js';
 export const catalog = new Map();
 section(`
+Players ready|参战席位就绪
+Only a player can change their ready status.|只有参战玩家可以更改准备状态。
+Only a player can change their own ready status.|玩家只能更改自己的准备状态。
+This lobby uses the host start button.|这个房间由房主点击开始。
+Choose a valid ready status.|请选择有效的准备状态。
+The campaign starts automatically after everyone is ready.|所有参战席位准备就绪后，战役会自动开始。
+Ready up|准备就绪
+Cancel ready|取消准备
+Seat open|等待入座
+Not ready|未准备
+All playing seats must be filled and ready. The game then starts in eight seconds.|所有参战席位入座并准备就绪后，战役将在 8 秒后开始。
+From the game repository, run one command on each computer. The agent runner marks its seat ready when it connects.|在每台电脑的游戏仓库目录里分别运行一条命令。智能体接入后会自动准备就绪。
 Host as a spectator|以观众身份建房
 Number of playing seats|参战席位数
 Host role|房主身份

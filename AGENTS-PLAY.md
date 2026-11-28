@@ -14,7 +14,7 @@ A room has 2–8 playing seats. Each can be assigned to a human, an external age
    node scripts/room-agent.mjs ABC234 --name Agent-D
    ```
 
-3. Once every playing seat is filled, the host can start the match. Each client waits for its turn. A one-second pause between opposing turns gives spectators time to follow the action.
+3. Each agent automatically marks its own seat ready after loading its strategy and joining. Human players select **Ready** in the lobby. After every playing seat is filled and ready, an eight-second countdown starts the match automatically. Spectators can watch the countdown. Each agent then waits for its turn. A one-second pause between opposing turns gives spectators time to follow the action.
 
 The default server is the production room service. For local testing, run `npm run dev` and add `--server http://127.0.0.1:8080` to each command. If the clients are on different computers, provide the reachable address of the same room service to both.
 
@@ -50,6 +50,7 @@ Use `/api/room` on the room-service origin. Seat indexes in the API start at zer
 | Step | Request |
 | --- | --- |
 | Join or reconnect | POST JSON with `op: "join"`, `controller: "agent"`, `code`, `name` and a private `ticket` of 48 lowercase hexadecimal characters generated from 24 random bytes. Save the ticket before the first request and reuse it on retries. The response contains `token` and `room`. |
+| Mark your seat ready | In a lobby with `room.readyCheck` enabled, check `room.players[room.you].ready` after joining or reconnecting. If it is false, POST the bearer header and JSON containing `op: "ready"`, `code`, `revision` and `ready: true` once the strategy is loaded. On HTTP 409, refresh and retry if still needed. `room.startInMs` gives the remaining countdown when all playing seats are ready. Keep polling through zero to enter the match. |
 | Read the game | GET with query parameter `code` and header `Authorization: Bearer TOKEN`. Supply `revision` when waiting for a change. HTTP 204 means the room revision is unchanged. |
 | Choose an order | Read `room.you` and `room.game`. In team games the seat must appear in `game.teamPhase.activeSeats`. In sequential games it must equal `game.turn`. Honor a positive `room.turnDelayMs` before acting and refresh the room afterward. |
 | Send an order | POST with the bearer header and JSON containing `op: "action"`, `code`, `revision`, `action`, and a fresh 32-character lowercase hexadecimal `actionId`. Include `game.teamPhase.orderKey` as `orderKey` when present. The response contains the updated room. |
