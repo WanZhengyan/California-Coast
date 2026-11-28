@@ -1,3 +1,5 @@
+import {MAX_CITY_RADIUS} from './city-expansion.js';
+import {hexDistance} from './hex-distance.js';
 import {waterKind,waterDistances} from './water-navigation.js';
 export const PORT_BUILDINGS = {
   harbor: {name: 'Harbor', required: 10, description: 'Earns 2 capital per turn. A city may use its own shore or a connected coastal district within two hexes.'},
@@ -50,11 +52,12 @@ export const VESSELS = {
 };
 
 // Fishing fleets work sheltered water connected to an actual port by sea.
-export function fisheryPort(state, seat, tile, byId, neighbors, charted) {
+export function fisheryPort(state, seat, tile, byId, neighbors, charted, distance=hexDistance) {
   const holding = state.board[tile];
   if (!waterKind(byId[tile]) || holding.naturalWonder || holding.improvement || (holding.owner !== null && holding.owner !== seat)) return null;
   if (state.intel?.visibleBerths?.includes(tile) || state.cities.some(city => city.portTile === tile || city.queue?.portTile === tile)) return null;
-  const ports = state.cities.filter(city => city.seat === seat && city.portTile && city.buildings.includes('harbor'));
+  const ports = state.cities.filter(city => city.seat === seat && city.portTile && city.buildings.includes('harbor') &&
+    (holding.owner===seat || distance(city.tile,tile)<=MAX_CITY_RADIUS));
   if (!ports.length) return null;
   const reach=waterKind(byId[tile])==='sea' ? 2 : 3;
   const distances=waterDistances(tile,byId,neighbors,reach,charted);

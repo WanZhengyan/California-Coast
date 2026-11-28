@@ -11,7 +11,7 @@ export const REGIMENTS = {
   },
   destroyer: {
     name:'Escort Destroyer', role:'Fleet escort unit', domain:'sea', era:'modern', tech:'radar',
-    shipyard:true, moves:4, range:2, maxHp:130, strength:52, required:19, captures:false,
+    shipyard:true, moves:4, range:2, maxHp:130, strength:52, required:30, captures:false,
     description:'A fast escort with four movement points. It deals 18 extra damage to armed ships. Requires a shipyard.'
   },
   sappers: {

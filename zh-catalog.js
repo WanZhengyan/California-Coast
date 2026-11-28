@@ -324,13 +324,14 @@ section(`
 Border expansion|领土扩张
 Residents|居民
 Locate next district|在地图上查看候选地
-Explore or clear neutral land within three steps.|探索或清除三步内无主土地上的障碍。
+Explore neutral land within five hexes of this city. It must connect to the city through your territory.|探索距本城不超过五格的中立土地。该地须经己方领土与城市相连。
+Choose a district connected to one of your cities within its five-hex border.|请选择能经己方领土连回某座己方城市、且全程位于该市中心五格范围内的地块。
 Next district|下一块土地
 Border progress|扩地进度
 Frontier blocked|暂无可扩展土地
 Points per turn|每回合扩地点数
 Grow city borders|扩大城市领土
-Each resident adds one border point per turn. Land Surveying adds 1 and County Federation adds 2 in each city. The first parcel costs 8 points. Each new parcel raises the next cost by 2, up to 16. Progress pauses if no visible neutral land is reachable within three land steps.|每名居民每回合提供 1 点扩地进度。土地测绘使每城额外获得 1 点，郡县联邦再加 2 点。首块土地需 8 点，此后每次扩地所需点数增加 2，最高 16 点。若沿己方土地三步内没有可见的中立候选地，扩地进度会暂停。
+Each resident adds one border point per turn. Land Surveying adds 1 and County Federation adds 2 in each city. The next parcel needs more points as the city expands or your era advances. Select the city to see its next parcel and growth timer. The parcel must be visible, connected through your territory and within five hexes of the city center.|每名居民每回合贡献 1 点扩张进度，土地测绘为每城增加 1 点，郡县联合增加 2 点。随着城市扩张或时代推进，下一块领土所需的点数会提高。选中城市即可查看下一块土地及预计回合数。该地须为可见地块，经己方领土相连，且距市中心不超过五格。
 The city incorporated a district.|城市将一块土地纳入领土。
 Production changed. Review the current city order.|生产项目已变化，请重新查看城市的当前指令。
 This city has no project to switch.|该城市没有可更换的生产项目。
@@ -407,7 +408,7 @@ Civic required|尚未解锁市政
 The assembly has already voted this turn.|议会本回合已经表决。
 Choose an available policy.|请选择可实施的方针。
 Found a city first.|请先建立城市。
-Fund one program at a time. The first vote is free. Later changes cost 3 influence, once per turn.|同一时间只能推行一项方针。首次表决免费，此后每次调整消耗 3 影响力，每回合最多一次。
+Fund one program at a time. The first vote is free. Later changes cost influence at your current era’s rate, once per turn.|同一时间只能推行一项方针。首次颁布政策免费，此后调整按当前时代的价格花费影响力，每回合最多一次。
 Adopt Municipal Charter or Public Works to fund a government program.|通过市政宪章或公共工程后，可以推行施政方针。
 Ratify for 3 influence|消耗 3 影响力推行
 Ratify for free|免费推行
@@ -1294,7 +1295,7 @@ No field upgrade is available.|当前没有可用的战场升级。
 Choose your map|选择地图
 Open Change map for Los Angeles, San Francisco or San Diego. Each region has a separate solo save. For multiplayer, the host chooses the map when creating the room.|选择「切换地图」可前往洛杉矶、旧金山或圣迭戈。每个地区的单人进度独立保存。多人联机时由房主在建房时选择地图。
 Open Technology and Civics beside the map. Choose a project in each council. Once you found your first city, your faction earns science and culture separately every turn.|打开地图旁的「科技」和「市政」，分别选择一项议程。建立首都后，你的文明每回合分别积累科研点和文化。
-Each turn you have two border orders. Select a visible tile next to your land to claim neutral ground or contest an unguarded rival tile. Cities also expand naturally at the end of your turn.|每回合有两次边境指令。选中紧邻己方领土的可见地块，可以认领中立土地，也可以争夺无人守卫的敌方土地。每回合结束时，城市还会自然扩地。
+Each turn you have two border orders. Choose a visible tile next to your land and within five hexes of one of your city centers. The tile panel shows the price to claim neutral land or contest an unguarded rival tile.|每回合有两次边境指令。选择紧邻己方领土、距任一己方市中心不超过五格的可见地块。地块面板会显示认领中立土地或争夺无人守卫的敌方地块所需的费用。
 Check the selected unit’s movement allowance. Land units spend one point on coast, lowlands or urban land and two in woodland or foothills. Ships travel on open water. Occupied hexes block movement.|先查看所选单位的移动力。陆地单位进入海岸、低地或城区耗一点，进入林地或丘陵耗两点。船只在水面航行。已被其他单位占据的地块无法通行。
 Land units deploy in the city or an adjacent open, passable hex in friendly or neutral territory. Ships deploy at the harbor or in neighboring open water. Clear a deployment space before ending your turn.|陆地单位部署在城内或相邻的己方、中立可通行空地。舰船从港口或相邻空水域下水。结束回合前请留出部署空间。
 Upgrade in the field|战场升级

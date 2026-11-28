@@ -78,7 +78,7 @@ function landmarkPage(workforce){
 function frontierPage(state,city){
   const budget=getCityExpansion(state,city.id),quote=getBorderCharter(state,city.seat,city.id);
   if(!budget?.tile)return section(local('Next border decision','下次扩界决策'),
-    '<p>'+local('No visible neutral parcel is eligible on this frontier.','本城边境目前没有符合条件的可见中立地块。')+'</p>');
+    '<p>'+local('Look for visible neutral land within five hexes of this city, connected through its territory.','可扩张地块须为距本城市中心不超过五格、经己方领土相连的可见中立地块。')+'</p>');
   const map=getMap(state),tile=map.byId[budget.tile],influence=state.players[city.seat].influence;
   const choice=state.intel?.borderCharters!==false;
   const lines=[[local('Natural growth','自然扩张'),budget.turns,influence,budget.progress+' / '+budget.required]];

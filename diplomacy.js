@@ -1,3 +1,4 @@
+import {influenceCost} from './influence-cost.js';
 import {eraFor} from './progression.js';
 import {seatMayOrder} from './team-turns.js';
 import {sameTeam} from './teams.js';
@@ -51,14 +52,15 @@ function delegationWindow(state,observer,target) {
 }
 
 function delegationOption(state,observer,target,contacts) {
+  const cost=influenceCost(state.players[observer],DELEGATION_COST);
   let reason='';
   if (!Number.isInteger(target) || !state.players[target] || sameTeam(state,observer,target) || !contacts[target]) reason='Choose a contacted rival.';
   else if (state.phase!=='playing') reason='The campaign has ended.';
   else if (state.players[observer].eliminated || !seatMayOrder(state,observer)) reason='Wait for your turn.';
   else if (state.players[target].eliminated) reason='This civilization has been eliminated.';
   else if (delegationWindow(state,observer,target)) reason='A delegation is already active.';
-  else if (state.players[observer].influence<DELEGATION_COST) reason='You need 6 influence.';
-  return {enabled:!reason,cost:DELEGATION_COST,reason};
+  else if (state.players[observer].influence<cost) reason='You need '+cost+' influence.';
+  return {enabled:!reason,cost,reason};
 }
 
 export function sendDelegation(state,seat,target,visible) {
@@ -96,7 +98,7 @@ export function diplomacyView(state,observer,visible) {
 // Reserve influence for border contests and policy changes. A city that has
 // disappeared into fog makes a more useful destination than one in plain view.
 export function proposeDelegation(rows,round,influence,difficulty) {
-  if (difficulty==='easy' || round<7 || influence<15 || rows.some(row=>row.delegation)) return null;
-  const rival=rows.find(row=>row.delegationOrder?.enabled && !row.knownCities.some(city=>city.visible));
+  if (difficulty==='easy' || round<7 || rows.some(row=>row.delegation)) return null;
+  const rival=rows.find(row=>row.delegationOrder?.enabled && influence >= (row.delegationOrder.cost ?? DELEGATION_COST)+9 && !row.knownCities.some(city=>city.visible));
   return rival ? {type:'delegation',target:rival.seat} : null;
 }

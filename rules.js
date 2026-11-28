@@ -10,7 +10,10 @@ import {councilProjectCost} from './council-costs.js';
 import {allowsConquest,allowsScience,SCIENCE_PROJECT,validVictoryMode} from './victory-rules.js';
 import {endFestivalHarvest,festivalBenefit,openFestival,proposeFestival} from './city-festivals.js';
 import {charterBenefit,grantCharter,proposeCharter} from './city-charters.js';
-import {advanceCityBorder, planCityBorders} from './city-expansion.js';
+import {advanceCityBorder, planCityBorders, districtOrigin, MAX_CITY_RADIUS} from './city-expansion.js';
+import {hexDistance,COLUMNS,ROWS} from './hex-distance.js';
+import {influenceCost} from './influence-cost.js';
+export {hexDistance,MAX_CITY_RADIUS};
 import {advancementRoutes,trainedAs,serviceSpecialties,promotionOutcome,modernizeFormations,recoveryAt,nearestServiceStation} from './unit-service.js';
 import {fleetBasin,flotillaMove} from './naval-plan.js';
 import {waterKind} from './water-navigation.js';
@@ -78,8 +81,7 @@ export const TERRAIN_NAMES = {
   ocean: "Open water", coast: "Coast", plains: "Lowlands", urban: "Urban",
   forest: "Woodland", hills: "Foothills", mountains: "Mountains"
 };
-const COLUMNS = 17;
-const ROWS = 13;
+
 const SHORE = [0, 0, 0, 0, 0, 1, 2, 4, 5, 5, 6, 6, 7];
 const STARTING_TERRITORY = [
   ["11,7", "10,7", "11,8"],
@@ -251,6 +253,7 @@ export const BORDER_CHARTER_COST = 6;
 export function getBorderCharter(state, seat, cityId, expansions) {
   const city = cityOrNull(state, cityId);
   const owned = city && city.seat === seat && (!state.intel || state.intel.seat === seat);
+  const cost=influenceCost(state.players[seat],BORDER_CHARTER_COST);
   const report = owned ? (expansions || getCityExpansions(state, seat)).get(cityId) : null;
   let reason = '';
   if (!owned) reason = 'Choose one of your cities.';
@@ -259,9 +262,9 @@ export function getBorderCharter(state, seat, cityId, expansions) {
   else if (!seatMayOrder(state, seat) || state.players[seat].eliminated) reason = 'Wait for your turn.';
   else if (city.borderCharterRound === state.round) reason = 'This city already expanded by charter this round.';
   else if (!report?.tile) reason = 'No visible neutral district is available.';
-  else if (state.players[seat].influence < BORDER_CHARTER_COST) reason = 'You need 6 influence.';
+  else if (state.players[seat].influence < cost) reason = 'You need '+cost+' influence.';
   return {
-    cost: BORDER_CHARTER_COST, enabled: !reason, reason,
+    cost, enabled: !reason, reason,
     tile: report?.tile ?? null, progress: report?.progress ?? 0,
     required: report?.required ?? 0, turns: report?.turns ?? null
   };
@@ -279,7 +282,7 @@ export const UNIT_TYPES = {
     description:"Light reconnaissance infantry. Moves three points per turn, can skirmish with units, and cannot occupy cities."},
   builder: {name:"Builder", era:"frontier", maxHp:60, moves:2, range:0, strength:0, required:9},
   melee: {name:"Militia", era:"frontier", captures:true, upgrade:"riflemen", upgradeCost:10, maxHp:100, moves:2, range:1, strength:42, required:10},
-  ranged: {name:"Rangers", era:"frontier", captures:false, upgrade:"artillery", upgradeCost:12, maxHp:80, moves:2, range:2, strength:35, required:12},
+  ranged: {name:"Rangers", era:"frontier", captures:false, upgrade:"artillery", upgradeCost:24, maxHp:80, moves:2, range:2, strength:35, required:12},
   ...ERA_UNITS,
   ...VESSELS,
   ...REGIMENTS
@@ -328,19 +331,6 @@ function hasPark(state, city) {
 }
 const PRODUCTS = {...UNIT_TYPES, ...BUILDINGS, [SCIENCE_PROJECT.id]:SCIENCE_PROJECT};
 const terrainCost = {coast:1, urban:1, plains:1, hills:2, forest:2};
-// Coordinates are shared geometry. Distance checks can be made before a
-// campaign starts, independent of the region, footprint or current view.
-const distanceGrid=Object.create(null);
-const maxMapScale=Math.max(...Object.values(MAP_SCALES));
-for(let r=0;r<ROWS*maxMapScale;r++) for(let q=0;q<COLUMNS*maxMapScale;q++) {
-  distanceGrid[q+','+r]={x:q-Math.floor(r/2),z:r};
-}
-export function hexDistance(a, b) {
-  const t = distanceGrid[a], u = distanceGrid[b];
-  if (!t || !u) return Infinity;
-  const x = t.x-u.x, z=t.z-u.z;
-  return Math.max(Math.abs(x), Math.abs(z), Math.abs(x + z));
-}
 function mint(state, prefix) { return prefix + state.nextId++; }
 function spawn(state,seat,type,tile) {
   const def = UNIT_TYPES[type];
@@ -756,8 +746,9 @@ function territoryOrder(state,seat,tile) {
   if (state.board[tile.id].facility || state.board[tile.id].wonder || state.board[tile.id].naturalWonder || state.cities.some(c=>c.queue?.site===tile.id)) return null;
   if (owner===seat || sameTeam(state,owner,seat)) return null;
   if (state.cities.some(c=>c.tile===tile.id) || state.units.some(u=>u.tile===tile.id && u.seat!==seat)) return null;
-  if (owner===null) return {type:'claim',label:'Claim district',cost:{capital:4,influence:0}};
-  return {type:'contest',label:'Contest district',cost:{capital:4,influence:5}};
+  const player=state.players[seat];
+  if (owner===null) return {type:'claim',label:'Claim district',cost:{capital:4,influence:2*getEra(state,seat).rank}};
+  return {type:'contest',label:'Contest district',cost:{capital:4,influence:influenceCost(player,5)}};
 }
 export function getActions(state,seat,id,visible) {
   state=actingPerspective(state,seat);
@@ -767,15 +758,16 @@ export function getActions(state,seat,id,visible) {
   if (!state.intel && (state.opening==='settlers' || state.enforceSight) && !(visible || getVisibleTiles(state,seat)).has(id)) return [];
   const order=territoryOrder(state,seat,tile);
   if (!order) return [];
-  let reason='';
+  let reason='',city=null;
   if (state.phase!=='playing') reason='The campaign has ended.';
   else if (state.turn!==seat) reason='Wait for your turn.';
   else if (state.actionsLeft<BORDER_ORDER_COST) reason='You have used all border orders this turn.';
   else if (!getMap(state).neighbors(id).some(key=>state.board[key].owner===seat)) reason='Choose a district next to your territory.';
+  else if (!(city=districtOrigin(state,seat,id,getMap(state)))) reason='Choose a district connected to one of your cities within its five-hex border.';
   else if (player.capital<order.cost.capital) reason='You need '+order.cost.capital+' capital.';
   else if (player.influence<order.cost.influence) reason='You need '+order.cost.influence+' influence.';
   if (!reason && state.intel?.districtChoices && !state.intel.districtChoices.includes(id)) return [];
-  return [{...order,enabled:!reason,reason}];
+  return [{...order,city:city?.id ?? null,enabled:!reason,reason}];
 }
 
 function movementCost(state,unit, tileId) {
@@ -1745,7 +1737,7 @@ function resolveOrder(source,seat,action) {
     city.borderCharterRound = next.round;
     city.borderProgress = 0;
     city.borderClaims = (city.borderClaims || 0) + 1;
-    record(next, seat, 'charterBorder', 'The city spent 6 influence to incorporate its next district.', offer.tile, {city:city.id});
+    record(next, seat, 'charterBorder', 'The city spent '+offer.cost+' influence to incorporate its next district.', offer.tile, {city:city.id,influence:offer.cost});
   } else if (action.type==='delegation') {
     sendDelegation(next,seat,action.target,getVisibleTiles(next,seat));
     record(next,seat,'delegation','Diplomatic delegation dispatched.',null,{target:action.target});
@@ -1833,7 +1825,7 @@ function resolveOrder(source,seat,action) {
     next.board[tile.id]={...prior,owner:seat};
     next.actionsLeft-=BORDER_ORDER_COST;
     const verb=order.type==='contest' ? 'took control of' : 'claimed';
-    record(next,seat,order.type,FACTIONS[state.players[seat].faction].name+' '+verb+' '+tile.name+'.',tile.id);
+    record(next,seat,order.type,FACTIONS[state.players[seat].faction].name+' '+verb+' '+tile.name+'.',tile.id,{city:order.city,influence:order.cost.influence});
   }
   refreshScores(next);
   return next;
@@ -1854,6 +1846,48 @@ function botBuildingSites(state,city,item,options) {
   }
   const alternatives=sites.filter(site=>!reserved.has(site.id));
   return alternatives.length ? alternatives : sites;
+}
+
+// A colony needs a surveyed land route and space to feed and employ its first residents.
+function settlementRoute(state,seat,origin,commissioning=false) {
+  const map=getMap(state), charted=new Set(state.intel.explored);
+  const blocked=new Set(state.units.map(unit=>unit.tile));
+  const threats=state.units.filter(unit=>!sameTeam(state,seat,unit.seat) && UNIT_TYPES[unit.type].strength)
+    .map(unit=>({tile:unit.tile,range:Math.max(2,UNIT_TYPES[unit.type].range)}));
+  for(const camp of [...(state.barbarians?.camps || []),...(state.barbarians?.parties || [])]) {
+    threats.push({tile:camp.tile,range:camp.type==='raider'?2:1});
+  }
+  const exposed=tile=>threats.some(enemy=>hexDistance(enemy.tile,tile)<=enemy.range);
+  if(commissioning && exposed(origin))return null;
+  const from=new Map([[origin,null]]),depth=new Map([[origin,0]]),queue=[origin];
+  let best=null,rating=-Infinity;
+  for (let i=0;i<queue.length;i++) {
+    const tile=queue[i],steps=depth.get(tile);
+    const neighbors=map.neighbors(tile);
+    if((tile!==origin || !exposed(tile)) && canSettle(state,seat,tile)){
+      const plots=neighbors.filter(id=>charted.has(id) && terrainCost[map.byId[id].terrain] &&
+        (state.board[id].owner===null || state.board[id].owner===seat) && !state.board[id].naturalWonder);
+      const fields=plots.filter(id=>['coast','plains','forest'].includes(map.byId[id].terrain)).length;
+      const industry=plots.filter(id=>['urban','forest','hills'].includes(map.byId[id].terrain)).length;
+      if(plots.length>=3 && fields && industry){
+        const score=Math.min(fields,2)+Math.min(industry,2)+
+          2*Number(plots.some(id=>state.board[id].resource))-2*steps;
+        if(score>rating){best=tile;rating=score;}
+      }
+    }
+    if(steps===6)continue;
+    const bridges=map.bridgesByTile?.[tile] || [];
+    for(const next of [...neighbors,...bridges.map(link=>link.to)]){
+      if(from.has(next) || !charted.has(next) || blocked.has(next) || !terrainCost[map.byId[next].terrain])continue;
+      const owner=state.board[next].owner;
+      if((owner!=null && owner!==seat) || exposed(next))continue;
+      from.set(next,tile);depth.set(next,steps+1);queue.push(next);
+    }
+  }
+  if(!best)return null;
+  const path=[best];
+  while(from.get(path[0])!=null)path.unshift(from.get(path[0]));
+  return path;
 }
 
 function botProject(state,city,difficulty) {
@@ -1881,6 +1915,12 @@ function botProject(state,city,difficulty) {
     }
   }
   if (city.buildings.includes('walls') && rivals.some(u=>UNIT_TYPES[u.type]?.strength && hexDistance(city.tile,u.tile)<=3)) choices.push('modernWalls');
+  const forecast=getPopulationReport(state,city.id);
+  if (state.campaignVariety===1 && city.population>=SETTLER_MIN_POPULATION && forecast.starvationTurns===null && !count('settler') &&
+      cities.length < AI_STARTING_CITIES[difficulty]+1+Math.floor((state.round-1)/16) &&
+      !cities.some(town=>town.originalSeat==null && town.population<2 && !town.buildings.length) &&
+      city.hp===city.maxHp && !rivals.some(u=>UNIT_TYPES[u.type].strength && hexDistance(city.tile,u.tile)<=4) &&
+      settlementRoute(state,city.seat,city.tile,true)) choices.push('settler');
   if(difficulty==='easy') {
     const danger=rivals.some(unit=>UNIT_TYPES[unit.type].strength && hexDistance(unit.tile,city.tile)<=2);
     if(danger && !count('melee'))choices.push('melee');
@@ -1893,7 +1933,7 @@ function botProject(state,city,difficulty) {
       state.barbarians?.parties.some(p=>p.type==='raider' && hexDistance(p.tile,city.tile)<=3);
     if(near && !count('melee'))choices.push('melee');
     if(near && !count('ranged'))choices.push('ranged');
-    if(city.population>=SETTLER_MIN_POPULATION && cities.length<2 && !count('settler') && (count('melee') || count('ranged'))) {
+    if(state.campaignVariety!==1 && city.population>=SETTLER_MIN_POPULATION && cities.length<2 && !count('settler') && (count('melee') || count('ranged'))) {
       const map=getMap(state),charted=new Set(state.intel.explored);
       const site=state.intel.visible.some(id=>hexDistance(city.tile,id)<=5 && canSettle(state,city.seat,id) &&
         !rivals.some(unit=>UNIT_TYPES[unit.type].strength && hexDistance(unit.tile,id)<=2) &&
@@ -1906,7 +1946,6 @@ function botProject(state,city,difficulty) {
   }
   if (state.opening==='settlers' && count('scout')===0 && state.round<8) choices.push('scout');
   if (preferredBerth && !rivals.some(u=>UNIT_TYPES[u.type].strength>0 && hexDistance(u.tile,city.tile)<=2)) choices.push('harbor');
-  const forecast=getPopulationReport(state,city.id);
   if (forecast.housingLimited && !city.buildings.includes('granary')) choices.push('granary');
   if (forecast.housingLimited && !city.buildings.includes('neighborhood')) choices.push('neighborhood');
   const defensible=units.some(u=>UNIT_TYPES[u.type]?.strength>0 && UNIT_TYPES[u.type]?.domain!=='sea')
@@ -1964,7 +2003,7 @@ function botProject(state,city,difficulty) {
   }
   if (count('ranged')<Math.max(1,cities.length-1)) choices.push('ranged');
   if (count('melee')<2) choices.push('melee');
-  if (cities.length<3 && count('settler')===0) choices.push('settler');
+  if (state.campaignVariety!==1 && cities.length<3 && count('settler')===0) choices.push('settler');
   if (city.buildings.includes('harbor') && !survey) choices.push('shipyard');
   choices.push('modernWalls','workshop','walls','monument','granary','foundry','academy','shop','grainMill','printingHouse');
   if (count('melee')<4) choices.push('melee');
@@ -2121,6 +2160,8 @@ function botMovement(state,unit,options,difficulty) {
     const station=nearestKnownStation(state,unit,options.moves,hexDistance);
     return station ? {type:'move',unit:unit.id,tile:station} : exploreFrontier(state,unit,options.moves);
   }
+  // Expansion settlers wait for a viable route instead of scouting an unsafe frontier.
+  if (settle && state.campaignVariety===1 && state.cities.some(c=>c.seat===unit.seat)) return null;
   if (settle) goals=state.intel.visible.filter(id=>canSettle(state,unit.seat,id));
   else if (unit.type==='workboat') {
     const site=options.moves.find(id=>surveyedFishery(state,unit,id));
@@ -2163,7 +2204,7 @@ function botMovement(state,unit,options,difficulty) {
 // growth is free, so preserve a reserve for diplomacy and skip imminent growth.
 function botBorderCharter(state,difficulty) {
   const seat=state.turn;
-  if (state.influencePlanning!==1 || difficulty==='easy' || state.players[seat].influence<BORDER_CHARTER_COST+9) return null;
+  if (state.influencePlanning!==1 || difficulty==='easy' || state.players[seat].influence<influenceCost(state.players[seat],BORDER_CHARTER_COST)+9) return null;
   const expansions=getCityExpansions(state,seat);
   for (const [city,report] of expansions) {
     if (!report.tile || report.turns<3) continue;
@@ -2272,7 +2313,12 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
   if(assault.attack)return assault.attack;
   let combinedAttack=null,bestValue=-Infinity;
   for (const [unit,options] of plans) {
-    if (options.canFound) return {type:'found',unit:unit.id};
+    if (unit.type==='settler' && state.campaignVariety===1 && state.cities.some(c=>c.seat===seat)) {
+      const path=settlementRoute(state,seat,unit.tile);
+      if(options.canFound && path?.length===1)return {type:'found',unit:unit.id};
+      const next=path?.filter(id=>options.moves.includes(id)).at(-1);
+      if(next)return {type:'move',unit:unit.id,tile:next};
+    } else if (options.canFound) return {type:'found',unit:unit.id};
     if(unit.type==='workboat' && Array.isArray(state.intel.visibleBerths)){
       const freight=getFreightManifest(state,unit);
       if(freight?.ready && (freight.type==='landFreight' || freight.type==='loadFreight' && freight.origin.food>=8))

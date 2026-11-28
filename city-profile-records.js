@@ -23,7 +23,10 @@ export function historyPage(state,city){
     const facts=[];
     if(definition)facts.push(label(definition.name));
     if(entry.gold!=null)facts.push(local(entry.gold+' gold spent','花费 '+entry.gold+' 金币'));
-    if(entry.type==='charterBorder')facts.push(local('6 influence','6 影响力'));
+    if(entry.type==='charterBorder'){
+      const cost=entry.influence ?? 6;
+      facts.push(local(cost+' influence',cost+' 影响力'));
+    }
     if(entry.tile && entry.tile!==city.tile && (!state.intel || state.intel.explored.includes(entry.tile))){
       sites.add(entry.tile);facts.push(label(map.byId[entry.tile].name));
     }

@@ -38,7 +38,7 @@ export function openFieldDesk(read,act,preview) {
       else if(r.complete){
         html+=button('file',local('File the report','交付报告')+' · '+rewardText(spec.reward),ready && r.base);
         if(!r.base && !spec.reward.food){
-          html+='<p>'+local('A Field archive can send a written report to its sponsoring city for 2 influence. Carry food and ore home in person.','在田野档案馆花 2 影响力可将书面报告寄回委托城市。粮食和矿物须由侦察兵自行带回。')+'</p>';
+          html+='<p>'+local('A Field archive can send a written report to its sponsoring city for '+r.mailCost+' influence. Carry food and ore home in person.','在田野档案馆花 '+r.mailCost+' 影响力可将书面报告寄回委托城市。粮食和矿物须由侦察兵自行带回。')+'</p>';
           if(r.archive)html+=button('mail',local('Send by archive courier','委托档案馆递送'),ready && r.canMail);
         }
         if(key==='assay'){
@@ -71,7 +71,7 @@ export function openFieldDesk(read,act,preview) {
       const publication=r.player.fieldPublication, c=state.cities.find(city=>city.id===publication?.city);
       html+='<details><summary>'+local('Permanent regional collection','常设地区馆藏')+'</summary>';
       if(publication)html+='<p>'+esc(c?.name || publication.city)+' · +1 '+label(currencies[publication.series])+' '+local('each harvest for the host city’s owner','每次收获归馆藏城市的领主')+'</p>';
-      else html+='<p>'+local('File three different studies, bring a scout to a friendly city and spend 4 influence to found one permanent collection. The host city earns the chosen yield every harvest.','交付三种不同的考察后，在己方城市附近花 4 影响力建立一处常设馆藏。馆藏城市每次收获获得所选收益。')+' ('+Math.min(3,Object.keys(r.filed).length)+'/3)</p>'+button('publish',local('Research collection · +1 science','研究馆藏 · +1 科研'),ready && r.canPublish,'science')+button('publish',local('Public reading room · +1 culture','公共阅览室 · +1 文化'),ready && r.canPublish,'culture');
+      else html+='<p>'+local('File three different studies, bring a scout to a friendly city and spend '+r.publicationCost+' influence to found one permanent collection. The host city earns the chosen yield every harvest.','交付三种不同的考察后，在己方城市附近花 '+r.publicationCost+' 影响力建立一处常设馆藏。馆藏城市每次收获获得所选收益。')+' ('+Math.min(3,Object.keys(r.filed).length)+'/3)</p>'+button('publish',local('Research collection · +1 science','研究馆藏 · +1 科研'),ready && r.canPublish,'science')+button('publish',local('Public reading room · +1 culture','公共阅览室 · +1 文化'),ready && r.canPublish,'culture');
       html+='</details>';
     }
     if(r.filed.corridor)html+='<p>'+local('Habitat dividend this harvest','本次收获的栖息地收益')+' · '+corridorIncome(state,unit.seat)+' '+local('culture','文化')+'</p>';

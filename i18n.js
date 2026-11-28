@@ -25,7 +25,7 @@ function cityLabel(name) { return customCities.has(name) ? name : zh(name); }
 
 const counters = {
   turn:'回合',round:'轮',hex:'格',target:'个目标',charge:'次使用机会',movement:'点移动力',
-  production:'生产力',science:'科研点',culture:'文化',capital:'资金',influence:'影响力',
+  production:'生产力',science:'科研点',culture:'文化',capital:'资金',gold:'金币',influence:'影响力',
   discovery:'项发现',city:'座城市',unit:'个单位',district:'块领土',pt:'分'
 };
 const suffixes = {district:'地区',shore:'岸边',foothills:'丘陵',ridge:'山脊',woodland:'林地',lowlands:'低地',coast:'海岸'};
@@ -34,6 +34,8 @@ function count(n,word) {
   return n+' '+(counters[normalized] || word);
 }
 const phraseRules = [
+  [/^The city spent (\d+) influence to incorporate its next district\.$/,n=>'城市花费了 '+n+' 点影响力，将下一块候选地纳入领土。'],
+  [/^Ratify for (\d+) influence$/,n=>'花 '+n+' 点影响力颁布政策'],
   [/^(.+) won a science victory\.$/,winner=>zh(winner)+'取得了科技胜利。'],
   [/^Discovered (.+)\.$/,name=>'发现自然奇观“'+zh(name)+'”。'],
   [/^(.+) sent out a settler\. One resident left the city\.$/,city=>cityLabel(city)+'派出了开拓者，1 名居民随队迁出。'],
@@ -71,7 +73,7 @@ const phraseRules = [
   [/^([+-]?\d+)(?: (science|culture))? (?:per|each) turn$/,(v,k)=>'每回合 '+v+(k?' '+zh(k):'')],
   [/^(\d+ \/ \d+) complete$/,v=>'已完成 '+v],
   [/^(\d+) turns? left$/,n=>'还需 '+n+' 回合'],
-  [/^([+-]?\d+(?: \/ \d+)?) (turns?|rounds?|hex(?:es)?|targets?|charges?|movement|production|science|culture|capital|influence|discover(?:y|ies)|cit(?:y|ies)|units?|districts?|pts?)$/i,(v,k)=>count(v,k.toLowerCase())],
+  [/^([+-]?\d+(?: \/ \d+)?) (turns?|rounds?|hex(?:es)?|targets?|charges?|movement|production|science|culture|gold|capital|influence|discover(?:y|ies)|cit(?:y|ies)|units?|districts?|pts?)$/i,(v,k)=>count(v,k.toLowerCase())],
   [/^(\d+) border orders remain this turn\.$/,n=>'本回合还可下达 '+n+' 次边境指令。'],
   [/^You need (\d+) (capital|influence)\.$/,(n,k)=>'需要 '+n+' '+zh(k)+'。'],
   [/^Producing (.+)$/,n=>'正在生产'+zh(n)],
