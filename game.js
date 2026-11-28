@@ -1009,7 +1009,7 @@ function content() {
         '</section>'};
   }
   if (modal === 'restart-tutorial') return {kicker:'New player tutorial',title:'Restart the tutorial?',
-    body:desc('Your tutorial will start again in Pasadena. Your other campaigns keep their saves.')+
+    body:desc('Restarting replaces your tutorial progress. You will start in Pasadena with one Easy computer rival.')+
       actions(button('back','Return to map'),button('confirm-tutorial','Restart tutorial','primary'))};
   if (modal === 'restart') return {kicker:'Solo campaign', title:'Replace saved campaign?',
     body:savedCampaignCard(campaignSave(selectedMap,selectedSize),false)+

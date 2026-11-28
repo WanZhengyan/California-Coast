@@ -480,7 +480,7 @@ Continue tutorial|继续新手教程
 Learn the first turns in Pasadena, or choose a California region for your own campaign.|在帕萨迪纳学会前几个回合，也可以选择加州地图，开启自己的战役。
 Restart the tutorial?|重新开始新手教程？
 Restart tutorial|重玩新手教程
-Your tutorial will start again in Pasadena. Your other campaigns keep their saves.|教程将从帕萨迪纳重新开始，其他战役的存档将保留。
+Restarting replaces your tutorial progress. You will start in Pasadena with one Easy computer rival.|重玩将覆盖当前教程进度。你会回到帕萨迪纳，与一名简单难度的电脑对手重新开局。
 This room server created a Standard map. Large maps are available in solo play.|当前联机服务器创建了标准地图。你可以在单人模式中选择大型地图。
 Planning|规划
 Roster|名册
