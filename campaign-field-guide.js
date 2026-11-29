@@ -13,14 +13,17 @@ const chapters = {
   ],
   influence: [
     ['Use your first 6 influence', '开局的 6 点影响力怎么花',
-      'Found your capital and open Influence at the top of the map. In the Frontier era, your starting 6 influence can buy the city’s next growth parcel immediately. Choose Show on map to inspect it first. You keep your gold and both border orders. Each city can do this once per round, and its border progress then resets.',
-      '建立首都后，点地图顶部的「影响力」。在拓荒时代，开局的 6 点影响力刚好能立即取得首都的下一块自然扩张地。先点「地图定位」查看位置。金币和两次边境指令都能保留。每城每轮可提前扩张一次，随后扩张进度归零。'],
+      'Found your capital and open Influence at the top of the map. A first Frontier charter in the inner two rings starts at 6 influence. Check the quoted parcel and fee, then choose Show on map before spending. You keep your gold and both border orders. Each city can do this once per round, and its border progress then resets.',
+      '建立首都后，点地图顶部的「影响力」。拓荒时代首次以特许取得内两圈土地，起价为 6 点影响力。先核对候选地块和实际报价，点「地图定位」查看位置后再决定。金币和两次边境指令都能保留。每城每轮可提前扩张一次，随后扩张进度归零。'],
     ['Compare the land price with natural growth', '比较地价与自然扩张',
-      'If natural growth is due next turn, waiting saves the fee. To choose a different parcel, buy visible neutral land beside your border and within five hexes of one of your city centers. This uses one border order and 4 gold. It also costs 2 influence in the Industrial era or 4 in the Modern era.',
-      '如果下一回合就能自然扩张，等一回合便可省下费用。想要另一格土地时，可购买紧邻己方领土、距任一己方市中心不超过五格的可见中立地块。每次消耗一次边境指令和 4 金币。工业时代另收 2 点影响力，现代另收 4 点。'],
+      'Natural growth is free. To buy a different visible parcel within five hexes, spend one border order and 4 gold. A first neutral parcel in the inner two rings costs 2, 4 or 6 influence by era. Outer rings and up to four previous purchases by that city increase the price.',
+      '自然扩张免费。选择市中心五格内其他可见的相邻中立地块时，购买要用一次边境指令和 4 金币。内两圈首次购地在三个时代分别花 2、4、6 点影响力。较远地块和本城之前最多四次购地会提高价格。'],
     ['Plan spending as your era changes', '按时代规划影响力支出',
-      'Opening a new era through technology or civics raises influence prices. A city’s immediate expansion and a three-round delegation each cost 6, 9 or 12 influence across the three eras. A rival border contest also uses gold and a border order. The first government policy is free. Open Influence to check each order’s current price before choosing.',
-      '通过科技或市政进入新时代后，影响力价格会上涨。提前扩张一次或派遣使团三轮，在拓荒、工业、现代分别需要 6、9、12 点影响力。争夺敌方边境还要花金币并消耗一次边境指令。首次颁布政策免费。点「影响力」可以核对每项指令的当前价格。'],
+      'Opening a new era through technology or civics raises influence prices. A first inner-ring border charter costs 6, 12 or 18 influence. A three-round delegation costs 6, 9 or 12. A rival border contest also uses gold and a border order. The first government policy is free. Open Influence to check each order’s current price before choosing.',
+      '通过科技或市政进入新时代后，影响力价格会上涨。首次提前取得内圈土地，在拓荒、工业、现代分别需要 6、12、18 点影响力。派遣三轮使团分别需 6、9、12 点。争夺敌方边境还要花金币并消耗一次边境指令。首次颁布政策免费。点「影响力」可以核对每项指令的当前价格。'],
+    ['Mobilize before the first shot', '在开火前动员',
+      'Open Diplomacy or Influence after meeting a rival. A first strike starts a war at −1 support. Mobilize first for 8, 12 or 16 influence to start at 0. During war, either team can pay to gain one point every two rounds. Each negative point reduces damage against that opponent by 5%, to a maximum of 15%.',
+      '接触对手后打开「外交」或「影响力」。直接先攻会以 −1 支持度开战。先花 8、12 或 16 点影响力动员则以 0 开战。交战后，双方阵营每两轮可各花费一次，为己方提高 1 点支持度。每个负点数使对该阵营的伤害降低 5%，最多降低 15%。'],
     ['Read your income', '看懂收入',
       'Influence accumulates at the end of your turn. Territory contributes to income, and a monument adds 3 influence per turn. Treasury gold pays for purchases and upgrades. Culture advances the civic you are researching.',
       '影响力在你的回合结束时到账。领土会带来影响力收入，一座纪念碑每回合再增加 3 点。金库里的金币用来购买项目和升级单位。文化用来推进正在研究的市政。']
@@ -44,6 +47,12 @@ const chapters = {
       '己方港口与另一座友方港口之间的水路探明后，渔船队可在本港装载 4 储粮，驶到另一港的泊位卸货并获得金币。需要远航时，可在本港花 6 金币补给；船只在下一个航行回合多出 2 点移动力。']
   ],
   research: [
+    ['Choose a coastal research path', '规划海上科研路线',
+      'Coastal Navigation leads to Celestial Navigation, which extends the sight of ships already at sea. Research Steam Power as well to unlock Naval Architecture. A city with a Shipyard can then train Coastal Corvettes.',
+      '近海航行通向天文航海术，已出海的舰船也能拓展视野。再研究蒸汽动力即可解锁舰船设计，设有船厂的城市随后可训练近海护卫舰。'],
+    ['Invest in trade, housing or science', '选择商业、住房或科研投资',
+      'Land Registry opens Market Charters for 2 extra gold per Shop each turn. Public Libraries lead to Public Sanitation for 1 more housing space in every city. Regional Planning opens Research Endowments for 3 science per university each turn.',
+      '土地登记通向市场特许，让每座商店每回合多产 2 金币。公共图书馆通向公共卫生，让每座城市增加 1 个住房名额。区域规划解锁科研基金，让每座大学每回合多产 3 科研点。'],
     ['Invest while a council is working', '在研究期间投资',
       'Choose a goal in either council. Open the investment comparison to see how a research building such as an Academy, or a cultural building such as a Printing house, would change your income and time to the goal. Review the building site and cost before placing the order.',
       '在科技或市政议会选定目标，展开投资比较，查看可建的学院等科研建筑或印刷所等文化建筑能增加多少收入，以及目标能提早几回合完成。选址并核对成本后，再确认建造。']

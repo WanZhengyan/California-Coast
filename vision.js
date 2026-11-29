@@ -1,4 +1,6 @@
 import {CIVILIZATIONS} from './civilizations.js';
+import {VESSELS} from './maritime.js';
+import {REGIMENTS} from './regiments.js';
 import {observeContacts,diplomacyView} from './diplomacy.js';
 import {alliedFreightPorts} from './coastal-freight.js';
 import {chartedWaterways} from './waterways.js';
@@ -11,9 +13,11 @@ import {observedScenicWorks} from './scenic-works.js';
 const footprints = new Map();
 const fieldSight = 2;
 
-// Foot and mounted scouts explore faster through movement; every mobile unit
-// observes the same two rings. This also remains true for already trained units.
-export function getSightRadius() { return fieldSight; }
+// A handbook or a historical game without discoveries uses the basic radius.
+export function getSightRadius(type,player) {
+  const definition=VESSELS[type] || REGIMENTS[type];
+  return definition?.domain==='sea' && player?.technologies?.includes('celestialNavigation') ? 3 : fieldSight;
+}
 export {getSightRadius as unitSight};
 
 function footprint(id, radius) {
@@ -43,9 +47,9 @@ export function getVisibleTiles(state, seat) {
     for (const id of footprint(tile,radius)) if (Object.hasOwn(state.board,id)) visible.add(id);
   };
   const observes=owner=>owner===seat || (state.teams && sameTeam(state,seat,owner));
-  for (const unit of state.units) if (observes(unit.seat)) reveal(unit.tile,fieldSight);
+  for (const unit of state.units) if (observes(unit.seat)) reveal(unit.tile,getSightRadius(unit.type,state.players?.[unit.seat]));
   for (const city of state.cities) if (observes(city.seat)) {
-    reveal(city.tile,fieldSight);
+    reveal(city.tile,state.players?.[city.seat]?.technologies?.includes('aerialSurvey') ? 3 : fieldSight);
     if (city.portTile && city.buildings.includes('harbor') && state.players[city.seat]?.technologies?.includes('radar')) reveal(city.portTile,4);
   }
   for (const [id,holding] of Object.entries(state.board)) if (observes(holding.owner)) visible.add(id);
@@ -177,7 +181,7 @@ export function projectForSeat(state,seat) {
   // Campaigns predating the settler opening began with a capital for every seat.
   const hasFoundedCapital=state.opening!=='settlers' || state.cities.some(city=>city.originalSeat===seat);
   const diplomacy=diplomacyView(state,seat,visible),knownSeats=new Set(diplomacy.map(record=>record.seat));
-  const view={...publicShape(state,['rulesVersion','campaignVariety','influencePlanning','fieldCommandRevision','researchPace','civilizationTraits','opening','mapId','mapShape','mapSize','scoreTarget','victoryMode','practice','difficulty','firstSeat','naturalWonderVersion','round','turn','phase','victoryReason','winners','wonderRegistry']),
+  const view={...publicShape(state,['rulesVersion','campaignVariety','warSupportRules','influencePlanning','fieldCommandRevision','researchPace','civilizationTraits','opening','mapId','mapShape','mapSize','scoreTarget','victoryMode','practice','difficulty','firstSeat','naturalWonderVersion','round','turn','phase','victoryReason','winners','wonderRegistry']),
     ...(state.teams ? {teams:[...state.teams]} : {}),
     ...(state.teamPhase ? {teamPhase:publicTeamPhase(state,seat)} : {}),
     actionsLeft:state.turn===seat?state.actionsLeft:0, board,players,cities,units,

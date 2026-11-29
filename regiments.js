@@ -4,14 +4,29 @@ import {sameTeam} from './teams.js';
 // Definitions and combat roles for specialized formations. The forecast and
 // authoritative order use the same modifiers so the two views stay in sync.
 export const REGIMENTS = {
+  crossbow: {
+    name:'Crossbow Company', role:'Ranged infantry unit', era:'frontier', tech:'militaryEngineering',
+    moves:2, range:2, maxHp:85, strength:38, required:15, captures:false,
+    description:'Fires from two hexes away. Deals 8 extra damage to infantry formations.'
+  },
+  corvette: {
+    name:'Coastal Corvette', role:'Patrol ship', domain:'sea', era:'industrial', tech:'shipbuilding', shipyard:true,
+    moves:5, range:2, maxHp:95, strength:39, required:23, captures:false,
+    description:'A fast coastal warship with five movement points. Deals 10 extra damage to armed ships. Requires a shipyard.'
+  },
+  tankDestroyer: {
+    name:'Tank Destroyer', role:'Anti-armor unit', era:'modern', tech:'motorization',
+    moves:3, range:2, maxHp:100, strength:50, required:34, captures:false,
+    description:'Mobile anti-armor fire from two hexes away. Deals 20 extra damage to Armored Columns and Tank Destroyers.'
+  },
   ironclad: {
     name:'Harbor Ironclad', role:'Coastal siege unit', domain:'sea', era:'industrial', tech:'metallurgy',
-    shipyard:true, moves:3, range:2, maxHp:125, strength:40, required:19, captures:false,
+    shipyard:true, moves:3, range:2, maxHp:125, strength:40, required:25, captures:false,
     description:'An armored ship that deals 14 extra damage to cities. Requires a shipyard.'
   },
   destroyer: {
     name:'Escort Destroyer', role:'Fleet escort unit', domain:'sea', era:'modern', tech:'radar',
-    shipyard:true, moves:4, range:2, maxHp:130, strength:52, required:30, captures:false,
+    shipyard:true, moves:4, range:2, maxHp:130, strength:52, required:40, captures:false,
     description:'A fast escort with four movement points. It deals 18 extra damage to armed ships. Requires a shipyard.'
   },
   sappers: {
@@ -32,9 +47,12 @@ export const REGIMENTS = {
   pikes: {
     name:'Pike Guard', role:'Defensive infantry unit', era:'frontier', civic:'mutualAid',
     moves:2, range:1, maxHp:105, strength:42, required:12, captures:true,
-    description:'Guards gain 14 attack damage against mounted scouts and cut their incoming charge damage by 14.'
+    description:'Guards gain 14 attack damage against light cavalry and cut their incoming charge damage by 14.'
   }
 };
+
+const infantry=new Set(['melee','ranged','pikes','sappers','skirmisher','crossbow','riflemen']);
+const armored=new Set(['armor','tankDestroyer']);
 
 export function matchup(unit, defender, town, state, distance, definitions) {
   const notes=[];
@@ -59,6 +77,18 @@ export function matchup(unit, defender, town, state, distance, definitions) {
     damage+=18;
     notes.push('Escort against a warship · +18 damage');
   }
+  if (unit.type==='crossbow' && infantry.has(defender?.type)) {
+    damage+=8;
+    notes.push('Crossbows against infantry · +8 damage');
+  }
+  if (unit.type==='corvette' && defender && definitions[defender.type]?.domain==='sea' && definitions[defender.type].strength>0) {
+    damage+=10;
+    notes.push('Corvette against a warship · +10 damage');
+  }
+  if (unit.type==='tankDestroyer' && armored.has(defender?.type)) {
+    damage+=20;
+    notes.push('Anti-armor fire · +20 damage');
+  }
   const hasSignal=state.units.some(other=>sameTeam(state,other.seat,unit.seat) && other.type==='signals'
     && distance(other.tile,unit.tile)===1);
   if (hasSignal) {
@@ -71,6 +101,9 @@ export function matchup(unit, defender, town, state, distance, definitions) {
 export function formationChoices(state,city,units,count,nearbyTerrain) {
   const visibleRiders=state.units.some(other=>!sameTeam(state,other.seat,city.seat) && other.type==='cavalry');
   const plans=[];
+  const enemies=state.units.filter(unit=>!sameTeam(state,unit.seat,city.seat));
+  if (!count('tankDestroyer') && enemies.some(unit=>armored.has(unit.type))) plans.push('tankDestroyer');
+  if (!count('crossbow') && enemies.some(unit=>infantry.has(unit.type))) plans.push('crossbow');
   if (!count('sappers') && state.cities.some(other=>!sameTeam(state,other.seat,city.seat))) plans.push('sappers');
   if (!count('signals') && units.filter(unit=>unit.type!=='scout' && unit.maxHp>=80).length>=2) plans.push('signals');
   if (!count('pikes') && (visibleRiders || units.some(unit=>unit.type==='ranged'))) plans.push('pikes');

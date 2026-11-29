@@ -1,6 +1,5 @@
 import {settlerPopulationReason, SETTLER_WAITING} from './population.js';
-import {constructionTurns} from './harvest-forecast.js';
-import {getCityYield, getMap, getPopulationReport, BUILDINGS, UNIT_TYPES} from './rules.js';
+import {cityProjectTurns,getCityYield, getMap, getPopulationReport, BUILDINGS, UNIT_TYPES} from './rules.js';
 import {SCIENCE_PROJECT} from './victory-rules.js';
 import {getLanguage, translate} from './i18n.js';
 
@@ -15,7 +14,7 @@ export function cityReports(state,seat) {
     const food=getPopulationReport(state,city.id), production=getCityYield(state,city.id).production;
     const idle=!city.queue, deficit=food.surplus<0, full=food.housingLimited;
     const waitingForResidents=Boolean(settlerPopulationReason(city));
-    const turns=idle || waitingForResidents?null:constructionTurns(state,city,city.queue.required-city.queue.progress,production);
+    const turns=idle || waitingForResidents?null:cityProjectTurns(state,city,city.queue.required-city.queue.progress,production);
     return {id:city.id,name:city.name,custom:city.name!==map.byId[city.tile]?.name,capital:city.originalSeat!=null,
       food,production,queue:city.queue,turns,idle,deficit,full,waitingForResidents,blocked:!idle && turns===0 && Boolean(UNIT_TYPES[city.queue.item])};
   });

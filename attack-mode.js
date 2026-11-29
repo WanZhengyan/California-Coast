@@ -36,7 +36,7 @@ export function cityAttackHint(forecast,definition,city) {
 
 // A teammate may change a siege while the confirmation dialog is open.
 export function siegeQuote(forecast) {
-  if(!Array.isArray(forecast?.cityGarrison))return undefined;
+  if(!Array.isArray(forecast?.cityGarrison))return forecast?.warSupportQuote;
   return JSON.stringify([forecast.defenderId,forecast.defenderHpBefore,forecast.defenderHpAfterHit,
     forecast.attackerHpAfter,forecast.capture,forecast.cityGarrison.map(g=>JSON.stringify([g.id,g.seat,g.type,g.hpBefore,g.hpAfter])).sort()]);
 }

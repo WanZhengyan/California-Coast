@@ -1,4 +1,9 @@
-export const advancementGuide=['Upgrade in the field','Select your unit and open Upgrade paths. Each card shows the required era and council projects, location, gold cost, treasury and remaining movement. Land units upgrade on your own passable land. Armed ships refit in friendly or neutral water within one hex of your own working shipyard. An upgrade spends the price and all remaining movement. The comparison lists strength, range, movement, health and upkeep. Combat drills, field specialties and scout assignments carry forward.'];
+// Earlier saves persist English narrative text separately from their stable unit IDs.
+export function formationLogText(text) {
+  return (text || '').replace(/\bMounted Scouts\b/g,'Light Cavalry');
+}
+
+export const advancementGuide=['Upgrade in the field','Select your unit and open Upgrade paths. Each card shows the required era and council projects, location, gold cost, treasury and remaining movement. Land units upgrade on your own passable land. Armed ships refit in friendly or neutral water within one hex of your own working shipyard. An upgrade spends the price and all remaining movement. The comparison lists strength, range, movement, health and upkeep. Veterans keep their combat drills and field specialties. Scouts remain explorers throughout the campaign.'];
 export const recoveryGuide=['Recovery and rest','At the start of your own turn, units in your city and ships on or beside your harbor recover 12 HP. Field Medicine restores 6 HP to armed land units on your land. These bases do not stack. Rest this turn spends all remaining movement for 4 extra HP next turn. Land units can rest on your land or neutral land. Ships can rest at a friendly harbor. Recovery stops at full health. Select a wounded unit to see its exact forecast and locate care.'];
 export const serviceTranslations=`
 Upgrade paths|升级路线
@@ -9,7 +14,7 @@ Cannot capture cities|无法占领城市
 Retained training|保留的专长
 Survey resources, chart routes and carry out field expeditions.|勘探资源、规划侦察路线并执行野外考察任务。
 With Topographic Mapping, foothills cost one movement point.|研究地形测绘后，进入丘陵仅需 1 点移动力。
-Gain 14 attack and defense against mounted scouts.|对抗骑马侦察兵时，增加 14 点攻击伤害并少受 14 点冲锋伤害。
+Gain 14 attack and defense against light cavalry.|对抗轻骑兵时，增加 14 点攻击伤害并少受 14 点冲锋伤害。
 Woodland and foothills cost one movement point.|进入森林与丘陵仅需 1 点移动力。
 Gain 18 attack against walled cities.|攻击有城墙的城市时，额外造成 18 点伤害。
 Gain 14 attack against cities.|对城市额外造成 14 点伤害。
@@ -36,7 +41,7 @@ Complete the required era and council projects.|推进至所需时代并完成�
 Refit on friendly or neutral water within one hex of your shipyard.|移至距己方船厂一格以内的己方或中立水域进行改装。
 Choose a wounded unit with movement on a valid recovery site.|选择处于可休整地点、仍有移动力的受伤单位。
 The unit is resting until its next turn.|该单位将休整至己方下回合开始。
-${advancementGuide[1]}|选中己方单位并展开「升级路线」。每张卡片列明时代、科技与市政要求、位置、所需金币、国库余额和剩余移动力。陆军须在己方可通行陆地升级；军舰须在己方船厂一格以内的己方或中立水域改装。升级消耗所示金币与全部剩余移动力，可比较战力、射程、移动力、生命值与每回合维护费。原有战斗训练、兵种专长及侦察任务随部队保留。
+${advancementGuide[1]}|选中己方单位并展开「升级路线」。每张卡片列明时代、科技与市政要求、位置、所需金币、国库余额和剩余移动力。陆军须在己方可通行陆地升级；军舰须在己方船厂一格以内的己方或中立水域改装。升级消耗所示金币与全部剩余移动力，可比较战力、射程、移动力、生命值与每回合维护费。老兵保留战斗训练及兵种专长。侦察兵在整场战役中始终负责探索。
 ${recoveryGuide[0]}|恢复与休整
 ${recoveryGuide[1]}|己方回合开始时，驻己方城市的单位、以及位于己方港口或相邻水域的船只恢复 12 点生命。研究战地医疗后，己方领土上的武装陆军恢复 6 点生命，两种基础恢复不叠加。「本回合休整」消耗全部剩余移动力，使下回合额外恢复 4 点。陆军可在己方或中立陆地休整，船只可在己方港口附近维修。恢复不会超出生命上限。选中受伤单位可查看准确的恢复量，并定位救治地点。
 `;

@@ -27,5 +27,5 @@ export const REGIONAL_CIVICS = {
 };
 
 export function extraHousing(player) {
-  return player?.civics?.includes('housingTrust') ? 2 : 0;
+  return (player?.civics?.includes('housingTrust') ? 2 : 0) + (player?.civics?.includes('publicSanitation') ? 1 : 0);
 }

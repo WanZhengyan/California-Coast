@@ -1,5 +1,6 @@
 import {displayMapOnMobile} from './map-workspace.js';
 import {CIVILIZATIONS} from './civilizations.js';
+import {warSupportCopy,warSupportRulesText} from './war-support-ui.js';
 import {ERAS,getEra,getMap} from './rules.js';
 import {getLanguage,translate} from './i18n.js';
 
@@ -26,8 +27,9 @@ function delegatePortrait(civ,hero=false) {
 
 export function ribbonMarkup(rows,lang,active=null,unmet=false) {
   const portraits=rows.map(row=>{
-    const name=civName(row,lang),label=name+' · '+relation(row,lang);
-    return '<button type="button" class="delegate-seal" data-relation="'+row.relation+'" data-contact="'+row.seat+'" title="'+esc(label)+'" aria-label="'+esc(label)+'" aria-haspopup="dialog" aria-expanded="'+(row.seat===active)+'" aria-controls="civilization-dossier">'+delegatePortrait(CIVILIZATIONS[row.faction])+'</button>';
+    const war=row.warSupport?.active;
+    const name=civName(row,lang),label=name+' · '+(war?local(lang,'At war · Support ','交战中 · 支持度 ')+row.warSupport.support:relation(row,lang));
+    return '<button type="button" class="delegate-seal"'+(war?' data-war':'')+' data-relation="'+row.relation+'" data-contact="'+row.seat+'" title="'+esc(label)+'" aria-label="'+esc(label)+'" aria-haspopup="dialog" aria-expanded="'+(row.seat===active)+'" aria-controls="civilization-dossier">'+delegatePortrait(CIVILIZATIONS[row.faction])+'</button>';
   }).join('');
   const hint=local(lang,'Unmet civilization · explore to establish contact','未知文明 · 探索地图以建立接触');
   return portraits+(unmet?'<span class="delegate-unmet" role="img" aria-label="'+hint+'" title="'+hint+'">?</span>':'');
@@ -55,9 +57,10 @@ export function dossierMarkup(view,row,stats,lang) {
       stat(L('Era','时代'),era)+stat(L('Cities','城市'),stats.cities)+stat(L('Population','人口'),stats.population)+
       stat(L('Gold','金币'),player.capital,income(stats.capitalIncome))+stat(L('Influence','影响力'),player.influence,income(stats.influenceIncome))+
       stat(L('Units','单位'),stats.units)+'</dl>');
+    const warUses=view.state.warSupportRules===1?L(' You can also mobilize or rally support against a contacted rival.',' 还可以对已接触的对手动员或争取战争支持度。'):'';
     html+=group(L('Spending influence','影响力用途'),
       '<p>'+L('Spend influence to expand a city, change policy or send a delegation to a rival. Open Influence to see available targets and prices for your era.',
-        '影响力可以用来扩张领土、更换政策或向对手派遣使团。点「使用影响力」，查看可用目标和当前时代的价格。')+'</p>'+
+        '影响力可以用来扩张领土、更换政策或向对手派遣使团。点「使用影响力」，查看可用目标和当前时代的价格。')+warUses+'</p>'+
       '<button type="button" class="delegate-send" data-influence-open>'+L('Spend influence','使用影响力')+'</button>');
   }
   if(row.eliminated) html+=group(L('Campaign status','战局状态'),'<p>'+L('This civilization has been eliminated.','这个文明已被淘汰。')+'</p>');
@@ -77,6 +80,13 @@ export function dossierMarkup(view,row,stats,lang) {
     }
   } else if(publicContacts(view).length<view.state.players.length){
     html+=group(L('First contact','初次接触'),'<p>'+L('Explore until your side sights another civilization’s unit, city or land. Its representative will appear here.','当己方首次发现其他文明的单位、城市或领土时，其使节便会出现在此处。')+'</p>');
+  }
+  if(row.warSupport){
+    const offer=row.warSupport,{button,detail}=warSupportCopy(offer,lang);
+    html+=group(L('War support','战争支持度'),'<p>'+esc(detail)+'</p><p>'+esc(warSupportRulesText(lang))+'</p>'+
+      '<button class="delegate-send" type="button" data-war-order="'+(offer.active?'rallySupport':'mobilizeWar')+'"'+
+      (!offer.enabled||view.busy?' disabled':'')+'><span>'+button+'</span><b>'+offer.cost+' '+L('Influence','影响力')+'</b></button>'+
+      (offer.reason?'<small class="delegate-reason">'+esc(translate(offer.reason,lang))+'</small>':''));
   }
   if(row.relation==='rival' && (row.delegation || row.delegationOrder)){
     const report=row.delegation,opt=row.delegationOrder;
@@ -119,6 +129,12 @@ export function mountDiplomacy(issueOrder) {
   };
   sheet.onclick=event=>{
     if(event.target.closest('[data-dossier-close]')) {closeDossier(true);return;}
+    const war=event.target.closest('[data-war-order]');
+    if(war && !war.disabled && !lastView?.busy){
+      const offer=publicContacts(lastView).find(c=>c.seat===active)?.warSupport;
+      if(offer?.enabled && war.dataset.warOrder===(offer.active?'rallySupport':'mobilizeWar'))issueOrder({type:war.dataset.warOrder,target:active});
+      return;
+    }
     const send=event.target.closest('[data-send-delegation]');
     if(!send || send.disabled || lastView?.busy) return;
     const record=publicContacts(lastView).find(c=>c.seat===active && c.relation==='rival');
@@ -169,8 +185,10 @@ export function paintDiplomacy(view,stats) {
     if(content!==sheetKey){
       const focusClose=sheet.querySelector('[data-dossier-close]')===document.activeElement;
       const focusSend=sheet.querySelector('[data-send-delegation]')===document.activeElement;
+      const focusWar=sheet.querySelector('[data-war-order]')===document.activeElement;
       sheet.innerHTML=content;sheetKey=content;
       if(focusSend) (sheet.querySelector('[data-report-status], [data-send-delegation]:enabled') || sheet.querySelector('[data-dossier-close]'))?.focus({preventScroll:true});
+      if(focusWar)(sheet.querySelector('[data-war-order]:enabled') || sheet.querySelector('[data-dossier-close]'))?.focus({preventScroll:true});
       if(focusClose)sheet.querySelector('[data-dossier-close]')?.focus({preventScroll:true});
     }
   }

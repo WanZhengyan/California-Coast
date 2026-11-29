@@ -3,7 +3,7 @@ import {SETTLER_MIN_POPULATION, SETTLER_RESIDENT_COST} from './population.js';
 import {illustration} from './illustrations.js';
 import {SCENIC_WORKS} from './scenic-works.js';
 import {scenicLandmark,scenicSiteHint} from './scenic-project-ui.js';
-import {WONDERS} from './wonders.js';
+import {CIVIL_WONDERS,WORLD_WONDERS} from './wonders.js';
 import {goldPerProduction,revisionOf} from './works.js';
 import {ERAS} from './progression.js';
 
@@ -13,7 +13,8 @@ export function purchaseRateMarkup(eraId) {
 }
 export function draftOrder(city,option,buy) {
   return {type:buy?'buyProduction':city.queue?'switchProduction':'produce',city:city.id,item:option.item,
-    expected:revisionOf(city),...(buy ? {gold:option.gold} : {})};
+    expected:revisionOf(city),...(buy ? {gold:option.gold} : {}),
+    ...(buy && option.deployment?.buyTile ? {deploymentTile:option.deployment.buyTile} : {})};
 }
 function settlerGrowth(report) {
   if (!report || report.population>=SETTLER_MIN_POPULATION) return '';
@@ -24,7 +25,7 @@ function settlerGrowth(report) {
     '</dd></div><div><dt>'+outlook+'</dt><dd>'+escape(amount)+'</dd></div></dl>';
 }
 export function orderButtons(option,allowed,growth) {
-  const canBuy=option.kind!=='project' && !Object.hasOwn(WONDERS,option.item) && !Object.hasOwn(SCENIC_WORKS,option.item);
+  const canBuy=option.kind!=='project' && !Object.hasOwn(WORLD_WONDERS,option.item) && !Object.hasOwn(SCENIC_WORKS,option.item);
   const wait=allowed ? '' : 'Wait for your turn.';
   const production=option.reason || wait, purchase=option.buyReason || wait;
   const shared=canBuy && production && production===purchase;
@@ -41,6 +42,17 @@ export function orderButtons(option,allowed,growth) {
   return '<div class="work-choices">'+controls+
     (shared?'<div class="work-shared-reason" id="'+reasonId+'"><small class="works-reason">'+escape(production)+'</small>'+forecast+'</div>':forecast)+'</div>';
 }
+const deploymentSources={barracks:'Barracks',city:'City center',harbor:'Harbor'};
+
+export function trainingSummary(option) {
+  if (!option.deployment) return '';
+  const {source,tile,origin}=option.deployment;
+  return '<small><span>'+deploymentSources[source]+'</span> · '+escape(origin || '—')+
+    (tile && tile!==origin ? ' → '+escape(tile) : '')+
+    (!tile?' · <span>Awaiting deployment</span>':'')+'</small>'+
+    (option.trainingBonus ? '<small><span>Barracks training +25%</span> · '+option.productionRate+' <span>production / turn</span></small>' : '');
+}
+
 function workQuote(draft,city,option) {
   const purchase=draft.type==='buyProduction';
   const invested=city.queue?.item===option.item ? city.queue.progress : option.saved || 0;
@@ -50,6 +62,12 @@ function workQuote(draft,city,option) {
   const timing=purchase ? 'Immediately' : option.turns===0 && option.kind==='unit' ? 'Awaiting deployment' :
     option.turns+' '+(option.turns===1?'turn':'turns');
   let rows=row('Estimated completion',timing);
+  if (option.deployment) {
+    const {source,origin,tile,buyTile}=option.deployment;
+    rows+=row(deploymentSources[source],origin || '—')+row('Deployment tile',(purchase ? buyTile : tile) || 'Awaiting deployment');
+    if (!purchase && option.trainingBonus) rows+=row('Barracks training +25%',
+      (option.productionRate/1.25)+' × 1.25 = '+option.productionRate,'production / turn');
+  }
   if (cityCenterProject(option.item)) rows+=row('City center',city.name+' · '+city.tile);
   if (option.item==='settler') rows+=row('Current residents',city.population)+row('Residents leaving on deployment',SETTLER_RESIDENT_COST);
   if (purchase) {
@@ -60,7 +78,7 @@ function workQuote(draft,city,option) {
       '<div><dt>Current purchase rate</dt><dd>'+purchaseRateMarkup(option.purchaseEra)+'</dd></div>';
   } else {
     rows+=row('Production remaining',remaining);
-    if (WONDERS[option.item]) rows+=row('Charter fee',WONDERS[option.item].grant,'gold');
+    if (WORLD_WONDERS[option.item]) rows+=row(CIVIL_WONDERS[option.item]?'Construction deposit':'Charter fee',WORLD_WONDERS[option.item].grant,'gold');
   }
   if(invested)rows+=row('Stored production',invested+' / '+option.required);
   return '<dl class="work-quote">'+rows+'</dl>';
@@ -91,7 +109,7 @@ export function paintSiteBar(bar,draft,city,option,sites,canOrder) {
   const selected=sites.find(s=>s.id===draft.site);
   const html='<button class="site-back" data-site-back type="button">Back to production</button><div class="work-bar-title">'+illustration(option.item)+'<div><strong>'+escape(option.label)+'</strong><small>'+escape(city.name)+'</small></div></div>'+
     workQuote(draft,city,option)+
-    (SCENIC_WORKS[option.item] ? '<p class="scenic-site">'+scenicLandmark(option.item)+'</p><p>'+scenicSiteHint+'</p>' : '<p><span>Choose a highlighted tile on the map.</span></p>')+
+    (SCENIC_WORKS[option.item] ? '<p class="scenic-site">'+scenicLandmark(option.item)+'</p><p>'+scenicSiteHint+'</p>' : '<p><span>'+escape(CIVIL_WONDERS[option.item]?.siteHint || 'Choose a highlighted tile on the map.')+'</span></p>')+
     '<label class="site-choice"><span>Construction tile</span><select data-site-list><option value="">Select a tile</option>'+
     sites.map(t=>'<option value="'+escape(t.id)+'" '+(selected?.id===t.id?'selected':'')+'>'+escape(t.name)+' · '+escape(t.id)+'</option>').join('')+'</select></label>'+
     (selected?.terrain ? '<p class="site-terrain"><span>Terrain</span> · <span>'+escape(selected.terrain[0].toUpperCase()+selected.terrain.slice(1))+'</span></p>' : '')+

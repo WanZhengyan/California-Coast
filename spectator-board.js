@@ -1,3 +1,4 @@
+import {formationLogText} from './unit-service-copy.js';
 import {createAtlas} from './atlas.js';
 import {describeBattle} from './battle-history.js';
 import {CIVILIZATIONS} from './civilizations.js';
@@ -5,7 +6,7 @@ import {getLanguage,setLanguage,translate} from './i18n.js';
 import {canAdjustWatchSpeed} from './room-turn.js';
 import {BUILDINGS,getMap,IMPROVEMENTS,UNIT_TYPES} from './rules.js';
 import {SCIENCE_PROJECT} from './victory-rules.js';
-import {WONDERS} from './wonders.js';
+import {WONDERS,CIVIL_WONDERS} from './wonders.js';
 import {createSpectatorPlayback,galleryActionKind,newSpectatorEvents,spectatorActionMs,spectatorFrames} from './spectator-actions.js';
 
 const words={
@@ -79,6 +80,7 @@ export function spectatorNotice(state,event,locale) {
     const complete=event.type==='complete';
     if(unit)title=zh?(complete?'部队训练完成':'开始训练部队'):(complete?'Unit trained':'Training started');
     else if(building?.landmark)title=zh?(complete?'景点工程完工':'景点工程开工'):(complete?'Scenic work completed':'Scenic work started');
+    else if(Object.hasOwn(CIVIL_WONDERS,event.item))title=zh?(complete?'世界奇观建成':'开始建造世界奇观'):(complete?'World wonder completed':'World wonder construction started');
     else if(Object.hasOwn(WONDERS,event.item))title=zh?(complete?'大学建成':'开始建设大学'):(complete?'University completed':'University construction started');
     else if(building)title=zh?(complete?'建筑建成':'开始建造'):(complete?'Building completed':'Construction started');
     else title=zh?(complete?'项目完成':'项目启动'):(complete?'Project completed':'Project started');
@@ -98,7 +100,7 @@ export function spectatorNotice(state,event,locale) {
     }else{
       // Legacy gallery entries may pre-date the public project or battle IDs.
       if(event.type==='complete' || event.type==='produce')title=zh?'城市生产':'City production';
-      detail=translate(event.text,locale);
+      detail=translate(formationLogText(event.text),locale);
     }
   }
   return {meta,title,detail,tile:event.tile};
@@ -337,7 +339,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     logKey=key;
     const rows=recent.map(e=>{
       const info=spectatorNotice(state,e,locale);
-      return info ? [info.meta,info.title+' · '+info.detail] : [locale==='zh-CN'?'第 '+e.round+' 回合':'Round '+e.round,translate(e.text,locale)];
+      return info ? [info.meta,info.title+' · '+info.detail] : [locale==='zh-CN'?'第 '+e.round+' 回合':'Round '+e.round,translate(formationLogText(e.text),locale)];
     });
     if(combat && !recent.some(e=>e.battleId===combat.id)){
       const battle=describeBattle(combat,state.players,getMap(state),null,locale);

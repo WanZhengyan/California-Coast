@@ -260,6 +260,24 @@ section(trainingTranslations);
 section(`
 Applied Mechanics|应用力学
 Each workshop supplies 1 additional production per turn.|每座工坊每回合额外提供 1 点产能。
+Military Engineering|军事工程
+Celestial Navigation|天文航海术
+Naval Architecture|舰船设计
+Aerial Surveying|航空测绘
+Regional Power Grids|区域电网
+Weather Forecasting|天气预报
+Foundries add 2 production per turn to their cities.|建有铸造厂的城市每回合额外获得 2 生产力。
+Each working farm, orchard or fishery adds 1 food to its city, up to 4 per turn.|每处正常运作的农田、果园或渔场使所属城市的粮食产出增加 1，每城每回合最多增加 4。
+Market Charters|市场特许
+Public Sanitation|公共卫生
+Research Endowments|科研基金
+Unlocks Barracks and Crossbow Companies. Barracks train combat units 25% faster.|解锁兵营和弩兵连。兵营使战斗单位的训练速度提高 25%。
+Ships and fishing crews can see three hexes away, including vessels already in service.|舰船和渔业船队的视野扩大至 3 格，已服役的船只同样受益。
+Allows a city with a shipyard to train Coastal Corvettes for fast attacks on enemy ships.|设有船厂的城市可以训练近海护卫舰，快速打击敌舰。
+Each city center observes three hexes in every direction.|每座城市中心的视野扩大至周围 3 格。
+Each city with a Shop earns 2 additional gold per turn.|建有商店的城市每回合额外获得 2 金币。
+Every city gains 1 housing space, including newly founded settlements.|每座城市增加 1 个住房名额，新建城市同样受益。
+Each completed university generates 3 additional science per turn.|每座已建成的大学每回合额外产出 3 科研点。
 Electrical Engineering|电气工程
 Each workshop generates 2 additional science per turn.|每座工坊每回合额外提供 2 点科研。
 Land Registry|土地登记
@@ -277,6 +295,10 @@ Production remaining|剩余所需生产力
 section(`
 Choose a contacted rival.|请选择一个已经接触的对手文明。
 This civilization has been eliminated.|该文明已被淘汰。
+War support is at its limit.|战争支持度已达上限。
+The war status changed. Review the diplomacy panel.|战争状态已改变，请重新查看外交面板。
+War mobilization approved.|战争动员已获批准。
+War support increased.|战争支持度已提高。
 A delegation is already active.|使团仍在任期内。
 You need 6 influence.|需要 6 点影响力。
 Diplomatic delegation dispatched.|外交使团已派出。
@@ -393,6 +415,22 @@ Each resident adds one border point per turn. Land Surveying adds 1 and County F
 The city incorporated a district.|城市将一块土地纳入领土。
 Production changed. Review the current city order.|生产项目已变化，请重新查看城市的当前指令。
 This city has no project to switch.|该城市没有可更换的生产项目。
+World wonder|世界奇观
+World wonders|世界奇观
+World wonder completed|世界奇观建成
+Dismiss world wonder notice|关闭世界奇观建成通知
+California Aqueduct|加利福尼亚输水渠
+Construction deposit|建造保证金
+Choose open flat land within two hexes of the city beside a river or a working friendly farm or orchard.|在距城市两格以内选择一块空置平地，须邻接河流或己方正在运作的农场或果园。
+Choose an open hill within two hexes of the city.|在距城市两格以内选择一块空置丘陵。
+Adds 2 housing and 1 food per working farm or orchard assigned to this city, up to 3 extra food.|增加 2 点住房。本城每处正在运作的农场或果园额外提供 1 点食物，最多增加 3 点。
+Earns 3 culture per harvest. While this city hosts a festival, earn another 3 culture and 2 influence per harvest.|每次收获提供 3 点文化。本城举办节庆期间，每次收获再增加 3 点文化和 2 点影响力。
+This world wonder has already been built.|这座世界奇观已经建成。
+One of your cities is already building this world wonder.|你的另一座城市已在建造这座世界奇观。
+World wonders require city production.|世界奇观必须由城市使用生产力建造。
+A competing city completed this world wonder. Your construction deposit was returned.|另一座城市抢先建成了这座世界奇观，你的建造保证金已退还。
+Build a world wonder|建造世界奇观
+Research Hydrographic Charts to build the California Aqueduct on flat land beside a river or working farm or orchard. Adopt California Expositions to build the Hollywood Bowl on a hill. Only the first city to finish each wonder keeps it. Rivals recover their construction deposits.|研究水道测绘后，可在河流或运作中的农场、果园旁的平地上建造加利福尼亚输水渠。通过加州博览会市政后，可在丘陵上建造好莱坞露天剧场。每座奇观归最先建成它的城市，其他参建城市将获退保证金。
 University wonders require city production.|大学奇观必须使用城市生产力建造。
 This project is ready for completion.|项目已准备完成。
 Not enough gold.|金币不足。
@@ -405,7 +443,14 @@ Move the city's garrison before buying another combat unit.|请先将驻军移�
 Move the warship from the harbor before buying another combat vessel.|请先将战舰驶离港口，再购买战舰。
 Choose a reachable tile with an open slot for this unit.|请选择移动范围内可容纳该类单位的地块。
 No deployment tile is available. Move a unit before buying.|没有可部署的地块，请先移走一个单位再购买。
+Barracks|兵营
+Adds 25% production when training units that can attack. Land combat units deploy here or on an adjacent open tile.|训练可发动攻击的单位时，城市获得 25% 的生产力加成。陆地作战单位会在兵营或相邻的可用地块部署。
+Barracks training +25%|兵营训练加成 +25%
+Deployment tile|部署地块
+production / turn|生产力／回合
 Choose an available construction tile.|请选择可用的建造地块。
+The deployment tile changed. Review the new location.|部署地块已变更，请核对新的位置。
+The deployment tile is assigned by the city.|部署地块由城市分配。
 Units deploy from the city.|单位从城市部署。
 This project already has a construction tile.|这个项目已经选定建造地块。
 Project purchased.|项目已用金币购入。
@@ -428,14 +473,14 @@ Municipal building|市政建筑
 Construction site|施工地点
 gold|金币
 Specialty terrain|特色地形
-Changing projects saves invested production in this city. A paused university releases its land and refunds the charter fee.|更换项目后，已投入的生产力仍保存在本城。暂停大学建设时会释放其用地并退还特许金。
+Changing projects saves invested production in this city. Pausing a world wonder or university returns its deposit and releases its site.|更换项目后，已投入的生产力仍保存在本城。暂停世界奇观或大学建设时会退还保证金并释放用地。
 Buy the remaining work at your current era’s rate.|按当前时代的价格购买剩余生产力，项目立即完成。
 Current purchase rate|当前时代的购买单价
 gold per production point|金币／点生产力
 Choose a construction tile|选择建造地块
 Choose a building in City production, then select one of the outlined map tiles and confirm. Municipal buildings can share the city center. Campuses need their own empty parcel. A harbor reserves a shore berth.|在城市生产中选择建筑，再从地图上点选有边线标记的地块并确认。市政建筑可共用市中心，大学校园需要独立空地，港口则使用近岸泊位。
 Change production or buy|更换项目或购买
-The city keeps its invested production when you switch projects. Buy the remaining work for 3 gold per point in the Frontier era, 4 in the Industrial era or 5 in the Modern era. University wonders, scenic works and Orbital Survey require city production.|更换项目时，本城会保留已投入的生产力。你可以用金币买下剩余生产力，拓荒时代每点需 3 金币，工业时代需 4 金币，现代需 5 金币。大学奇观、自然奇观工程和轨道勘测计划必须由城市自行完成。
+The city keeps its invested production when you switch projects. Buy the remaining work for 3 gold per point in the Frontier era, 4 in the Industrial era or 5 in the Modern era. World wonders, university wonders, scenic works and Orbital Survey require city production.|更换项目时，本城会保留已投入的生产力。你可以用金币买下剩余生产力，拓荒时代每点需 3 金币，工业时代需 4 金币，现代需 5 金币。世界奇观、大学奇观、自然奇观工程和轨道勘测计划必须由城市自行完成。
 `);
 section(`
 E|东
@@ -629,7 +674,7 @@ Ground units spend only 1 movement between friendly districts, including bridge 
 Coastal Radar|海岸雷达
 Each working harbor observes four hexes in every direction from its berth.|每座运作中的港口可观测以泊位为中心、半径四格的区域。
 Topographic Mapping|地形测绘
-Scouts and mounted scouts spend one movement point to enter foothills.|侦察兵和骑乘侦察兵进入丘陵只消耗一点移动力。
+Scouts and light cavalry spend one movement point to enter foothills.|侦察兵和轻骑兵进入丘陵只消耗一点移动力。
 Crop Rotation|轮作制
 Each working farm or orchard supplies 1 extra food to its city.|每块有产出的农田或果园为所属城市额外提供 1 粮食。
 Industrial Metallurgy|工业冶金
@@ -684,7 +729,7 @@ Civitas LA · The Los Angeles Campaign|Civitas LA · 洛杉矶战役
 Scout|侦察兵
 Light reconnaissance infantry. Moves three points per turn, can skirmish with units, and cannot occupy cities.|轻装侦察步兵。每回合有三点移动力，可以与敌军交战，不能占领城市。
 Train a scout|训练侦察兵
-Train a Scout after founding a city. It has three movement points to a Militia unit’s two. Move again after revealing new ground. Topographic Mapping makes foothills cost only one point for scouts and mounted scouts.|建城后可以训练侦察兵。侦察兵每回合有三点移动力，民兵有两点。发现新地块后，还可使用剩余移动力继续前进。研究地形测绘后，侦察兵和骑乘侦察兵进入丘陵只需一点移动力。
+Train a Scout after founding a city. It has three movement points to a Militia unit’s two. Move again after revealing new ground. Topographic Mapping makes foothills cost only one point for scouts and light cavalry.|建城后可以训练侦察兵。侦察兵每回合有三点移动力，民兵有两点。发现新地块后，还可使用剩余移动力继续前进。研究地形测绘后，侦察兵和轻骑兵进入丘陵只需一点移动力。
 Choose your first city site|选择首都的位置
 You begin with a settler. Found your capital here or explore first. Each computer starts with 1 city on Easy, 3 on Normal or 5 on Hard. All cities use the same growth and production rules.|你以一名开拓者开局，可以就地建都，也可以先探索。每个电脑文明按难度拥有起始城市：简单 1 座、普通 3 座、困难 5 座。所有城市遵循相同的增长和生产规则。
 Found capital|建立首都
@@ -1182,7 +1227,26 @@ San Diego|圣迭戈
 Frontier|拓荒时代
 Industrial|工业时代
 Modern|现代
-Mounted Scouts|骑马侦察兵
+Light Cavalry|轻骑兵
+Mounted Scouts|轻骑兵
+Cavalry unit|骑兵单位
+Crossbow Company|弩兵连
+Coastal Corvette|近海护卫舰
+Tank Destroyer|坦克歼击车
+Ranged infantry unit|远程步兵单位
+Patrol ship|巡逻舰艇
+Anti-armor unit|反装甲单位
+Produce Exchange|农产品交易所
+Research Laboratory|研究实验室
+Fires from two hexes away. Deals 8 extra damage to infantry formations.|可攻击两格内的目标，对步兵额外造成 8 点伤害。
+A fast coastal warship with five movement points. Deals 10 extra damage to armed ships. Requires a shipyard.|近海护卫舰有 5 点移动力，对武装舰艇额外造成 10 点伤害。需要船厂。
+Mobile anti-armor fire from two hexes away. Deals 20 extra damage to Armored Columns and Tank Destroyers.|可机动攻击两格内的目标，对装甲纵队和坦克歼击车额外造成 20 点伤害。
+A wholesale market that supplies 1 food and 4 gold per turn. Requires a Shop.|每回合提供 1 点食物和 4 金币。需要商店。
+Generates 4 science per turn for research. Requires an Academy.|每回合提供 4 点科研。需要学院。
+Crossbows against infantry · +8 damage|弩兵攻击步兵 · 伤害 +8
+Corvette against a warship · +10 damage|护卫舰攻击军舰 · 伤害 +10
+Anti-armor fire · +20 damage|反装甲射击 · 伤害 +20
+Explores with three movement points and leads field expeditions. Scouts can skirmish but cannot occupy cities, upgrade or choose combat drills.|侦察兵有 3 点移动力，可带队进行野外考察和小规模战斗，无法占领城市、升级兵种或接受战斗训练。
 Rifle Company|步枪连
 Field Artillery|野战炮兵
 Armored Column|装甲纵队
@@ -1355,7 +1419,7 @@ California campaigns|加州战役
 No campaign started on this map.|此地图尚未开始战役。
 Starting over replaces the saved campaign on the selected map. Your other regions keep their progress.|重新开始会替换所选地图的单人存档。其他地区的进度会保留。
 Recon unit|侦察单位
-Fast riders move four hexes and can occupy a weakened city.|骑马侦察兵可移动四格，并能占领防御薄弱的城市。
+Fast riders move four hexes and can occupy a weakened city.|轻骑兵可移动四格，并能占领防御薄弱的城市。
 Durable infantry fight at close range and capture weakened cities.|耐久的步兵擅长近战，可以攻占防御薄弱的城市。
 Guns bombard targets up to three hexes away. A ground unit must occupy the city.|野战炮可炮击三格内的目标。占领城市需要地面部队。
 Armored columns move four hexes, break defended positions and occupy cities.|装甲纵队可移动四格，突破防线并占领城市。
@@ -1420,6 +1484,7 @@ Uncharted territory|未知区域
 Outside current sight|目前没有视野
 Only the city owner can inspect its economy.|只有城市所属文明可以查看其经济情况。
 Explore the fog|探索迷雾
+Units normally see two hexes. Celestial Navigation gives ships and fishing crews a third ring of sight. Dark tiles are uncharted. Shaded tiles show remembered terrain and hide enemy units.|单位通常能看见周围 2 格。天文航海术将舰船和渔业船队的视野扩大至 3 格。深色地块尚未探索；阴影中只显示已知地形，敌方单位会隐藏。
 Each unit sees two hexes in every direction. Dark tiles are uncharted. Shaded tiles keep the terrain you explored, but enemies there are hidden.|每个单位都能看见周围两格。深色地块尚未探索。阴影内保留已探索的地形，其中的敌人会隐藏。
 Grain|谷物
 Citrus|柑橘
@@ -1555,7 +1620,7 @@ Pike Guard|长枪卫队
 Light infantry unit|轻步兵
 Defensive infantry unit|防御步兵
 Light ranged infantry. Woodland and foothills cost only one movement point.|轻装远程步兵。进入林地或丘陵只消耗一点移动力。
-Guards gain 14 attack damage against mounted scouts and cut their incoming charge damage by 14.|攻击骑马侦察兵时额外造成 14 点伤害，抵御其冲锋时少受 14 点伤害。
+Guards gain 14 attack damage against light cavalry and cut their incoming charge damage by 14.|攻击轻骑兵时额外造成 14 点伤害，抵御其冲锋时少受 14 点伤害。
 Pikes against cavalry · +14 damage|长枪克制骑兵 · 伤害 +14
 Defending pike line · −14 damage|长枪卫队防守 · 伤害 −14
 `);
@@ -1584,7 +1649,7 @@ Escort against a warship · +18 damage|护航舰对敌舰 · 伤害 +18
 
 section(`
 Choose a frontier formation|挑选边疆兵种
-Trail skirmishers cross woods and hills for one movement point. Pike Guards make poor targets for cavalry and gain a bonus when attacking mounted scouts.|山径散兵穿过林地和丘陵只需一点移动力。长枪卫队能抵御骑兵冲锋，攻击骑马侦察兵时也有加成。
+Trail skirmishers cross woods and hills for one movement point. Pike Guards make poor targets for cavalry and gain a bonus when attacking light cavalry.|山径散兵穿过林地和丘陵只需一点移动力。长枪卫队能抵御骑兵冲锋，攻击轻骑兵时也有加成。
 Support an assault|支援进攻
 Siege Engineers attack city walls directly, including in garrisoned cities. An adjacent friendly Signal Corps adds 8 damage against rival civilizations.|攻城工兵直接攻击城墙，即使城里有驻军也能生效。邻格的友方通信兵可在与其他文明交战时增加 8 点伤害。
 Choose a warship|选择作战舰船

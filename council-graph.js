@@ -48,7 +48,10 @@ function interference(a,b) {
       if (v.line >= h.low && v.line <= h.high && h.line >= v.low && h.line <= v.high) {
         const sharedEndpoint = (a.from === b.from || a.to === b.to) &&
           (v.line === h.low || v.line === h.high || h.line === v.low || h.line === v.high);
-        if (!sharedEndpoint) cost += 320;
+        // A right-angle touch at a bend is easier to trace than two wires
+        // passing straight through each other. Shared stems stay free.
+        const through=v.line>h.low && v.line<h.high && h.line>v.low && h.line<v.high;
+        if (!sharedEndpoint) cost += through ? 1200 : 120;
       }
     }
   }

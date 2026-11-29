@@ -1,13 +1,12 @@
-import {influenceCost} from './influence-cost.js';
+import {borderFee} from './city-expansion.js';
 import {unitUpkeep} from './unit-upkeep.js';
 import {commerceLedger} from './commerce-ledger.js';
 import {settlerPopulationReason} from './population.js';
 import {illustration} from './illustrations.js';
 import {RESOURCES,isProduce,materialShipmentGain,SHIPMENT} from './resources.js';
-import {BUILDINGS,UNIT_TYPES,getCityYield,BORDER_CHARTER_COST} from './rules.js';
+import {BUILDINGS,UNIT_TYPES,cityProjectTurns,getCityYield,getBorderCharter} from './rules.js';
 import {SCIENCE_PROJECT} from './victory-rules.js';
 import {seatMayOrder} from './team-turns.js';
-import {constructionTurns} from './harvest-forecast.js';
 import {getLanguage,translate} from './i18n.js';
 
 function cityQuote(state,city,available,L,esc) {
@@ -23,7 +22,7 @@ function cityQuote(state,city,available,L,esc) {
     rows+=line(name,queue.progress+(gain && available ? ' → '+(queue.progress+gain) : '')+' / '+queue.required);
     if (available && gain) {
       const left=queue.required-queue.progress,rate=getCityYield(state,city.id).production;
-      const harvests=remaining=>Math.max(1,constructionTurns(state,city,remaining,rate));
+      const harvests=remaining=>Math.max(1,cityProjectTurns(state,city,remaining,rate));
       rows+=line(L('Earliest finish (harvests)','最早完工（收获回合）'),harvests(left)+' → '+harvests(left-gain));
       if (gain<SHIPMENT.yield) rows+='<p>'+L('Only '+gain+' of the '+SHIPMENT.yield+' production fits this project.',
         '该项目只需 '+gain+' 点，本批货物的 '+SHIPMENT.yield+' 点生产力只能用上 '+gain+' 点。')+'</p>';
@@ -39,9 +38,9 @@ export function ledgerBody(state, seat, accounts, selectedCity, busy, esc, stats
     (Number.isFinite(amount) ? ' · '+amount : '')+'</h3>'+
     (Number.isFinite(rate) ? '<p class="modal-muted"><span>Income per turn</span> '+(rate>=0?'+':'')+rate+'</p>' : '');
   const player=state.players[seat];
-  const borderFee=influenceCost(player,BORDER_CHARTER_COST);
   const cities=state.cities.filter(city=>city.seat===seat);
   const city=cities.find(c=>c.id===selectedCity) || cities[0];
+  const border=city && getBorderCharter(state,seat,city.id);
   const spent=player.lastShipment===state.round;
   const waiting=busy || !seatMayOrder(state,seat) || spent;
   const destination=cities.length
@@ -72,7 +71,8 @@ export function ledgerBody(state, seat, accounts, selectedCity, busy, esc, stats
       '<button type="button" class="modal-secondary" data-act="review-retirement"'+(busy || !seatMayOrder(state,seat)?' disabled':'')+'>'+L('Review retirement','查看退役详情')+'</button>':'')+
     '</section>':'';
   return '<section class="budget-guide">'+budget('Treasury',player.capital,stats?.capitalIncome)+ledger+'<p>Use gold to buy eligible city projects, upgrade units or claim a neutral border tile.</p>'+budget('Influence',player.influence,stats?.influenceIncome)+
-    '<p>'+L('At your current era, a city can claim its next growth parcel immediately for '+borderFee+' influence.','本时代提前取得一座城市的下一块自然扩张地，需花 '+borderFee+' 点影响力。')+'</p>'+
+    (border?.tile?'<p>'+esc(city.name)+ ' · '+L('Next border charter: '+border.cost+' influence.','下一块扩张地：'+border.cost+' 点影响力。')+'</p>':
+      '<p>'+L('Border charters start at '+borderFee(state,seat,null,null,'charter')+' influence in this era.','本时代城市扩张特许的起价为 '+borderFee(state,seat,null,null,'charter')+' 点影响力。')+'</p>')+
     '<button type="button" class="modal-secondary" data-influence-open>'+L('Spend influence','使用影响力')+'</button></section>'+
     '<p class="modal-desc">Each worked deposit adds one good at the end of your turn. Dispatch two of the same good once per turn.</p>'+destination+
     cityQuote(state,city,!spent,L,esc)+(spent?'<p class="modal-muted">Shipment dispatched this turn.</p>':'')+

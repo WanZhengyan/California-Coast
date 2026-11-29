@@ -5,7 +5,7 @@ import {allowsScience} from './victory-rules.js';
 export const appliedScience = {
   cartography: {
     name:'Topographic Mapping', era:'industrial', requires:['civics'], cost:14,
-    description:'Scouts and mounted scouts spend one movement point to enter foothills.'
+    description:'Scouts and light cavalry spend one movement point to enter foothills.'
   },
   agriculturalScience: {
     name:'Crop Rotation', era:'industrial', requires:['agronomy'], cost:15,
@@ -67,7 +67,11 @@ export function nextTechnology(state, seat, threatened, tree) {
     threatened && 'tactics',
     ...(state.victoryMode==='science' ? ['industry','steam','radio','tactics','ballistics','motorization','rocketry'] : []),
     !known.size && opening,
-    ...(fleet ? ['navigation','hydrography'] : []),
+    ...(fleet ? ['navigation','celestialNavigation','hydrography','shipbuilding'] : []),
+    ...(threatened ? ['militaryEngineering'] : []),
+    ...(cities.length>=3 && threatened ? ['aerialSurvey'] : []),
+    ...(cities.some(c=>c.buildings.includes('foundry')) ? ['powerDistribution'] : []),
+    ...(crops ? ['weatherForecasting'] : []),
     ...(hurt && threatened ? ['agronomy','tactics','fieldMedicine','ballistics'] : []),
     ...(minerals ? ['industry','metallurgy'] : []),
     ...(crops ? ['agronomy','agriculturalScience'] : []),
@@ -77,5 +81,5 @@ export function nextTechnology(state, seat, threatened, tree) {
     ...(cities.length>1 ? ['civics','cartography','railways'] : []),
     'motorization','radio',allowsScience(state) && 'rocketry',...Object.keys(tree)
   ];
-  return priorities.find(id=>id && (id!=='rocketry' || allowsScience(state)) && !known.has(id) && tree[id].requires.every(key=>known.has(key)));
+  return priorities.find(id=>id && (id!=='rocketry' || allowsScience(state)) && !known.has(id) && tree[id]?.requires.every(key=>known.has(key)));
 }

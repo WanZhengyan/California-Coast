@@ -11,7 +11,7 @@ import {W,H,ROW,dX,dY,pos,idFor,adjacent,chartHit,chartExtent,chartFrame,paintCh
 import {politicalPaths, inkPolitics} from './political-borders.js';
 import {drawResource} from './resource-art.js';
 import {drawCampus} from './campus-art.js';
-import {WONDERS} from './wonders.js';
+import {WONDERS,CIVIL_WONDERS} from './wonders.js';
 import {translate} from './i18n.js';
 import {renderReliefAtlas, RELIEF_PITCH} from './terrain-relief.js';
 import {cameraProject,cameraUnproject,centeredCamera,zoomedCamera,pannedCamera,mapFitZoom} from './map-camera.js';
@@ -25,7 +25,7 @@ export function getAtlasPlace(tile, holding) {
   if(nature)return {name:nature.name,landmark:null};
   const campus=WONDERS[holding?.wonder];
   if(campus) return {name:campus.name, landmark:null};
-  const scenic=SCENIC_WORKS[holding?.facility];
+  const scenic=SCENIC_WORKS[holding?.facility] || CIVIL_WONDERS[holding?.facility];
   if(scenic) return {name:scenic.name,landmark:null};
   if(!tile.landmark) return null;
   const name=tile.landmark==='studios' ? 'Burbank' : places[tile.landmark] || tile.name;
