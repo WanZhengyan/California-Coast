@@ -84,3 +84,20 @@ test('earlier frames retain a later moving unit at its known origin and reveal e
   assert.equal(next.units[0].tile,'4,0');
   assert.deepEqual(spectatorBeats([work,academy],1500,4).map(b=>b.ms),[2000,4000]);
 });
+
+test('city groups share one timed scene while moves and battles retain their own map frames',()=>{
+  const batch='5.0.12', before={units:[{id:'u1',tile:'1,0'}],
+    cities:[{id:'c1',buildings:[],buildingSites:{}},{id:'c2',buildings:[],buildingSites:{}}],board:{}};
+  const next={units:[{id:'u1',tile:'2,0'}],cities:[{id:'c1',buildings:['workshop'],buildingSites:{}},
+    {id:'c2',buildings:['academy'],buildingSites:{}}],board:{}};
+  const order=[move,{...work,cityBatch:batch},{...academy,cityBatch:batch},attack];
+  const frames=spectatorFrames(before,next,order);
+  assert.deepEqual(frames.map(frame=>[frame.event.type,frame.ms]),[['move',3000],['complete',4000],['attack',4000]]);
+  assert.deepEqual(frames[0].state.cities.map(c=>c.buildings.length),[0,0]);
+  assert.deepEqual(frames[1].state.cities.map(c=>c.buildings.length),[1,1]);
+  assert.deepEqual(frames[1].event.cityEvents.map(event=>event.city),['c1','c2']);
+  const joined=spectatorBeats(order,1250,4);
+  assert.deepEqual(joined.map(beat=>[beat.event.type,beat.ms]),[['complete',1000],['attack',4000]]);
+  assert.deepEqual(spectatorFrames(before,next,joined.map(beat=>beat.event))[0].event.cityEvents.map(e=>e.city),['c1','c2']);
+  assert.deepEqual(newSpectatorEvents([work],[{...work,cityBatch:batch}]).length,1);
+});

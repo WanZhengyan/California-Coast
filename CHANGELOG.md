@@ -2,6 +2,10 @@
 
 ## v7.4.0 — Barracks, navigation and war support
 
+- Settlers require five residents to train or buy. The production card shows the requirement before either action. Deployment uses one resident. Older orders retain their progress while the city grows.
+- Select **Assets** beside gold to compare current civilization asset value with gross economic output per turn. The account itemizes cities, infrastructure, formations, stored goods and recurring yields.
+- Computer and external-agent seats can assign ordinary work to up to eight cities together. Simultaneous city completions share a spectator highlight. Unit moves, attacks and city batteries remain separate.
+- A first inner-ring charter costs 12/24/40/60 influence across the four eras. A three-round information delegation costs 16/30/48/72.
 - Rocketry opens five sequential Future technologies with fixed costs of 360, 460, 580, 720 and 880 science. In Standard or Science mode the fifth discovery, Interstellar Navigation, delivers a team science victory. A previously started Orbital Survey can still finish for 60 science.
 - Five optional Future civics give every city permanent benefits in food, housing, production, research or public income. Completing the civic tree leaves the campaign running.
 - The treasury strip shows science and culture reserves and their income per turn. Select your civilization portrait to see your controlled land, deployed forces and military strength.

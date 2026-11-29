@@ -32,11 +32,11 @@ test('a selected neutral border tile still costs four gold and one order',()=>{
     const state=founded(region),view=campaignView(state,0);
     const tile=view.intel.districtChoices.find(id=>view.board[id].owner===null);
     const [claim]=getActions(view,0,tile);
-    assert.deepEqual(claim.cost,{capital:4,influence:2});
+    assert.deepEqual(claim.cost,{capital:4,influence:6});
     const claimed=applyAction(state,0,{type:'claim',tile});
     assert.equal(claimed.board[tile].owner,0);
     assert.equal(claimed.players[0].capital,state.players[0].capital-4);
-    assert.equal(claimed.players[0].influence,state.players[0].influence-2);
+    assert.equal(claimed.players[0].influence,state.players[0].influence-6);
     assert.equal(claimed.actionsLeft,state.actionsLeft-1);
     assert.deepEqual(getActions(claimed,0,tile),[]);
   }

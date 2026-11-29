@@ -74,7 +74,7 @@ test('spectators can read a parcel’s controller, unclaimed land and open water
   assert.doesNotMatch(spectatorInspection(state,land,'en'),/Unclaimed land|Controlled by/);
 });
 
-test('two simultaneous city completions get separate four-second notices in harvest order across a handoff',()=>{
+test('unstamped historical city completions retain separate four-second notices across a handoff',()=>{
   const game=createGame([{bot:true,difficulty:'normal'},...seats.slice(1)],'la',{seed:881,mapSize:'large'});
   const [a,b]=game.cities, event=(city,item)=>({type:'complete',round:4,seat:0,city:city.id,tile:city.tile,item,text:city.name+' completed '+item+'.'});
   const first=event(a,'workshop'),second=event(b,'academy');
@@ -145,4 +145,22 @@ test('regular attacks and barbarian raids use their own real field reports, whil
   const [old,now]=state.log;
   assert.deepEqual(newSpectatorEvents([old,{...now,battleId:undefined}],[old,now]),[],'a disappearing report reference is not a fresh attack');
   assert.equal(newSpectatorEvents([old],[old,old]).length,1,'a repeated identical order can be a new log entry');
+});
+
+test('grouped production prints a compact localized summary and keeps every city in the public chronicle',()=>{
+  const game=createGame([{bot:true,difficulty:'hard'},...seats.slice(1)],'la',{seed:881,mapSize:'large'});
+  const a=game.cities.slice(0,3);
+  const orders=a.map((city,i)=>({type:'produce',city:city.id,item:['workshop','melee','academy'][i],tile:city.tile,round:2,seat:0,cityBatch:'group-1'}));
+  game.log=orders;game.round=2;
+  const view=galleryGame(game,[0]);
+  const beat=spectatorBeats(view.log,4000)[0].event;
+  assert.equal(spectatorNotice(view,beat,'en').title,'3 cities started production');
+  assert.match(spectatorNotice(view,beat,'en').detail,/Workshop.*more in Recent actions/);
+  assert.match(spectatorNotice(view,beat,'zh-CN').title,/3 座城市/);
+  assert.match(spectatorNotice(view,beat,'zh-CN').detail,/另有 1 项，见近期行动/);
+  const completed=spectatorBeats(view.log.map(row=>({...row,type:'complete'})),4000)[0].event;
+  assert.equal(spectatorNotice(view,completed,'en').title,'3 cities finished production');
+  assert.equal(spectatorNotice(view,completed,'zh-CN').title,'3 座城市完成生产');
+  assert.equal(spectatorNoticeCurrent(view,beat),true);
+  assert.deepEqual(view.log.map(row=>row.city),a.map(city=>city.id));
 });

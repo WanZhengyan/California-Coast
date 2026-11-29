@@ -47,17 +47,17 @@ test('city names retain last confirmed ownership and turn; remote growth, hidden
 });
 
 test('delegations cost their owner influence once and last for three rounds across reloads',()=>{
-  const s=campaign();s.round=7;s.players[0].influence=9;s.units[1].tile='9,6';
+  const s=campaign();s.round=7;s.players[0].influence=19;s.units[1].tile='9,6';
   const order={type:'delegation',target:1},offer=entry(s,0,1).delegationOrder;
-  assert.deepEqual(offer,{enabled:true,cost:6,reason:''});
+  assert.deepEqual(offer,{enabled:true,cost:16,reason:''});
   const sent=applyAction(s,0,order);
-  assert.equal(sent.players[0].influence,3);assert.equal(s.players[0].influence,9);
+  assert.equal(sent.players[0].influence,3);assert.equal(s.players[0].influence,19);
   assert.throws(()=>applyAction(sent,0,order),/already active/);
   const restored=JSON.parse(JSON.stringify(sent));restored.round=9;
   assert.equal(entry(restored,0,1).delegation.throughRound,9);
   assert.equal(entry(restored,1,0).delegation,null);
   restored.round=10;assert.equal(entry(restored,0,1).delegation,null);
-  assert.equal(entry(restored,0,1).delegationOrder.reason,'You need 6 influence.');
+  assert.equal(entry(restored,0,1).delegationOrder.reason,'You need 16 influence.');
   assert.equal(campaignView(sent,1).delegations,undefined);
   assert(!campaignView(sent,1).log.some(e=>e.type==='delegation'));
 });
@@ -70,7 +70,7 @@ test('unmet rivals, allies, eliminated civilizations and other people’s turns 
   assert.throws(()=>applyAction(s,1,{type:'delegation',target:2}),/your turn/);
 });
 test('an active mission publishes changing era and total city count only to the payer, without charting new sites',()=>{
-  const s=campaign([0,0,1]);s.units[2].tile='9,6';
+  const s=campaign([0,0,1]);s.units[2].tile='9,6';s.players[0].influence=16;
   const sent=applyAction(s,0,{type:'delegation',target:2});
   const moved=structuredClone(sent);moved.units[2].tile='15,8';moved.players[2].technologies=['radio'];moved.players[2].influence=98765;
   moved.cities=[{seat:2,tile:'15,8',name:'Secret Plateau',buildings:[],queue:{item:'granary',progress:11,required:15}}];
@@ -96,11 +96,11 @@ test('first contact is a private bilingual chronicle entry; unfamiliar initiativ
 import {chooseBotActionFromView} from '../docs/rules.js';
 import {proposeDelegation} from '../docs/diplomacy.js';
 test('governors budget envoys from their own observations and react only to purchased reports',()=>{
-  const s=campaign();s.units[1].tile='9,6';s.players[0].influence=15;
+  const s=campaign();s.units[1].tile='9,6';s.players[0].influence=25;
   const rows=ledger(s,0);
-  assert.deepEqual(proposeDelegation(rows,7,15,'hard'),{type:'delegation',target:1});
-  assert.equal(proposeDelegation(rows,7,14,'hard'),null);
-  assert.equal(proposeDelegation(rows,7,15,'easy'),null);
+  assert.deepEqual(proposeDelegation(rows,7,25,'hard'),{type:'delegation',target:1});
+  assert.equal(proposeDelegation(rows,7,24,'hard'),null);
+  assert.equal(proposeDelegation(rows,7,25,'easy'),null);
   s.players[0].faction=1;s.players[1].technologies=['radio'];
   s.units[0].type='scout';
   const unseen=campaignView(s,0);

@@ -159,7 +159,7 @@ test('inactive spectator tabs keep their seat while the pacing lease expires; id
   assert.equal(readLease(),Date.now()+30000);
 });
 
-test('a watched bot battle settles once; a two-city harvest holds both completions before the next bot acts',async t=>{
+test('a watched bot battle settles once; a two-city harvest shows both recruits in one scene before the next bot acts',async t=>{
   t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,0,1)});
   const f=roomFixture(t);
   const host=await f.call('POST',{op:'create',name:'Viewer',hostRole:'spectator',spectatorSeats:[true,false],
@@ -191,8 +191,10 @@ test('a watched bot battle settles once; a two-city harvest holds both completio
   const harvested=(await f.call('GET',{code,revision:a.room.revision},host.token)).room;
   assert.deepEqual(harvested.game.log.filter(e=>e.type==='complete').map(e=>e.item),['scout','builder']);
   assert.equal(harvested.game.turn,1);
-  assert.equal(harvested.botDelayMs,8000);
-  t.mock.timers.tick(7999);await f.call('GET',{code,revision:harvested.revision},host.token,204);
+  const completions=harvested.game.log.filter(e=>e.type==='complete');
+  assert.ok(completions[0].cityBatch && completions[0].cityBatch===completions[1].cityBatch);
+  assert.equal(harvested.botDelayMs,4000);
+  t.mock.timers.tick(3999);await f.call('GET',{code,revision:harvested.revision},host.token,204);
 });
 
 test('a returning viewer discards an unobserved bot batch still in flight on another worker',async t=>{

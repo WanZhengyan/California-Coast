@@ -8,7 +8,7 @@ git log --format="%h %s" --grep="^v7[.]0[.]"
 
 | Version | Feature |
 | --- | --- |
-| 7.4.0 | Train combat units at a Barracks, claim unowned land with influence and win the science race through five Future technologies |
+| 7.4.0 | Train combat units at a Barracks, grow to five before recruiting Settlers, track civilization assets and finish five Future discoveries for science victory |
 | 7.0.1 | Search the campaign's charted places and jump to a named hex from the map |
 | 7.0.2 | Find surveyed resource deposits and the exact works needed to use them |
 | 7.0.3 | Compare reachable founding sites by timing and movement on the actual map |

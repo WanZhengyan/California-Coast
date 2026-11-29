@@ -1,9 +1,17 @@
-import {chooseBotActionFromView} from './rules.js';
+import {chooseBotActionFromView,planCityOrders} from './rules.js';
+import {isCityManagementOrder,MAX_CITY_BATCH} from './city-order-batch.js';
 import {captureRoomOrder, roomSeatTurn} from './room-turn.js';
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 // A spectator can speed up a long sequence of project or battle highlights mid-turn.
 const MAX_PACE_WAIT_MS = 1200;
+
+function governorOrder(view,{seat,cityOrderLimit}) {
+  const first=chooseBotActionFromView(view);
+  if(cityOrderLimit<2 || !first.city)return first;
+  const orders=planCityOrders(view,seat,first,undefined,cityOrderLimit);
+  return orders.length>1 ? {type:'cityOrders',orders} : first;
+}
 
 export class RoomRequestError extends Error {
   constructor(status, payload, retryAfterMs) {
@@ -15,7 +23,7 @@ export class RoomRequestError extends Error {
 
 // Provide a stable private ticket before joining. Retried joins recover the same seat.
 export async function playRoomAgent({
-  server, code, name, ticket, chooseAction = view => chooseBotActionFromView(view),
+  server, code, name, ticket, chooseAction = governorOrder,
   onEvent = () => {}, fetchImpl = fetch, wait = pause, signal
 }) {
   const endpoint = new URL('/api/room', server);
@@ -69,6 +77,7 @@ export async function playRoomAgent({
   onEvent({type:'joined', code:joinCode, seat:room.you});
 
   let rejected = null;
+  let retrySingle = null;
   let attempts = 0;
   let turn = '';
   while (room.phase !== 'finished') {
@@ -102,18 +111,35 @@ export async function playRoomAgent({
       turn = key;
       attempts = 0;
       rejected = null;
+      retrySingle = null;
       onEvent({type:'turn', seat:room.you, round:room.game.round});
     }
     // A policy sees its projected game and any rejected order, never the spectator board.
-    const action = ++attempts > 192 ? {type:'end'} :
-      await chooseAction(room.game, {seat:room.you, name, rejected});
+    const cityOrderLimit=Number.isInteger(room.cityOrderLimit) ? Math.min(room.cityOrderLimit,MAX_CITY_BATCH) : 1;
+    const fallback=retrySingle && retrySingle.revision===room.revision ? retrySingle.action : null;
+    retrySingle=null;
+    let action;
+    if(++attempts>192)action={type:'end'};
+    else action=fallback || await chooseAction(room.game, {seat:room.you, name, rejected,cityOrderLimit});
     if (!action || typeof action.type !== 'string') throw new Error('The strategy must return one game action.');
+    if(action.type==='cityOrders'){
+      const orders=action.orders;
+      if(!Array.isArray(orders) || orders.length<2 || orders.length>MAX_CITY_BATCH ||
+        orders.some(order=>!isCityManagementOrder(room.game,room.you,order)) ||
+        new Set(orders.map(order=>order.city)).size!==orders.length){
+        throw new Error('Group two to eight eligible orders from different cities you control.');
+      }
+      // Older hosts do not advertise groups. Make one decision, then let the
+      // policy see the next authoritative view before committing anything else.
+      if(orders.length>cityOrderLimit)action=orders[0];
+    }
     signal?.throwIfAborted();
     const order = captureRoomOrder(room, action);
     try {
       room = (await request(order)).room;
       rejected = null;
-      onEvent({type:'order', seat:room.you, action:action.type});
+      onEvent({type:'order', seat:room.you, action:action.type,
+        ...(action.type==='cityOrders' && {cities:action.orders.length})});
     } catch (error) {
       if (!(error instanceof RoomRequestError)) throw error;
       if (error.status === 429) {
@@ -122,8 +148,13 @@ export async function playRoomAgent({
         await wait(Math.min(error.retryAfterMs || 1000, MAX_PACE_WAIT_MS));
       } else if (error.status === 422) {
         // Fog can invalidate an order. Let custom policies revise it; pass after a repeat.
-        if (rejected && JSON.stringify(rejected.action) === JSON.stringify(action)) attempts = 192;
+        if (fallback || (rejected && JSON.stringify(rejected.action) === JSON.stringify(action))) attempts = 192;
         rejected = {action, reason:error.message};
+        // A hidden reservation can invalidate a later city in an otherwise
+        // sensible governor plan. Retry its first decision from the same view.
+        if(chooseAction===governorOrder && action.type==='cityOrders'){
+          retrySingle={revision:room.revision,action:action.orders[0]};
+        }
         onEvent({type:'rejected', message:error.message});
         if (action.type === 'end') throw error;
       } else if (error.status !== 409 && error.status !== 403) {

@@ -1,5 +1,5 @@
 import {trainedAs} from './unit-service.js';
-import {getMap,getUnitOptions} from './rules.js';
+import {getBorderCharter,getMap,getUnitOptions} from './rules.js';
 import {scoutingRoutes} from './scout-routes.js';
 import {translate} from './i18n.js';
 
@@ -28,7 +28,7 @@ const copy = {
   ],
   produce: [
     ['Give the city a project','安排城市生产'],
-    ['A scout can uncover land while your city builds its next project. Choose Scout, then confirm production. Any available project works here.','侦察兵可以在城市生产下一个项目时探索地图。选「侦察兵」，再确认生产。你也可以选择其他项目。'],
+    ['Choose Scout and confirm production to send an explorer. You can also build a Granary to house 5 residents, enough to train or buy another settler.','选择「侦察兵」并确认生产，就能派人探路。你也可以先建粮仓，将住房增至 5 个。达到 5 人口后即可训练或购买新的开拓者。'],
     ['Open city production','打开城市生产']
   ],
   influence: [
@@ -145,6 +145,13 @@ export function mountTutorialCoach({getView,getLanguage,locate,saveProgress}) {
         `From ${place}, your scout can chart ${route.newHexes} new hex${route.newHexes===1?'':'es'}. The trip costs ${route.cost} movement, leaving ${route.left}. Preview the dotted frontier before confirming.`,
         `到达「${place}」可以探明 ${route.newHexes} 个新地块。移动消耗 ${route.cost} 点，还剩 ${route.left} 点。先预览地图上的虚线范围，再决定是否出发。`));
       write(go,language('Preview this route','预览这条路线'));
+    } else if(lesson.step==='influence' && lesson.city){
+      const quote=getBorderCharter(view.state,view.seat,lesson.city.id),balance=view.state.players[view.seat].influence;
+      const saving=quote.tile && balance<quote.cost;
+      write(field('p'),saving?language(
+        `You have ${balance} influence. This border charter costs ${quote.cost}. Open Influence to compare the parcel, then choose Save my influence to continue. Natural border growth is free.`,
+        `你有 ${balance} 点影响力，这次扩地特许需 ${quote.cost} 点。打开「影响力」比较候选地块，然后选「暂时保留影响力」继续。自然扩张免费。`):detail[zh]);
+      write(go,action[zh]);
     } else {
       const rivalTurn=lesson.step==='turn' && view.state.players.some(player=>player.bot);
       const extra=rivalTurn ? language(' Your computer rival then takes its turn automatically.','接下来，电脑对手会自动行动。') : '';

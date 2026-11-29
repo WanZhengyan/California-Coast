@@ -2,6 +2,7 @@ import {advisorReport} from "../docs/advisors.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyAction,campaignView,createGame,getFreightManifest,getRouteDetail,getMap,getUnitOptions} from '../docs/rules.js';
+import {SETTLER_MIN_POPULATION} from '../docs/population.js';
 import {freightPanel} from '../docs/harbor-ledger-ui.js';
 import {freightCourse} from '../docs/freight-course.js';
 
@@ -21,6 +22,8 @@ function twoPorts() {
   order({type:'found',unit:unit('settler').id});
   order({type:'produce',city:city()[0].id,item:'harbor',site:'9,19'});
   until(()=>city()[0].portTile);
+  order({type:'produce',city:city()[0].id,item:'granary'});
+  until(()=>city()[0].population>=SETTLER_MIN_POPULATION);
   order({type:'produce',city:city()[0].id,item:'settler'});
   until(()=>unit('settler'));
   order({type:'move',unit:unit('settler').id,tile:'9,17'});

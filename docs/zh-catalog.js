@@ -195,6 +195,7 @@ Choose a ready unit you control.|请选择仍可行动的己方单位。
 This room does not support border charters.|当前房间版本暂不支持使用影响力扩地。
 This city already expanded by charter this round.|本轮这座城市已用影响力扩过一次领土。
 No visible neutral district is available.|当前视野内没有可供扩张的中立地块。
+The influence price changed. Review this order.|影响力价格已改变，请重新查看这道指令。
 The next district changed. Review the border charter again.|候选地块已改变，请重新查看扩地选项。
 The city spent 6 influence to incorporate its next district.|城市花费了 6 点影响力，将下一块候选地纳入领土。
 Scouting routes|侦察路线
@@ -1042,14 +1043,15 @@ Each city produces 2 more food per turn.|每座城市每回合粮食产量增加
 Each city produces 2 more production per turn.|每座城市每回合生产力增加 2。
 Military units deal 7 more attack damage and 3 more retaliation damage.|军事单位的攻击伤害增加 7，反击伤害增加 3。
 Each city earns 2 more gold, 1 influence and 1 point toward natural border growth per turn.|每座城市每回合额外获得 2 金币、1 影响力和 1 点自然扩地进度。
-Founds a new city at least three hexes from another city. Train or buy at 3 or more residents. One resident leaves when the settler deploys.|在距离其他城市至少三格的位置建立新城。本城达到 3 人口才能训练或购买开拓者，部署时迁出 1 名居民。
-Settlers need 3 residents in this city.|本城达到 3 人口才能招募开拓者。
-Waiting for 3 residents|等待本城达到 3 人口
+Founds a new city at least three hexes from another city. Train or buy at 5 or more residents. One resident leaves when the settler deploys.|在距离其他城市至少三格的位置建立新城。本城达到 5 人口才能训练或购买开拓者，部署时迁出 1 名居民。
+Settlers need 5 residents in this city.|本城达到 5 人口才能招募开拓者。
+Waiting for 5 residents|等待本城达到 5 人口
 Train your next settler|训练下一名开拓者
-Your starting settler is free. Use a scout to explore while your capital grows. A city can train or buy another settler at 3 residents. One resident leaves on deployment. If the city falls below 3, it keeps its work until it grows again.|开局会获得一名开拓者。首都发展初期可以派侦察兵探路。本城达到 3 人口便可训练或购买新的开拓者，部署时迁出 1 名居民。若人口降到 3 以下，训练暂停，已有进度会保留到人口恢复。
+Use your starting settler to found a city and a scout to explore. A new city has 3 housing spaces. A Granary adds 2 more, enough to grow to 5 residents and train or buy a settler. One resident leaves on deployment. If the city falls below 5, training pauses and its progress is saved.|用初始开拓者建城，派侦察兵探路。新城有 3 个住房名额，粮仓能再提供 2 个。城市达到 5 人口即可训练或购买开拓者，部署时迁出 1 名居民。若人口降至 5 以下，训练暂停，已有进度会保留。
 Current residents|本城当前人口
 Residents leaving on deployment|部署时迁出的人口
-City of 3 or more residents|本城至少 3 人口
+Increase housing so the city can grow to five residents. A Granary adds two spaces.|增加住房后，城市才能增长到 5 人口。粮仓可提供 2 个住房名额。
+City of 5 or more residents|本城至少 5 人口
 Founds a new city at least three hexes from another city.|在距离其他城市至少三格的位置建立新城。
 Builds farms and mines in your territory. Three charges.|在领土内修建农场或矿场，可使用三次。
 Fights adjacent enemies and captures weakened cities.|攻击相邻敌人，占领防御薄弱的城市。

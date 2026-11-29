@@ -215,3 +215,59 @@ test('a concurrent lobby edit refreshes the agent’s readiness revision', async
   await playRoomAgent({server:'https://game.test',code,name:'Pilot',ticket,fetchImpl,wait:async () => {}});
   assert.deepEqual(readyRevisions,[4,5]);
 });
+
+test('the default external governor plans distinct cities from a private seat and retries one batch receipt',async()=>{
+  const {createGame,applyAction,campaignView,planCityOrders}=await import('../docs/rules.js');
+  const server='https://game.test',ticket='b'.repeat(48),code='ABC234';
+  let state=createGame([{name:'Governor',bot:true,difficulty:'hard'},{name:'Rival'}],'la',{mapSize:'large',seed:881,campaignVariety:true});
+  for(let i=0;i<2;i++)state=applyAction(state,0,chooseBotActionFromView(campaignView(state,0),'hard'));
+  const view=campaignView(state,0),before=JSON.stringify(view);
+  const first=chooseBotActionFromView(view,'hard');
+  const orders=planCityOrders(view,0,first,'hard');
+  assert.deepEqual(orders.map(order=>order.item),['melee','scout']);
+  assert.equal(new Set(orders.map(order=>order.city)).size,2);
+  const afterFirst=applyAction(state,0,first);
+  assert.deepEqual(chooseBotActionFromView(campaignView(afterFirst,0),'hard'),orders[1]);
+  assert.equal(JSON.stringify(view),before);
+  const room={code,phase:'playing',you:0,revision:9,game:view,cityOrderLimit:8,orderReceipts:[],players:[{controller:'agent'}]};
+  const posts=[];
+  const fetchImpl=async(url,options)=>{
+    const body=JSON.parse(options.body);
+    if(body.op==='join')return Response.json({token:ticket,room});
+    posts.push(body);
+    if(posts.length===1)throw new TypeError('Lost the first delivery');
+    return Response.json({room:{...room,phase:'finished',game:{winners:[0]}}});
+  };
+  await playRoomAgent({server,code,name:'Governor',ticket,fetchImpl,wait:async()=>{}});
+  assert.deepEqual(posts[0].action,{type:'cityOrders',orders});
+  assert.match(posts[0].actionId,/^[\da-f]{32}$/);assert.deepEqual(posts[1],posts[0]);
+});
+
+test('custom city groups negotiate older servers, and invalid or rejected groups never become partial purchases',async()=>{
+  const server='https://game.test',ticket='b'.repeat(48),code='ABC234';
+  const orders=['c1','c2'].map(city=>({type:'focus',city,item:'food'}));
+  const group={type:'cityOrders',orders};
+  const base={code,phase:'playing',you:0,revision:3,players:[{controller:'agent'}],
+    game:{turn:0,phase:'playing',round:1,cities:orders.map(order=>({id:order.city,seat:0}))}};
+  for(const limit of [1,8]){
+    const room={...base,...(limit>1 && {cityOrderLimit:limit})},posts=[];
+    const fetchImpl=async(url,options)=>{
+      const body=options.body && JSON.parse(options.body);
+      if(body?.op==='join')return Response.json({token:ticket,room});
+      if(!body)return Response.json({room});
+      posts.push(body.action);
+      if(limit>1 && posts.length===1)return Response.json({error:'Insufficient combined budget.'},{status:422});
+      return Response.json({room:{...room,phase:'finished',game:{winners:[0]}}});
+    };
+    await playRoomAgent({server,code,name:'Custom',ticket,fetchImpl,wait:async()=>{},chooseAction:(view,context)=>{
+      assert.equal(context.cityOrderLimit,limit);
+      return context.rejected ? {type:'end'} : group;
+    }});
+    assert.deepEqual(posts,limit===1?[orders[0]]:[group,{type:'end'}]);
+  }
+  let requests=0;
+  await assert.rejects(playRoomAgent({server,code,name:'Bad group',ticket,
+    fetchImpl:async()=>{requests++;return Response.json({token:ticket,room:base});},
+    chooseAction:()=>({type:'cityOrders',orders:[orders[0],{type:'move',unit:'u',tile:'2,0'}]})}),/different cities/);
+  assert.equal(requests,1);
+});

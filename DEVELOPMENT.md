@@ -2,6 +2,14 @@
 
 ## v7.4.0 campaign checks
 
+### Five residents, influence prices and multi-city orders
+
+Fifty seeded practice openings reached five residents in rounds 7–19 and deployed a Settler in rounds 9–23. The first Granary gives an ordinary founding city its fourth and fifth housing spaces. Saved Settlers below the new threshold kept their production while the city grew. Twelve starting capitals earned 3–5 influence per harvest. Paying 12 influence for the first inner charter now requires saving beyond the six-point opening balance. A single campaign paid 16, 30, 48 and 72 influence for its delegations as it passed through the four eras.
+
+In a Los Angeles opening at seed 86322, the solo Hard governor scheduled all five cities in one visible step. In a separate San Francisco room an external agent founded its second city in round 14. Through the end of the campaign it placed 130 city orders in 38 groups. The spectator log recorded 558 individual movements and 97 individual battles. Invalid groups rolled back both city work and shared spending.
+
+We checked 100 economic accounts against city production, food, science, culture and gross gold in single-player and private room views. A mobile opening converted a 14-point Settler into a 12-point city center and a 2-point resident. Gross output rose from zero to 19.7. The five resource controls fitted at 320 and 390 pixels in English and Chinese.
+
 ### Future councils, territory and the treasury
 
 Three single-city research campaigns completed the full 3,000-science sequence. Los Angeles won on harvest in round 380, San Francisco won by allocating its saved science in round 248, and San Diego finished in round 327 with its ally sharing the victory. In three separate campaigns, the fifth civic retained the playing phase and delivered the quoted yields. Two more matches used separate authenticated seats and the room API. San Francisco reached the fifth discovery in round 353 and San Diego in round 236.
@@ -190,7 +198,7 @@ Each group below records ten separate decisions or checks. The released game com
 
 ### Replay the openings
 
-From the repository root run `npm run --silent playtest:city`. Each of the 50 fixed practice campaigns founds a city, selects food focus, trains a Scout, grows to three, trains a Settler, researches a building and completes or purchases it. The ten campaigns per building cover both production and gold. The script uses normal orders and the city's own harvests. It also rejects the retired order and checks the unit and final building exist.
+From the repository root run `npm run --silent playtest:city`. Each of the 50 fixed practice campaigns founds a city, selects food focus, provides housing and grows to five, trains a Scout and a Settler, researches a building and completes or purchases it. The ten campaigns per building cover both production and gold. The script uses normal orders and the city's own harvests. It also rejects the retired order and checks the unit and final building exist.
 
 | Measurement | Result |
 | --- | --- |

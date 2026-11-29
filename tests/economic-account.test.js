@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {BUILDINGS,UNIT_TYPES,applyAction,campaignView,createGame,getCityYield,getMap,getProductionOptions,getStats} from '../docs/rules.js';
+import {getEconomicAccount,playerEconomicAccount} from '../docs/economic-account.js';
+import {economicBreakdown,economicSummary} from '../docs/economic-account-ui.js';
+import {galleryGame} from '../lib/room-gallery.js';
+import {createClassicGame} from './classic-game.js';
+
+function buy(game,seat,city,item){
+  const quote=getProductionOptions(game,city.id).find(option=>option.item===item);
+  return applyAction(game,seat,{type:'buyProduction',item,city:city.id,gold:quote.gold,expected:city.productionRevision || 0});
+}
+const account=(game,seat=0)=>getEconomicAccount(game,seat);
+const close=(number,expected)=>assert.ok(Math.abs(number-expected)<0.00001,`${number} versus ${expected}`);
+
+test('settling converts a founder into the center and a resident; buying, training and retiring use current installed cost',()=>{
+  let game=createGame(['A','B'],'la',{seed:42});
+  const seat=game.turn,founder=game.units.find(u=>u.seat===seat && u.type==='settler');
+  const initial=account(game,seat);assert.equal(initial.value,14);assert.equal(initial.output,0);
+  game=applyAction(game,seat,{type:'found',unit:founder.id});
+  let city=game.cities[0];
+  assert.equal(account(game,seat).value,14);assert.equal(account(game,seat).assets.centers,12);
+  game.players[seat].capital=500;
+  game=buy(game,seat,city,'granary');
+  const built=account(game,seat);
+  assert.equal(built.value,14+BUILDINGS.granary.required);assert.ok(built.output>0);
+  city=game.cities[0];game=buy(game,seat,city,'scout');
+  assert.equal(account(game,seat).value-built.value,UNIT_TYPES.scout.required);
+  const scout=game.units.find(u=>u.type==='scout' && u.seat===seat);
+  game=applyAction(game,seat,{type:'retireUnit',unit:scout.id,expectedType:'scout'});
+  assert.equal(account(game,seat).value,built.value);
+  city=game.cities[0];game=applyAction(game,seat,{type:'produce',city:city.id,item:'scout'});
+  const partial=game.cities[0];partial.queue.progress=partial.queue.required-1;partial.parkedProduction={monument:8};partial.food=100;
+  assert.equal(account(game,seat).value,built.value);
+  game=applyAction(game,seat,{type:'end'});
+  assert.equal(account(game,seat).assets.units,UNIT_TYPES.scout.required);
+  assert.equal(account(game,seat).assets.residents,4);assert.equal(account(game,seat).assets.buildings,BUILDINGS.granary.required);
+});
+
+test('historic facilities, wonders, and finite builder labor each count once, and commodity sales remove their fixed stock value',()=>{
+  let game=createClassicGame(['A','B']),city=game.cities[0];
+  const parcels=Object.keys(game.board).filter(id=>game.board[id].owner===0 && id!==city.tile);
+  city.buildings=['workshop','ucla','walls'];city.buildingSites={workshop:parcels[0],walls:city.tile};
+  Object.assign(game.board[parcels[0]],{facility:'workshop',facilityCity:city.id});
+  Object.assign(game.board[parcels[1]],{wonder:'ucla',wonderCity:city.id});
+  city.fieldCollection='science';city.charter='machinists';city.atlasCopies=1;city.wagonDepot=true;
+  game.players[0].stockpile={grain:2,iron:4};
+  const second={...city,id:'second',tile:'7,6',name:'West',buildings:[],buildingSites:{},fieldCollection:null,charter:null,atlasCopies:0,wagonDepot:false};game.cities.push(second);
+  game.players[0].wagonRoads=[JSON.stringify([city.id,'second']),JSON.stringify([city.id,game.cities[1].id])];
+  const worker={...game.units.find(u=>u.seat===0),type:'builder',id:'worker',charges:2};game.units=[worker];
+  const old=account(game);assert.equal(old.assets.units,6);assert.equal(old.assets.depots,6);assert.equal(old.assets.roads,4);assert.equal(old.assets.records,9);assert.equal(old.assets.goods,5);
+  assert.equal(old.assets.buildings,BUILDINGS.workshop.required+BUILDINGS.ucla.required+BUILDINGS.walls.required);
+  Object.assign(game.board[parcels[0]],{improvement:'farm'});worker.charges--;game.board[city.tile].level=3;
+  const converted=account(game);assert.equal(converted.assets.units,3);assert.equal(converted.assets.improvements,3);assert.equal(converted.value-old.value,4);
+  game.board[parcels[0]].pillaged=true;assert.equal(account(game).assets.improvements,0);
+  const before=account(game),treasury=game.players[0].capital;
+  game=applyAction(game,0,{type:'shipment',market:'sell',resource:'iron'});
+  close(before.value-account(game).value,5/3);assert.equal(game.players[0].capital,treasury+5);
+});
+
+test('a capture transfers completed city assets and destroys the garrison stock on the defeated seat',()=>{
+  let game=createClassicGame(['A','B']);const target=game.cities[1],map=getMap(game);
+  target.hp=1;target.buildings=['academy'];target.population=3;
+  const near=map.neighbors(target.tile).find(id=>!['ocean','mountains'].includes(map.byId[id].terrain));
+  const attacker=game.units.find(u=>u.seat===0 && u.type==='melee');attacker.tile=near;
+  const guard=game.units.find(u=>u.seat===1 && u.type==='melee');guard.tile=target.tile;game.units=[attacker,guard];
+  const own=account(game),their=account(game,1);
+  game=applyAction(game,0,{type:'attack',unit:attacker.id,tile:target.tile});
+  const won=account(game),lost=account(game,1);
+  assert.equal(won.assets.centers-own.assets.centers,12);assert.equal(won.assets.residents-own.assets.residents,6);
+  assert.equal(won.assets.buildings-own.assets.buildings,BUILDINGS.academy.required);
+  assert.equal(their.assets.units-lost.assets.units,UNIT_TYPES.melee.required);
+  assert.equal(lost.assets.centers,0);
+});
+
+test('gross output adds per-city food and production, civilization harvests and gold before upkeep once, while accounts stay private',()=>{
+  const game=createClassicGame(['A','B']);const city=game.cities[0];city.buildings.push('academy','shop','printingHouse','barracks');
+  game.players[0].stockpile={iron:5};game.players[0].policy='grants';city.queue={item:'melee',progress:0,required:10};
+  const stats=getStats(game,0),yieldNow=getCityYield(game,city.id),own=account(game),view=campaignView(game,0),rival=campaignView(game,1);
+  assert.ok(stats.unitMaintenance>0);
+  assert.deepEqual(own.flow,{food:yieldNow.food,production:yieldNow.production,science:stats.scienceIncome,culture:stats.cultureIncome,gold:stats.grossCapitalIncome});
+  close(own.output,yieldNow.food+yieldNow.production+stats.scienceIncome+stats.cultureIncome+(stats.capitalIncome+stats.unitMaintenance)/3);
+  assert.deepEqual(account(view),own);assert.strictEqual(playerEconomicAccount(view,0),playerEconomicAccount(view,0));
+  assert.equal(account(rival),null);assert.equal(account(galleryGame(game,[0])),null);assert.equal(view.intel.grossGoldIncome,stats.grossCapitalIncome);
+  delete view.intel.grossGoldIncome;delete view.intel.councilIncome;
+  assert.deepEqual(account(view).flow,own.flow);
+  for(const lang of ['en','zh-CN']){
+    const content=economicBreakdown(own,lang,s=>String(s));
+    assert.ok(content.includes(lang==='en'?'Civilization assets':'文明资产'));
+    assert.ok(content.includes(lang==='en'?'Gross output per turn':'每回合经济总产出'));
+    assert.ok(content.includes(lang==='en'?'Food harvest':'粮食收成'));assert.ok(content.includes('5⁄6'));
+    assert.ok(economicSummary(own,lang).includes('data-act="economy"'));
+  }
+});

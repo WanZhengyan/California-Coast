@@ -1,3 +1,5 @@
+import {playerEconomicAccount} from './economic-account.js';
+import {economicHud} from './economic-account-ui.js';
 import {councilBalance} from './council.js';
 import {TERRAIN_LABELS as terrain} from './maps.js';
 import {trainedAs} from './unit-service.js';
@@ -770,6 +772,7 @@ const councilTypes={
   civics:{heading:"Civics",resource:"culture",income:"cultureIncome",options:getCivicOptions,choose:"Choose a civic",done:"All civics complete",action:"civic"}
 };
 function paintCouncilBalances(next,stats){
+  economicHud(el('economy-total'),playerEconomicAccount(next.state,next.seat,stats),getLanguage());
   for(const [track,{resource}] of Object.entries(councilTypes)){
     const chip=el(track+'-total');
     const account=councilBalance(next,stats,resource,getLanguage());
@@ -1032,6 +1035,7 @@ let turnResults,spectatorBoard;
 let expansionForecasts = new Map();
 function paint(next){
   if(next.spectating){
+    economicHud(el('economy-total'),null,getLanguage());
     paintDiplomacy(next,null);
     view=null;
     spectatorBoard.paint(next);
@@ -1166,7 +1170,8 @@ function chooseOrder(key){
   if(key==="supplies"){Game.open("supplies");return}
   if(key==="choose-production"){openProduction();return}
   if(key==="claim" && mayOrder()){
-    Game.doAction({type:key,tile:selectedTile});
+    const [quote]=getActions(view.state,view.seat,selectedTile);
+    if(quote?.enabled)Game.doAction({type:key,tile:selectedTile,expectedInfluence:quote.cost.influence});
     return;
   }
   const u=getUnit();if(!u||u.seat!==view.seat)return;

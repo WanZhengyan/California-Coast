@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyAction,campaignView,createGame,getUnitOptions,getSettlementAssessment,hexDistance} from '../docs/rules.js';
+import {SETTLER_MIN_POPULATION} from '../docs/population.js';
 import {cityReports,compareCities} from '../docs/city-directory.js';
 
 test('city comparisons use the same food, housing, production and time as a playable two-city opening',()=>{
@@ -9,8 +10,10 @@ test('city comparisons use the same food, housing, production and time as a play
   act({type:'found',unit:s.units[0].id});
   act({type:'research',item:'industry'});
   act({type:'civic',item:'charter'});
-  for(let i=0;i<12 && s.cities[0].population<3;i++)act({type:'end'});
-  assert.equal(s.cities[0].population,3);
+  act({type:'produce',city:s.cities[0].id,item:'granary'});
+  for(let i=0;i<30 && s.cities[0].population<SETTLER_MIN_POPULATION;i++)act({type:'end'});
+  assert.ok(s.cities[0].buildings.includes('granary'));
+  assert.equal(s.cities[0].population,SETTLER_MIN_POPULATION);
   const capital=s.cities[0];
   act({type:'produce',city:capital.id,item:'settler'});
   for(let i=0;i<12 && !s.units.some(u=>u.type==='settler');i++)act({type:'end'});

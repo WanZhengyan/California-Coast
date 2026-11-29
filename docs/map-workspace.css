@@ -264,3 +264,43 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   .map-workspace .masthead .resources .resource-value {gap:4px;white-space:nowrap}
   .map-workspace .masthead .resources .resource-value span {display:inline;font-size:11px}
 }
+
+.map-workspace .economy-total .resource-label {display:block}
+.map-workspace .economy-total .resource-value {white-space:nowrap}
+.map-workspace .economy-total .resource-icon,.map-workspace .economy-flow,.map-workspace #economy-output {color:#c9d49d}
+.map-workspace .economy-flow {display:inline-flex;align-items:baseline;gap:2px;white-space:nowrap}
+.map-workspace .economy-flow-label {font-size:9px}
+.map-workspace .resources .economy-total[hidden] {display:none}
+.economic-account {display:grid;gap:20px;color:#e0e8df}
+.economic-account section,.economy-summary {padding:14px;border:1px solid #52645b;border-radius:6px;background:#273332;color:#e0e8df}
+.economic-account h3,.economy-summary h3 {margin:0;color:#d8dfbd}
+.economic-account h3 {display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.economic-account h3 strong {font-variant-numeric:tabular-nums}
+.economic-account p,.economy-summary p {line-height:1.45;margin:7px 0 10px}
+.economic-account dl,.economic-account ul {margin:0;padding:0}
+.economic-account dl>div,.economic-account li {display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #475750;list-style:none}
+.economic-account dt {overflow-wrap:anywhere}
+.economic-account dd {flex:none;margin:0;font-variant-numeric:tabular-nums;font-weight:650}
+.economic-account small {display:block;color:#b9c8be}
+.economic-account details {margin-top:8px}
+.economic-account summary {cursor:pointer;padding:4px 0;color:#d4dfb9;text-decoration:underline;text-underline-offset:2px}
+.economic-account details summary:focus-visible {outline:2px solid #dfc389;outline-offset:2px}
+@media(max-width:820px),(max-height:510px){
+  .map-workspace .resources .economy-total {display:flex}
+  .map-workspace .resources .economy-flow,.map-workspace .resources #economy-output,.map-workspace .resources .economy-flow-label {display:inline;font-size:11px}
+  .map-workspace .resources .economy-flow-label {font-size:9px}
+}
+@media(max-width:600px){
+  body:not(.on-title) .map-workspace {--top:95px}
+  .map-workspace .masthead .nav-inner {grid-template-rows:35px 60px}
+  .map-workspace .masthead .resources {grid-template-columns:repeat(5,minmax(0,1fr))}
+  .map-workspace .masthead .resources .resource {min-height:54px;padding:2px}
+  .map-workspace .masthead .resources .resource-value {display:flex;flex-direction:column;align-items:start;gap:0;line-height:1.12}
+  .map-workspace .masthead .resources .resource-value span {font-variant-numeric:tabular-nums;line-height:1.2}
+  .map-workspace .masthead .resources .economy-flow-label {font-size:9px}
+}
+@media(min-width:821px) and (max-width:980px){
+  .map-workspace .navigation .nav-item {min-width:32px;justify-content:center;padding:4px;font-size:0}
+  .map-workspace .navigation .nav-item svg {display:block;width:20px;height:20px}
+  .map-workspace .resources .resource {padding-inline:4px}
+}

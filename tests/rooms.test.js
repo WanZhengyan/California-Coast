@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {createClassicGame} from './classic-game.js';
 import {roomFixture} from './room-fixture.js';
 import * as rules from "../docs/rules.js";
+import {advanceGovernorOrders} from "../docs/apply-city-order-batch.js";
 
 async function twoPlayers(fixture) {
   const {call} = fixture;
@@ -512,7 +513,11 @@ test('server computers execute exactly one authoritative order sequence despite 
   let expected=rules.applyAction(JSON.parse(getRow().game),0,{type:'end'});
   for(let i=0;i<200 && expected.phase==='playing' && expected.turn!==0;i++){
     const seat=expected.turn;
-    try{expected=rules.applyAction(expected,seat,rules.chooseBotAction(expected,seats[seat].difficulty || 'normal'));}
+    try{
+      const difficulty=seats[seat].difficulty || 'normal';
+      const first=rules.chooseBotAction(expected,difficulty);
+      expected=advanceGovernorOrders(expected,seat,first,8,difficulty).state;
+    }
     catch{expected=rules.applyAction(expected,seat,{type:'end'});}
   }
   assert.equal(expected.turn,0);
@@ -1005,12 +1010,15 @@ test('allied observation opens an authenticated private delegation, with one deb
   if(room.game.teamPhase.team===1)await act(rival,{type:'end'});
   const state=JSON.parse(f.sqlite.prepare('SELECT game FROM game_rooms WHERE code=?').get(code).game);
   state.units.forEach(unit=>{unit.tile=['9,6','2,5','10,6'][unit.seat];});
-  state.players[1].influence=11;
+  state.players[1].influence=21;
   f.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(state),code);
   room=await read(ally);
   const publicRow=(v,seat)=>v.game.intel.diplomacy.find(x=>x.seat===seat);
   assert.equal(publicRow(room,2).firstMetRound,state.round);
-  const request={op:'action',code,revision:room.revision,orderKey:room.game.teamPhase.orderKey,action:{type:'delegation',target:2}};
+  assert.equal(publicRow(room,2).delegationOrder.cost,16);
+  const request={op:'action',code,revision:room.revision,orderKey:room.game.teamPhase.orderKey,action:{type:'delegation',target:2,expectedInfluence:16}};
+  await f.call('POST',{...request,action:{...request.action,expectedInfluence:6}},ally.token,422);
+  assert.equal((await read(ally)).revision,room.revision);
   const replies=await Promise.all([f.request('POST',request,ally.token),f.request('POST',request,ally.token)]);
   assert.deepEqual(replies.map(r=>r.status).sort(),[200,409]);
   const own=await read(ally);
@@ -1082,11 +1090,20 @@ test("a founding player can spend the displayed influence once through the room 
   const seats = await twoPlayers(roomFixture(t));
   const start = await seats.start();
   const settler = start.game.units.find(unit=>unit.seat===0 && unit.type==="settler");
-  const founded = (await seats.act(seats.host,start.revision,{type:"found",unit:settler.id})).room;
+  let founded = (await seats.act(seats.host,start.revision,{type:"found",unit:settler.id})).room;
   const city = founded.game.cities.find(city=>city.seat===0);
-  const charter = rules.getBorderCharter(founded.game,0,city.id);
+  let charter = rules.getBorderCharter(founded.game,0,city.id);
+  assert.equal(charter.enabled,false);
+  await seats.act(seats.host,founded.revision,{type:'charterBorder',city:city.id,tile:charter.tile},422);
+  for(let harvest=0;!charter.enabled && harvest<6;harvest++){
+    const away=(await seats.act(seats.host,founded.revision,{type:'end'})).room;
+    await seats.act(seats.guest,away.revision,{type:'end'});
+    founded=await seats.read(seats.host);
+    charter=rules.getBorderCharter(founded.game,0,city.id);
+  }
   assert.ok(charter.enabled);
-  const order = {type:"charterBorder",city:city.id,tile:charter.tile};
+  await seats.act(seats.host,founded.revision,{type:'charterBorder',city:city.id,tile:charter.tile,expectedInfluence:6},422);
+  const order = {type:"charterBorder",city:city.id,tile:charter.tile,expectedInfluence:charter.cost};
   const after = (await seats.act(seats.host,founded.revision,order)).room;
   assert.equal(after.game.board[charter.tile].owner,0);
   assert.equal(after.game.players[0].influence,founded.game.players[0].influence-charter.cost);
@@ -1157,21 +1174,22 @@ test('rooms reject small-city settler orders and duplicate population charges af
   state.players[0].capital=100;
   const city=state.cities[0];
   const restore=()=>fixture.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(state),seats.code);
+  city.population=4;
   restore();
   let room=await seats.read(seats.host);
   const buy={type:'buyProduction',city:city.id,item:'settler',expected:0,gold:42};
   const result=await seats.act(seats.host,room.revision,buy,422);
-  assert.match(result.error,/3 residents/);
+  assert.match(result.error,/5 residents/);
   assert.equal((await seats.read(seats.host)).revision,room.revision);
-  city.population=3;
+  city.population=5;
   restore();
   room=await seats.read(seats.host);
   const bought=(await seats.act(seats.host,room.revision,buy)).room;
-  assert.equal(bought.game.cities[0].population,2);
+  assert.equal(bought.game.cities[0].population,4);
   await seats.act(seats.host,room.revision,buy,409);
   const reconnected=await seats.read(seats.host);
   assert.equal(reconnected.game.players[0].capital,58);
-  assert.equal(reconnected.game.cities[0].population,2);
+  assert.equal(reconnected.game.cities[0].population,4);
   assert.equal(reconnected.game.units.filter(u=>u.seat===0 && u.type==='settler').length,1);
 });
 

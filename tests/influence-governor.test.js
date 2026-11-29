@@ -12,7 +12,7 @@ test('a governor buys a productive parcel with a long wait and saves influence w
   state.board[city.tile].owner=seat;
   city.focusRound=state.round;
   city.queue={item:'scout',progress:0,required:7};
-  player.research='agronomy';player.civic='charter';player.capital=0;player.influence=15;
+  player.research='agronomy';player.civic='charter';player.capital=0;player.influence=21;
   state.actionsLeft=0;
   for(const unit of state.units) if(unit.seat===seat) unit.moves=0;
 
@@ -22,10 +22,10 @@ test('a governor buys a productive parcel with a long wait and saves influence w
   assert.equal(report.turns,8);
   assert.equal(chooseBotAction({...state,influencePlanning:undefined}).type,'end');
   const lowReserve=structuredClone(state);
-  lowReserve.players[seat].influence=14;
+  lowReserve.players[seat].influence=20;
   assert.notEqual(chooseBotAction(lowReserve).type,'charterBorder');
   const next=applyAction(state,seat,order);
-  assert.equal(next.players[seat].influence,player.influence-6);
+  assert.equal(next.players[seat].influence,player.influence-12);
   const before=getCitizenWorkforce(state,city.id).yields,after=getCitizenWorkforce(next,city.id).yields;
   assert.ok(Object.keys(before).every(resource=>after[resource]>=before[resource]));
   assert.ok(Object.keys(before).some(resource=>after[resource]>before[resource]));
@@ -33,7 +33,7 @@ test('a governor buys a productive parcel with a long wait and saves influence w
   player.technologies.push('civics');
   player.civics.push('federation');
   city.borderProgress=4;
-  player.influence=18; // Industrial charter plus its reserve.
+  player.influence=36; // Industrial charter plus its reserve.
   assert.equal(getCityExpansion(state,city.id).turns,2);
   assert.notEqual(chooseBotAction(state).type,'charterBorder');
 });

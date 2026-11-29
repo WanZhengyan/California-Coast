@@ -16,7 +16,7 @@ function corridor() {
   state.units.push({id:'lookout',type:'scout',seat:0,tile:row[6],hp:65,moves:3,maxHp:65,maxMoves:3});
   state.barbarians={camps:[],parties:[]};
   state.players[0].capital=60;
-  state.players[0].influence=30;
+  state.players[0].influence=250;
   return state;
 }
 
@@ -61,9 +61,9 @@ test('an isolated friendly holding cannot sponsor a paid claim even inside a cit
   assert.throws(()=>applyAction(state,0,{type:'claim',tile:row[5]}),/connected/);
 });
 
-test('legacy private quotes agree with debits in all eras, including a civic-only era advance',()=>{
-  for(const [civics,technologies,neutral,charter,policy,threshold] of [
-    [[],[],0,6,3,8], [['conservation'],[],2,9,5,12], [[],['radio'],4,12,6,16]
+test('live legacy campaigns pay the new quoted fees in every era, including civic-only advances',()=>{
+  for(const [civics,technologies,neutral,charter,delegation,policy,threshold] of [
+    [[],[],15,21,16,3,8], [['conservation'],[],27,39,30,5,12], [[],['radio'],44,64,48,6,16], [['climateCompacts'],[],66,96,72,6,16]
   ]) {
     const state=corridor(),city=state.cities[0],player=state.players[0];
     delete state.warSupportRules; // A campaign saved before escalating outer-ring fees.
@@ -80,30 +80,30 @@ test('legacy private quotes agree with debits in all eras, including a civic-onl
       assert.equal(policyOptions(board,0).find(p=>p.id==='lectures').fee,0);
     }
     const chartered=applyAction(state,0,{type:'charterBorder',city:city.id,tile:row[5]});
-    assert.equal(chartered.players[0].influence,30-charter);
+    assert.equal(chartered.players[0].influence,250-charter);
     assert.equal(chartered.log.findLast(e=>e.type==='charterBorder').influence,charter);
     const claimed=applyAction(state,0,{type:'claim',tile:row[5]});
-    assert.equal(claimed.players[0].influence,30-neutral);
+    assert.equal(claimed.players[0].influence,250-neutral);
     assert.equal(claimed.players[0].capital,56);
     assert.equal(claimed.actionsLeft,state.actionsLeft-1);
     state.board[row[5]].owner=1;
     assert.deepEqual(getActions(campaignView(state,0),0,row[5]),[]);
     assert.throws(()=>applyAction(state,0,{type:'contest',tile:row[5]}),/unavailable/);
     const diplomacy=campaignView(state,0).intel.diplomacy.find(row=>row.seat===1).delegationOrder;
-    assert.equal(diplomacy.cost,charter);
-    assert.equal(applyAction(state,0,{type:'delegation',target:1}).players[0].influence,30-charter);
+    assert.equal(diplomacy.cost,delegation);
+    assert.equal(applyAction(state,0,{type:'delegation',target:1}).players[0].influence,250-delegation);
     player.policyRound=1;
     assert.equal(policyOptions(campaignView(state,0),0).find(p=>p.id==='lectures').fee,policy);
-    assert.equal(applyAction(state,0,{type:'policy',item:'lectures'}).players[0].influence,30-policy);
+    assert.equal(applyAction(state,0,{type:'policy',item:'lectures'}).players[0].influence,250-policy);
   }
 });
 
 test('paid parcels reflect the sponsoring city, distance and era while free growth stays free',()=>{
-  for(const [technologies,multiplier] of [[[],1],[['steam'],2],[['radio'],3]]) {
+  for(const [technologies,civics,baseClaim,baseCharter,extra] of [[[],[],6,12,3],[['steam'],[],12,24,5],[['radio'],[],20,40,8],[[],['climateCompacts'],30,60,12]]) {
     const state=corridor(),city=state.cities[0],tile=row[5],player=state.players[0];
-    player.influence=200;player.technologies=technologies;
+    player.influence=200;player.technologies=technologies;player.civics=civics;
     city.borderPurchases=2;
-    const original=structuredClone(state),charter=(6+6+4)*multiplier,claim=(2+6+4)*multiplier;
+    const original=structuredClone(state),charter=baseCharter+5*extra,claim=baseClaim+5*extra;
     for(const board of [state,campaignView(state,0)]){
       assert.equal(getBorderCharter(board,0,city.id).cost,charter);
       assert.equal(getActions(board,0,tile)[0].cost.influence,claim);
@@ -119,7 +119,7 @@ test('paid parcels reflect the sponsoring city, distance and era while free grow
     assert.deepEqual(getActions(campaignView(state,0),0,tile),[]);
     assert.throws(()=>applyAction(state,0,{type:'claim',tile}),/unavailable/);
     state.board[tile].owner=null;
-    city.borderPurchases=4;
+    city.borderPurchases=6;
     const capped=getActions(state,0,tile)[0].cost.influence;
     city.borderPurchases=10;
     assert.equal(getActions(state,0,tile)[0].cost.influence,capped);
@@ -130,4 +130,34 @@ test('paid parcels reflect the sponsoring city, distance and era while free grow
     assert.equal(grown.cities[0].borderPurchases,10);
     assert.equal(getCityExpansion(grown,city.id).tile,null);
   }
+});
+
+test('a resumed city uses its known paid acquisitions and rejects a stale price without a debit',()=>{
+  const active=corridor(),city=active.cities[0],paid=row[5];
+  delete active.warSupportRules;
+  delete city.borderPurchases;
+  active.log.push(
+    {type:'claim',city:city.id,seat:0,influence:0,round:1,text:'An early land claim.'},
+    {type:'border',city:city.id,seat:0,round:1,text:'Natural growth.'}
+  );
+  const original=JSON.parse(JSON.stringify(active));
+  const quote=getBorderCharter(active,0,city.id);
+  assert.equal(quote.cost,24); // 12 plus three outer rings and one documented purchase.
+  assert.equal(getBorderCharter(campaignView(active,0),0,city.id).cost,quote.cost);
+  const action={type:'charterBorder',city:city.id,tile:paid};
+  const claim={type:'claim',tile:paid};
+  for(const order of [action,claim,{type:'delegation',target:1}]){
+    assert.throws(()=>applyAction(active,0,{...order,expectedInfluence:2}),/price changed/);
+    assert.deepEqual(active,original);
+  }
+  const next=applyAction(active,0,{...action,expectedInfluence:quote.cost});
+  assert.equal(next.cities[0].borderPurchases,2);
+  assert.equal(next.players[0].influence,original.players[0].influence-24);
+  assert.equal(next.log.findLast(e=>e.type==='charterBorder').influence,24);
+  original.phase='finished';original.winners=[1];
+  const archived=migrateGame(JSON.parse(JSON.stringify(original)));
+  assert.deepEqual(archived.log,original.log);
+  assert.deepEqual(archived.board,original.board);
+  assert.deepEqual(archived.players,original.players);
+  assert.deepEqual(archived.winners,[1]);
 });

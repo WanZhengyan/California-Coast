@@ -31,11 +31,11 @@ test('dossiers use authorized sighting records, bound counts and dated reports w
  assert.match(ally,/盟友/);assert.match(ally,/视野内单位/);assert.doesNotMatch(ally,/初次接触/);
 });
 test('delegations show the current authority quote, waiting reason or authorized report; only rivals have an order',()=>{
- const row={...rival,knownCities:[],delegationOrder:{enabled:true,cost:6,reason:null}};
+ const row={...rival,knownCities:[],delegationOrder:{enabled:true,cost:16,reason:null}};
  const html=dossierMarkup(fullView,row,stats,'en');
- assert.match(html,/Send delegation/);assert.match(html,/6 Influence/);assert.doesNotMatch(html,/data-send-delegation disabled/);
+ assert.match(html,/Send delegation/);assert.match(html,/16 Influence/);assert.doesNotMatch(html,/data-send-delegation disabled/);
  assert.match(dossierMarkup({...fullView,busy:true},row,stats,'zh-CN'),/data-send-delegation disabled/);
- assert.match(dossierMarkup(fullView,{...row,delegationOrder:{enabled:false,cost:6,reason:'Wait for your turn.'}},stats,'en'),/Wait for your turn/);
+ assert.match(dossierMarkup(fullView,{...row,delegationOrder:{enabled:false,cost:16,reason:'Wait for your turn.'}},stats,'en'),/Wait for your turn/);
  const chinese=dossierMarkup(fullView,{...row,delegation:{era:'modern',cityCount:2,sentRound:3,throughRound:5}},stats,'zh-CN');
  assert.match(chinese,/第 5 轮/);assert.match(chinese,/现代/);assert.match(chinese,/城市总数/);assert.doesNotMatch(chinese,/data-send-delegation/);
  assert.doesNotMatch(dossierMarkup(fullView,{...row,relation:'ally'},stats,'en'),/Send delegation/);

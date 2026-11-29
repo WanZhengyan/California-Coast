@@ -52,7 +52,7 @@ test('unplayed legacy tutorials gain the Easy governor, while learner orders and
   }
 });
 
-test('the guided Pasadena opening buys the quoted district and trains and moves a scout through regular orders',()=>{
+test('the guided Pasadena opening saves for the quoted district and trains and moves a scout through regular orders',()=>{
   const {lesson,play,view,reload,remember}=campaign();
   assert.equal(lesson().step,'found');
   play({type:'found',unit:lesson().unit.id});
@@ -66,14 +66,15 @@ test('the guided Pasadena opening buys the quoted district and trains and moves 
   assert.equal(lesson().step,'influence');
   const before=view();
   const quote=getBorderCharter(before,0,city);
-  assert.ok(quote.enabled);
+  assert.equal(quote.enabled,false);
+  assert.equal(quote.cost,12);
   assert.ok(quote.turns>1);
   assert.throws(()=>play({type:'charterBorder',city,tile:before.cities[0].tile}));
   reload();
   assert.equal(lesson().step,'influence');
-  play({type:'charterBorder',city,tile:quote.tile});
-  assert.equal(view().players[0].influence,before.players[0].influence-quote.cost);
-  assert.equal(view().board[quote.tile].owner,0);
+  assert.throws(()=>play({type:'charterBorder',city,tile:quote.tile}),/12 influence/);
+  assert.equal(view().players[0].influence,before.players[0].influence);
+  remember({seenInfluence:true});
   assert.equal(lesson().step,'turn');
   play(end);
   assert.equal(lesson().step,'wait');
@@ -81,6 +82,11 @@ test('the guided Pasadena opening buys the quoted district and trains and moves 
   assert.equal(lesson().step,'wait');
   play(end);
   assert.equal(lesson().step,'explore');
+  const funded=getBorderCharter(view(),0,city),balance=view().players[0].influence;
+  assert.ok(funded.enabled);
+  play({type:'charterBorder',city,tile:funded.tile,expectedInfluence:funded.cost});
+  assert.equal(view().players[0].influence,balance-funded.cost);
+  assert.equal(view().board[funded.tile].owner,0);
   const scout=lesson().unit;
   assert.equal(scout.type,'scout');
   const observation=view();

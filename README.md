@@ -20,8 +20,8 @@ In a new tutorial, your settler starts in Pasadena. One Easy computer rival alre
 
 Three decisions will get you through the opening.
 
-1. **What does the city need?** Start with a Scout to explore. Open **City production** to see the Settler card, your current population and the requirement of 3 residents to train or buy one. One resident leaves when the unit deploys, so a city of 3 goes back to 2. Choose Agronomy for food or Workshop Engineering to unlock the Workshop and speed up construction.
-2. **Do you need the next hex now?** Open **Influence** to see the next parcel and how long your city needs to claim it naturally. In a new campaign, an early charter within two hexes starts at 6 influence in Frontier, 12 in Industrial or 18 in Modern. The price rises for farther parcels and repeated purchases from the same city. The panel quotes only unclaimed land. A rival or ally keeps every hex it already controls. Expansion stops five hexes from the city center. To reach land farther away, found another city.
+1. **What does the city need?** Start with a Scout to explore. Open **City production** to see the Settler card, your current population and the requirement of 5 residents to train or buy one. A new city has room for three. A Granary adds two housing, and a food focus can help fill it. One resident joins the Settler when it deploys, taking a city of five back to four. Choose Agronomy for food or Workshop Engineering to unlock the Workshop and speed up construction.
+2. **Do you need the next hex now?** Open **Influence** to see the next parcel and how long your city needs to claim it naturally. In the Frontier era an immediate charter within two hexes starts at 12 influence. A direct claim on another eligible neutral tile starts at 6 influence plus 4 gold. Natural growth is free. The price rises for farther parcels and repeated purchases from the same city. The panel quotes only unclaimed land. A rival or ally keeps every hex it already controls. Expansion stops five hexes from the city center. To reach land farther away, found another city.
 3. **Who still needs orders?** Check the button at the lower right. Its number counts all remaining decisions, including technology, civics and city production. When it reads **Unit needs orders**, click it to select the unit on the map. Move it, or choose **Skip this turn** to leave it in place. You can select it again and use its remaining movement before ending the turn. Once you’ve handled every decision in a solo game, the button reads **End turn**.
 
 [![Close-up of the Unit needs orders button and its count of remaining decisions. Open the full campaign map.](./docs/art/turn-orders-detail.webp)](./docs/art/turn-orders.webp)
@@ -38,6 +38,12 @@ A city starting from zero invested production pays the following prices for adva
 | Escort Destroyer | 40 | 200 |
 | Armored Column | 44 | 220 |
 
+## Read your economic account
+
+Select **Assets** beside gold to see the value of what your civilization owns and how much it produces per turn. The account includes city centers, residents, completed buildings and wonders, improvements, military and civilian units, and stored goods. A building has the same asset value whether you completed it with production or bought it with gold. A city center is worth 12 points and a resident 2, so founding a one-resident city with your original 14-point Settler preserves its value.
+
+Gross output adds food, ordinary city production, science and culture at one point each, plus recurring gold before maintenance at three gold per point. For example, 6 food, 4 production, 3 science, 2 culture and 9 gross gold give 18 points of output per turn. The account shows the contribution from each source.
+
 ## Barracks, navigation and war support
 
 Research **Military Engineering**, open the city production panel, then choose a land tile for the **Barracks**. A city producing 8 per turn puts 10 toward each combat unit. Land recruits and purchases deploy at the barracks. A full site can send a recruit to an eligible neighboring hex. Ships launch from the harbor. Keeping the city garrison clear also leaves the option to buy a combat unit.
@@ -45,6 +51,16 @@ Research **Military Engineering**, open the city production panel, then choose a
 A **Scout** keeps its exploration role throughout the campaign. Train **Light Cavalry** separately for fast ground combat. At sea, **Celestial Navigation** extends a vessel’s sight to three hexes. Later, a shipyard can build the **Coastal Corvette**.
 
 Before attacking a contacted rival, open **Diplomacy**. Mobilizing with influence starts the war at even support. Striking first without mobilizing starts your side at −1. Each negative point reduces the damage your side deals to that opponent by 5%, up to 15%. Allies share support against that opponent. You can fund another rally every two rounds. The same influence also pays for land, so check your city’s next border quote before you commit.
+
+Influence prices depend on your era. Land prices below apply to the city’s first purchase within two hexes. Distance and prior purchases in the same city raise the price. An intelligence delegation reports for three rounds.
+
+| Order | Frontier | Industrial | Modern | Future |
+| --- | ---: | ---: | ---: | ---: |
+| Claim a neutral parcel | 6 | 12 | 20 | 30 |
+| Charter the next parcel immediately | 12 | 24 | 40 | 60 |
+| Send an intelligence delegation | 16 | 30 | 48 | 72 |
+
+A direct claim also takes 4 gold and one border order. Natural expansion remains free.
 
 Two world wonders give cities different reasons to compete for a site. The **California Aqueduct** adds 2 housing and up to 3 food from working farms and orchards. Build the **Hollywood Bowl** on a hill for 3 culture per turn. While that city holds a festival, it earns another 3 culture and 2 influence per turn. Each wonder can be completed once per campaign.
 
@@ -151,7 +167,7 @@ Human players press **Ready up** after joining. The agent runner readies its sea
 
 ![A ready host can select Start now or switch to the second spectator seat during the countdown.](./docs/art/lobby-start.jpg)
 
-When all playing seats belong to built-in computers or external agents, either spectator can select **1×**, **2×** or **4×** beside the map controls. Both spectators watch at the selected speed. At 1×, a move gets about three seconds and a battle or construction announcement gets about four. At 4×, those pauses shrink to about three quarters of a second and one second. When several cities finish projects in one harvest, the camera visits them in order. With **Follow the action** on, zoom in for a skirmish or out for the wider front. Drag the map to explore freely, then select **Follow the action** to resume tracking. [Run an agent or connect your own strategy](./AGENTS-PLAY.md)
+When all playing seats belong to built-in computers or external agents, either spectator can select **1×**, **2×** or **4×** beside the map controls. Both spectators watch at the selected speed. At 1×, a move gets about three seconds and a battle or construction announcement gets about four. At 4×, those pauses shrink to about three quarters of a second and one second. Computer and external-agent seats can assign ordinary work in up to eight different cities together. Their simultaneous city completions share a highlight. Expand **Recent actions** for each city and project. Unit moves, attacks and city batteries still play one at a time. With **Follow the action** on, zoom in for a skirmish or out for the wider front. Drag the map to explore freely, then select **Follow the action** to resume tracking. [Run an agent or connect your own strategy](./AGENTS-PLAY.md)
 
 For **Conquest**, eliminate every civilization outside your team. A rival with another city or a surviving Settler can still rebuild. Allies share the victory. For **Science**, complete the five Future technologies after Rocketry. The fifth discovery wins for the researching civilization and its allies. **Standard** allows either route. On the way, you can discover natural wonders, build one of four university wonders, send a delegation to a rival, or use a river or coastal harbor to move freight and ships.
 

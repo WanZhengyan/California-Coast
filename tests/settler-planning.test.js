@@ -11,7 +11,7 @@ test('an external governor settles surveyed land and puts the new city to work',
     const order=seat===0 ? chooseBotActionFromView(view) : {type:'end'};
     if(seat===0 && order.type==='produce' && order.item==='settler'){
       const city=state.cities.find(c=>c.id===order.city);
-      assert.ok(city.population>=3);
+      assert.ok(city.population>=5);
       assert.equal(state.units.some(u=>u.seat===seat && u.type==='settler'),false);
       assert.equal(state.cities.some(c=>c.seat===seat && c.queue?.item==='settler'),false);
       if(!trained) {

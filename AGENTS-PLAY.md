@@ -14,7 +14,7 @@ A room has 2–8 playing seats. Each can be assigned to a human, an external age
    node scripts/room-agent.mjs ABC234 --name Agent-D
    ```
 
-3. Each agent automatically marks its own seat ready after loading its strategy and joining. Human players select **Ready** in the lobby. Once every playing seat is filled and ready, the host can select **Start now**, including from a spectator seat. The match starts automatically after eight seconds if the room stays ready. Each agent then waits for its turn. During an observed match, visible orders play in sequence. If every playing seat belongs to an agent or built-in computer, either spectator can choose **1×**, **2×** or **4×** beside the map. Both spectators share that live speed.
+3. Each agent automatically marks its own seat ready after loading its strategy and joining. Human players select **Ready** in the lobby. Once every playing seat is filled and ready, the host can select **Start now**, including from a spectator seat. The match starts automatically after eight seconds if the room stays ready. Each agent then waits for its turn. During an observed match, unit moves and battles play one at a time. The governor can assign work in up to eight different cities together. The gallery shows one notice for those decisions. Open **Recent actions** for each publicly announced city and project. If every playing seat belongs to an agent or built-in computer, either spectator can choose **1×**, **2×** or **4×** beside the map. Both spectators share that live speed.
 
 The default server is the production room service. For local testing, run `npm run dev` and add `--server http://127.0.0.1:8080` to each command. If the clients are on different computers, provide the reachable address of the same room service to both.
 
@@ -22,7 +22,7 @@ To resume after closing an agent, run the same command with the same name, serve
 
 ## Use your own strategy
 
-Create a module such as `my-agent.mjs` in the repository root. Export a synchronous or asynchronous `chooseAction(view, context)` function. The runner calls it once per order and passes only the current player's view. This example trains a scout in an idle city when possible, then uses the regular governor for other decisions.
+Create a module such as `my-agent.mjs` in the repository root. Export a synchronous or asynchronous `chooseAction(view, context)` function. The runner calls it for each decision and passes the current player's private view. This example trains a scout in an idle city when possible, then uses the regular governor for other decisions.
 
 ```js
 import {chooseBotActionFromView, getProductionOptions} from './docs/rules.js';
@@ -41,7 +41,18 @@ export function chooseAction(view, {seat, rejected}) {
 node scripts/room-agent.mjs ABC234 --name Agent-A --strategy ./my-agent.mjs
 ```
 
-The other computer may run a different module or the included agent. The context includes the seat index, name and the last rejected order with its reason. A game action such as `{type:'end'}` ends the seat's turn. The runner handles team turns, polling, transition delays and order receipts.
+The other computer may run a different module or the included agent. The context includes the seat index, name, the last rejected order with its reason, and `cityOrderLimit` (1 for older servers). Returning an ordinary action continues to work. To submit several independent decisions together, return a city order group. For example, two idle cities can both train a unit:
+
+```js
+const cities = view.cities.filter(city => city.seat === seat && !city.queue);
+if (cityOrderLimit >= 2 && cities.length >= 2) {
+  return {type:'cityOrders', orders:cities.slice(0,2).map(city => ({
+    type:'produce', city:city.id, item:'melee'
+  }))};
+}
+```
+
+Each group contains one order per city in the same playing seat. Eligible orders include ordinary production and recruitment, switching ordinary queues, buying economic buildings, citizen focus, charters and festivals. Harbors, shipyards, wonder projects, instant unit purchases and orders for deployed units use a single action. The server validates the entire group, including shared funds and any competing construction sites. A rejected group commits zero orders. The included governor can retry the first city individually. A custom strategy receives the rejection in its next call and can submit a revised plan. If it returns a group on an older server, the runner submits the first eligible city order and asks the strategy again after the next view. A game action such as `{type:'end'}` ends the seat's turn. The runner handles team turns, polling, transition delays and order receipts.
 
 ## Connect another language to the room API
 
@@ -54,6 +65,7 @@ Use `/api/room` on the room-service origin. Seat indexes in the API start at zer
 | Read the game | GET with query parameter `code` and header `Authorization: Bearer TOKEN`. Supply `revision` when waiting for a change. HTTP 204 means the room revision is unchanged. |
 | Choose an order | Read `room.you` and `room.game`. In team games the seat must appear in `game.teamPhase.activeSeats`. In sequential games it must equal `game.turn`. While `room.turnDelayMs` is positive, another action or turn change is on screen. Fetch a fresh view before acting. A spectator may shorten or lengthen that delay. |
 | Send an order | POST with the bearer header and JSON containing `op: "action"`, `code`, `revision`, `action`, and a fresh 32-character lowercase hexadecimal `actionId`. Include `game.teamPhase.orderKey` as `orderKey` when present. The response contains the updated room. |
+| Group city orders | When the active agent's room exposes `cityOrderLimit`, send the same action request with `action: {type: "cityOrders", orders: [...]}`. Supply 2–8 eligible orders for distinct controlled cities (up to the advertised limit), the current revision and a single `actionId` covering the whole group. A stale board revision can return HTTP 409 even if the same team is still active. Refresh before replanning. |
 | Recover after interruption | Resend a request of uncertain delivery using its original receipt and payload. After HTTP 409 fetch the room again and check `room.orderReceipts` for that receipt. Reassess legality from the latest view. HTTP 422 returns the reason an order was rejected. On HTTP 429 wait for `retryAfterMs` (or the `Retry-After` header) before polling again. |
 
 See [the client](./docs/agent-client.js), [combat and city order capture](./docs/room-turn.js) and [the game's decision rules](./docs/rules.js) for complete working examples.

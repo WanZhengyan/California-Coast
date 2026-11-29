@@ -9,7 +9,7 @@ const index=gameGuideIndex(null);
 
 test('a query in either language finds a matching guide topic in the chosen display language',()=>{
   for(const [query,lang,chapter,title] of [
-    ['影响力','en','influence','Use your first 6 influence'],['production','zh-CN','city','粮食与生产'],
+    ['影响力','en','influence','Save or spend your first 6 influence'],['production','zh-CN','city','粮食与生产'],
     ['移动','en','start','Move a unit'],['scout','zh-CN','formations','侦察兵']
   ]){
     const [match]=searchGuide(index,query,lang);

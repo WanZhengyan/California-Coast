@@ -22,7 +22,8 @@ function settlerGrowth(report) {
   const outlook=report.starvationTurns ? 'Population loss' : report.growthTurns ? 'Next citizen' : 'Food balance';
   const amount=timed ? timed+(timed===1?' turn':' turns') : String(report.surplus);
   return '<dl class="work-growth"><div><dt>Current residents</dt><dd>'+report.population+' / '+SETTLER_MIN_POPULATION+
-    '</dd></div><div><dt>'+outlook+'</dt><dd>'+escape(amount)+'</dd></div></dl>';
+    '</dd></div><div><dt>'+outlook+'</dt><dd>'+escape(amount)+'</dd></div></dl>'+
+    (report.housing<SETTLER_MIN_POPULATION ? '<p class="works-reason">Increase housing so the city can grow to five residents. A Granary adds two spaces.</p>' : '');
 }
 export function orderButtons(option,allowed,growth) {
   const canBuy=option.kind!=='project' && !Object.hasOwn(WORLD_WONDERS,option.item) && !Object.hasOwn(SCENIC_WORKS,option.item);

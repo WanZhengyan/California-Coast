@@ -55,7 +55,7 @@ test('the treasury shows both balances, actual signed income and a route to spen
  const state={cities:[],players:[{capital:22,influence:8}],turn:0,round:2,phase:'playing'};
  const accounts=Object.fromEntries(Object.keys(RESOURCES).map(id=>[id,{stock:0,income:0}]));
  const html=ledgerBody(state,0,accounts,null,false,String,{capitalIncome:-2,influenceIncome:4});
- for(const token of ['Treasury</span> · 22','Influence</span> · 8','Income per turn</span> -2','Income per turn</span> +4','6 influence','data-influence-open'])assert.ok(html.includes(token),token);
+ for(const token of ['Treasury</span> · 22','Influence</span> · 8','Income per turn</span> -2','Income per turn</span> +4','12 influence','data-influence-open'])assert.ok(html.includes(token),token);
 });
 
 import {drawCivicBuilding} from '../docs/construction-art.js';

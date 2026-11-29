@@ -26,9 +26,11 @@ test('the opening explains how to spend starting influence and why income is zer
 test('a priced expansion targets the same district as the rules and reports its effects',()=>{
   const start=opening();
   const state=applyAction(start,0,{type:'found',unit:start.units.find(u=>u.seat===0).id});
+  assert.match(panel(state).cards[0].reason,/12 influence/);
+  state.players[0].influence=12;
   const model=panel(state),card=model.cards.find(c=>c.id==='border'),q=card.selected;
   assert.equal(card.reason,'');
-  assert.equal(q.cost,6);
+  assert.equal(q.cost,12);
   assert.equal(q.tile,q.action.tile);
   assert.match(q.detail,/\d+ \/ \d+/);
   assert.match(q.detail,/0\/8 to 0/);
@@ -62,9 +64,9 @@ test('the bilingual influence panel quotes a real land purchase and charter at t
   const player=state.players[0],city=state.cities[0];
   city.name='Preview City';
   for(const [era,tech,civ,claimFee,charterFee,switchFee] of [
-    ['Frontier',[],[],2,6,3],['Industrial',['steam'],[],4,12,5],['Modern',[],['publicRadio'],6,18,6]
+    ['Frontier',[],[],6,12,3],['Industrial',['steam'],[],12,24,5],['Modern',[],['publicRadio'],20,40,6],['Future',[],['climateCompacts'],30,60,6]
   ]){
-    Object.assign(player,{technologies:tech,civics:['publicWorks',...civ],capital:20,influence:30,policyRound:0});
+    Object.assign(player,{technologies:tech,civics:['publicWorks',...civ],capital:20,influence:100,policyRound:0});
     for(const lang of ['en','zh-CN']){
       const model=panel(state,lang),html=influencePanelHtml(model,lang);
       const claim=model.cards.find(c=>c.id==='claim').selected,charter=model.cards.find(c=>c.id==='border').selected;
@@ -78,16 +80,30 @@ test('the bilingual influence panel quotes a real land purchase and charter at t
       const price=(claimFee?claimFee+(lang==='en'?' influence':' 影响力')+' + ':'')+(lang==='en'?'4 gold':'4 金币');
       assert.ok(html.includes((lang==='en'?'Claim district · ':'拓展领土 · ')+price));
       const claimed=applyAction(state,0,claim.action),expanded=applyAction(state,0,charter.action);
-      assert.equal(claimed.players[0].influence,30-claimFee);
+      assert.equal(claimed.players[0].influence,100-claimFee);
       assert.equal(claimed.players[0].capital,16);
-      assert.equal(expanded.players[0].influence,30-charterFee);
+      assert.equal(expanded.players[0].influence,100-charterFee);
       assert.ok(cityProfilePage(expanded,0,city.id,'history').includes(charterFee+' influence'));
       assert.ok(translate(expanded.log.at(-1).text,'zh-CN').includes(charterFee+' 点影响力'));
     }
   }
   player.influence=0;
   const locked=panel(state,'zh-CN');
-  assert.match(locked.cards.find(c=>c.id==='claim').reason,/需要 6 .*影响力/);
-  assert.match(locked.cards.find(c=>c.id==='border').reason,/需要 18 .*影响力/);
+  assert.match(locked.cards.find(c=>c.id==='claim').reason,/需要 30 .*影响力/);
+  assert.match(locked.cards.find(c=>c.id==='border').reason,/需要 60 .*影响力/);
   assert.match(influencePanelHtml(locked,'zh-CN'),/data-issue="claim" disabled/);
+});
+
+test('the bilingual city quote explains repeat spending and the actual price fits the city balance',()=>{
+  const start=opening(),s=applyAction(start,0,{type:'found',unit:start.units[0].id});
+  const city=s.cities[0];
+  s.players[0].influence=90;
+  city.borderPurchases=2;
+  const en=panel(s).cards.find(card=>card.id==='border').selected;
+  const zh=panel(s,'zh-CN').cards.find(card=>card.id==='border').selected;
+  assert.equal(en.cost,18);
+  assert.equal(zh.cost,en.cost);
+  assert.match(en.detail,/12 base \+ 6 for prior purchases/);
+  assert.match(zh.detail,/基础 12 \+ 此前购地 6/);
+  assert.equal(applyAction(s,0,en.action).players[0].influence,72);
 });

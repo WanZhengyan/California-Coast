@@ -4,6 +4,7 @@ import {
   BUILDINGS, applyAction, createGame, getProductionOptions, getResearchOptions
 } from '../docs/rules.js';
 import {councilCourse} from '../docs/council-path.js';
+import {SETTLER_MIN_POPULATION,SETTLER_RESIDENT_COST} from '../docs/population.js';
 import {revisionOf} from '../docs/works.js';
 
 const projects=['shop','academy','grainMill','foundry','printingHouse'];
@@ -39,12 +40,14 @@ function play(index) {
     const unlocked=state.players[0].technologies.includes(target);
     if(unlocked)unlockedRound??=state.round;
     else assert.ok(!options().some(o=>o.item===item));
-    if(city().population>=3)eligibilityRound??=state.round;
+    if(city().population>=SETTLER_MIN_POPULATION)eligibilityRound??=state.round;
     if(!city().queue) {
       const choices=options();
-      if(!settlerRound && city().population>=3) {
+      if(!settlerRound && city().population>=SETTLER_MIN_POPULATION) {
         assert.ok(choices.find(o=>o.item==='settler')?.enabled);
         act({type:'produce',city:id,item:'settler'});
+      } else if(!city().buildings.includes('granary')) {
+        act({type:'produce',city:id,item:'granary'});
       } else if(item==='foundry' && !city().buildings.includes('workshop') && choices.find(o=>o.item==='workshop')?.enabled) {
         act({type:'produce',city:id,item:'workshop'});
       } else if(!city().buildings.includes(item)) {
@@ -61,9 +64,9 @@ function play(index) {
     act({type:'end'});
     if(before.queue?.item==='settler' && !city().queue) {
       assert.ok(state.units.some(u=>u.type==='settler'));
-      // Initial housing caps the city at 3. One inhabitant moves out on completion.
-      assert.equal(before.population,3);
-      assert.equal(city().population,2);
+      // The Granary provides enough housing to recruit the first settler.
+      assert.equal(before.population,SETTLER_MIN_POPULATION);
+      assert.equal(city().population,before.population-SETTLER_RESIDENT_COST);
       settlerRound=state.round;
     }
   }

@@ -11,7 +11,7 @@ const usage = [
   'Usage: node scripts/room-agent.mjs ROOMCODE --name NAME [options]',
   '',
   '  --strategy FILE   JavaScript module exporting chooseAction(view, context).',
-  '                    Uses the built-in governor when omitted.',
+  '                    Uses the built-in governor and groups independent city orders by default.',
   '  --server URL      Room service origin. Defaults to the official service.',
   '  --state-dir DIR   Private reconnect ticket directory. Defaults to ~/.civilization-ca/agents.',
   '  --help, -h        Show this help.'
@@ -51,7 +51,7 @@ async function main() {
     if (event.type === 'joined') console.log(name + ' joined ' + code + ' in player seat ' + (event.seat + 1) + '.');
     if (event.type === 'ready') console.log(name + ' is ready. The match starts automatically once all playing seats are ready.');
     if (event.type === 'turn') console.log('Turn ' + event.round + ' · ' + name);
-    if (event.type === 'order') console.log('  ' + event.action);
+    if (event.type === 'order') console.log('  ' + (event.cities ? 'Managed '+event.cities+' cities together' : event.action));
     if (event.type === 'retry' || event.type === 'rejected') console.warn(event.message);
     if (event.type === 'finished') console.log('Campaign complete. Winning seats: ' + event.winners.map(seat => seat + 1).join(', '));
   };

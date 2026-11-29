@@ -185,7 +185,7 @@ test('a player can search the official field guide, open a topic, and return to 
   const input=page.dialog.querySelector('#guide-query'),results=page.dialog.querySelector('#guide-results');
   input.value='影响力';
   input.dispatchEvent(new Event('input'));
-  assert.match(results.innerHTML,/Use your first 6 influence/);
+  assert.match(results.innerHTML,/Save or spend your first 6 influence/);
   results.onclick({target:{closest:()=>({dataset:{match:'0'}})}});
   assert.match(page.dialog.innerHTML,/aria-selected="true" data-act="guide-influence"/);
   assert.equal(page.dialog.querySelector('[data-guide-target="topic-0"]').scrolled,true);
@@ -319,6 +319,33 @@ test('reopening a tutorial saved during the Easy turn finishes that turn once an
   assert.equal(resumed.id,slot.id);
   assert.deepEqual(resumed.progress,slot.progress);
   assert.equal(storage.has(SOLO_KEY),false);
+});
+
+test('a solo governor assigns five city queues together and resumes on the human turn',async t=>{
+  let state=createGame([{name:'Player'},{name:'Governor',bot:true}],'la',{mapSize:'large',difficulty:'hard',seed:86322});
+  state=applyAction(state,0,{type:'found',unit:state.units.find(unit=>unit.seat===0).id});
+  state=applyAction(state,0,{type:'end'});
+  const storage=new Map([[SOLO_KEY,JSON.stringify(state)]]);
+  t.mock.timers.enable({apis:['setTimeout']});
+  const page=await openPage('https://example.test/Civilization-CA/game.html#campaign',storage);
+  let groupedCityCount=0;
+  for(let tick=0;page.view.busy && tick<32;tick++){
+    t.mock.timers.tick(80);
+    await Promise.resolve();
+    const after=JSON.parse(storage.get(SOLO_KEY));
+    const newEvents=after.log.slice(state.log.length);
+    const group=newEvents.filter(event=>event.type==='produce' && event.cityBatch);
+    if(group.length){
+      assert.equal(new Set(group.map(event=>event.cityBatch)).size,1);
+      assert.equal(new Set(group.map(event=>event.city)).size,group.length);
+      assert.ok(newEvents.every(event=>!['move','attack','cityBattery'].includes(event.type)));
+      groupedCityCount=Math.max(groupedCityCount,group.length);
+    }
+    state=after;
+  }
+  assert.equal(groupedCityCount,5);
+  assert.equal(state.turn,0);
+  assert.equal(page.view.busy,false);
 });
 
 test('two tabs running different regions can each reload their own latest solo turn',async()=>{
