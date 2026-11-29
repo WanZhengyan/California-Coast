@@ -117,7 +117,9 @@ export function roomSetupFields(config,disabled=false) {
   const unequal=new Set(sizes.values()).size>1;
   const teamHelp=[...sizes.values()].some(count=>count>1) ? '<p class="room-rule">Allies act together. Mark ready when you finish. The next team starts once every active ally is ready.</p>' : '';
   const agents=config.seats.filter(s=>s.kind==='agent').length;
-  return count+'<div class="room-seats">'+seats+'</div>'+spectatorSeatFields(flags,disabled)+compareCivilizations()+
+  const galleryNote=config.seats.every(seat=>seat.kind==='bot')
+    ? '<p class="room-rule">In a computer-only game, the host takes a spectator seat and chooses Ready up in the lobby.</p>':'';
+  return count+'<div class="room-seats">'+seats+'</div>'+spectatorSeatFields(flags,disabled)+galleryNote+compareCivilizations()+
     (agents?'<p class="room-rule"><strong>External agents to invite</strong> · '+agents+'</p>':'')+teamHelp+'<p class="room-rule">Allies share sight, discoveries and victory. Each player commands their own units and treasury.</p>'+
     '<p class="room-rule">The starting team is drawn at random.</p>'+
     (unequal?'<p class="room-rule">Teams are uneven. Each civilization controls its own cities and units.</p>':'')+
