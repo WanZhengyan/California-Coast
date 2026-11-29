@@ -1229,7 +1229,7 @@ function nextReady(){
 function showRoster(type){activeRoster=type;roster()}
 function toggleLayers(open){el("layers-menu").hidden=!open;el("layers").setAttribute("aria-expanded",String(open))}
 function mount(){
-  spectatorBoard=mountSpectatorBoard(el('spectator-board'),()=>Game.open('multiplayer'));
+  spectatorBoard=mountSpectatorBoard(el('spectator-board'),()=>Game.open('multiplayer'),Game.setWatchSpeed);
   const reliefPreference='civilization-ca.relief-view.v1';
   let reliefView=true;
   try {reliefView=localStorage.getItem(reliefPreference)!=='false';} catch {/* Rendering still works when browser storage is unavailable. */}

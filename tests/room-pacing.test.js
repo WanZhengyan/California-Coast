@@ -45,6 +45,9 @@ test('only occupied galleries slow bot map orders; one harvest can show several 
 test('a watched agent match holds the opening and each new side for one second of server time',()=>{
   const room=watchedRoom();
   markTurnHandoff(room,null,100);
+  assert.equal(remainingTurnDelay(room,100),0,'an empty gallery does not delay agents');
+  room.members[0].spectators[1].hash='viewer';room.members[0].audienceUntil=30100;
+  markTurnHandoff(room,null,100);
   assert.equal(remainingTurnDelay(room,100),1000);
   assert.equal(remainingTurnDelay(room,1099),1);
   assert.equal(remainingTurnDelay(room,1100),0);
@@ -68,6 +71,7 @@ test('a watched agent match holds the opening and each new side for one second o
 test('sequential turns, ordinary matches and unopened observer galleries keep their intended pace',()=>{
   const room=watchedRoom();
   delete room.game.teamPhase;
+  room.members[0].spectators[1].hash='viewer';room.members[0].audienceUntil=30100;
   const previous=room.game;
   room.game={...previous,turn:1};
   markTurnHandoff(room,previous,100);

@@ -45,6 +45,12 @@ There are no open seats. You can wait in the lobby.|目前没有空闲席位，�
 Closing an occupied spectator seat returns its viewer to the lobby.|关闭已有人入座的观战席后，观战者将返回大厅。
 Enter a room code or invitation link, then choose a seat in the lobby.|输入房间码或邀请链接，再到大厅选择席位。
 Computers ready|电脑就绪
+Only a seated spectator can change playback speed.|只有已入座的观众可以调整对局速度。
+Playback speed can be changed during a live match.|可以在对局进行期间调整速度。
+Playback speed is available when every player is a computer or an external agent.|参战方均为电脑或外部智能体时，观众可以调整对局速度。
+Choose a playback speed of 1×, 2× or 4×.|请选择 1×、2× 或 4× 对局速度。
+Choose a valid room revision.|请刷新房间状态后重试。
+The playback speed changed. Review the current speed.|另一位观众已更改对局速度，请查看当前设置。
 Only the host in a spectator seat can ready a computer-only match.|全电脑对局只能由进入观战席的房主确认准备。
 The host must take a spectator seat and ready up before starting.|房主需要先进入观战席并点击“准备就绪”，才能开局。
 In a computer-only game, the host takes a spectator seat and chooses Ready up in the lobby.|全电脑对局需要房主先在大厅进入观战席，再点击“准备就绪”。

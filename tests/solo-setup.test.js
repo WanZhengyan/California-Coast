@@ -546,11 +546,16 @@ test('a visiting spectator can watch a computer-only lobby but cannot start its 
 test('the playing host controls only their own readiness and can cancel the lobby countdown',async t=>{
   t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
   const fixture=roomFixture(t);
-  t.mock.method(globalThis,'fetch',(url,options)=>fixture.fetch(url,options));
+  const speedChanges=[];
+  t.mock.method(globalThis,'fetch',(url,options)=>{
+    if(options.method==='POST' && JSON.parse(options.body).op==='watchSpeed')speedChanges.push(url);
+    return fixture.fetch(url,options);
+  });
   t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
   const page=await openPage('https://example.test/Civilization-CA/game.html?setup=host',new Map());
   page.select('roomSeatCount','3');
   page.select('seat-kind-2','bot');
+  page.toggle('spectatorSeat-0',true);
   page.submit({name:'Playing host'});
   await until(()=>page.dialog.innerHTML.includes('data-act="seat-player-0"') && !page.dialog.innerHTML.includes('data-act="seat-player-0" disabled'),'host entered unseated');
   assert.doesNotMatch(page.dialog.innerHTML,/data-act="ready-up"/);
@@ -585,6 +590,15 @@ test('the playing host controls only their own readiness and can cancel the lobb
   page.click('start');
   await until(()=>page.view?.room?.phase==='playing' && !page.view.busy,'host entered the board immediately');
   assert.equal(page.dialog.open,false);
+  assert.equal(page.view.room.watchSpeed,undefined);
+  await page.Game.setWatchSpeed(2);
+  const viewer=await openPage('https://example.test/Civilization-CA/game.html?room='+code+'&watch=1',new Map());
+  viewer.submit({name:'Audience',code});
+  await until(()=>viewer.view?.spectating && !viewer.view.busy,'spectator can watch the mixed human campaign');
+  assert.equal(viewer.view.room.watchSpeed,undefined);
+  await viewer.Game.setWatchSpeed(4);
+  assert.deepEqual(speedChanges,[],'neither the player nor the viewer can accelerate a human campaign');
+
 });
 
 test('the same room member can switch player and spectator seats before launch and recover from an invitation',async t=>{
@@ -675,6 +689,43 @@ test('a visitor can take the next slot in an upgraded flexible lobby without req
   assert.doesNotMatch(guest.dialog.innerHTML,/data-act="seat-player-2"/);
   guest.click('ready-up');
   await until(()=>guest.dialog.innerHTML.includes('Campaign starts in 8 seconds'),'two are enough to start');
+});
+
+test('a spectator can change and receive the room-wide speed through the normal live session',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
+  const fixture=roomFixture(t),writes=[];
+  t.mock.method(globalThis,'fetch',(url,options)=>{
+    if(options.method==='POST')writes.push(JSON.parse(options.body));
+    return fixture.fetch(url,options);
+  });
+  t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
+  const host=await fixture.call('POST',{op:'create',name:'Host',hostRole:'organizer',
+    seats:[{kind:'bot',team:0},{kind:'bot',team:1}],spectatorSeats:[true,true]},null,201);
+  const code=host.room.code;
+  const watch=(await fixture.call('POST',{code,op:'chooseSeat',role:'spectator',seat:0,revision:host.room.revision},host.token)).room;
+  const ready=(await fixture.call('POST',{code,op:'ready',ready:true,revision:watch.revision},host.token)).room;
+  await fixture.call('POST',{code,op:'start',revision:ready.revision},host.token);
+  const guest=await openPage('https://example.test/Civilization-CA/game.html?room='+code+'&watch=1',new Map());
+  guest.submit({code,name:'Second viewer'});
+  await until(()=>guest.view?.room?.watchSpeed===1 && !guest.view.busy,'ordinary speed is shown on first joining');
+  const before=writes.length;
+  await guest.Game.setWatchSpeed(1);
+  await guest.Game.setWatchSpeed(3);
+  assert.equal(writes.length,before,'unchanged and invalid selections do not send requests');
+  await guest.Game.setWatchSpeed(4);
+  assert.equal(guest.view.room.watchSpeed,4);
+  assert.equal(writes.at(-1).op,'watchSpeed');
+  assert.equal(writes.at(-1).speed,4);
+  assert.equal(writes.at(-1).code,code);
+  let resumed=0;
+  document.addEventListener('civitas-watch-current',()=>resumed++);
+  guest.poll();
+  await until(()=>resumed===1,'returning to an unchanged live gallery confirms the foreground 204');
+  const owner=(await fixture.call('GET',{code},host.token)).room;
+  assert.equal(owner.watchSpeed,4,'the other spectator reads the shared selection');
+  await fixture.call('POST',{code,op:'watchSpeed',speed:2,revision:owner.revision},host.token);
+  guest.poll();
+  await until(()=>guest.view.room.watchSpeed===2,'a remote speed change reaches the same running board');
 });
 
 test('a neutral guest sees only the live lobby until seated and loses the board when the gallery closes',async t=>{

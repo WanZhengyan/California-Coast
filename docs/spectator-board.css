@@ -19,7 +19,7 @@
 .watch-button:hover,.watch-seat:hover {background:#345047}
 .watch-button:focus-visible,.watch-seat:focus-visible,.watch-chronicle summary:focus-visible {outline:2px solid #f6d692;outline-offset:2px}
 .watch-button[aria-pressed=true] {background:#c8decc;color:#172f28;border-color:#c8decc}
-.watch-button:disabled,.watch-seat:disabled {cursor:default;opacity:.55}
+.watch-button:disabled,.watch-button[aria-disabled=true],.watch-seat:disabled {cursor:default;opacity:.55}
 .watch-roster {display:flex;gap:.4rem;overflow-x:auto;padding:.15rem max(1rem,env(safe-area-inset-right)) .55rem max(1rem,env(safe-area-inset-left));border-bottom:1px solid #aa9973}
 .watch-seat {white-space:nowrap;background:#1b302d;display:flex;gap:.45rem;align-items:center;min-height:2rem;font-size:.86rem}
 .watch-seat::before {content:"";width:.68rem;height:.68rem;border-radius:50%;background:var(--civ-color);flex-shrink:0}
@@ -36,6 +36,10 @@
 .watch-notice.is-past small,.watch-notice.is-past strong {color:#c3d2c8}
 .watch-tools {display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
 .watch-tools .watch-button {font-size:.89rem}
+.watch-speed {display:inline-flex;align-items:center;max-width:100%;flex-wrap:wrap;gap:.18rem}
+.watch-speed[hidden] {display:none}
+.watch-speed-label {margin-right:.2rem;color:#e1dcc9;font-size:.86rem}
+.watch-speed .watch-button {min-width:2.45rem;font-variant-numeric:tabular-nums}
 .watch-zoom {min-width:3.1em;text-align:center;font-variant-numeric:tabular-nums;color:#e1dcc9}
 .watch-cities {min-width:4rem;max-width:12rem}
 .watch-chronicle,.watch-inspection {margin:.4rem 0 0}

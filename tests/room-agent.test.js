@@ -118,6 +118,58 @@ test('the agent waits for the turn handoff and returns the final result', async 
   assert.deepEqual(room.game.winners,[0]);
 });
 
+test('an agent rechecks a long presentation hold and replans from the board after a spectator speeds it up', async () => {
+  const code='ABC234', ticket='a'.repeat(48), waits=[], attempts=[], reads=[];
+  const active={phase:'playing',round:1,turn:0,teamPhase:{activeSeats:[0,1],readySeats:[],orderKey:'allies'}};
+  const room={code,you:1,phase:'playing',players:[{controller:'agent'},{controller:'agent'}],orderReceipts:[]};
+  const frames=[
+    {revision:11,turnDelayMs:450},
+    {revision:11,turnDelayMs:0},
+    {revision:13,turnDelayMs:0}
+  ];
+  const snapshot=frame=>({...room,...frame,game:{...active,observedRevision:frame.revision}});
+  const fetchImpl=async (url,options)=>{
+    const body=options.body && JSON.parse(options.body);
+    if(body?.op==='join')return Response.json({token:ticket,room:snapshot({revision:10,turnDelayMs:12000})});
+    if(!body){
+      assert.equal(url.searchParams.has('revision'),false,'refresh timing even when the map revision is unchanged');
+      const frame=frames.shift();
+      reads.push(frame.revision);
+      return Response.json({room:snapshot(frame)});
+    }
+    attempts.push(body);
+    if(attempts.length===1)return Response.json({error:'An ally moved first.',retryAfterMs:6000},{status:429});
+    return Response.json({room:{...room,phase:'finished',game:{winners:[0,1]}}});
+  };
+  const result=await playRoomAgent({server:'https://game.test',code,name:'Ally',ticket,fetchImpl,
+    wait:async ms=>{waits.push(ms);},chooseAction:view=>({type:'move',tile:'tile-'+view.observedRevision})});
+  assert.deepEqual(reads,[11,11,13]);
+  assert.equal(waits.length,3);
+  assert.ok(waits[0]>=600 && waits[0]<=1500 && waits[2]>=600 && waits[2]<=1500);
+  assert.equal(waits[1],450);
+  assert.deepEqual(attempts.map(order=>[order.revision,order.action.tile]),[[11,'tile-11'],[13,'tile-13']]);
+  assert.equal(result.phase,'finished');
+});
+
+test('contested spectator playback slots cannot exhaust the external agent’s per-turn order budget', async () => {
+  const code='ABC234', ticket='a'.repeat(48);
+  const room={code,you:0,phase:'playing',revision:4,players:[{controller:'agent'}],orderReceipts:[],
+    game:{phase:'playing',turn:0,round:3}};
+  let attempts=0, waits=0;
+  const fetchImpl=async (url,options)=>{
+    const body=options.body && JSON.parse(options.body);
+    if(body?.op==='join')return Response.json({token:ticket,room});
+    if(!body)return Response.json({room});
+    assert.equal(body.action.type,'move');
+    if(++attempts<=193)return Response.json({error:'Another agent acted.',retryAfterMs:25},{status:429});
+    return Response.json({room:{...room,phase:'finished',game:{winners:[0]}}});
+  };
+  await playRoomAgent({server:'https://game.test',code,name:'Ally',ticket,fetchImpl,
+    wait:async ms=>{assert.equal(ms,25);waits++;},chooseAction:()=>({type:'move',tile:'1,1'})});
+  assert.equal(attempts,194);
+  assert.equal(waits,193);
+});
+
 
 test('reconnecting an already-ready agent or joining a legacy lobby simply resumes polling', async () => {
   for (const check of [true, false]) {

@@ -682,6 +682,17 @@ function projectedRoute(g,model,scale) {
   g.beginPath();g.arc(x,y+4,5.4,0,Math.PI*2);g.fill();g.stroke();
   g.restore();
 }
+function addUnitMotion(model,event,unit,start,speed=1) {
+  if(!unit)return 0;
+  const path=event.type==='move' && event.path?.length>=2 ? event.path : [event.from,event.tile];
+  if(path.some(id=>!model.byId.has(id)))return 0;
+  const span=(event.type==='move'?Math.max(470,Math.min(1500,(path.length-1)*410+110)):950)/speed;
+  const defender=event.type==='attack' && event.defenderType!=='city'
+    ? model.units.find(v=>event.defenderId!=null?v.id===event.defenderId:v.tile===event.tile && v.id!==unit.id) : null;
+  model.motions.push({kind:event.type,unit,defender,garrison:(event.cityGarrison || []).map(g=>g.id),
+    from:event.from,tile:event.tile,path,damage:event.damage||0,retaliation:event.retaliation||0,start,end:start+span});
+  return span;
+}
 function updateBattleMotion(model,state,now) {
   const log=Array.isArray(state.log)?state.log:[];
   const mark=e=>JSON.stringify([e.round,e.type,e.seat,e.unit,e.from,e.tile,e.path,e.text,e.damage,e.retaliation]);
@@ -696,13 +707,7 @@ function updateBattleMotion(model,state,now) {
   const after=new Map((state.units||[]).map(u=>[u.id,u]));
   let offset=0;
   for(const e of recent.filter(e=>e.type==='move'||e.type==='attack').slice(-12)){
-    const u=before.get(e.unit)||after.get(e.unit);if(!u)continue;
-    const path=e.type==='move'&&e.path?.length>=2?e.path:[e.from,e.tile];
-    if(path.some(id=>!model.byId.has(id)))continue;
-    const span=e.type==='move'?Math.max(470,Math.min(1500,(path.length-1)*410+110)):950;
-    const defender=e.type==='attack' && e.defenderType!=='city'
-      ? model.units.find(v=>e.defenderId!=null?v.id===e.defenderId:v.tile===e.tile && v.id!==u.id) : null;
-    model.motions.push({kind:e.type,unit:u,defender,garrison:(e.cityGarrison || []).map(g=>g.id),from:e.from,tile:e.tile,path,damage:e.damage||0,retaliation:e.retaliation||0,start:now+offset,end:now+offset+span});
+    const span=addUnitMotion(model,e,before.get(e.unit)||after.get(e.unit),now+offset);
     offset+=Math.min(span*.37,185);
   }
   // A restored game snapshot may arrive between log writes; still move existing units visibly.
@@ -1080,7 +1085,7 @@ export function createAtlas(host, options = {}) {
   host.appendChild(canvas);
   const ctx=canvas.getContext('2d'), input=new AbortController(), pointers=new Map();
   let tiles=options.tiles||getMap('la').tiles, model={selectedId:options.selectedId||null,hoverId:null,board:{},players:[],units:[],cities:[],cityTiles:new Set(),hitUnits:[],motions:[],selectedUnitId:null,haveState:false,moveTiles:[],attackTiles:[],byId:new Map(tiles.map(t=>[t.id,t]))};
-  let replay=null,returnCamera=null,lastCameraInput=-Infinity;
+  let replay=null,returnCamera=null,lastCameraInput=-Infinity,spectatorSpeed=1;
   function manualCamera(){returnCamera=null;lastCameraInput=performance.now();}
   let background=null,boxW=1,boxH=1,base=1,zoom=1,cx=0,cy=0,request=0,resizeFrame=0,tween=0;
   let reliefView=options.reliefView!==false, reliefKey='',reliefWindow=null;
@@ -1401,7 +1406,7 @@ export function createAtlas(host, options = {}) {
       }
       if(state.players)model.players=state.players;
       if(Array.isArray(state.units)){
-        updateBattleMotion(model,state,performance.now());
+        if(!options.spectatorPlayback)updateBattleMotion(model,state,performance.now());
         model.units=model.fog?state.units.filter(u=>model.fog.visible.has(u.tile)):state.units;
         model.stackedTiles=new Set();
         const occupied=new Set();
@@ -1430,6 +1435,30 @@ export function createAtlas(host, options = {}) {
       if(Object.hasOwn(o,'cityLabelPicking'))model.cityLabelPicking=o.cityLabelPicking;
       if(model.previewPath?.length && !model.moveTiles.includes(model.previewPath.at(-1)))model.previewPath=[];
       schedule();return api;
+    },
+    setSpectatorSpeed(speed) {
+      if(!options.spectatorPlayback || spectatorSpeed===speed)return;
+      const now=performance.now(),scale=spectatorSpeed/speed;
+      for(const motion of model.motions){
+        motion.start=now+(motion.start-now)*scale;
+        motion.end=now+(motion.end-now)*scale;
+      }
+      if(replay){
+        replay.start=now+(replay.start-now)*scale;
+        replay.duration*=scale;
+      }
+      spectatorSpeed=speed;
+      schedule();
+    },
+    playSpectatorAction(event,report,unit) {
+      if(!options.spectatorPlayback)return;
+      model.motions=[];replay=null;
+      if(report)api.playBattle(report,false,1100/spectatorSpeed,false);
+      else if(event.type==='move' || event.type==='attack'){
+        if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+          addUnitMotion(model,event,unit,performance.now(),spectatorSpeed);
+      }
+      schedule();
     },
     playBattle(report,manual,duration,recenter=true){
       const points=battleMarkers(report,model.byId);if(!points)return;

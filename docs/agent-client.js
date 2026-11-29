@@ -2,6 +2,8 @@ import {chooseBotActionFromView} from './rules.js';
 import {captureRoomOrder, roomSeatTurn} from './room-turn.js';
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+// A spectator can speed up a long sequence of project or battle highlights mid-turn.
+const MAX_PACE_WAIT_MS = 1200;
 
 export class RoomRequestError extends Error {
   constructor(status, payload, retryAfterMs) {
@@ -91,7 +93,7 @@ export async function playRoomAgent({
       continue;
     }
     if (room.turnDelayMs > 0) {
-      await wait(room.turnDelayMs);
+      await wait(Math.min(room.turnDelayMs, MAX_PACE_WAIT_MS));
       room = (await request()).room;
       continue;
     }
@@ -115,7 +117,9 @@ export async function playRoomAgent({
     } catch (error) {
       if (!(error instanceof RoomRequestError)) throw error;
       if (error.status === 429) {
-        await wait(error.retryAfterMs || 1000);
+        // An ally may have just taken the next visible action. Keep our order budget.
+        attempts--;
+        await wait(Math.min(error.retryAfterMs || 1000, MAX_PACE_WAIT_MS));
       } else if (error.status === 422) {
         // Fog can invalidate an order. Let custom policies revise it; pass after a repeat.
         if (rejected && JSON.stringify(rejected.action) === JSON.stringify(action)) attempts = 192;

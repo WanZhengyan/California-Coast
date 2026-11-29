@@ -8,7 +8,7 @@ test('both multiplayer entry routes load the same content-addressed room modules
   const html=readFileSync(shell,'utf8');
   const imports=JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
   const resources=[...Object.values(imports),...Array.from(html.matchAll(/(?:src|href)="(\.\/[^"]+\?asset=[^"]+)"/g),m=>m[1])];
-  for(const file of ['game.js','room-setup.js','spectator-actions.js','spectator-board.js','atlas.js','i18n.js','zh-catalog.js']) {
+  for(const file of ['game.js','room-turn.js','room-setup.js','spectator-actions.js','spectator-board.js','atlas.js','i18n.js','zh-catalog.js']) {
     assert.ok(imports['./'+file],file+' must bypass previously cached multiplayer modules');
   }
   for(const file of ['hud.js','regions.css','spectator-board.css','title-screen.css']) {

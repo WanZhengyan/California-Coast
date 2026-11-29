@@ -3,7 +3,7 @@
 ## v7.3.1 — Read the next turn order at a glance
 
 - The host sees **Start now** and readiness at the top of the lobby. Players and spectators can see their current seat and switch directly before the campaign starts.
-- Spectators can follow computer moves individually, with longer pauses for combat and construction and a map location for each highlight.
+- Spectators can watch computer and external agent actions in order. In rooms played entirely by computers or agents, either spectator can change the live speed to 1×, 2× or 4×, including during a battle or construction announcement.
 - Territory borders show which side owns the land. A solid line with a band on the owned side marks neutral ground. A dashed line separates the two civilization colors at a shared border. The Layers menu illustrates both.
 - Conquest now requires the elimination of every civilization outside your team. A surviving city or Settler keeps its civilization in play. The victory panel counts the remaining rivals.
 - A combat unit can share a hex with one friendly noncombat unit. A garrison blocks another combat purchase in its city. Training deploys the new unit nearby if its usual slot is occupied.

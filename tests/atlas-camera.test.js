@@ -98,7 +98,8 @@ function harness(t,{width=1100,height=760,reliefView=true,insets={left:140,right
   };
   const project=(x,y)=>point(matrix(),x,y);
   const underlying=(x,y)=>{const m=matrix();return chartHit((x-m[4])/m[0],(y-m[5])/m[3],id=>allTiles.some(tile=>tile.id===id));};
-  return {atlas,flush,emit,click,matrix,project,underlying,selected,hovered,zooms,tiles:allTiles,
+  const drawOnce=()=>{const batch=[...frames.values()];frames.clear();for(const draw of batch)draw(performance.now());return frames.size>0;};
+  return {atlas,flush,drawOnce,emit,click,matrix,project,underlying,selected,hovered,zooms,tiles:allTiles,
     view:chartViewport(width,height,insets),calls:visibleCanvas.context.calls,events,captures,get removed(){return removed;}};
 }
 
@@ -229,6 +230,34 @@ test('destroy removes input handlers and scheduled painting',t=>{
   const h=harness(t);h.flush();h.atlas.destroy();
   assert.equal(h.removed,true);assert.equal(h.events.size,0);assert.equal(h.captures.size,0);
   h.emit('keydown',{key:'Enter'});assert.equal(h.selected.length,0);
+});
+
+test('the spectator atlas waits for queued motion, retimes a running march and plays one battle at its current speed',t=>{
+  let time=1000;
+  t.mock.method(performance,'now',()=>time);
+  const h=harness(t,{cameraOptions:{spectatorPlayback:true}});
+  t.mock.method(window,'matchMedia',()=>({matches:false}));
+  const unit={id:'scout',type:'scout',seat:0,tile:'3,3',hp:40,maxHp:65};
+  const opening={round:1,type:'start'};
+  const move={round:1,seat:0,type:'move',unit:unit.id,from:unit.tile,tile:'4,3',path:['3,3','4,3']};
+  const arrived={...unit,tile:move.tile};
+  h.atlas.update({units:[unit],players:[{color:'#efbb62'}],log:[opening]});
+  h.flush();
+  h.atlas.update({units:[arrived],log:[opening,move]});
+  assert.equal(h.drawOnce(),false,'a spectator snapshot does not auto-animate future orders');
+  const camera=h.atlas.cameraView();
+  h.atlas.setSpectatorSpeed(4);h.atlas.playSpectatorAction(move,null,arrived);
+  assert(h.drawOnce());
+  time+=60;h.atlas.setSpectatorSpeed(2);
+  time+=139;assert(h.drawOnce());
+  time+=1;assert.equal(h.drawOnce(),false,'240 ms at 1× had elapsed; the remaining 280 ms took 140 at 2×');
+  const report={id:1,attacker:{kind:'unit',seat:0,type:'scout',tile:'4,3'},target:{kind:'unit',seat:1,type:'melee',tile:'5,3'},
+    outcome:'hit',damage:12,retaliation:4};
+  h.atlas.playSpectatorAction({type:'attack'},report,arrived);
+  time+=100;h.atlas.setSpectatorSpeed(4);
+  time+=224;assert(h.drawOnce());
+  time+=1;assert.equal(h.drawOnce(),false,'the remaining 900 ms of battle played in 225 ms at 4×');
+  assert.deepEqual(h.atlas.cameraView(),camera);
 });
 
 test('production focus returns from a distant city to the open map beside the drawer',t=>{
