@@ -8,11 +8,11 @@
 
 ## 设计来源与商标说明
 
-Civilization CA 是一款以加州为背景、独立开发的非官方网页游戏。六边形地图、城市生产以及分设科技树和市政树的设计，都借鉴了席德·梅尔的《文明 VI》。
+Civilization CA 是一款以加州为背景的独立、非官方回合制策略游戏。六边形地图、城市生产以及分设科技树和市政树的设计借鉴了席德·梅尔的《文明 VI》。在地图上探索加州地理的设计，灵感来自 Andrej Karpathy 的 [USACiv 项目](https://karpathy.ai/usaciv/)。
 
 与 ChatGPT 共同制作。
 
-本项目与 Firaxis Games、2K 和 Take-Two Interactive 均无隶属关系，也未获这三家公司的赞助或背书。*Civilization* 和 *Sid Meier’s Civilization* 均为 Take-Two Interactive Software, Inc. 的注册商标。
+本项目与 Firaxis Games、2K、Take-Two Interactive 或 Andrej Karpathy 无隶属、赞助或背书关系。*Civilization* 和 *Sid Meier’s Civilization* 为 Take-Two Interactive Software, Inc. 的商标。[素材来源与许可证](https://wanzhengyan.github.io/Civilization-CA/asset-credits.html#zh)
 
 ## 第一局怎么玩
 

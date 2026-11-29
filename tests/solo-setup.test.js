@@ -407,6 +407,29 @@ test('official setup remains on its region after refresh and browser Back from a
   game.Game.open('menu');
   assert.equal(game.dialog.presentation,'overlay');
 });
+test('About opens from a saved campaign or directly and credits leave the campaign in place',async()=>{
+  const base='https://example.test/Civilization-CA/game.html';
+  const saved=JSON.stringify(newSolo('sd','standard',1));
+  const storage=new Map([[SOLO_KEY,saved]]);
+  const page=await openPage(base+'#campaign',storage);
+  page.Game.open('menu');
+  page.click('about');
+  assert.equal(page.dialog.presentation,'overlay');
+  assert.match(page.dialog.innerHTML,/<h2[^>]*>About<\/h2>/);
+  assert.match(page.dialog.innerHTML,/Andrej Karpathy’s USACiv/);
+  assert.match(page.dialog.innerHTML,/Created with ChatGPT/);
+  assert.match(page.dialog.innerHTML,/href="\.\/asset-credits\.html#en" target="_blank" rel="noopener"/);
+  page.click('menu');
+  page.click('back');
+  assert.equal(page.location.hash,'#campaign');
+  assert.equal(storage.get(SOLO_KEY),saved);
+  const publicPage=await openPage(base+'?setup=about',storage);
+  assert.equal(publicPage.dialog.presentation,'page');
+  assert.match(publicPage.dialog.innerHTML,/<h1[^>]*>About<\/h1>/);
+  assert.match(publicPage.dialog.innerHTML,/class="setup-home" href="\.\/"/);
+  assert.equal(publicPage.view,undefined);
+});
+
 test('the same setup links work on extensionless Sites routes and plain GitHub pages',async()=>{
   for (const path of ['/game','/Civilization-CA/game.html']) {
     const url='https://example.test'+path;
@@ -527,6 +550,7 @@ test('an observer watches four remote agents ready up and the board opens after 
   guest.submit({code,name:'Viewer'});
   await until(()=>guest.view?.spectating && !guest.view.busy,'watcher joined active room');
   guest.Game.open('multiplayer');
+  assert.match(guest.dialog.innerHTML,/href="\.\/game\.html\?setup=about" target="_blank" rel="noopener"/);
   assert.doesNotMatch(guest.dialog.innerHTML,/name="spectatorSeat-|data-act="start"/);
   guest.click('seat-visitor');
   await until(()=>!guest.location.searchParams.has('watch') && guest.dialog.innerHTML.includes('data-act="seat-spectator-1"'),'viewer returned to the lobby');

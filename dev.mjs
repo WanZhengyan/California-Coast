@@ -33,7 +33,7 @@ const assets = new Set((await readdir(fileURLToPath(docs),{recursive:true,withFi
   .map(entry=>relative(fileURLToPath(docs),entry.parentPath+"/"+entry.name).replaceAll("\\","/"))
   .filter(file=>file.split("/").every(part=>!part.startsWith("."))));
 const types = {
-  ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8",
+  ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".txt":"text/plain; charset=utf-8", ".js":"text/javascript; charset=utf-8",
   ".mjs":"text/javascript; charset=utf-8", ".webp":"image/webp", ".svg":"image/svg+xml",
   ".png":"image/png", ".jpg":"image/jpeg", ".jpeg":"image/jpeg", ".avif":"image/avif",
   ".gif":"image/gif", ".ico":"image/x-icon", ".woff":"font/woff", ".woff2":"font/woff2", ".ttf":"font/ttf",

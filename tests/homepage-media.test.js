@@ -87,3 +87,19 @@ test('the homepage and both README walkthrough links lead to published MP4 files
     assert.deepEqual(readFileSync(new URL('./film/'+oldName,site)),video,'Existing shared links should also play the version-free cut');
   }
 });
+
+test('both footer languages link to the asset credits and the complete bundled icon notices', () => {
+  const footer = homepage.match(/<footer\b[\s\S]*?<\/footer>/)[0];
+  const link = footer.match(/<a\b[^>]*href="\.\/asset-credits\.html#en"[^>]*>/)[0];
+  const urls = [attribute(link, 'href'), attribute(link, 'data-zh-href')].map(href => new URL(href, site));
+  const credits = readFileSync(urls[0], 'utf8');
+  assert.deepEqual(urls.map(url => url.hash), ['#en', '#zh']);
+  for (const [index, url] of urls.entries()) {
+    assert.ok(credits.includes('<article id="' + url.hash.slice(1) + '"'));
+    assert.ok(readmes[index].includes('asset-credits.html' + url.hash));
+  }
+  const bundled = new URL('./THIRD-PARTY-NOTICES.txt', site);
+  assert.ok(credits.includes('href="./THIRD-PARTY-NOTICES.txt"'));
+  const original = new URL(isPages ? '../THIRD-PARTY-NOTICES.txt' : '../node_modules/lucide-react/LICENSE', site);
+  assert.deepEqual(readFileSync(bundled), readFileSync(original));
+});

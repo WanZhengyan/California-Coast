@@ -8,11 +8,11 @@ A turn-based strategy game for one to eight players, set in Los Angeles, San Fra
 
 ## Design inspiration and trademarks
 
-Civilization CA is an independent, unofficial browser game set in California. We modeled its hex map, city production, and separate technology and civics trees on *Sid Meier’s Civilization VI*.
+Civilization CA is an independent, unofficial turn-based strategy game set in California. Its hex map, city production, and separate technology and civics trees draw on *Sid Meier’s Civilization VI*. Andrej Karpathy’s [USACiv](https://karpathy.ai/usaciv/) inspired the way players can explore California geography on the map.
 
 Made together with ChatGPT.
 
-This project has no affiliation with, sponsorship from, or endorsement by Firaxis Games, 2K, or Take-Two Interactive. *Civilization* and *Sid Meier’s Civilization* are registered trademarks of Take-Two Interactive Software, Inc.
+This project has no affiliation with, sponsorship from, or endorsement by Firaxis Games, 2K, Take-Two Interactive, or Andrej Karpathy. *Civilization* and *Sid Meier’s Civilization* are trademarks of Take-Two Interactive Software, Inc. [Asset sources and licenses](https://wanzhengyan.github.io/Civilization-CA/asset-credits.html#en)
 
 ## Your first campaign
 

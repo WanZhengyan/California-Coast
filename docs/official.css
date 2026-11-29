@@ -109,7 +109,11 @@ h2 { font-size: clamp(2.35rem, 4.25vw, 4.1rem); letter-spacing: -.047em; }
 .region h3 { font-size: clamp(1.9rem, 3.1vw, 3.2rem); letter-spacing: -.045em; }
 .region-copy p { margin-top: .7rem; color: var(--muted); font-size: clamp(1rem, 1.25vw, 1.1rem); }
 .map-link { display: inline-block; margin-top: .9rem; padding-block: .3rem; font-weight: 650; }
-.foot .page-width { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; padding-block: 1.65rem 3.2rem; }
+.foot .page-width { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.2rem 3rem; padding-block: 2rem 3.2rem; }
+.foot-credit p, .foot-notice p { color: #d2d6cc; font-size: .94rem; line-height: 1.65; }
+.foot-credit p { margin-top: .45rem; }
+.foot-notice { flex: 1 1 32rem; max-width: 76ch; }
+.foot-notice nav { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; margin-top: .8rem; }
 .foot a { font-size: .94rem; }
 
 html[lang="zh-CN"] { --serif: "Songti SC","Noto Serif CJK SC","STSong",Georgia,serif; }
