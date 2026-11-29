@@ -299,8 +299,72 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   .map-workspace .masthead .resources .resource-value span {font-variant-numeric:tabular-nums;line-height:1.2}
   .map-workspace .masthead .resources .economy-flow-label {font-size:9px}
 }
-@media(min-width:821px) and (max-width:980px){
-  .map-workspace .navigation .nav-item {min-width:32px;justify-content:center;padding:4px;font-size:0}
-  .map-workspace .navigation .nav-item svg {display:block;width:20px;height:20px}
-  .map-workspace .resources .resource {padding-inline:4px}
+.map-workspace .masthead :is(.brand-name,.brand-region,.nav-item,.resource-label,.resource-value,.multiplayer) {
+  white-space:nowrap;
+}
+@media (min-width:821px) and (min-height:511px) {
+  .map-workspace .masthead .nav-inner {
+    display:grid;
+    grid-template-columns:max-content minmax(116px,1fr) minmax(0,max-content) max-content;
+    column-gap:clamp(8px,1vw,18px);
+  }
+  .map-workspace .masthead .navigation {
+    container:hud-nav / inline-size;
+    display:flex;
+    gap:4px;
+    min-width:0;
+  }
+  .map-workspace .navigation .nav-item {
+    gap:6px;
+    padding-inline:6px;
+    font-size:14px;
+  }
+  .map-workspace .navigation .nav-item svg {display:block;flex:none;width:16px;height:16px}
+  .map-workspace .masthead .head-actions {gap:6px;margin:0}
+  .map-workspace .masthead .multiplayer {padding:7px 10px;gap:6px}
+  .map-workspace .masthead .resources {
+    margin:0;
+    overflow-x:auto;
+    scrollbar-width:thin;
+    scrollbar-color:#697575 transparent;
+  }
+  .map-workspace .masthead .resource {flex:none;padding-inline:clamp(4px,.6vw,10px)}
+  .map-workspace .masthead .resource:first-child {padding-left:0}
+  .map-workspace .masthead .resource:last-child {padding-right:0}
+  .map-workspace .masthead .resource-value {gap:4px}
+  .map-workspace .masthead .resource:focus-visible {outline-offset:-2px}
+}
+/* Keep navigation names if the actual economy and room code leave room for them. */
+@container hud-nav (width < 325px) {
+  .map-workspace .navigation .nav-item svg {display:none}
+}
+@container hud-nav (width < 245px) {
+  .map-workspace .navigation .nav-item {width:36px;justify-content:center;gap:0;padding:0;font-size:0}
+  .map-workspace .navigation .nav-item svg {display:block;width:19px;height:19px}
+}
+@media (min-width:821px) and (max-width:1100px) and (min-height:511px) {
+  .map-workspace .masthead .nav-inner {grid-template-columns:max-content minmax(104px,1fr) minmax(0,max-content) max-content;column-gap:6px}
+  .map-workspace .masthead .multiplayer {font-size:12px;padding:7px;gap:4px}
+  .map-workspace .masthead .head-actions {gap:2px}
+  .map-workspace .masthead .resource-value strong {font-size:17px}
+  .map-workspace .masthead .resource-value {gap:3px}
+  .map-workspace .masthead .brand-name {font-size:20px}
+  .map-workspace .masthead .brand {gap:6px}
+  .map-workspace .masthead .brand-mark {width:24px}
+  .map-workspace .masthead .resource {padding-inline:4px}
+}
+@media (min-width:821px) and (max-width:920px) and (min-height:511px), (min-width:601px) and (max-width:700px) {
+  .map-workspace .masthead .brand>div {display:none}
+}
+
+@media (min-width:601px) and (max-width:820px), (min-width:601px) and (max-height:510px) {
+  .map-workspace .masthead .resources {overflow-x:auto;scrollbar-width:thin}
+  .map-workspace .masthead .resource,.map-workspace .masthead .head-actions {flex:none}
+}
+@media (max-width:600px) {
+  .map-workspace .masthead .resources {
+    grid-template-columns:repeat(5,minmax(max-content,1fr));
+    overflow-x:auto;
+    scrollbar-width:thin;
+  }
 }
