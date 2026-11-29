@@ -8,7 +8,12 @@ const staticHome = new URL('index.html', site);
 const isPages = existsSync(staticHome);
 const homepage = readFileSync(isPages ? staticHome : new URL('../app/campaign-document.html', site), 'utf8');
 const guideDir = new URL(isPages ? '../' : '../project-template/', site);
-const readmes = ['README.md', 'README.zh-CN.md'].map(name => readFileSync(new URL(name, guideDir), 'utf8'));
+const readmeNames = ['README.md', 'README.zh-CN.md'];
+const guideNames = ['PLAYER-GUIDE.md', 'PLAYER-GUIDE.zh-CN.md'];
+const readDocument = name => readFileSync(new URL(name, guideDir), 'utf8');
+const readmes = readmeNames.map(readDocument);
+const playerGuides = guideNames.map(readDocument);
+const gameHome = attribute(homepage.match(/<link rel="canonical"[^>]*>/)[0], 'href');
 const version = JSON.parse(readFileSync(new URL('package.json', guideDir), 'utf8')).version;
 
 function attribute(tag, name) {
@@ -20,7 +25,7 @@ function attribute(tag, name) {
 function checkLocalizedCaptures(urls) {
   assert.equal(urls[1].split('?')[0], urls[0].split('?')[0].replace(/\.webp$/, '-zh.webp'));
   const captures = urls.map((url, language) => {
-    assert.ok(readmes[language].includes('./docs/' + url.slice(2).split('?')[0]), url);
+    assert.ok(playerGuides[language].includes('./docs/' + url.slice(2).split('?')[0]), url);
     const bytes = readFileSync(new URL(url, site));
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
@@ -29,7 +34,7 @@ function checkLocalizedCaptures(urls) {
   assert.ok(!captures[0].equals(captures[1]), 'Expected separate English and Chinese captures');
 }
 
-test('the homepage, campaign setup and README guides identify the same release', () => {
+test('the homepage, campaign setup and project READMEs identify the same release', () => {
   const game = readFileSync(new URL('game.html', site), 'utf8');
   const notes = readFileSync(new URL('CHANGELOG.md', guideDir), 'utf8');
   const release = 'v' + version;
@@ -39,6 +44,23 @@ test('the homepage, campaign setup and README guides identify the same release',
   }
   for (const readme of readmes) assert.ok(readme.includes('[' + release + ' '));
   assert.ok(notes.match(/^## .+$/m)[0].startsWith('## ' + release + ' '));
+});
+
+test('each project introduction connects play, its player guide and the other language', () => {
+  for (const [language, readme] of readmes.entries()) {
+    for (const route of ['', 'game.html?setup=tutorial', 'game.html?setup=solo', 'game.html?setup=host']) {
+      assert.ok(readme.includes('](' + new URL(route, gameHome).href + ')'), route || gameHome);
+    }
+    assert.ok(readme.includes('](./' + readmeNames[1 - language] + ')'));
+    assert.ok(readme.includes('](./' + guideNames[language] + ')'));
+    assert.ok(playerGuides[language].includes('](./' + readmeNames[language] + ')'));
+    assert.ok(playerGuides[language].includes('](./' + guideNames[1 - language] + ')'));
+    for (const doc of [readme, playerGuides[language]]) {
+      for (const [, name] of doc.matchAll(/\]\(\.\/([\w.-]+\.md)(?:#[^)]*)?\)/g)) {
+        assert.ok(existsSync(new URL(name, guideDir)), 'Missing document: ' + name);
+      }
+    }
+  }
 });
 
 test('the public game name and design credits agree on the homepage and project pages', () => {
@@ -71,7 +93,7 @@ test('changing a homepage screenshot, film, stylesheet or script changes its bro
   }
 });
 
-test('each homepage screen opens its full capture and matches the README in the selected language', () => {
+test('each homepage screen opens its full capture and matches the player guide in the selected language', () => {
   const panels = homepage.match(/<article\b[^>]*data-screen="[^"]+"[^>]*>[\s\S]*?<\/article>/g);
   assert.ok(panels?.length >= 3);
   const initialScreen = homepage.match(/<input\b[^>]*name="screen"[^>]*\bchecked[^>]*>/)[0];
@@ -94,7 +116,8 @@ test('each homepage screen opens its full capture and matches the README in the 
       for (const [language, url] of full.entries()) {
         const map = './docs/' + url.slice(2).split('?')[0];
         const detail = map.replace('turn-orders', 'turn-orders-detail');
-        assert.ok(readmes[language].includes('](' + detail + ')](' + map + ')'));
+        assert.ok(playerGuides[language].includes('](' + detail + ')](' + map + ')'));
+        assert.ok(readmes[language].includes(map), 'Missing opening map in ' + readmeNames[language]);
         assert.ok(existsSync(new URL(url.replace('turn-orders', 'turn-orders-detail'), site)));
       }
     }
@@ -106,7 +129,8 @@ test('the homepage and both README walkthrough links lead to published MP4 files
   assert.doesNotMatch(link, /v\d+\.\d+/i);
   const urls = [attribute(link, 'href'), attribute(link, 'data-zh-href')];
   for (const [language, url] of urls.entries()) {
-    assert.ok(readmes[language].includes('/' + url.slice(2).split('?')[0]), url);
+    const publicURL = new URL(url.split('?')[0], gameHome).href;
+    for (const doc of [readmes[language], playerGuides[language]]) assert.ok(doc.includes('](' + publicURL + ')'), publicURL);
     const video = readFileSync(new URL(url, site));
     assert.equal(video.toString('ascii', 4, 8), 'ftyp');
     const oldName=language ? 'councils-v721-zh.mp4' : 'councils-v721.mp4';
