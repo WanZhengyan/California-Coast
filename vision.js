@@ -1,3 +1,4 @@
+import {completedCityParcels} from './city-parcels.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {VESSELS} from './maritime.js';
 import {REGIMENTS} from './regiments.js';
@@ -157,13 +158,25 @@ export function projectForSeat(state,seat) {
   const memory=teamMemory(state,seat);
   const {visible,explored}=getVision(state,seat,memory);
   const surveyed=teamSurveyed(state,seat);
+  // Rival construction and city accounts stay private. Only completed structures
+  // missing from a currently sighted tile's board record belong here.
+  const sightedBuildings=new Map();
+  for(const city of state.cities){
+    if(city.seat===seat)continue;
+    for(const [item,id] of completedCityParcels(city,state.board)){
+      const cell=state.board[id];
+      if(!visible.has(id) || !cell || cell.facility===item || cell.wonder===item)continue;
+      if(!sightedBuildings.has(id))sightedBuildings.set(id,{visibleBuildings:[],visibleBuildingSeat:city.seat});
+      sightedBuildings.get(id).visibleBuildings.push(item);
+    }
+  }
   const knownLandmarks=new Set();
   const board=Object.fromEntries(Object.entries(state.board).map(([id,cell])=>{
     if (cell.naturalWonder && explored.has(id)) knownLandmarks.add(cell.naturalWonder);
     if(visible.has(id)) {
       const {resource,...fields}=cell;
       if (resource && surveyed) fields.resource=resource;
-      return [id,fields];
+      return [id,Object.assign(fields,sightedBuildings.get(id))];
     }
     const cellMemory={owner:null,level:0,improvement:null};
     if(explored.has(id) && cell.fieldStation)cellMemory.fieldStation=cell.fieldStation;

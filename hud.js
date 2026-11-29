@@ -1,6 +1,8 @@
 import {playerEconomicAccount} from './economic-account.js';
 import {economicHud} from './economic-account-ui.js';
 import {councilBalance} from './council.js';
+import {constructionParcel} from './city-parcels.js';
+import {mapIdentification,mapFeatureText} from './map-identification.js';
 import {TERRAIN_LABELS as terrain} from './maps.js';
 import {trainedAs} from './unit-service.js';
 import {unitLayer} from './unit-occupancy.js';
@@ -324,10 +326,11 @@ function updateHint(id){
   if(tile && !visible.has(id))hint=tile.name+" · "+(waterKind(tile)||terrain[tile.terrain])+" · Outside current sight";
   const crossings=tile ? knownCrossings(mapRegion,tile.id,explored) : [];
   if(crossings.length)hint+=" · "+crossings.map(b=>b.name).join(", ");
-  const nature=NATURAL_WONDERS[view.state.board[id]?.naturalWonder];
-  const station=FIELD_STATIONS[view.state.board[id]?.fieldStation];
-  if(station)hint+=' · '+station.name;
-  if(nature)hint+=' · '+nature.name;
+  const identified=tile && mapIdentification(view.state,tile);
+  if(identified){
+    const names=identified.features.map(feature=>mapFeatureText(feature,getLanguage()));
+    if(names.length)hint+=' · '+names.slice(0,2).join(' · ')+(names.length>2?' · +'+(names.length-2):'');
+  }
   const neutral=tile && wildAt(view.state,tile.id);
   if (neutral) hint+=" · "+WILDS[neutral.type].name;
   text("map-hint",hint);
@@ -386,8 +389,9 @@ function inspect(){
   }
   el("district-img").style.visibility="";
   const activeUnit=kind==="unit"?unit:null,activeCity=kind==="city"?city:null;
-  const surface=waterKind(tile)||terrain[tile.terrain];
-  const owner=activeUnit?.seat??activeCity?.seat??state.board[tile.id]?.owner;
+  const {surface,features}=mapIdentification(state,tile);
+  const primary=features[0];
+  const owner=activeUnit?.seat??activeCity?.seat??state.board[tile.id]?.visibleBuildingSeat??state.board[tile.id]?.owner;
   const gov=owner!=null?faction(owner):null,own=owner===view.seat && !lobby();
   text("hex-coord","HEX "+[tile.q,tile.r].map(v=>String(v).padStart(2,"0")).join(" / "));
   const image=el("district-img");
@@ -396,10 +400,10 @@ function inspect(){
   const depositId=canSeeDeposits(state,view.seat) ? holding?.resource : null;
   const deposit=RESOURCES[depositId];
   const campus=holding?.wonder,facility=holding?.facility;
-  const construction=state.cities.find(c=>c.queue?.site===tile.id);
+  const construction=state.cities.find(c=>constructionParcel(c,BUILDINGS)===tile.id);
   const nature=NATURAL_WONDERS[holding?.naturalWonder];
   const locationArt='./'+artFor(tile,activeCity)+'.webp';
-  const districtArt=campus || facility || (port ? 'harbor' : null) || holding?.improvement || depositId;
+  const districtArt=campus || facility || primary?.item || depositId;
   const cityArt=activeCity?.buildings.includes('harbor') ? 'harbor' : null;
   const fallback=naturalWonderArt(holding?.naturalWonder) || illustrationPath(activeCity ? cityArt : districtArt) || locationArt;
   const unitArt=activeUnit ? illustrationPath(activeUnit.type) : null;
@@ -412,12 +416,25 @@ function inspect(){
   }else{image.onerror=null;if(activeUnit)drawUnitPortrait(portrait,activeUnit.type,gov.color)}
   if(image.getAttribute("src")!==art)image.src=art;
   const allied=owner!==view.seat && sameTeam(state,owner,view.seat);
-  text("entity-kind",activeUnit ? (own?"Your ":allied?"Allied ":"Rival ")+(UNIT_TYPES[activeUnit.type].role||unitRole[activeUnit.type]||"unit") : activeCity ? cityKind(activeCity,view.seat,state) : (nature?"Natural wonder":campus?"University wonder":CIVIL_WONDERS[facility]?"World wonder":SCENIC_WORKS[facility]?"Natural wonder project":facility?"Municipal building":construction?"Construction site":port?"Harbor district":tile.landmark?"Landmark":tile.waterway?"Waterway":"District"));
+  text("entity-kind",activeUnit ? (own?"Your ":allied?"Allied ":"Rival ")+(UNIT_TYPES[activeUnit.type].role||unitRole[activeUnit.type]||"unit") : activeCity ? cityKind(activeCity,view.seat,state) : (primary?.kind || (tile.landmark?"Landmark":tile.waterway?"Waterway":"District")));
+  const lang=getLanguage();
   el("entity-name").translate=!customCity(activeCity);
-  text("entity-name",activeUnit ? (items[activeUnit.type]||activeUnit.type) : activeCity?.name||nature?.name||(campus?WONDERS[campus]?.name:facility?items[facility]:port?"Harbor":tile.name));
-  if(activeCity && Number.isInteger(activeCity.originalSeat) && activeCity.originalSeat !== activeCity.seat) {
-    el("entity-location").innerHTML='<span>Controlled by</span> <span>'+esc(gov.name)+'</span> · <span>Original capital of</span> <span>'+esc(faction(activeCity.originalSeat).name)+'</span>';
-  } else text("entity-location",activeUnit ? tile.name : activeCity ? gov.name : port?.name||surface);
+  const featureName=primary?.pillaged ? mapFeatureText(primary,lang) : primary?.name;
+  text("entity-name",activeUnit ? (items[activeUnit.type]||activeUnit.type) : activeCity?.name || featureName || tile.name);
+  const context=[];
+  if(activeCity){
+    if(Number.isInteger(activeCity.originalSeat) && activeCity.originalSeat!==activeCity.seat){
+      context.push(translate('Controlled by',lang)+' '+translate(gov.name,lang),
+        translate('Original capital of',lang)+' '+translate(faction(activeCity.originalSeat).name,lang));
+    }else context.push(translate(gov.name,lang));
+  }else if(activeUnit || primary){
+    context.push(city && customCity(city) ? city.name : translate(tile.name,lang));
+  }
+  context.push(translate(surface,lang));
+  const otherFeatures=activeCity || activeUnit ? features : features.slice(1);
+  context.push(...otherFeatures.map(feature=>mapFeatureText(feature,lang)));
+  el("entity-location").translate=false;
+  text("entity-location",context.join(' · '));
   const territory=visible.has(tile.id) ? getActions(state,view.seat,tile.id)[0] : null;
   entityTabs(tile.id,activeUnit);
   const disabled=!mayOrder()||!own;
@@ -519,17 +536,17 @@ function inspect(){
   }else{
     const station=FIELD_STATIONS[holding?.fieldStation];
     if(station){
-      text("entity-kind","Field station");text("entity-name",station.name);text("entity-location",tile.name);
+      text("entity-kind","Field station");text("entity-name",station.name);
     }
     const project=nature && scenicProjectFor(state,holding.naturalWonder);
     const details=project ? scenicProjectDetails(state,project) : '';
     const scenicCity=project && scenicHost(project,tile.id);
     const scenicButton=scenicCity ? actionButton('scenic-project','View project in city',scenicCity.name,'gold') : '';
     if(!visible.has(tile.id)){
-      el("entity-info").innerHTML=stat("Terrain",surface)+depositStrip(depositId)+(station?note(stationInstruction):"")+(nature?note(nature.description)+note(nature.effect)+details:"");
+      el("entity-info").innerHTML=depositStrip(depositId)+(station?note(stationInstruction):"")+(nature?note(nature.description)+note(nature.effect)+details:"");
       el("entity-commands").innerHTML=scenicButton+note("Outside current sight");return;
     }
-    info='<div class="province-meta"><i style="background:'+esc(gov?.color||"#98a1a6")+'"></i>'+esc(gov?.name||(tile.terrain==="ocean"?"Open water":"Unclaimed land"))+'</div><div class="entity-stats">'+stat("Terrain",surface)+stat("Improvement",items[holding?.improvement]||"None")+'</div>';
+    info='<div class="province-meta"><i style="background:'+esc(gov?.color||"#98a1a6")+'"></i>'+esc(gov?.name||(tile.terrain==="ocean"?"Open water":"Unclaimed land"))+'</div>';
     if(station)info+=note(stationInstruction);
     if(nature){
       info+=note(nature.description)+note(nature.effect)+details;
@@ -537,14 +554,13 @@ function inspect(){
       explanation=project ? scenicSiteHint : 'This protected site cannot host a city, improvement or campus.';
     }else if(campus && WONDERS[campus]){
       explanation=WONDERS[campus].description;
-      info+='<p class="built-list">'+esc(tile.name)+'</p>';
     }else if(facility || construction){
       if(facility) explanation=BUILDINGS[facility]?.description || itemDesc[facility] || items[facility];
       if(construction) info+=cityQueue(construction);
       const host=construction || state.cities.find(c=>c.id===holding.facilityCity);
       if (host?.seat===view.seat) actions=actionButton('works-host','City production',host.name,'gold');
-    }else if(port){
-      if(port.seat===view.seat)actions=actionButton("port-production","Port production",port.name,"gold");
+    }else if(port || features.some(f=>f.item==='harbor')){
+      if(port?.seat===view.seat)actions=actionButton("port-production","Port production",port.name,"gold");
       explanation="Ships launch here and repair in nearby water.";
     }else if(state.intel?.visibleBerths?.includes(tile.id)){
       text("entity-kind","Marked berth");explanation="A harbor occupies or has reserved this water tile.";
@@ -1520,7 +1536,7 @@ function mount(){
     if(!view || !getResearchOptions(view.state,view.seat).some(o=>o.item===item))return;
     delete routeOrigins.research;openCouncil('research');showCouncilGoal(item);
   });
-  document.addEventListener('civitas-language',()=>{if(!view)return;paintCouncilBalances(view,getStats(view.state,view.seat));if(el('production-modal').open)productionOptions();paintTurnButton(el('end-turn'),view);roster();inspect();if(el('research-modal').open)paintResearch();else paintProjects()});
+  document.addEventListener('civitas-language',()=>{if(!view)return;paintCouncilBalances(view,getStats(view.state,view.seat));if(el('production-modal').open)productionOptions();paintTurnButton(el('end-turn'),view);roster();inspect();updateHint(hoverId);if(el('research-modal').open)paintResearch();else paintProjects()});
   el("close-combat").onclick=closeCombat;el("cancel-combat").onclick=closeCombat;
   el("combat-modal").addEventListener("close",()=>{battle=null;updateMap()});
   el("combat-modal").onclick=e=>{if(e.target===el("combat-modal"))closeCombat()};

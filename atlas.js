@@ -4,9 +4,11 @@ import {inkWaterways,inkRiverBridge,waterCaptions} from './water-chart.js';
 import {battleMarkers,paintBattleReport} from './battle-overlay.js';
 import {boxesOverlap,cityFont,cityLabelAt,paintCityLabels,planCityLabels} from './city-labels.js';
 import {NATURAL_WONDERS} from './natural-wonders.js';
-import {drawFieldStation} from './field-stations.js';
 import {SCENIC_WORKS} from './scenic-works.js';
-import {drawNaturalWonder} from './natural-wonder-marker.js';
+import {drawTileImprovement,drawNaturalSite,drawSurveyStation} from './district-art.js';
+import {drawCityBuilding} from './city-building-art.js';
+import {drawSiteFoundation,clipUnoccupiedScenery} from './site-foundations.js';
+import {atlasSites,atlasFoundationKind} from './atlas-sites.js';
 import {W,H,ROW,dX,dY,pos,idFor,adjacent,chartHit,chartExtent,chartFrame,paintChartMargin,inkChartFrame,chartMesh,inkHexGrid,regionOverviewZoom,chartViewport,atlasRasterLayout} from './hex-survey.js';
 import {politicalPaths, inkPolitics} from './political-borders.js';
 import {drawResource} from './resource-art.js';
@@ -20,14 +22,16 @@ const places = {
   griffith: 'Griffith Observatory', hollywood: 'Hollywood', pier: 'Santa Monica',
   downtown: 'Downtown LA', westwood: 'Westwood', rosebowl: 'Rose Bowl', airport: 'LAX'
 };
-export function getAtlasPlace(tile, holding) {
-  const nature=NATURAL_WONDERS[holding?.naturalWonder];
+export function getAtlasPlace(tile, holding, site) {
+  if(site && !['nature','campus','facility'].includes(site.kind))return null;
+  const nature=NATURAL_WONDERS[site ? (site.kind==='nature' && site.item) : holding?.naturalWonder];
   if(nature)return {name:nature.name,landmark:null};
-  const campus=WONDERS[holding?.wonder];
+  const campus=WONDERS[site ? (site.kind==='campus' && site.item) : holding?.wonder];
   if(campus) return {name:campus.name, landmark:null};
-  const scenic=SCENIC_WORKS[holding?.facility] || CIVIL_WONDERS[holding?.facility];
+  const facility=site ? (site.kind==='facility' && site.item) : holding?.facility;
+  const scenic=SCENIC_WORKS[facility] || CIVIL_WONDERS[facility];
   if(scenic) return {name:scenic.name,landmark:null};
-  if(!tile.landmark) return null;
+  if(!tile.landmark || site || holding?.improvement || holding?.facility || holding?.fieldStation) return null;
   const name=tile.landmark==='studios' ? 'Burbank' : places[tile.landmark] || tile.name;
   return {name,landmark:tile.landmark};
 }
@@ -63,19 +67,6 @@ function ellipse(g,x,y,rx,ry,fill) {
 function upright(g,x,y,pitch,paint) {
   g.save();g.translate(x,y);g.scale(1,1/(pitch||1));g.translate(-x,-y);
   paint();g.restore();
-}
-function mountain(g,x,y,s,rnd) {
-  g.save();g.translate(x,y);g.scale(s*(.91+rnd()*.26),s*(.75+rnd()*.42));
-  ellipse(g,3,2,19,5,'#27362a55');
-  const peakY=-14-rnd()*7, ridge=1+rnd()*4;
-  poly(g,[-20,1,-11,-8,-7,-9,-2,peakY,4,peakY+5,8,-8,12,-6,18,1,8,3,-5,4], '#bc9e79','#655e55',.85);
-  poly(g,[-2,peakY,4,peakY+5,8,-8,12,-6,18,1,10,0,6,2,1,-5,ridge,-7], '#696966');
-  poly(g,[-2,peakY,-7,-9,-11,-8,-20,1,-11,-3,-9,-2,-5,-8,-4,-7], '#d6bd8f');
-  line(g,[-13,-1,-6,-6,-4,-10,-2,-12], '#897966',.67);
-  line(g,[-8,1,-2,-5,0,-4,1,-7], '#e3c894',.67);
-  line(g,[5,-10,9,-4,14,-1], '#555451',.65);
-  for(let i=0;i<5;i++){const a=rnd()*19-10, b=rnd()*4;line(g,[a,b,a+2+rnd()*2,b-.7],'#c5ac8078',.65);}
-  g.restore();
 }
 function conifer(g,x,y,s,variant=0) {
   g.save();g.translate(x,y);g.scale(s,s);
@@ -271,7 +262,7 @@ function roadNetwork(g, historic){
   if(historic)bezierRoute(g,river,[['#77977096',13],['#a5b486',8],['#c6bd99',6.1],['#4d9293',4.5],['#a2d0bd',1.35]]);
   g.restore();
 }
-function figuresOnTerrain(g,geo,extended,landmarks,shore,{width:worldW,height:worldH,resolution}){
+function figuresOnTerrain(g,geo,extended,landmarks,shore,{width:worldW,height:worldH,resolution},clearedTiles){
   const spacing=Math.max(1,1/resolution),density=1/spacing;
   const scene=[], nearLandmark=(x,y,rx,ry)=>landmarks.some(([lx,ly])=>Math.abs(x-lx)<rx&&Math.abs(y-ly)<ry);
 
@@ -298,7 +289,7 @@ function figuresOnTerrain(g,geo,extended,landmarks,shore,{width:worldW,height:wo
     const warm=rnd();
     if(warm>.80&&districtArea>.64){
       poly(g,[x,y,p[0],p[1],q[0],q[1],r[0],r[1]],'#88a779b0');
-      for(let a=0;a<2;a++){const [tx,ty]=block(i+.2+rnd()*.64,j+.2+rnd()*.6);scene.push({y:ty,run:()=>parkTree(g,tx,ty,.55+warm*.3,a%2)});}
+      for(let a=0;a<2;a++){const [tx,ty]=block(i+.2+rnd()*.64,j+.2+rnd()*.6);scene.push({x:tx,y:ty,run:()=>parkTree(g,tx,ty,.55+warm*.3,a%2)});}
     }else{
       const tone=['#c2b19365','#d4ae8f70','#b8b2955c','#b3a78964','#d2bb9e8a'][Math.floor(warm*5)];
       poly(g,[x,y,p[0],p[1],q[0],q[1],r[0],r[1]],tone);
@@ -308,11 +299,11 @@ function figuresOnTerrain(g,geo,extended,landmarks,shore,{width:worldW,height:wo
         const ii=count===2?(h===0?.25:.66):.5,jj=.3+rnd()*.48,[bx,by]=block(i+ii,j+jj);
         const roofTone=Math.floor(rnd()*6),width=4.2+rnd()*3.6,depth=3.65+rnd()*3.1;
         const height=2.9+rnd()*(dense?4.2:2.7),lowRise=rnd()>.22;
-        scene.push({y:by,run:()=>house(g,bx,by,width*spacing,depth*spacing,height*spacing,roofTone,lowRise)});
+        scene.push({x:bx,y:by,run:()=>house(g,bx,by,width*spacing,depth*spacing,height*spacing,roofTone,lowRise)});
       }
       if(rnd()>.69){
         const [tx,ty]=block(i+.14,j+.8);const ts=.44+rnd()*.31;
-        scene.push({y:ty,run:()=>parkTree(g,tx,ty,ts,warm>.5)});
+        scene.push({x:tx,y:ty,run:()=>parkTree(g,tx,ty,ts,warm>.5)});
       }
     }
     const street=i%4===0||j%4===0;
@@ -321,6 +312,7 @@ function figuresOnTerrain(g,geo,extended,landmarks,shore,{width:worldW,height:wo
     g.restore();
   }
   for(const t of extended){
+    if(clearedTiles?.has(t.id))continue;
     const [x,y]=pos(t.q,t.r),rnd=generator(t.q,t.r,109),type=t.terrain;
     if(type==='ocean'||type==='urban')continue;
     if(type==='forest'){
@@ -328,7 +320,7 @@ function figuresOnTerrain(g,geo,extended,landmarks,shore,{width:worldW,height:wo
         const xx=x+(rnd()-.5)*72,yy=y+(rnd()-.5)*54;
         if(shore(xx,yy)<7||nearLandmark(xx,yy,25,14))continue;
         const s=.60+rnd()*1.12,evergreen=rnd()>.81,a=rnd();
-        scene.push({y:yy,run:()=>evergreen?conifer(g,xx,yy,s*1.15,a>.4):parkTree(g,xx,yy,s,a>.52)});
+        scene.push({x:xx,y:yy,run:()=>evergreen?conifer(g,xx,yy,s*1.15,a>.4):parkTree(g,xx,yy,s,a>.52)});
       }
     }else if(type==='mountains'||type==='hills'){
       const count=type==='mountains'?3:1;
@@ -337,24 +329,27 @@ function figuresOnTerrain(g,geo,extended,landmarks,shore,{width:worldW,height:wo
         if(shore(xx,yy)<4||nearLandmark(xx,yy,30,13))continue;
         const s=(type==='mountains'?.85:.45)+rnd()*.48;
         const ridgeRng=generator(t.q+j*72,t.r,80);
-        scene.push({y:yy,run:()=>ridgeSilhouette(g,xx,yy,s,ridgeRng)});
+        scene.push({x:xx,y:yy,run:()=>ridgeSilhouette(g,xx,yy,s,ridgeRng)});
       }
       for(let j=0;j<8*density;j++){
         const xx=x+(rnd()-.5)*W,yy=y+(rnd()-.5)*54;
         if(nearLandmark(xx,yy,27,17)||shore(xx,yy)<4)continue;
         const s=.43+rnd()*.48,v=rnd();
-        scene.push({y:yy,run:()=>v>.4?parkTree(g,xx,yy,s,v>.75):shrub(g,xx,yy,s,true)});
+        scene.push({x:xx,y:yy,run:()=>v>.4?parkTree(g,xx,yy,s,v>.75):shrub(g,xx,yy,s,true)});
       }
     }else{
       for(let j=0;j<(type==='coast'?9:5)*density;j++){
         const xx=x+(rnd()-.5)*65,yy=y+(rnd()-.5)*49;
         if(nearLandmark(xx,yy,24,13)||shore(xx,yy)<4)continue;
         const s=.57+rnd()*.6,v=rnd();
-        scene.push({y:yy,run:()=>type==='coast'&&v>.28?palm(g,xx,yy,s*1.45):parkTree(g,xx,yy,s*.8,v>.6)});
+        scene.push({x:xx,y:yy,run:()=>type==='coast'&&v>.28?palm(g,xx,yy,s*1.45):parkTree(g,xx,yy,s*.8,v>.6)});
       }
     }
   }
-  return scene;
+  if(!clearedTiles?.size)return scene;
+  // Street blocks straddle hexes. Test the actual ground anchor of each roof or tree.
+  const occupied=id=>clearedTiles.has(id);
+  return scene.filter(item=>!chartHit(item.x,item.y,occupied));
 }
 function ridgeSilhouette(g,x,y,s,rng) {
   g.save();g.translate(x,y);g.scale(s,s);
@@ -375,7 +370,7 @@ function ridgeSilhouette(g,x,y,s,rng) {
   line(g,[peak+2,-h+1,peak+5,-h*.58,peak+4,-h*.31,peak+9,-1],'#b3ab80',.8);
   g.restore();
 }
-function renderAtlas(tiles,map,landmarkTiles,drawHistoricRiver=true) {
+function renderAtlas(tiles,map,landmarkTiles,drawHistoricRiver=true,clearedTiles) {
   const survey=map.terrainAtlas || tiles;
   const layout=atlasRasterLayout(survey);
   const {width:worldW,height:worldH,rows,columns,margin,resolution}=layout;
@@ -395,6 +390,7 @@ function renderAtlas(tiles,map,landmarkTiles,drawHistoricRiver=true) {
   const shore=illustratedCoast?(x,y)=>x-naturalShore(y):regionalShore(geo);
   const base=terrainGround(geo,shore,layout);
   g.drawImage(base,-margin,-margin,worldW+2*margin,worldH+2*margin);
+  g.save();clipUnoccupiedScenery(g,geo,clearedTiles,-margin,-margin,worldW+2*margin,worldH+2*margin);
   g.save();g.lineCap='round';g.lineJoin='round';
   // Soft breaker lines and the sandy tide mark follow a continuous coastline.
   for(const [offset,w,col] of [[-45,.9,'#a6d2c353'],[-29,.95,'#acd8cd78'],[-19,.85,'#c2e1d19b'],[-9,1.4,'#d4e9cda8'],[-3.5,2.5,'#e8efccd9'],[0,1.8,'#e9d9ac'],[2.8,.9,'#c6b385a6']]){
@@ -412,7 +408,7 @@ function renderAtlas(tiles,map,landmarkTiles,drawHistoricRiver=true) {
     }
   }
   g.restore();
-  const scene=figuresOnTerrain(g,geo,extended,landmarks,shore,layout);
+  const scene=figuresOnTerrain(g,geo,extended,landmarks,shore,layout,clearedTiles);
   if(map.routes)for(const route of map.routes)bezierRoute(g,route,[['#847964',4.7],['#e7d4ae',3.2],['#b69e78',.7]]);
   else {
     g.save();
@@ -440,6 +436,7 @@ function renderAtlas(tiles,map,landmarkTiles,drawHistoricRiver=true) {
     }
   }
   for(const t of landmarkTiles){
+    if(clearedTiles?.has(t.id))continue;
     const [x,y]=pos(t.q,t.r),scales={downtown:1.97,griffith:1.76,hollywood:1.52,pier:1.73,westwood:1.66,studios:1.69,airport:1.65,rosebowl:1.73};
     scene.push({y:y+4,run:()=>{
       g.save();g.shadowColor='#434c4060';g.shadowBlur=2.8;
@@ -448,7 +445,11 @@ function renderAtlas(tiles,map,landmarkTiles,drawHistoricRiver=true) {
   }
   scene.sort((a,b)=>a.y-b.y);for(const item of scene)item.run();
   const boats=illustratedCoast?[[.8,7,1.1],[3,11,1.15],[1,10,.73],[4,9,.9]]:tiles.filter(t=>t.terrain==='ocean'&&!t.waterway&&(t.q*73+t.r*37)%31===0).map(t=>[t.q,t.r,.82]);
-  for(const [q,r,s] of boats){const [x,y]=pos(q,r);seaBoat(g,x+4,y+5,s);}
+  for(const [q,r,s] of boats){
+    const [x,y]=pos(q,r);
+    if(!clearedTiles?.size || !chartHit(x+4,y+5,id=>clearedTiles.has(id)))seaBoat(g,x+4,y+5,s);
+  }
+  g.restore();
   if(typeof buffer.transferToImageBitmap==='function')return {buffer:buffer.transferToImageBitmap(),margin,resolution};
   // Snapshot the vector painting on engines without transferable canvas bitmaps.
   // Raster rows cap the temporary pixel allocation when finalizing the large chart.
@@ -489,7 +490,7 @@ function factionColor(model,seat) {
 function unitAnchor(model,tile) {
   const t=model.byId.get(tile);if(!t)return null;
   const [x,y]=pos(t.q,t.r);
-  return model.cityTiles.has(tile)||t.landmark?[x+17,y+17]:[x,y+16];
+  return model.cityTiles.has(tile) || model.clearedTiles?.has(tile) || t.landmark ? [x+17,y+17] : [x,y+16];
 }
 // Split the two miniatures and their shields around the same ground hex.
 function unitFigure(model,unit) {
@@ -504,120 +505,53 @@ function unitFigure(model,unit) {
   }
   return {anchor,side,factor:stacked?(selected?1.13:.99):(selected?1.48:1.30)};
 }
-function drawImprovement(g,tile,kind) {
-  const [x,y]=pos(tile.q,tile.r);
-  g.save();g.translate(x,y+5);
-  if(kind==='farm'){
-    poly(g,[-23,0,0,-11,23,-1,0,12],'#755d37','#504534',1.1);
-    for(let i=0;i<8;i++){
-      const a=-21+i*2.8, b=1+i*1.25;
-      line(g,[a,b,a+20,b-9.5],i%2?'#d4b76c':'#a5ae6d',1.9);
-    }
-    town(g,9,2,5,4,6,0);
-    poly(g,[4,-5.7,8,-10.2,13,-7.8,13,-6.2,9,-4.6],'#bd7859','#614f41',.8);
-  }else if(kind==='orchard'){
-    poly(g,[-20,1,-2,-8,20,1,1,12],'#a48c5c','#644e34',1);
-    for(const [a,b] of [[-11,1],[-3,-3],[5,-5],[-3,5],[5,1],[12,-1]]) {
-      line(g,[a,b+3,a,b-1],'#594937',1.6);
-      ellipse(g,a,b-2,3.1,2.3,'#72804d');ellipse(g,a+1,b-2,1.1,1.1,'#e2a553');
-    }
-  }else if(kind==='lumberCamp'){
-    town(g,5,0,6,4,5,1);
-    for(let i=0;i<3;i++){line(g,[-15,2+i*2.1,-4,-2+i*2.1],'#675139',2.6);ellipse(g,-15,2+i*2.1,1.4,1.2,'#d3b17d');}
-  }else if(kind==='quarry'){
-    for(let n=0;n<3;n++) {
-      const w=17-4*n,h=n*2.8;
-      poly(g,[-w,h,0,h-w*.4,w,h,0,h+w*.45],['#877f68','#afa188','#c0af91'][n],'#655f54',.8);
-    }
-  }else if(kind==='fishery'){
-    // The mesh reads as a floating pen, distinct from solid rows on farmland.
-    poly(g,[-13,-1,0,-7,14,-1,1,6],'#6c9687','#cdb27d',1.65);
-    for(const t of [.24,.5,.76]){
-      line(g,[-13+13*t,-1-6*t,1+13*t,6-7*t],'#c9c594',.8);
-      line(g,[-13+14*t,-1+7*t,14*t,-7+6*t],'#c9c594',.8);
-    }
-    for(const [a,b] of [[-13,-1],[0,-7],[14,-1],[1,6]]){
-      line(g,[a,b+.8,a,b-3],'#72533a',1.1);ellipse(g,a,b-2.5,1.9,1.3,'#e7a164');
-      line(g,[a-2,b+2.65,a+2.4,b+2.1],'#b6d4c7',.6);
-    }
-  }else if(kind==='mine'){
-    mountain(g,-1,5,1.02,generator(tile.q,tile.r,124));
-    poly(g,[-9,3,-9,-3,-5,-6,2,-5,5,-1,4,4],'#353e3a','#d3a570',2);
-    line(g,[-4,3,-13,13],'#4b423a',1.2);line(g,[2,4,-6,14],'#4b423a',1.2);
-    for(let i=1;i<5;i++)line(g,[-5-i*2,3+i*2,1-i*2,6+i*2],'#b79671',1);
-    town(g,10,2,4,4,4,4);
+function paintConstruction(g,x,y) {
+  // Timber frames and a suspended beam keep the site legible before completion.
+  g.save();g.translate(x,y);
+  poly(g,[-24,3,-3,-6,24,1,1,13],'#a3936e','#675b44',1);
+  poly(g,[-22,1,-4,-5,10,0,-7,7],'#d2bf92','#706147',1);
+  for(const [dx,dy] of [[-16,3],[-2,-3],[10,2],[-4,7]]){
+    line(g,[dx,dy,dx,dy-15],'#554c3b',2.4);
+    line(g,[dx+.6,dy-15,dx+.6,dy-1],'#d9bd83',1);
   }
-  g.restore();
-}
-function drawHarbor(g,city,model,shipyard) {
-  const berth=model.byId.get(city.portTile);
-  if(!berth)return;
-  const [px,py]=pos(berth.q,berth.r);
-  const land=model.byId.get(city.tile),[lx,ly]=pos(land.q,land.r);
-  // Keep the port on the shore-facing edge of its assigned ocean hex, leaving
-  // the center clear for a ship and its selection ring.
-  const length=Math.max(1,Math.hypot(lx-px,ly-py)),bias=14;
-  g.save();g.translate(px+bias*(lx-px)/length,py+bias*(ly-py)/length+2);g.scale(1,1/(model.pitch||1));
-  const ink='#4a493e',timber='#ad8b5b',light='#e4c28a';
-  for(const [x,y] of [[-15,0],[-4,4],[12,-2],[17,-5]]) {
-    line(g,[x,y-1,x,y+5],ink,2.2);
-    line(g,[x+.55,y-.2,x+.55,y+4],timber,.85);
-    line(g,[x-3.2,y+5.6,x-1,y+5.8,x+2,y+5.3],'#c1d7c4',.87);
-  }
-  poly(g,[-18,-1,-1,-8,18,-5,0,3],timber,ink,1);
-  for(let i=0;i<6;i++)line(g,[-14+i*4,-2.8-i*.52,-8+i*3.7,.6-i*.6],light,.67);
-  poly(g,[-16,-3,-15,-9,-9,-12,-2,-8.7,-2,-3,-8,-.7],'#c39f71',ink,.72);
-  poly(g,[-16.8,-8.2,-10,-13.3,-1.1,-9.4,-8.1,-6.8],'#a25e47',ink,.7);
-  poly(g,[-13.4,-6,-10.4,-5.1,-10.2,-2,-13.2,-3],'#584e40');
-  const color=factionColor(model,city.seat);
-  if(shipyard){
-    line(g,[3,-6,4.6,-20,12,-8],ink,2.8);
-    line(g,[3,-6,4.6,-20,12,-8],'#e7ba6e',1.5);
-    line(g,[4.6,-20,15.6,-25.2,11.4,-18.1,4.6,-20],ink,2.2);
-    line(g,[4.6,-20,15.6,-25.2,11.4,-18.1,4.6,-20],'#e6b875',1.2);
-    line(g,[14.7,-24.3,14.7,-13],ink,.8);
-    poly(g,[12.2,-13,16,-14.3,18,-11.8,14,-10],'#aa7753',ink,.65);
-  }else{
-    line(g,[8,-5,8,-16],ink,1.45);
-    poly(g,[8.3,-16,14,-15.1,12.2,-13.5,8.4,-13.1],color,ink,.48);
-    ellipse(g,3,-5.6,2.0,1.2,'#8a6651');
-  }
+  line(g,[-16,-12,-2,-18,10,-13,-4,-8,-16,-12],'#cca36b',2);
+  line(g,[-16,2,-3,-14,9,1,-4,-8,-15,2],'#846144',1.45);
+  line(g,[14,4,14,-23,-1,-18,14,-19],'#765739',2.1);
+  line(g,[0,-18,0,-12],'#554a3c',.95);
+  line(g,[-4,-12,4,-10],'#d2ac65',2);
+  for(let i=0;i<3;i++)line(g,[3+i,9-i*1.65,14+i,5-i*1.65],'#d6b47a',1.7);
   g.restore();
 }
 
-function drawCity(g,city,model) {
-  const t=model.byId.get(city.tile);if(!t || (model.fog && !model.fog.visible.has(city.tile)))return;
-  const [x,y]=pos(t.q,t.r),color=factionColor(model,city.seat);
-  const buildings=city.buildings||[];
-  if(buildings.includes('harbor'))drawHarbor(g,city,model,buildings.includes('shipyard'));
-  g.save();g.translate(x,y);g.scale(1,1/(model.pitch||1));g.translate(-x,-y);
-  if(!t.landmark){
-    town(g,x-11,y+2,8,7,11,3,true);town(g,x+3,y-1,7.5,9,14,1,true);
-    town(g,x-2,y+9,8,6,8,5,true);
-    poly(g,[x-10,y-1,x-5,y-5,x+4,y-1,x-2,y+2],'#b37657','#625345',.6);
-  }
-  if(buildings.length){
-    if(buildings.includes('walls')){
-      const modern=buildings.includes('modernWalls'),stone=modern?'#819498':'#aa9577';
-      for(const [xx,yy] of [[-15,5],[-6,11],[6,11],[16,5]]){
-        poly(g,[x+xx-4,y+yy-6,x+xx,y+yy-8,x+xx+4,y+yy-6,x+xx+4,y+yy,x+xx,y+yy+2,x+xx-4,y+yy],stone,'#4c5553',.65);
+// Keep model height upright under relief projection. Grounds, borders, camera
+// selection and units are separate passes and continue to share the same hex.
+export function paintAtlasSite(g,tile,site,{pitch=1,color='#aa956e',scale=1}={}) {
+  const [x,y]=pos(tile.q,tile.r);
+  upright(g,x,y,pitch,()=>{
+    if(site.kind==='city'){
+      const annex=site.annex && scale>=.38;
+      drawCityBuilding(g,'cityCenter',x+(annex?7:0),y+(site.wall?2:5),color,annex ? .83 : 1.02);
+      if(annex)drawCivicBuilding(g,site.annex,x-13,y+10,color,.60);
+      if(site.wall)drawCityBuilding(g,site.wall,x+1,y+14,color,.85);
+    }else if(site.kind==='harbor'){
+      drawCityBuilding(g,site.item,x,y+6,color,1.05);
+    }else if(site.kind==='facility'){
+      drawCivicBuilding(g,site.item,x,y+2,color,1.05);
+    }else if(site.kind==='campus'){
+      drawCampus(g,site.item,x,y+2,color);
+    }else if(site.kind==='improvement'){
+      drawTileImprovement(g,site.item,x,y+2);
+      if(site.pillaged){
+        line(g,[x-15,y+10,x-8,y+5,x-10,y+2,x-3,y-2],'#553a30',2.4);
+        line(g,[x+5,y+13,x+10,y+8,x+15,y+7],'#724634',2);
       }
-      if(modern)line(g,[x+4,y+3,x+13,y-3],'#454f52',2.4);
-    }
-    buildings.filter(name=>!['harbor','shipyard','walls','modernWalls'].includes(name)).slice(0,4).forEach((name,i)=>{
-      const [a,b]=[[-23,8],[17,10],[-16,-8],[19,-6]][i];
-      const xx=x+a,yy=y+b;
-      if(name==='granary'){
-        town(g,xx,yy,5,5,5,3);ellipse(g,xx-2,yy-7,3,1.5,'#d0ad72');
-      }else {
-        town(g,xx,yy,5,4,5+i*1.8,i%6,true);
-        if(name==='monument')poly(g,[xx-1,yy-7,xx,yy-17,xx+1.2,yy-7],'#e5c492','#726b56',.5);
-      }
-    });
-  }
-  if(!t.landmark)flag(g,x+12,y+3,color);
-  g.restore();
+    }else if(site.kind==='nature')drawNaturalSite(g,site.item,x,y+2);
+    else if(site.kind==='station')drawSurveyStation(g,site.item,x,y+2);
+    if(site.kind==='works')paintConstruction(g,x,y+4);
+    else if(site.construction)drawWorkInProgress(g,x+7,y+6);
+  });
 }
+
 function tacticalLayer(g,model,scale) {
   const {moveTiles=[],attackTiles=[]}=model;
   function overlay(ids,attack) {
@@ -930,7 +864,7 @@ function overlayUnitBoxes(model,scale) {
   return boxes;
 }
 
-function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxes) {
+function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxes,sitesInView) {
   const {board={}}=model;
   const piece=(tile,paint)=>upright(g,...pos(tile.q,tile.r),model.pitch,paint);
   const pitch=model.pitch||1;
@@ -940,7 +874,7 @@ function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxe
       if(model.fog && !model.fog.visible.has(t.id))continue;
       const holding=board[t.id];if(holding?.owner==null)continue;
       g.save();g.globalAlpha=pitch<1?.18:.20;g.fillStyle=getFaction(holding.owner);g.fill(hexPath(t.q,t.r));g.restore();
-      if(holding.level>0 && !t.landmark){
+      if(holding.level>0 && !t.landmark && !model.clearedTiles.has(t.id)){
         const [x,y]=pos(t.q,t.r);
         piece(t,()=>{town(g,x+1,y+5,5.5,5.3,5+holding.level*2,2,true);
         if(holding.level>1)town(g,x-5,y+8,4,4,5,3,true);});
@@ -948,31 +882,12 @@ function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxe
     }
     inkPolitics(g,model.politics,scale,getFaction,pitch);
   }
-  for(const t of tiles){const improvement=board[t.id]?.improvement;if(improvement)piece(t,()=>drawImprovement(g,t,improvement));}
-  if(model.showResources) for(const tile of tiles) {
+  if(model.showResources)for(const tile of tiles){
     const resource=board[tile.id]?.resource;
-    if(resource)piece(tile,()=>drawResource(g,...pos(tile.q,tile.r),resource));
+    if(resource && !model.clearedTiles.has(tile.id))piece(tile,()=>drawResource(g,...pos(tile.q,tile.r),resource));
   }
-  for(const t of tiles){
-    const holding=board[t.id];
-    if(holding?.fieldStation)piece(t,()=>drawFieldStation(g,holding.fieldStation,...pos(t.q,t.r)));
-    if(holding?.naturalWonder)piece(t,()=>drawNaturalWonder(g,holding.naturalWonder,...pos(t.q,t.r),scale));
-    if(holding?.facility){const [x,y]=pos(t.q,t.r);piece(t,()=>drawCivicBuilding(g,holding.facility,x,y,getFaction(holding.owner)));}
-    if(holding?.wonder){const [x,y]=pos(t.q,t.r);piece(t,()=>drawCampus(g,holding.wonder,x,y,getFaction(holding.owner)));}
-  }
-  for(const c of model.cities||[])drawCity(g,c,model);
-  for (const city of model.cities||[]) {
-    const q=city.queue,t=q?.site && model.byId.get(q.site);
-    if (t && (!model.fog || model.fog.visible.has(t.id))) piece(t,()=>drawWorkInProgress(g,...pos(t.q,t.r)));
-    const center=Object.entries(city.buildingSites||{}).filter(([,id])=>id===city.tile).at(-1);
-    if (center && model.byId.has(city.tile)) {
-      const t=model.byId.get(city.tile),[x,y]=pos(t.q,t.r);piece(t,()=>drawCivicBuilding(g,center[0],x-11,y+7,getFaction(city.seat),.78));
-    }
-    const yard=city.buildingSites?.shipyard;
-    if (yard && yard===city.portTile && model.byId.has(yard)) {
-      const t=model.byId.get(yard),[x,y]=pos(t.q,t.r);piece(t,()=>drawCivicBuilding(g,'shipyard',x-9,y+5,getFaction(city.seat),.8));
-    }
-  }
+  for(const {tile,site} of sitesInView)
+    paintAtlasSite(g,tile,site,{pitch,scale,color:site.owner==null?'#a49778':getFaction(site.owner)});
   drawBarbarians(g,model,pos);
   tacticalLayer(g,model,scale);projectedRoute(g,model,scale);settlementMarkers(g,model,scale);
   const lookup=model.byId;
@@ -1017,7 +932,7 @@ function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxe
     labelBounds.push(best.rect);return [best.xx,best.yy];
   }
   for(const t of tiles){
-    const place=getAtlasPlace(t,board[t.id]);
+    const place=getAtlasPlace(t,board[t.id],model.sites.get(t.id));
     if(!place || model.cityTiles.has(t.id))continue;
     const [x,y]=pos(t.q,t.r),owner=board[t.id]?.owner;
     const name=translate(place.name);
@@ -1046,7 +961,7 @@ function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxe
   }
   if(scale>.88){
     for(const tile of tiles){
-      if(!tile.localityLabel||tile.waterway||model.cityTiles.has(tile.id)||board[tile.id]?.wonder)continue;
+      if(!tile.localityLabel||tile.waterway||model.clearedTiles.has(tile.id))continue;
       const [x,y]=pos(tile.q,tile.r),name=translate(tile.locality);
       g.save();g.font='italic 11px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
       const half=g.measureText(name).width/2+2,box=[x-half,y+15-8/pitch,x+half,y+15+8/pitch];
@@ -1061,7 +976,7 @@ function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxe
   }
   if(scale>1.02){
     const names=region.districts;
-    for(const t of tiles) if(t.namedCenter!==false && names.includes(t.name)&&!getAtlasPlace(t,board[t.id])&&!model.cityTiles.has(t.id)){
+    for(const t of tiles) if(t.namedCenter!==false && names.includes(t.name)&&!getAtlasPlace(t,board[t.id],model.sites.get(t.id))&&!model.clearedTiles.has(t.id)){
       const [x,y]=pos(t.q,t.r);g.save();g.font='italic 13px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
       const name=translate(t.name),half=g.measureText(name).width/2+2;
       const box=[x-half,y+14-9/pitch,x+half,y+14+9/pitch];
@@ -1084,7 +999,7 @@ export function createAtlas(host, options = {}) {
   Object.assign(canvas.style,{display:'block',height:'100%',width:'100%',touchAction:'none',cursor:'grab',position:'absolute',inset:'0'});
   host.appendChild(canvas);
   const ctx=canvas.getContext('2d'), input=new AbortController(), pointers=new Map();
-  let tiles=options.tiles||getMap('la').tiles, model={selectedId:options.selectedId||null,hoverId:null,board:{},players:[],units:[],cities:[],cityTiles:new Set(),hitUnits:[],motions:[],selectedUnitId:null,haveState:false,moveTiles:[],attackTiles:[],byId:new Map(tiles.map(t=>[t.id,t]))};
+  let tiles=options.tiles||getMap('la').tiles, model={selectedId:options.selectedId||null,hoverId:null,board:{},players:[],units:[],cities:[],cityTiles:new Set(),sites:new Map(),clearedTiles:new Set(),siteRows:[],hitUnits:[],motions:[],selectedUnitId:null,haveState:false,moveTiles:[],attackTiles:[],byId:new Map(tiles.map(t=>[t.id,t]))};
   let replay=null,returnCamera=null,lastCameraInput=-Infinity,spectatorSpeed=1;
   function manualCamera(){returnCamera=null;lastCameraInput=performance.now();}
   let background=null,boxW=1,boxH=1,base=1,zoom=1,cx=0,cy=0,request=0,resizeFrame=0,tween=0;
@@ -1120,8 +1035,8 @@ export function createAtlas(host, options = {}) {
       const landmarks=landmarkTiles.filter(tile=>!model.fog||model.fog.explored.has(tile.id));
       background=renderReliefAtlas(known,region,landmarks,(g,tile,x,y)=>{
         drawLandmark(g,tile.landmark,x,y,1.48);
-      });
-    }else background=renderAtlas(paper.tiles,paper,landmarkTiles,!region.waterways);
+      },model.clearedTiles);
+    }else background=renderAtlas(paper.tiles,paper,landmarkTiles,!region.waterways,model.clearedTiles);
   }
   function draw(){
     request=0;if(disposed||boxW<2||boxH<2)return;ensureBackground();
@@ -1179,6 +1094,8 @@ export function createAtlas(host, options = {}) {
     const bh=Math.min(buffer.height/resolution+originY,cy+boxH/(2*sy)+2,visible.bottom+2)-by;
     if(bw>0&&bh>0)ctx.drawImage(buffer,(bx-originX)*resolution,(by-originY)*resolution,
       bw*resolution,bh*resolution,bx,by,bw,bh);
+    const sitesInView=model.siteRows.filter(row=>Math.abs(row.x-cx)<boxW/(2*s)+W && Math.abs(row.y-cy)<boxH/(2*sy)+H*2);
+    for(const {tile,site} of sitesInView)drawSiteFoundation(ctx,tile,atlasFoundationKind(site));
     if(model.region?.waterways){
       inkWaterways(ctx,model.region,{relief:reliefView,pitch:pitch()});
       for(const bridge of model.region.waterways.crossings || []){
@@ -1191,7 +1108,7 @@ export function createAtlas(host, options = {}) {
     paintCampaignLens(ctx,model.campaignLens,model,hexPath,{
       left:cx-boxW/(2*s),right:cx+boxW/(2*s),top:cy-boxH/(2*sy),bottom:cy+boxH/(2*sy)
     },s);
-    renderOverlay(ctx,model.fog ? model.fog.knownTiles : tiles,model,s,labels,territories,unitBoxes,cityBoxes);
+    renderOverlay(ctx,model.fog ? model.fog.knownTiles : tiles,model,s,labels,territories,unitBoxes,cityBoxes,sitesInView);
     if(model.fog){
       // Previously explored land stays readable, while live figures still
       // depend on sight. A narrow rim separates the survey from unknown mist.
@@ -1387,7 +1304,7 @@ export function createAtlas(host, options = {}) {
         const window=new Path2D(),memory=new Path2D(),knownTiles=tiles.filter(t=>explored.has(t.id));
         for(const t of knownTiles){window.addPath(hexPath(t.q,t.r));if(!visible.has(t.id)) memory.addPath(hexPath(t.q,t.r));}
         model.intel=state.intel;model.fog={explored,visible,window,memory,knownTiles,extent:chartExtent(knownTiles)};
-      } else if(!state.intel){model.fog=null;model.intel=null;}
+      } else if(!state.intel && (o.state || state.board || Object.hasOwn(state,'intel'))){model.fog=null;model.intel=null;}
       if(reliefView){
         const key=(model.fog?.knownTiles||tiles).map(t=>t.id+':'+t.terrain+':'+(t.waterway||'')).join('|');
         if(key!==reliefKey){reliefKey=key;forgetBackground();}
@@ -1397,12 +1314,26 @@ export function createAtlas(host, options = {}) {
       if(tilesChanged || boardChanged || priorFog!==model.fog){
         model.politics=politicalPaths(tiles,state.board||model.board,model.fog?.visible,hexPath);
       }
-      if(tilesChanged || boardChanged){
-        if(state.board)model.board=state.board;
-        // Only the seat's observed parcels may replace the printed landmark artwork.
-        const next=tiles.filter(t=>t.landmark && getAtlasPlace(t,model.board[t.id])?.landmark);
-        if(next.length!==landmarkTiles.length || next.some((t,i)=>t.id!==landmarkTiles[i].id))forgetBackground();
-        landmarkTiles=next;
+      const citiesChanged=Array.isArray(state.cities) && state.cities!==model.cities;
+      if(boardChanged)model.board=state.board;
+      if(citiesChanged)model.cities=state.cities;
+      if(citiesChanged || priorFog!==model.fog)
+        model.cityTiles=new Set(model.cities.filter(c=>!model.fog || model.fog.visible.has(c.tile)).map(c=>c.tile));
+      if(tilesChanged || boardChanged || citiesChanged || priorFog!==model.fog){
+        const sites=atlasSites(model.board,model.cities,model.byId,model.fog);
+        const footprintChanged=model.clearedTiles.size!==sites.size || [...sites.keys()].some(id=>!model.clearedTiles.has(id));
+        if(footprintChanged)model.clearedTiles=new Set(sites.keys());
+        if(footprintChanged || tilesChanged){
+          const printed=tiles.filter(t=>t.landmark && !model.clearedTiles.has(t.id));
+          if(footprintChanged || printed.length!==landmarkTiles.length ||
+            printed.some((t,i)=>t.id!==landmarkTiles[i].id || t.landmark!==landmarkTiles[i].landmark))forgetBackground();
+          landmarkTiles=printed;
+        }
+        model.sites=sites;
+        model.siteRows=Array.from(sites,([id,site])=>{
+          const tile=model.byId.get(id),[x,y]=pos(tile.q,tile.r);
+          return {tile,site,x,y};
+        }).sort((a,b)=>a.y-b.y || a.x-b.x);
       }
       if(state.players)model.players=state.players;
       if(Array.isArray(state.units)){
@@ -1415,7 +1346,6 @@ export function createAtlas(host, options = {}) {
           occupied.add(unit.tile);
         }
       }
-      if(Array.isArray(state.cities)){model.cities=state.cities;model.cityTiles=new Set(state.cities.map(c=>c.tile));}
       if(Object.hasOwn(o,'selectedUnitId')&&o.selectedUnitId!==model.selectedUnitId){model.selectedUnitId=o.selectedUnitId;model.previewPath=[];}
       if(Object.hasOwn(o,'showResources'))model.showResources=o.showResources;
       if(Object.hasOwn(o,'settlementSites'))model.settlementSites=o.settlementSites;
