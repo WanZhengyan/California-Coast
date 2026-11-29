@@ -22,7 +22,7 @@ export function launchDestination(url, hasSolo, seats, watchSeats = {}) {
   if (location.hash === '#tutorial' || location.searchParams.get('setup') === 'tutorial') return {screen:'tutorial'};
   if (location.hash === '#campaign') return {screen: hasSolo ? 'solo' : 'home'};
   const setup = location.searchParams.get('setup');
-  if (setup === 'guide') return {screen:'guide'};
+  if (setup === 'guide' || setup === 'about') return {screen:setup};
   if (location.searchParams.get('play') === '1' && !setup) return hasSolo ? {screen:'solo'} : {screen:'setup',mode:'solo',region:null};
   if (['solo','create','host','join','watch'].includes(setup)) {
     const region = location.searchParams.get('region');

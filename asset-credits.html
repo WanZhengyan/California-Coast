@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#18262b">
+  <title>Asset sources and licenses · 素材来源与许可证 | Civilization CA</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./official.css">
+  <style>
+    .credits { max-width: 50rem; margin: auto; padding: clamp(2rem, 6vw, 5rem) var(--pad); box-sizing: content-box; }
+    .credits h1, .credits h2 { font-family: var(--serif); font-weight: 500; line-height: 1.15; }
+    .credits h1 { font-size: clamp(2.2rem, 5.5vw, 3.9rem); margin: 0 0 1.2rem; }
+    .credits h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 0 0 .6rem; }
+    .credits section { border-top: 1px solid var(--line); margin-top: 1.8rem; padding-top: 1.45rem; }
+    .credits p { max-width: 70ch; line-height: 1.7; }
+    .credits p + p { margin-top: .6rem; }
+    .credits .sources { display: flex; flex-wrap: wrap; gap: .25rem 1.4rem; margin-top: .65rem; }
+    .credits .sources a, .credits .home { color: #285546; }
+    .credits .home { display: inline-block; margin-top: 2rem; }
+    .credits-lang { display: flex; align-items: center; gap: 1rem; }
+    .credits-lang a { padding-block: .55rem; color: #f0ebdd; }
+    .credits-lang a:focus-visible, .credits a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    #zh:not(:target), #zh:target ~ #en { display: none; }
+    article:target { scroll-margin-top: 6rem; }
+  </style>
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="wordmark" href="./"><img src="./favicon.svg" width="32" height="36" alt="">Civilization <span>CA</span></a>
+      <div class="credits-lang" role="navigation" aria-label="Language / 语言">
+        <a href="#en" lang="en" hreflang="en">English</a><a href="#zh" lang="zh-CN" hreflang="zh-CN">中文</a>
+      </div>
+    </div>
+  </header>
+  <main class="credits">
+    <article id="zh" lang="zh-CN" aria-labelledby="zh-title">
+      <h1 id="zh-title">素材来源与许可证</h1>
+      <p>以下按素材列出来源。图标有各自的许可证。项目仓库目前没有为游戏代码、美术和音乐提供统一的再使用许可证。</p>
+      <section>
+        <h2>界面图标</h2>
+        <p>界面采用 Lucide 图标。Lucide 作者和贡献者的作品采用 ISC 许可证。其中源自 Cole Bemis 的 Feather 图标采用 MIT 许可证。随游戏附带的声明列出了适用图标和需保留的版权与许可文本。</p>
+        <p class="sources"><a href="./THIRD-PARTY-NOTICES.txt">查看完整许可证与图标清单（英文）</a><a href="https://lucide.dev/license">Lucide 官方许可说明</a></p>
+      </section>
+      <section>
+        <h2>地图与地名志</h2>
+        <p>游戏代码绘制加州海岸的六边形示意地图。「加州地名志」的人口、土地面积和经济数据来自美国人口普查局 QuickFacts。步道、灯塔、码头和桥梁条目分别列出资料发布机构、统计范围或历史日期，并附上出处。</p>
+        <p class="sources"><a href="https://www.census.gov/quickfacts/">美国人口普查局 QuickFacts</a><a href="https://www.nps.gov/places/fort-point.htm">美国国家公园管理局 · 堡垒角要塞</a><a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/docs/gazetteer-data.js">地名志各条目的来源</a></p>
+      </section>
+      <section>
+        <h2>项目美术与演示</h2>
+        <p>游戏在浏览器中绘制地形、建筑和部队。工业棱堡和一体化防御网的生产面板插画由 AI 为本项目生成。官网指南使用游戏实机截图，玩法演示视频也在游戏中录制。</p>
+        <p class="sources"><a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/docs/atlas.js">地图绘制代码</a><a href="./art/industrialWalls.webp">工业棱堡插画</a><a href="./art/futureWalls.webp">一体化防御网插画</a><a href="https://github.com/WanZhengyan/Civilization-CA/tree/main/docs/art">插画与截图</a><a href="https://github.com/WanZhengyan/Civilization-CA/tree/main/docs/film">演示视频</a></p>
+      </section>
+      <section>
+        <h2>战役配乐</h2>
+        <p><span lang="en">Pacific Light</span>、<span lang="en">The Trestle</span> 和 <span lang="en">Night Observatory</span> 是为本游戏制作的三首配乐。项目的音频脚本记录了旋律，并合成乐器声音。</p>
+        <p class="sources"><a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/scripts/render-music.py">曲谱与音频合成代码</a><a href="https://github.com/WanZhengyan/Civilization-CA/tree/main/docs/music">配乐文件</a></p>
+      </section>
+      <a class="home" href="./">返回游戏首页</a>
+    </article>
+    <article id="en" lang="en" aria-labelledby="en-title">
+      <h1 id="en-title">Asset sources and licenses</h1>
+      <p>The icon licenses are listed below. The repository currently publishes no general reuse license for the game code, artwork or music.</p>
+      <section>
+        <h2>Interface icons</h2>
+        <p>The interface uses Lucide icons. Work by Lucide Icons and Contributors is available under the ISC License. Icons derived from Cole Bemis’s Feather project carry the MIT License. The bundled notices identify those icons and include the copyright and permission text to retain.</p>
+        <p class="sources"><a href="./THIRD-PARTY-NOTICES.txt">Full licenses and icon list</a><a href="https://lucide.dev/license">Lucide’s license page</a></p>
+      </section>
+      <section>
+        <h2>Maps and gazetteer</h2>
+        <p>The game draws a schematic hex map of the California coast. The California gazetteer uses U.S. Census Bureau QuickFacts for population, land area and economic figures. Entries for trails, lighthouses, piers and bridges identify the publisher, the scope or historical date, and the underlying source.</p>
+        <p class="sources"><a href="https://www.census.gov/quickfacts/">U.S. Census Bureau QuickFacts</a><a href="https://www.nps.gov/places/fort-point.htm">National Park Service’s Fort Point history</a><a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/docs/gazetteer-data.js">Sources for each gazetteer entry</a></p>
+      </section>
+      <section>
+        <h2>Artwork and gameplay footage</h2>
+        <p>The game draws terrain, buildings and units in the browser. The project used AI to generate the production illustrations for Industrial bastions and the Integrated defense grid. The website’s guide screenshots and gameplay videos were captured in the game.</p>
+        <p class="sources"><a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/docs/atlas.js">Map renderer</a><a href="./art/industrialWalls.webp">Industrial bastions illustration</a><a href="./art/futureWalls.webp">Integrated defense grid illustration</a><a href="https://github.com/WanZhengyan/Civilization-CA/tree/main/docs/art">Illustrations and screenshots</a><a href="https://github.com/WanZhengyan/Civilization-CA/tree/main/docs/film">Gameplay recordings</a></p>
+      </section>
+      <section>
+        <h2>Campaign music</h2>
+        <p><i>Pacific Light</i>, <i>The Trestle</i> and <i>Night Observatory</i> were composed for the game. The project’s audio script contains the scores and synthesizes the instruments.</p>
+        <p class="sources"><a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/scripts/render-music.py">Scores and instrument synthesis</a><a href="https://github.com/WanZhengyan/Civilization-CA/tree/main/docs/music">Music files</a></p>
+      </section>
+      <a class="home" href="./">Return to the game homepage</a>
+    </article>
+  </main>
+</body>
+</html>

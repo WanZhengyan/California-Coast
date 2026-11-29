@@ -226,7 +226,7 @@ function updateSetupAddress(leaveInvitation=false) {
   url.searchParams.delete('watch');
   url.searchParams.delete('room');
   const setup = modal === 'campaign-atlas' || modal === 'restart' ? 'solo' :
-    modal === 'multiplayer' ? (roomTab === 'create' ? 'host' : roomTab) : modal === 'help' ? 'guide' : null;
+    modal === 'multiplayer' ? (roomTab === 'create' ? 'host' : roomTab) : modal === 'help' ? 'guide' : modal === 'about' ? 'about' : null;
   if (!setup) return;
   url.hash = '';
   url.searchParams.delete('play');
@@ -756,7 +756,7 @@ function open(kind, tab, code) {
     else dialog.showModal();
   }
   updateSetupAddress();
-  if (changed && ['campaign-atlas','restart'].includes(kind)) dialog.querySelector('.modal-body').scrollTop=0;
+  if (changed && ['campaign-atlas','restart','about','menu'].includes(kind)) dialog.querySelector('.modal-body').scrollTop=0;
   if (changed) dialog.querySelector('.modal-title')?.focus({preventScroll:setupPageVisible()});
 }
 function dismissDialog() {
@@ -995,6 +995,8 @@ function multiplayerContent() {
     const legacyStart=host ? button('start',pending?'Starting…':'Start campaign','primary',pending || !ready) : '';
     const preparation=lobby ? (room.readyCheck?lobbyPreparation():legacyStart+muted(status)) : '';
     const footer=room.game ? button('back','Return to map','primary') : '';
+    const about=spectating() ? '<a class="modal-secondary" href="./game.html?setup=about" target="_blank" rel="noopener">'+
+      (getLanguage()==='zh-CN'?'关于':'About')+'</a>' : '';
     const target=room.victoryMode ? muted('<span>Victory conditions</span> · <strong>'+modeLabels[room.victoryMode]+'</strong>') : room.configured ? muted('<span>Legacy civic rules</span> · '+'<span>Team civic target</span> · '+getScoreTarget(room.game || {teams:room.players.map(p=>p.team)})) : '';
     const teamHelp=room.game?.teamPhase && room.phase==='playing' ? muted('Allies act together. Mark ready when you finish. The next team starts once every active ally is ready.') : '';
     const playerList=(room.unifiedLobby?'<h3>Playing seats</h3>':'')+list(roster);
@@ -1003,7 +1005,7 @@ function multiplayerContent() {
       roomCode+preparation+roomSeatPicker()+invitations+playerList+spectatorRoster(host)+release+
       muted(campaignSummary(room.game ? getMap(room.game) : getMap(room.mapId,room.mapSize),room.mapSize))+target+
       (lobby && host?agentInvitations(room.players,room.code,room.readyCheck):'')+(lobby && room.victoryMode?compareCivilizations():'')+teamHelp+
-      (lobby?'':muted(status))+actions(footer,button('title-screen','Return to website','secondary',pending)) };
+      (lobby?'':muted(status))+actions(footer,about,button('title-screen','Return to website','secondary',pending)) };
   }
   const watching=roomTab==='watch', joining=roomTab!=='create';
   const disabled = pending ? ' disabled' : '';
@@ -1246,6 +1248,21 @@ function teamStandings(state){
 function content() {
   const state = getState();
   if (modal === 'multiplayer') return multiplayerContent();
+  if (modal === 'about') {
+    const zh=getLanguage()==='zh-CN';
+    const statement=zh?'本项目是一款以加州为背景的独立、非官方回合制策略游戏，灵感来自《Sid Meier’s Civilization》系列及 Andrej Karpathy 的 USACiv 项目。':
+      'This is an independent, unofficial turn-based strategy game set in California, inspired by the Sid Meier’s Civilization series and Andrej Karpathy’s USACiv project.';
+    const affiliation=zh?'本项目与 Firaxis Games、2K、Take-Two Interactive 或 Andrej Karpathy 无隶属、赞助或背书关系。':
+      'This project is not affiliated with, sponsored by, or endorsed by Firaxis Games, 2K, Take-Two Interactive, or Andrej Karpathy.';
+    const trademarks=zh?'Civilization 和 Sid Meier’s Civilization 为 Take-Two Interactive Software, Inc. 的商标。':
+      'Civilization and Sid Meier’s Civilization are trademarks of Take-Two Interactive Software, Inc.';
+    const credits=zh?'素材来源与许可证':'Asset sources and licenses';
+    const link='<a class="modal-secondary" href="./asset-credits.html#'+(zh?'zh':'en')+'" target="_blank" rel="noopener" aria-label="'+
+      credits+(zh?'（在新标签页打开）':' (opens in a new tab)')+'">'+credits+'</a>';
+    return {kicker:'Civilization CA',title:zh?'关于':'About',
+      body:'<div translate="no">'+desc(statement)+desc(affiliation)+desc(trademarks)+muted(zh?'与 ChatGPT 共同制作。':'Created with ChatGPT.')+
+        '</div>'+actions(link,mode==='home'?'':button('menu',zh?'返回游戏菜单':'Back to game menu'))};
+  }
   if (modal==='retirement') {
     const zh=getLanguage()==='zh-CN';
     const u=state.units.find(u=>u.seat===currentSeat() && u.id===retirement?.id && u.type===retirement.type);
@@ -1333,7 +1350,7 @@ function content() {
   return {kicker:'Command center', title:'Game menu', body:actions(
     button('multiplayer', room ? 'Multiplayer room' : 'Play with friends', 'primary'),button('standings',state?.victoryMode?'Victory progress':'Faction standings'),button('log','Event log'),
     state?.phase==='playing' ? button('advisors',getLanguage()==='zh-CN'?'顾问团':'Advisors') : '',
-    button('help','Field guide'), button('gazetteer',getLanguage()==='zh-CN'?'加州地名志':'California gazetteer'), button('supplies','Supply ledger'), mode==='solo' && tutorial ? button('restart-tutorial','Restart tutorial') : '', button('title-screen','Return to website'), mode === 'solo' ? button('campaign-atlas','Solo game setup') : button('to-solo','Return to solo'))};
+    button('help','Field guide'), button('about',getLanguage()==='zh-CN'?'关于':'About'), button('gazetteer',getLanguage()==='zh-CN'?'加州地名志':'California gazetteer'), button('supplies','Supply ledger'), mode==='solo' && tutorial ? button('restart-tutorial','Restart tutorial') : '', button('title-screen','Return to website'), mode === 'solo' ? button('campaign-atlas','Solo game setup') : button('to-solo','Return to solo'))};
 }
 
 function drawDialog() {
@@ -1502,7 +1519,7 @@ function modalAction(act) {
       enterSoloCampaign(newSolo(selectedMap,selectedSize,selectedRivals,TARGET_SCORE,selectedDifficulty,{victoryMode:selectedMode,civilization:selectedCivilization}));
       toast?.('New campaign started.');
     }
-  } else if (['menu','multiplayer','standings','log','help','economy'].includes(act)) open(act);
+  } else if (['menu','multiplayer','standings','log','help','about','economy'].includes(act)) open(act);
 }
 
 async function reconnectRoom(code,watching=false) {
@@ -1607,6 +1624,7 @@ async function init({ render, locate, toast: showToast }) {
   const title = document.getElementById('title-screen');
   const syncLocale = () => {
     updateLobbyClock();
+    if (modal==='about') drawDialog();
     if (setupPageVisible() && modal) updateSetupRegion();
     title.querySelectorAll('[data-title-lang]').forEach(button => {
       button.setAttribute('aria-pressed',String(button.dataset.titleLang === getLanguage()));
@@ -1656,6 +1674,7 @@ async function init({ render, locate, toast: showToast }) {
   const entry = launchDestination(location.href, Boolean(solo), savedSeats(false),savedSeats(true));
   if (entry.screen === 'home') { goHome(true); return; }
   if (entry.screen === 'guide') open('help');
+  if (entry.screen === 'about') open('about');
   if (entry.screen === 'setup') {
     selectCampaignSettings(solo);
     if (entry.region) selectedMap=entry.region;
