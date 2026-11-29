@@ -3,8 +3,9 @@ import {completedCityParcels,constructionParcel} from './city-parcels.js';
 import {WORLD_WONDERS,WONDERS} from './wonders.js';
 import {SCENIC_WORKS} from './scenic-works.js';
 
-const defenses=new Set(['walls','modernWalls']);
-const municipal=item=>Object.hasOwn(BUILDINGS,item) && !WORLD_WONDERS[item] && !SCENIC_WORKS[item] && !defenses.has(item) && item!=='harbor';
+import {cityCenterProject,strongestWall} from './fortifications.js';
+
+const municipal=item=>Object.hasOwn(BUILDINGS,item) && !WORLD_WONDERS[item] && !SCENIC_WORKS[item] && !cityCenterProject(item) && item!=='harbor';
 
 // Read only the plots in this observer's view. A parcel owns a single main
 // model, including in older campaigns where several works share a city center.
@@ -53,7 +54,7 @@ export function atlasSites(board,cities,byId,fog=null){
       const physical=board[city.tile]?.visibleBuildings || [];
       const structures=[...new Set([...(city.buildings || []).filter(item=>parcels.get(item)===city.tile),...physical])];
       const annex=structures.findLast(municipal);
-      const wall=structures.includes('modernWalls')?'modernWalls':structures.includes('walls')?'walls':null;
+      const wall=strongestWall(structures) || null;
       sites.set(city.tile,{...holding('city','cityCenter',city.seat),city,annex,wall});
     }
   }

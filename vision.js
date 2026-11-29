@@ -1,3 +1,4 @@
+import {observedRank} from './combat-training.js';
 import {buildingWorks} from './operating-buildings.js';
 import {completedCityParcels} from './city-parcels.js';
 import {CIVILIZATIONS,foundedCapital} from './civilizations.js';
@@ -21,6 +22,10 @@ export function getSightRadius(type,player) {
   return definition?.domain==='sea' && player?.technologies?.includes('celestialNavigation') ? 3 : fieldSight;
 }
 export {getSightRadius as unitSight};
+
+function observesSeat(state,seat,owner) {
+  return owner!=null && (owner===seat || Boolean(state.teams && sameTeam(state,seat,owner)));
+}
 
 function footprint(id, radius) {
   const key=id+'@'+radius;
@@ -48,11 +53,13 @@ export function getVisibleTiles(state, seat) {
   const reveal=(tile,radius)=>{
     for (const id of footprint(tile,radius)) if (Object.hasOwn(state.board,id)) visible.add(id);
   };
-  const observes=owner=>owner===seat || (state.teams && sameTeam(state,seat,owner));
+  const observes=owner=>observesSeat(state,seat,owner);
   for (const unit of state.units) if (observes(unit.seat)) reveal(unit.tile,getSightRadius(unit.type,state.players?.[unit.seat]));
   for (const city of state.cities) if (observes(city.seat)) {
     reveal(city.tile,state.players?.[city.seat]?.technologies?.includes('aerialSurvey') ? 3 : fieldSight);
-    if (city.portTile && buildingWorks(city,'harbor') && state.players[city.seat]?.technologies?.includes('radar')) reveal(city.portTile,4);
+    const berth=state.board[city.portTile];
+    if (berth?.owner===city.seat && (!berth.cityId || berth.cityId===city.id) &&
+        buildingWorks(city,'harbor') && state.players[city.seat]?.technologies?.includes('radar')) reveal(city.portTile,4);
   }
   for (const [id,holding] of Object.entries(state.board)) if (observes(holding.owner)) visible.add(id);
   return visible;
@@ -157,8 +164,23 @@ function observedEvent(entry,seat,knownSeats) {
   return {round:entry.round,seat:entry.seat,tile:entry.tile,type:'observation',text:'Activity spotted in view.'};
 }
 
+// A room snapshot already contains only this seat's observations. Reconcile
+// old fog masks with the political cells actually delivered to the client.
+// Building ledgers, past contacts and remembered terrain do not confer sight.
+function reconcileSeatSight(view,seat) {
+  const visible=new Set(view.intel.visible),explored=new Set(view.intel.explored);
+  const previousVisible=visible.size,previousExplored=explored.size;
+  for(const id in view.board){
+    if(observesSeat(view,seat,view.board[id].owner))visible.add(id);
+  }
+  for(const id of visible)explored.add(id);
+  if(visible.size===previousVisible && explored.size===previousExplored)return view;
+  return {...view,intel:{...view.intel,visible:[...visible],explored:[...explored]}};
+}
+
 export function projectForSeat(state,seat) {
-  if(!state || state.intel?.seat===seat) return state;
+  if(!state) return state;
+  if(state.intel?.seat===seat) return reconcileSeatSight(state,seat);
   state=actingPerspective(state,seat);
   const memory=teamMemory(state,seat);
   const {visible,explored}=getVision(state,seat,memory);
@@ -195,7 +217,8 @@ export function projectForSeat(state,seat) {
   const cities=state.cities.filter(c=>c.seat===seat || visible.has(c.tile)).map(c=>c.seat===seat ? c :
     {...publicShape(c,['id','name','seat','tile','hp','maxHp','population','originalSeat','occupiedBy','occupationHarvests']),buildings:[]});
   const units=state.units.filter(u=>u.seat===seat || visible.has(u.tile)).map(u=>u.seat===seat ? u :
-    publicShape(u,['id','seat','type','tile','hp','maxHp','maxMoves','fortified','drill']));
+    {...publicShape(u,['id','seat','type','tile','hp','maxHp','maxMoves','fortified','drill']),
+      ...observedRank(state,u)});
   // A founder remembers their first capital even after losing sight of it.
   // Campaigns predating the settler opening began with a capital for every seat.
   const hasFoundedCapital=foundedCapital(state,seat);

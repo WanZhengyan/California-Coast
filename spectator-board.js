@@ -1,3 +1,4 @@
+import {unitRank,rankLabel} from './combat-training.js';
 import {onMapResolutionChange,setStandardMapResolution,standardMapResolution} from './map-resolution.js';
 import {tileEconomyRows} from './tile-economy-ui.js';
 import {siteEventText} from './site-orders-ui.js';
@@ -176,8 +177,10 @@ export function spectatorInspection(state,id,locale) {
     if(occupier)entries.push((zh?'占领方 · ':'Occupied by ')+translate(occupier.name,locale));
   }
   if(city)entries.push(zh?city.population+' 人口':'Population '+city.population,health(city),...citySiegeReadout(state,city,locale));
-  for(const unit of state.units.filter(u=>u.tile===id))
-    entries.push(translate(UNIT_TYPES[unit.type]?.name || unit.type,locale)+' '+health(unit));
+  for(const unit of state.units.filter(u=>u.tile===id)){
+    const rank=unitRank(state,unit,UNIT_TYPES[unit.type]);
+    entries.push(translate(UNIT_TYPES[unit.type]?.name || unit.type,locale)+' '+health(unit)+(rank?' · '+rankLabel(rank,locale):''));
+  }
   return entries.join(' · ');
 }
 

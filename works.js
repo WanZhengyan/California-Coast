@@ -40,7 +40,6 @@ export function constructionQuote(definition,cityCount,building,baseRequired=def
   return {baseRequired,required:scaled(baseRequired),empireSurcharge:extra*10,grant:scaled(definition.grant || 0)};
 }
 
-export function purchasePrice(city,item,required,era='frontier') {
-  const work=city.queue?.item===item ? city.queue.progress : parkedProduction(city,item);
+export function purchasePrice(city,item,required,era='frontier',work=city.queue?.item===item ? city.queue.progress : parkedProduction(city,item)) {
   return Math.ceil(roundHarvest(goldPerProduction[era] * Math.max(0,required-work)));
 }

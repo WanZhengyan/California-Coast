@@ -62,15 +62,15 @@ function forcesMarkup(state,seat,lang) {
     if (u.seat!==seat) continue;
     if (unitLayer(u.type,UNIT_TYPES)==='combat') {
       combat++;
-      strength+=currentAttackStrength(u,UNIT_TYPES[u.type]);
+      strength+=currentAttackStrength(u,UNIT_TYPES[u.type],state);
     } else civilian++;
   }
   return group(L('Field roster','部队概况'),'<dl class="delegate-stats">'+
     stat(L('Deployed units','已部署单位'),combat+civilian)+stat(L('Combat units','作战单位'),combat)+
     stat(L('Civilian units','非作战单位'),civilian)+'</dl><dl class="delegate-strength">'+
     stat(L('Military strength','军事力量'),strength)+'</dl><p>'+
-    L('Each combat unit contributes its base attack × (0.75 + 0.25 × remaining HP fraction), rounded per unit. Scouts and warships count. Terrain and combat bonuses apply in battle.',
-      '每支作战单位按「基础攻击力 ×（0.75 + 0.25 × 剩余生命比例）」四舍五入后计入总军力。侦察兵和战舰均计入；地形和战斗加成在交战时另算。')+'</p>');
+    L('Each combat unit contributes its base attack × (0.75 + 0.25 × remaining HP fraction), rounded per unit, plus its rank bonus. Scouts and warships count. Terrain and drill modifiers apply in battle.',
+      '每支作战单位按「基础攻击力 ×（0.75 + 0.25 × 剩余生命比例）」四舍五入，再加军衔加成后计入总军力。侦察兵和战舰均计入。地形与训练加成在交战时另算。')+'</p>');
 }
 
 export function dossierMarkup(view,row,stats,lang) {

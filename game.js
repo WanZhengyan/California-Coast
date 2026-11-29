@@ -1,3 +1,4 @@
+import {cityCenterProject} from './fortifications.js';
 import {siteEventText} from './site-orders-ui.js';
 import {governorCaptureOrder} from './city-capture.js';
 import {playerEconomicAccount} from './economic-account.js';
@@ -22,6 +23,7 @@ import {freightExchange} from './commerce-ledger.js';
 import {ledgerBody} from './resource-ledger.js';
 import {getConstructionCost,getResourceLedger} from './rules.js';
 import {getLanguage, translate, installLanguage, languageControl, observeCityNames, setLanguage} from './i18n.js';
+import {FUTURE_CIVICS} from './future-civics.js';
 import {FUTURE_TECHS,FINAL_SCIENCE_TECH} from './victory-rules.js';
 import {historicalConquestResult,victoryPanel} from './victory-panel.js';
 import {modeLabels,modePicker,civilizationPicker,civilizationName,compareCivilizations,validCivilization} from './campaign-choices.js';
@@ -1073,7 +1075,7 @@ const guideSections = {
   battle: {label:'Field tactics', entries:[
     ['Train a scout', 'Train a Scout after founding a city. It has three movement points to a Militia unit’s two. Move again after revealing new ground. Topographic Mapping makes foothills cost only one point for scouts and light cavalry.'],
     ['Choose a frontier formation', 'Trail skirmishers cross woods and hills for one movement point. Pike Guards make poor targets for cavalry and gain a bonus when attacking light cavalry.'],
-    ['Fire a city battery', 'Build City walls in the city center. After Motorization, upgrade to Modern fortifications. Select the city, choose Fire city battery, then click a highlighted field force to review the shot. A city can fire once per round.'],
+    ['Fire a city battery', 'Each era unlocks its own city center defenses through research. Build the current defenses directly, or upgrade older walls for the difference in production. Modern fortifications fire once per round within two hexes. The integrated defense grid reaches three. Select Fire city battery and choose a highlighted field force.'],
     ['Support an assault', 'Siege Engineers attack city walls directly, including in garrisoned cities. An adjacent friendly Signal Corps adds 8 damage against rival civilizations.'],
     ['Read the terrain', 'Check the selected unit’s movement allowance. Land units spend one point on coast, lowlands or urban land and two in woodland or foothills. Ships travel on open water. Occupied hexes block movement.'],
     ['Preview an attack', 'Select a military unit and click a highlighted enemy. The combat forecast shows the damage and possible losses. Choose Confirm attack to commit, or return to the map to reconsider. An attack spends the unit’s remaining movement.'],
@@ -1134,11 +1136,13 @@ function guideTopics(chapter, language, state) {
       : 'Your team wins when every opposing civilization is eliminated. A rival that loses its capital stays in the game as long as it has another city or a settler.']);
     if(!state || state.victoryMode!=='conquest') entries.push(['Science victory',
       state?.phase==='finished' && !state.futureCouncil ? 'Research Rocketry, then complete the Orbital Survey in one city.' :
-      '<span>After Rocketry, research these five technologies in order. Completing Interstellar Navigation wins for your entire side.</span><ol>'+
+      '<span>Rocketry opens Orbital Systems for 400 science. Each later discovery costs 50% more than the last. Completing Interstellar Navigation wins for your entire side.</span><ol>'+
       Object.values(FUTURE_TECHS).map(project=>'<li><span>'+project.name+'</span> · '+project.cost+' <span>science</span></li>').join('')+'</ol>']);
   }
   if(chapter==='research' && (!state || councilTree(state,'civic').climateCompacts)){
-    entries=[...entries,['Plan future civics','Five Future civics spend culture in sequence. Their benefits accumulate in every city, from food and housing to production, research and public revenue. Adopting the final civic keeps the campaign in play.']];
+    entries=[...entries,['Plan future civics',
+      '<span>Each Future civic costs 50% more culture than the last. Its new benefit per city doubles in size at each step, counting both yields where two are listed. Your cities keep earlier benefits, including after the fifth civic. The campaign continues.</span><ol>'+
+      Object.values(FUTURE_CIVICS).map(civic=>'<li><span>'+civic.name+'</span> · '+civic.cost+' <span>culture</span> · <span>'+civic.description+'</span></li>').join('')+'</ol>']];
   }
   const topics=[...orders, ...entries].map(([title,detail],i)=>({
     key:'topic-'+i, title, body:typeof detail==='function'?detail(state):detail
@@ -1159,14 +1163,16 @@ function guideTopics(chapter, language, state) {
     const name=value=>translate(value,language);
     for(const [item,building] of Object.entries(BUILDINGS)) {
       const gate=building.tech?techs[building.tech]:civics[building.civic];
-      if(SCENIC_WORKS[item] || CIVIL_WONDERS[item] || !gate || !(building.yields || item==='workshop' || item==='walls' || item==='modernWalls'))continue;
+      if(SCENIC_WORKS[item] || CIVIL_WONDERS[item] || !gate || !(building.yields || item==='workshop' || cityCenterProject(item)))continue;
       const tech=name(gate.name);
       const facility=building.building ? name(BUILDINGS[building.building].name) : '';
       const cost=getConstructionCost(state,state?.intel?.seat ?? state?.turn,item)?.required ?? building.required;
       const requirement=language==='zh-CN'
         ? (building.civic?'通过「':'研究「')+tech+'」'+(facility?'，并在本城建成'+facility:'')+'后可建。需要 '+cost+' 生产力。'
         : (building.civic?'Adopt ':'Research ')+tech+(facility?' and build a '+facility+' in this city':'')+' to unlock. Costs '+cost+' production. ';
-      topics.push({key:'building-'+item,title:name(building.name),body:requirement+name(building.description)});
+      const wall=cityCenterProject(item) ? (language==='zh-CN' ? '仅在该时代可新建。升级旧城防只需补足差额。' :
+        'New construction is available only in this era. Upgrading existing defenses costs the difference. ') : '';
+      topics.push({key:'building-'+item,title:name(building.name),body:requirement+wall+name(building.description)});
     }
   }
   return topics;

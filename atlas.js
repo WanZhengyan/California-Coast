@@ -1,3 +1,4 @@
+import {unitRank} from './combat-training.js';
 import {onMapResolutionChange,standardMapResolution} from './map-resolution.js';
 import {paintCitySiteBoundary,updateCitySiteBoundary} from './city-site-boundary.js';
 import {CIVILIZATIONS} from './civilizations.js';
@@ -653,7 +654,10 @@ function updateBattleMotion(model,state,now) {
   }
   model.haveState=true;model.motions=model.motions.filter(e=>e.end>now).slice(-24);
 }
-function shield(g,x,y,color,letter,selected,hp,maxHp,unitScale) {
+function shieldBounds(x,y,scale,pitch,rankSide) {
+  return [x-(rankSide<0?22:9)*scale,y-8*scale/pitch,x+(rankSide>0?22:9)*scale,y+12*scale/pitch];
+}
+function shield(g,x,y,color,letter,selected,hp,maxHp,unitScale,rank,side) {
   g.save();g.translate(x,y);g.scale(unitScale,unitScale);
   const width=8.4;
   g.shadowColor='#1b2830ce';g.shadowBlur=2.2;
@@ -661,6 +665,13 @@ function shield(g,x,y,color,letter,selected,hp,maxHp,unitScale) {
   g.shadowBlur=0;
   g.fillStyle=color;g.fillRect(-6.3,-5.35,12.6,1.45);
   g.textAlign='center';g.textBaseline='middle';g.font='bold 8.7px sans-serif';g.fillStyle='#f8ebca';g.fillText(letter,0,0);
+  if(rank){
+    // A gold rank tab extends outwards on stacked tiles, clear of the green HP bar.
+    const tab=side*14.2;
+    g.fillStyle='#253139';g.fillRect(tab-7.3,-5.5,14.6,14.2);
+    g.strokeStyle='#dcbf83';g.lineWidth=.9;g.strokeRect(tab-7.3,-5.5,14.6,14.2);
+    g.font='bold 9.5px sans-serif';g.fillStyle='#ffdc90';g.fillText('L'+rank.level,tab,1.9);
+  }
   if(Number.isFinite(hp)&&maxHp>0){
     g.fillStyle='#202d32';g.fillRect(-8,8.5,16,3.2);
     g.fillStyle=hp/maxHp<.35?'#f48c73':hp/maxHp<.7?'#e8b569':'#b3d5a1';
@@ -774,8 +785,9 @@ function paintUnits(g,model,scale,now) {
     const pitch=model.pitch||1;
     upright(g,x,y,pitch,()=>drawUnitArt(g,u.type,x,y,{color:colour,facing,stride,strike,scale:factor}));
     const badgeScale=Math.max(1.0,Math.min(1.4,1.04/scale)),bx=x+side*13.2*factor,by=y-29*factor/pitch;
-    upright(g,bx,by,pitch,()=>shield(g,bx,by,colour,UNIT_INSIGNIA[u.type]||'U',selected,u.hp,u.maxHp,badgeScale));
-    if(!defeated)model.hitUnits.push({id:u.id,tile:u.tile,x,y,width:16*factor,height:40*factor/pitch,bx,by,badgeScale});
+    const rank=unitRank(model.state,u,UNIT_TYPES[u.type]);
+    upright(g,bx,by,pitch,()=>shield(g,bx,by,colour,UNIT_INSIGNIA[u.type]||'U',selected,u.hp,u.maxHp,badgeScale,rank,side));
+    if(!defeated)model.hitUnits.push({id:u.id,tile:u.tile,x,y,width:16*factor,height:40*factor/pitch,shieldBounds:shieldBounds(bx,by,badgeScale,pitch,rank?side:0)});
     g.restore();
   }
   for(const [e,f] of effects)battleFX(g,e,model,f);
@@ -854,11 +866,12 @@ function overlayUnitBoxes(model,scale) {
     const figure=unitFigure(model,u);if(!figure)continue;
     const {anchor:a,side,factor:f}=figure, badge=Math.max(1,Math.min(1.4,1.04/scale));
     boxes.push([a[0]-16*f,a[1]-40*f/pitch,a[0]+16*f,a[1]+5]);
-    boxes.push([a[0]+side*13.2*f-9*badge,a[1]-(29*f+8*badge)/pitch,a[0]+side*13.2*f+9*badge,a[1]+(-29*f+12*badge)/pitch]);
+    const rankSide=unitRank(model.state,u,UNIT_TYPES[u.type])?side:0;
+    boxes.push(shieldBounds(a[0]+side*13.2*f,a[1]-29*f/pitch,badge,pitch,rankSide));
   }
   if(model.motions.length)for(const u of model.hitUnits){
     boxes.push([u.x-u.width,u.y-u.height,u.x+u.width,u.y+5]);
-    boxes.push([u.bx-9*u.badgeScale,u.by-8*u.badgeScale/pitch,u.bx+9*u.badgeScale,u.by+12*u.badgeScale/pitch]);
+    boxes.push(u.shieldBounds);
   }
   return boxes;
 }
@@ -1240,7 +1253,10 @@ export function createAtlas(host, options = {}) {
       const id=chartHit(wx,wy,id=>model.byId.has(id));
       if(id && !model.fog.explored.has(id))return null;
     }
-    const shield=model.hitUnits.findLast(u=>Math.abs(wx-u.bx)<=9*u.badgeScale && wy>=u.by-8*u.badgeScale/pitch() && wy<=u.by+12*u.badgeScale/pitch());
+    const shield=model.hitUnits.findLast(u=>{
+      const [left,top,right,bottom]=u.shieldBounds;
+      return wx>=left && wx<=right && wy>=top && wy<=bottom;
+    });
     if(shield)return {unit:shield,shield:true};
     const unit=model.hitUnits.findLast(u=>Math.abs(wx-u.x)<=u.width && wy>u.y-u.height && wy<u.y+5);
     return unit ? {unit,shield:false} : null;

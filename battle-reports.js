@@ -1,19 +1,21 @@
+import {observedRank} from './combat-training.js';
 import {getVisibleTiles} from './vision.js';
 
 const historyLimit = 48;
 
-function combatant(kind, piece, hpAfter) {
+function combatant(state,kind,piece,hpAfter) {
   return {
     kind, seat:piece.seat ?? null, type:piece.type ?? 'city', tile:piece.tile,
     hpBefore:piece.hp, hpAfter,
+    ...(kind==='unit' && observedRank(state,piece)),
     ...(kind === 'city' ? {name:piece.name} : {})
   };
 }
 
 // Capture what the seats witnessed before a death or conquest changes their sight.
 export function prepareBattle(state, attacker, target, result, details = {}) {
-  const source = combatant(details.attackerKind ?? (attacker.seat == null ? 'wild' : 'unit'), attacker, result.attackerHpAfter);
-  const victim = combatant(result.defenderType, target, result.defenderHpAfterHit);
+  const source = combatant(state,details.attackerKind ?? (attacker.seat == null ? 'wild' : 'unit'), attacker, result.attackerHpAfter);
+  const victim = combatant(state,result.defenderType, target, result.defenderHpAfterHit);
   const outcome = details.outcome ?? (result.capture ? 'captured' : result.defeated ? 'destroyed' : 'hit');
   const siege=details.siegeStage ? {siegeStage:details.siegeStage,cityName:details.cityName,citySeat:details.citySeat} : {};
   const witnesses = [];
@@ -36,7 +38,8 @@ export function prepareBattle(state, attacker, target, result, details = {}) {
       if (sawOrigin) observedAttacker = source;
       else if (result.advances && getVisibleTiles(state,seat).has(victim.tile)) {
         // The capturing unit can cross a long bridge out of fog. Only its arrival was visible.
-        observedAttacker = {kind:source.kind, seat:source.seat, type:source.type, hpAfter:source.hpAfter};
+        observedAttacker = {kind:source.kind, seat:source.seat, type:source.type, hpAfter:source.hpAfter,
+          ...(source.serviceLevel && {serviceLevel:source.serviceLevel})};
       }
       const previous = journals[seat] || [];
       const report = {

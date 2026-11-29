@@ -2,6 +2,7 @@ import {TERRAIN_LABELS} from './maps.js';
 import {getCitizenWorkforce,getPopulationReport,getMap,getWorkingCity,getCityExpansion,getBorderCharter} from './rules.js';
 import {canSeeDeposits,connectedDeposit,RESOURCES} from './resources.js';
 import {NATURAL_WONDERS} from './natural-wonders.js';
+import {cityTerritory} from './city-territory.js';
 import {local,label,section,table,action,signed} from './city-profile-format.js';
 
 export function nextHire(state,city){
@@ -77,8 +78,11 @@ function landmarkPage(workforce){
 
 function frontierPage(state,city){
   const budget=getCityExpansion(state,city.id),quote=getBorderCharter(state,city.seat,city.id);
+  const count=cityTerritory(state,city).length;
+  const sight=local(count+' city '+(count===1?'tile stays':'tiles stay')+' in sight even after units leave.',
+    '本城的 '+count+' 个地块在部队离开后仍然可见。');
   if(!budget?.tile)return section(local('Next border decision','下次扩界决策'),
-    '<p>'+local('Look for visible neutral land within five hexes of this city, connected through its territory.','可扩张地块须为距本城市中心不超过五格、经己方领土相连的可见中立地块。')+'</p>');
+    '<p>'+local('Look for visible neutral land within five hexes of this city, connected through its territory.','可扩张地块须为距本城市中心不超过五格、经己方领土相连的可见中立地块。')+'</p>',sight);
   const map=getMap(state),tile=map.byId[budget.tile],influence=state.players[city.seat].influence;
   const choice=state.intel?.borderCharters!==false;
   const lines=[[local('Natural growth','自然扩张'),budget.turns,influence,budget.progress+' / '+budget.required]];
@@ -89,6 +93,6 @@ function frontierPage(state,city){
       local('Influence after fee','扣费后影响力'),local('Border progress','边境进度')],lines)+
     '<div class="city-study-actions">'+action('tile',local('Locate next parcel','定位下一块领土'),tile.id)+
     (choice?action('border',local('Review border charter','查看边境特许')):'')+'</div>',
-    local('Natural growth earns '+budget.rate+' border points per harvest. The charter costs '+quote.cost+' influence and resets accumulated progress.',
+    sight+' '+local('Natural growth earns '+budget.rate+' border points per harvest. The charter costs '+quote.cost+' influence and resets accumulated progress.',
       '自然扩张每次收获获得 '+budget.rate+' 边境点数。特许消耗 '+quote.cost+' 影响力，并重置已积累的扩张进度。'));
 }

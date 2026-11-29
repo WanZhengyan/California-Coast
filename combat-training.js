@@ -1,17 +1,69 @@
 export const TRAINING_XP=3;
+// Thresholds are lifetime XP. A drill and a formation upgrade both preserve rank.
+export const SERVICE_RANKS=[
+  {level:1,xp:0,attack:0,en:'Recruit',zh:'新兵'},
+  {level:2,xp:3,attack:0,en:'Private',zh:'列兵'},
+  {level:3,xp:8,attack:2,en:'Private First Class',zh:'一等兵'},
+  {level:4,xp:16,attack:4,en:'Corporal',zh:'下士'},
+  {level:5,xp:28,attack:6,en:'Sergeant',zh:'中士'}
+];
+const highestRank=SERVICE_RANKS.at(-1);
 const drills={
   assault:{name:'Assault training',effect:'Deal 6 additional damage when attacking.'},
   guard:{name:'Guard training',effect:'Reduce damage received by 6, including counterattacks.'}
 };
+function lifetimeXP(unit) {
+  const earned=Number.isFinite(unit.combatXP)?Math.max(0,Math.trunc(unit.combatXP)):0;
+  // Some older trained units stored only the chosen drill.
+  return Math.min(highestRank.xp,Math.max(earned,Object.hasOwn(drills,unit.drill)?TRAINING_XP:0));
+}
+
+export function serviceRank(unit) {
+  // A foreign formation's observed level is safe to display without exact XP.
+  if(unit.serviceLevel)return SERVICE_RANKS[unit.serviceLevel-1] || SERVICE_RANKS[0];
+  if(!unit.combatXP && !unit.drill)return SERVICE_RANKS[0];
+  const xp=lifetimeXP(unit);
+  return SERVICE_RANKS.findLast(rank=>xp>=rank.xp);
+}
+
+// Omit an unpromoted rank uniformly, including recruits with 1 or 2 XP.
+export function observedRank(state,unit) {
+  if(state.campaignVariety!==1 || (!unit.combatXP && !unit.drill))return {};
+  const rank=serviceRank(unit);
+  return rank.level>1?{serviceLevel:rank.level}:{};
+}
+
+export function unitRank(state,unit,definition) {
+  if (state?.campaignVariety!==1 || !unit || unit.type==='scout' || !definition?.strength) return null;
+  return serviceRank(unit);
+}
+
 export function militaryTraining(state,unit,definition) {
-  if (state.campaignVariety!==1 || !unit || unit.type==='scout' || !definition?.strength) return null;
-  return {xp:unit.combatXP || 0, drill:drills[unit.drill] || null};
+  const rank=unitRank(state,unit,definition);
+  if(!rank)return null;
+  return {xp:lifetimeXP(unit),rank,next:SERVICE_RANKS[rank.level],drill:drills[unit.drill] || null};
 }
-export function recordExperience(state,unit,definition,finishedOpponent) {
+
+export function recordExperience(state,unit,definition,finishedOpponent,wild=false) {
   const training=militaryTraining(state,unit,definition);
-  if (!training || training.drill || unit.hp<=0) return;
-  unit.combatXP=Math.min(TRAINING_XP,training.xp+1+Number(finishedOpponent));
+  if(!training || unit.hp<=0)return;
+  const cap=wild?TRAINING_XP:highestRank.xp;
+  if(training.xp<cap)unit.combatXP=Math.min(cap,training.xp+1+(finishedOpponent?1:0));
 }
+
+export function rankLabel(rank,locale) {
+  return locale==='zh-CN'?rank.level+' 级 · '+rank.zh:'Lv. '+rank.level+' · '+rank.en;
+}
+
+export function rankReadout(training,own,locale) {
+  if(!training)return '';
+  const {rank,next,xp}=training,zh=locale==='zh-CN';
+  const progress=own?(next?xp+' / '+next.xp+(zh?' 经验':' XP'):(zh?'最高军衔':'Max rank')):'';
+  const bonus=rank.attack?' · +'+rank.attack+(zh?' 攻击伤害':' attack damage'):'';
+  return '<div class="unit-sight" translate="no"><span>'+rankLabel(rank,locale)+bonus+'</span><strong>'+progress+'</strong></div>';
+}
+
+export const rankAttackNote=rank=>'Rank '+rank.level+' adds '+rank.attack+' attack damage.';
 export function chooseDrill(state,unit,definition,id) {
   const training=militaryTraining(state,unit,definition);
   if (!training || training.xp<TRAINING_XP || training.drill || !Object.hasOwn(drills,id) || !unit.moves)
@@ -32,13 +84,12 @@ export function trainingPanel(training,own,disabled) {
   if (!training || (!own && !training.drill)) return '';
   const title=training.drill ? training.drill.name : 'Combat experience';
   const summary=training.drill ? training.drill.effect :
-    'Survive a damaging battle for 1 XP. Defeating the opponent grants 1 extra XP.';
-  const meter=training.drill ? '' : '<b>'+training.xp+' / '+TRAINING_XP+' XP</b>';
+    'Survive a battle against an armed unit or city for 1 XP. A victory grants 1 extra XP. Barbarians train units up to 3 XP.';
   const ready=own && !training.drill && training.xp>=TRAINING_XP;
   const choices=ready ? '<div>Choose one permanent drill. Training spends remaining movement.</div>'+
     Object.entries(drills).map(([id,drill])=>'<button type="button" class="service-commit" data-order="train:'+id+
       '" '+(disabled?'disabled':'')+'><b>'+drill.name+'</b><br><span>'+drill.effect+'</span></button>').join('') : '';
-  return '<section class="recovery-panel"><header><span>'+title+'</span>'+meter+'</header><div>'+summary+'</div>'+choices+'</section>';
+  return '<section class="recovery-panel"><header><span>'+title+'</span></header><div>'+summary+'</div>'+choices+'</section>';
 }
 
 export const trainingTranslations=`
@@ -47,7 +98,8 @@ Assault training|突击训练
 Guard training|防护训练
 Deal 6 additional damage when attacking.|主动攻击额外造成 6 点伤害。
 Reduce damage received by 6, including counterattacks.|每次受到的伤害减少 6 点，也可抵消反击伤害。
-Survive a damaging battle for 1 XP. Defeating the opponent grants 1 extra XP.|在造成伤害的战斗中存活可获 1 点经验，击败对手额外获得 1 点。
+Survive a battle against an armed unit or city for 1 XP. A victory grants 1 extra XP. Barbarians train units up to 3 XP.|与武装部队或城市交战并存活可得 1 点经验，击败目标再得 1 点。与蛮族交战最多升至 3 点经验。
+${SERVICE_RANKS.filter(rank=>rank.attack).map(rank=>rankAttackNote(rank)+'|'+rank.level+' 级军衔增加 '+rank.attack+' 点攻击伤害。').join('\n')}
 Choose one permanent drill. Training spends remaining movement.|永久选择一种训练，消耗本回合剩余移动力。
 Choose an untrained military unit with 3 combat XP and movement left.|选择有 3 点战斗经验、尚未受训且仍有移动力的军事单位。
 The unit completed assault training.|该单位已完成突击训练。

@@ -1,3 +1,4 @@
+import {strongestWall} from './fortifications.js';
 import {trainedAs} from './unit-service.js';
 import {sameTeam} from './teams.js';
 
@@ -65,7 +66,7 @@ export function matchup(unit, defender, town, state, distance, definitions) {
     damage-=14;
     notes.push('Defending pike line · −14 damage');
   }
-  if (trainedAs(unit,'sappers') && town?.buildings.includes('walls') && !defender) {
+  if (trainedAs(unit,'sappers') && strongestWall(town?.buildings) && !defender) {
     damage+=18;
     notes.push('Siege engineers at the walls · +18 damage');
   }

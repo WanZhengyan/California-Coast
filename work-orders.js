@@ -1,4 +1,4 @@
-import {cityCenterProject} from './city-defenses.js';
+import {FORTIFICATIONS,cityCenterProject} from './fortifications.js';
 import {SETTLER_MIN_POPULATION, SETTLER_RESIDENT_COST} from './population.js';
 import {illustration} from './illustrations.js';
 import {SCENIC_WORKS} from './scenic-works.js';
@@ -71,6 +71,7 @@ function workQuote(draft,city,option) {
       (option.productionRate/1.25)+' × 1.25 = '+option.productionRate,'production / turn');
   }
   if (cityCenterProject(option.item)) rows+=row('City center',city.name+' · '+city.tile);
+  if (option.upgradeFrom) rows+=row('Upgrade from',FORTIFICATIONS[option.upgradeFrom].name);
   if (option.item==='settler') rows+=row('Current residents',city.population)+row('Residents leaving on deployment',SETTLER_RESIDENT_COST);
   if (purchase) {
     const rate=goldPerProduction[option.purchaseEra];

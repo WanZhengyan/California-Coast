@@ -391,7 +391,7 @@ Complete the fifth future discovery to win a science victory for your side.|完�
 Eliminate every opposing civilization or complete all five Future Era technologies.|淘汰所有敌方文明，或完成全部五项未来科技。
 Research Rocketry, then complete five Future Era technologies. Interstellar Navigation wins the game.|研究火箭技术后，依次完成五项未来科技。完成星际导航即可获胜。
 In practice, neutral camps remain on the map. Complete all five Future Era technologies to win.|练习模式保留中立营地。完成全部五项未来科技即可获胜。
-After Rocketry, research these five technologies in order. Completing Interstellar Navigation wins for your entire side.|研究火箭技术后，按顺序研究以下五项科技。完成星际导航即可为整个阵营赢得胜利。
+Rocketry opens Orbital Systems for 400 science. Each later discovery costs 50% more than the last. Completing Interstellar Navigation wins for your entire side.|完成火箭技术后，第一项未来科技需要 400 点科研，后续每项比前一项贵 50%。完成星际导航即可为整个阵营赢得胜利。
 The winning side completed Interstellar Navigation.|获胜方完成了星际导航研究。
 Future discoveries|已完成的未来科技
 Next discovery|下一项研究
@@ -450,21 +450,21 @@ The city incorporated a district.|城市将一块土地纳入领土。
 Production changed. Review the current city order.|生产项目已变化，请重新查看城市的当前指令。
 This city has no project to switch.|该城市没有可更换的生产项目。
 Plan future civics|规划未来市政
-Five Future civics spend culture in sequence. Their benefits accumulate in every city, from food and housing to production, research and public revenue. Adopting the final civic keeps the campaign in play.|按顺序投入文化可通过五项未来市政。每座城市都能累积获得粮食、住房、生产力、科研和财政收益。通过最后一项市政后，对局仍会继续。
+Each Future civic costs 50% more culture than the last. Its new benefit per city doubles in size at each step, counting both yields where two are listed. Your cities keep earlier benefits, including after the fifth civic. The campaign continues.|未来市政每项比前一项多消耗 50% 的文化。每座城市新增的奖励总量逐级翻倍，若有两项产出则按两项之和计算。此前取得的收益持续生效，通过第五项市政后仍可继续对局。
 Climate Adaptation Compacts|气候适应协定
 Each city gains 2 food per harvest from shared water reserves and climate planning.|通过共享储水设施和气候规划，每座城市每次收获额外获得 2 点食物。
 Housing Guarantees|住房保障
-Every city gains 2 housing spaces, including cities founded after adoption.|每座城市增加 2 个住房名额，通过此项市政后新建的城市也享有同等保障。
+Every city gains 4 housing spaces, including cities founded after adoption.|每座城市增加 4 个住房名额，通过此项市政后新建的城市也享有同等保障。
 Circular Procurement|循环采购
-Reusing construction materials gives each city 3 extra production per harvest.|通过循环利用建材，每座城市每次收获额外获得 3 点生产力。
+Reusing construction materials gives each city 8 extra production per harvest.|通过循环利用建材，每座城市每次收获额外获得 8 点生产力。
 Open Knowledge Commons|开放知识共享
-Open research and public collections earn 2 science and 2 culture per city each harvest.|通过开放研究成果和公共馆藏，每座城市每次收获额外获得 2 点科技和 2 点文化。
+Open research and public collections earn 8 science and 8 culture per city each harvest.|通过开放研究成果和公共馆藏，每座城市每次收获额外获得 8 点科研和 8 点文化。
 Distributed Infrastructure|分布式基础设施
 Coordinate essential services across regional networks.|通过跨区域网络统筹公共服务。
 Exceeding city capacity reduces production, gold, influence, science and culture across your empire.|超出城市容量将降低全境的生产力、金币、影响力、科研和文化产出。
 Your city limit is full. Advance to a new era or complete a city-limit project to found or keep another city.|城市数量已达到上限。进入新时代或完成增加城市上限的项目后，即可继续建城或保留攻占的城市。
 Participatory Budgeting|参与式预算
-Residents direct local spending. Each city earns 3 extra gold and 2 influence per harvest.|居民共同决定地方支出，每座城市每次收获额外获得 3 枚金币和 2 点影响力。
+Residents direct local spending. Each city earns 20 extra gold and 12 influence per harvest.|居民共同决定地方支出，每座城市每次收获额外获得 20 枚金币和 12 点影响力。
 World wonder|世界奇观
 World wonders|世界奇观
 World wonder completed|世界奇观建成
@@ -477,19 +477,19 @@ In San Diego, choose open coast, plains or hills within two hexes of the city be
 Coastal navigation brings in 3 gold and 1 science per harvest.|沿海导航每次收获带来 3 金币和 1 点科研。
 Cable Car Powerhouse|缆车动力站
 In San Francisco, choose an open hill, or urban land or plains beside a charted hill, within two hexes of the city.|在旧金山，选择距市中心两格以内的空闲丘陵，或紧邻已探明丘陵的空闲城区或平原。
-The cable works generate 3 production for this city and 2 gold per harvest.|缆车动力站每次收获为本城提供 3 点生产力，并为国库增加 2 金币。
+The cable works generate 4 production for this city and 3 gold per harvest.|缆车动力站每次收获为本城提供 4 点生产力，并为国库增加 3 金币。
 Mount Wilson Observatory|威尔逊山天文台
 In Los Angeles, choose an open hill, or forest beside a charted hill or mountain, within two hexes of the city.|在洛杉矶，选择距市中心两格以内的空闲丘陵，或紧邻已探明丘陵或山脉的空闲森林。
-The telescopes generate 5 science per harvest.|天文望远镜每次收获提供 5 点科研。
+Generates 8 science per harvest, plus 2 if this city has a working Research Laboratory.|每次收获提供 8 点科研。若本城有正常运作的研究实验室，再增加 2 点科研。
 Spreckels Organ Pavilion|斯普雷克尔斯管风琴亭
 In San Diego, choose open urban land or plains within two hexes of a city with a working Theatre Square.|在圣迭戈，选择距市中心两格以内的空闲城区或平原。本城须有正常运作的剧院广场。
-Public organ concerts generate 4 culture per harvest.|公共管风琴音乐会每次收获提供 4 点文化。
+Public organ concerts generate 7 culture and 2 gold per harvest.|公共管风琴音乐会每次收获提供 7 点文化和 2 金币。
 California Aqueduct|加利福尼亚输水渠
 Construction deposit|建造保证金
 Choose open flat land within two hexes of the city beside a river or a working friendly farm or orchard.|在距城市两格以内选择一块空置平地，须邻接河流或己方正在运作的农场或果园。
 Choose an open hill within two hexes of the city.|在距城市两格以内选择一块空置丘陵。
 Adds 2 housing and 1 food per working farm or orchard assigned to this city, up to 3 extra food.|增加 2 点住房。本城每处正在运作的农场或果园额外提供 1 点食物，最多增加 3 点。
-Earns 3 culture per harvest. While this city hosts a festival, earn another 3 culture and 2 influence per harvest.|每次收获提供 3 点文化。本城举办节庆期间，每次收获再增加 3 点文化和 2 点影响力。
+Earns 5 culture per harvest. While this city hosts a festival, earn another 3 culture and 2 influence per harvest.|每次收获提供 5 点文化。本城举办节庆期间，每次收获再增加 3 点文化和 2 点影响力。
 This world wonder has already been built.|这座世界奇观已经建成。
 One of your cities is already building this world wonder.|你的另一座城市已在建造这座世界奇观。
 World wonders require city production.|世界奇观必须由城市使用生产力建造。
@@ -1340,7 +1340,7 @@ Fires from two hexes away. Deals 8 extra damage to infantry formations.|可攻�
 A fast coastal warship with five movement points. Deals 10 extra damage to armed ships. Requires a shipyard.|近海护卫舰有 5 点移动力，对武装舰艇额外造成 10 点伤害。需要船厂。
 Mobile anti-armor fire from two hexes away. Deals 20 extra damage to Armored Columns and Tank Destroyers.|可机动攻击两格内的目标，对装甲纵队和坦克歼击车额外造成 20 点伤害。
 A wholesale market that supplies 1 food and 4 gold per turn. Requires a Shop.|每回合提供 1 点食物和 4 金币。需要商店。
-Generates 4 science per turn for research. Requires an Academy.|每回合提供 4 点科研。需要学院。
+Generates 6 science per harvest. Requires an Academy to build.|每次收获提供 6 点科研。建造前须先有学院。
 Crossbows against infantry · +8 damage|弩兵攻击步兵 · 伤害 +8
 Corvette against a warship · +10 damage|护卫舰攻击军舰 · 伤害 +10
 Anti-armor fire · +20 damage|反装甲射击 · 伤害 +20
@@ -1973,7 +1973,7 @@ Printing house|印刷所
 Earns 3 gold per turn for the treasury.|每回合为国库增加 3 金币。
 Generates 2 science per turn for research.|每回合为科技研究增加 2 点科研。
 Supplies 2 food and 1 production per turn to this city.|本城每回合增加 2 粮食和 1 生产力。
-Adds 3 production per turn to a city with a workshop.|拥有工坊的城市每回合增加 3 生产力。
+Adds 4 production per harvest, or 6 with Regional Power Grids. Requires a Workshop to build.|每次收获增加 4 点生产力，研究「区域电网」后增至 6 点。建造前须先有工坊。
 Generates 3 culture per turn for civics.|每回合为市政研究增加 3 点文化。
 Build a workshop in this city first.|请先在这座城市建造工坊。
 `);
@@ -2007,4 +2007,16 @@ Scouts can fight in the field but cannot attack cities.|侦察兵可以在野外
 This bridge attack needs 2 movement points.|跨桥攻击需要 2 点移动力。
 The city is outside this unit’s attack range.|这座城市超出了该单位的攻击范围。
 The city is at 1 HP with no armed garrison. Use a ground melee unit to occupy it.|这座城市只剩 1 点生命，且没有作战驻军。请用可占城的地面近战单位进入城市。
+`);
+
+section(`
+Industrial bastions|工业棱堡
+Integrated defense grid|一体化防御网
+Upgrade from|原有城防
+Three-hex range|射程三格
+City center defenses: +50 maximum health, 7 less damage per hit and +9 melee retaliation.|市中心城防：城市生命上限 +50，每次受到的伤害减少 7，近战反击伤害 +9。
+City center defenses: +70 maximum health, 11 less damage per hit and +13 melee retaliation.|市中心城防：城市生命上限 +70，每次受到的伤害减少 11，近战反击伤害 +13。
+City center defenses: +85 maximum health, 16 less damage per hit and +18 melee retaliation. The battery fires once per round, dealing up to 32 damage within two hexes.|市中心城防：城市生命上限 +85，每次受到的伤害减少 16，近战反击伤害 +18。炮台每轮可开火一次，对两格内的目标最多造成 32 点伤害。
+City center defenses: +120 maximum health, 23 less damage per hit and +24 melee retaliation. The battery fires once per round, dealing up to 48 damage within three hexes.|市中心城防：城市生命上限 +120，每次受到的伤害减少 23，近战反击伤害 +24。炮台每轮可开火一次，对三格内的目标最多造成 48 点伤害。
+Each era unlocks its own city center defenses through research. Build the current defenses directly, or upgrade older walls for the difference in production. Modern fortifications fire once per round within two hexes. The integrated defense grid reaches three. Select Fire city battery and choose a highlighted field force.|每个时代都有科技可解锁当代城防。在市中心可直接新建，已有旧墙则只需补足生产力差额即可升级。现代防御工事和一体化防御网每轮可开火一次，射程分别为两格和三格。选择「城防炮击」，再点选高亮的野外部队即可预览射击。
 `);
