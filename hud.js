@@ -72,7 +72,7 @@ import {roomSeatTurn,teamTurnLabels} from './room-turn.js';
 import {sameTeam,teamLabel} from './teams.js';
 import {cityKind,foundingLabel} from './district-command.js';
 import {CIVIL_WONDERS,WONDERS,WORLD_WONDERS, campusStatus} from './wonders.js';
-import {cityAttackHint,forecastCounterLabel,siegeQuote} from './attack-mode.js';
+import {cityAttackHint,combatOutcome,forecastCounterLabel,siegeQuote} from './attack-mode.js';
 import {militaryTraining,trainingPanel} from './combat-training.js';
 import {fieldPosition,fieldPositionPanel} from './field-position.js';
 import {advancementPanel,recoveryPanel,retainedTraining} from './unit-service-ui.js';
@@ -82,7 +82,7 @@ import {createAtlas} from "./atlas.js";
 import {mountSpectatorBoard} from "./spectator-board.js";
 import {drawUnitPortrait} from "./unit-art.js";
 import {Game} from "./game.js";
-import {FACTIONS,getMap,getCivicOptions,getEra,ERAS,MAX_ROUNDS,getRouteDetail,getSettlementAssessment,getResearchOptions,combatPreview,getActions,getStats,cityProjectTurns,getCityYield,getProductionOptions,getUnitOptions,UNIT_TYPES,BUILDINGS,IMPROVEMENTS} from "./rules.js";
+import {FACTIONS,getMap,getCivicOptions,getEra,ERAS,MAX_ROUNDS,getRouteDetail,getSettlementAssessment,getResearchOptions,combatPreview,getActions,getStats,cityProjectTurns,getCityYield,getProductionOptions,getUnitOptions,getCityAttackBlocker,UNIT_TYPES,BUILDINGS,IMPROVEMENTS} from "./rules.js";
 
 const el=id=>document.getElementById(id);
 const names=FACTIONS.map(f=>f.name);
@@ -154,6 +154,12 @@ function percentage(cur,max){return Math.min(100,Math.max(0,Number(cur)/Math.max
 function note(s){return s?'<p class="panel-note">'+esc(s)+'</p>':''}
 function tileAt(){return mapRegion.byId[selectedTile]}
 function cityAt(tile){return view.state.cities.find(c=>c.tile===tile)}
+function cityTargetButton(city,onlyTarget,disabled){
+  const key=onlyTarget?'attack':'siege:'+city.tile;
+  const name=customCity(city)?city.name:translate(city.name);
+  return '<button class="order-btn red" data-order="'+esc(key)+'" data-siege-tile="'+esc(city.tile)+'"'+(disabled?' disabled':'')+'>'+icon('attack')+
+    '<b>'+esc(translate('Preview city attack'))+'</b><small translate="no">'+esc(name)+' · '+city.hp+'/'+city.maxHp+'</small></button>';
+}
 function getUnit(){return view.state.units.find(u=>sameId(u.id,selectedUnit))}
 function faction(seat){const player=view.state.players[seat];return {name:names[player?.faction??seat],color:FACTIONS[player?.faction??seat]?.color||"#9aabb2"}}
 function ownUnits(){return view.state.units.filter(u=>u.seat===view.seat)}
@@ -232,6 +238,17 @@ function onMapSelect(tileId,unitId,cityPlate=false,pointer="keyboard"){
   const options=available && getUnitOptions(view.state,unit.id);
   if(options && options.attacks.includes(tileId)){
     moveDraft=null;openCombat(unit.id,tileId);return;
+  }
+  const targetCity=cityAt(tileId);
+  if(available && (order==="attack" || (UNIT_TYPES[unit.type].range && visible.has(tileId))) &&
+    targetCity && !sameTeam(view.state,unit.seat,targetCity.seat)){
+    const reason=getCityAttackBlocker(view.state,unit.id,targetCity.id);
+    if(reason){
+      moveDraft=null;updateMap();updateHint(tileId);toast(translate(reason));return;
+    }
+  }
+  if(available && order==="attack" && (!targetUnit || targetUnit.seat!==view.seat)){
+    updateMap();toast(translate('Choose a highlighted enemy target.'));return;
   }
   if(cityPlate && cityAt(tileId) && !(order==='move' && options?.moves.includes(tileId))){
     const inspecting=order==="inspect";
@@ -323,7 +340,12 @@ function updateHint(id){
   if(ready && order==="attack")hint="Click a red target to review the combat forecast.";
   if(tile){
     hint=tile.name+" · "+(waterKind(tile)||terrain[tile.terrain]);
-    if(ready && selectedOptions?.attacks.includes(id))hint+=" · Click to preview attack";
+    const city=visible.has(id) && cityAt(id);
+    if(ready && city && UNIT_TYPES[u.type].range && !sameTeam(view.state,u.seat,city.seat)){
+      const reason=selectedOptions?.attacks.includes(id)?'':getCityAttackBlocker(view.state,u.id,city.id);
+      hint=(customCity(city)?city.name:translate(city.name))+" · "+translate(reason || 'Preview city attack');
+    }
+    else if(ready && selectedOptions?.attacks.includes(id))hint+=" · Click to preview attack";
     else if(ready && selectedOptions?.moves.includes(id) && order!=="attack"){
       const route=getRouteDetail(view.state,u.id,id);
       const left=u.moves-route.cost;
@@ -510,7 +532,10 @@ function inspect(){
         }
         explanation=water?(u.freight?"Unload at another friendly berth for food and gold, or return the crate to its origin.":u.fishCargo?"Return to an owned harbor berth to land this catch.":"Load a catch at a fish shoal or fishery, or build a fishery on suitable water."):"Work an owned site connected to a city within two land steps.";
       }else{
-        actions+=actionButton("attack","Preview attack",o.attacks.length+' '+(o.attacks.length===1?'target':'targets'),"red",disabled||!o.attacks.length,order==="attack");
+        const targetCities=state.cities.filter(city=>o.attacks.includes(city.tile));
+        const onlyCity=o.attacks.length===1 && targetCities.length===1;
+        if(!onlyCity)actions+=actionButton("attack","Preview attack",o.attacks.length+' '+(o.attacks.length===1?'target':'targets'),"red",disabled||!o.attacks.length,order==="attack");
+        for(const city of targetCities)actions+=cityTargetButton(city,onlyCity,disabled);
         const definition=UNIT_TYPES[u.type];
         explanation=definition.description||itemDesc[u.type]||("Attack range · "+definition.range+" hexes.");
       }
@@ -983,7 +1008,7 @@ function drawCombat(){
   const guardBonus=forecast.siegeStage==='city' && forecast.garrisonType ? (getLanguage()==='zh-CN'?'驻军防御 · 减伤 '+forecast.garrisonDefense+'，近战反击 +'+forecast.garrisonRetaliation+'。':'Garrison defense · '+forecast.garrisonDefense+' damage blocked, +'+forecast.garrisonRetaliation+' melee counterdamage.'):'';
   const notes=[...(forecast.roleNotes||[]),guardBonus,cityHint].filter(Boolean).map(note=>'<li>'+esc(translate(note))+'</li>').join('');
   const modifiers=notes?'<ul class="formation-notes">'+notes+'</ul>':'';
-  const outcome=forecast.defenderType==="wild" && defender.type==="camp" && forecast.defeated?"Clearing the camp adds 12 capital to your treasury.":forecast.capture?(getLanguage()==="zh-CN"?"你的部队将占领这座城市。随后请选择保留或夷平。":"Your unit will occupy the city. You will then choose whether to keep or raze it."):forecast.attackerDefeated&&forecast.defeated?"Both units will fall.":forecast.attackerDefeated?"Your unit will fall in this attack.":forecast.defeated?"The defending unit will fall.":forecast.defenderType==="city" && !UNIT_TYPES[u.type].captures?captureOrderHint:"Both sides will hold their positions.";
+  const outcome=translate(combatOutcome(forecast,defender,UNIT_TYPES[u.type]));
   el("combat-preview").innerHTML='<div class="forecast-grid">'+attack+defend+garrison+'</div>'+modifiers+'<p class="forecast-outcome">'+esc(outcome)+'</p>';
   return true;
 }
@@ -1322,6 +1347,13 @@ function chooseOrder(key){
   if(key==="move"){
     order="move";redraw();openMapOnMobile();return;
   }
+  if(key.startsWith("siege:")){
+    const city=cityAt(key.slice(6));
+    if(!city)return;
+    const reason=getCityAttackBlocker(view.state,u.id,city.id);
+    if(reason){toast(translate(reason));redraw();return;}
+    openCombat(u.id,city.tile);return;
+  }
   if(key==="attack"){
     const targets=getUnitOptions(view.state,u.id).attacks;
     if(targets.length===1){openCombat(u.id,targets[0]);return}
@@ -1506,7 +1538,7 @@ function mount(){
     if(!target || !city || expansionForecasts.get(city.id)?.tile!==target || !visible.has(target))return;
     select(target);redraw();openMapOnMobile();atlas.focus(target,true);
   };
-  el("entity-commands").onclick=e=>{const repair=e.target.closest('[data-repair-order]');if(repair){submitRepair(repair);return;}const b=e.target.closest("[data-order]");if(b&&!b.disabled)chooseOrder(b.dataset.order)};
+  el("entity-commands").onclick=e=>{const repair=e.target.closest('[data-repair-order]');if(repair){submitRepair(repair);return;}const b=e.target.closest("[data-order]");if(b&&!b.disabled)chooseOrder(b.dataset.siegeTile?'siege:'+b.dataset.siegeTile:b.dataset.order)};
   el("entity-tabs").onclick=e=>{
     const key=e.target.closest("[data-entity]")?.dataset.entity;
     if(!key)return;

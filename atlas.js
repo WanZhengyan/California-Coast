@@ -1240,20 +1240,26 @@ export function createAtlas(host, options = {}) {
       const id=chartHit(wx,wy,id=>model.byId.has(id));
       if(id && !model.fog.explored.has(id))return null;
     }
-    return model.hitUnits.findLast(u=>Math.abs(wx-u.bx)<=9*u.badgeScale && wy>=u.by-8*u.badgeScale/pitch() && wy<=u.by+12*u.badgeScale/pitch()) ||
-      model.hitUnits.findLast(u=>Math.abs(wx-u.x)<=u.width && wy>u.y-u.height && wy<u.y+5);
+    const shield=model.hitUnits.findLast(u=>Math.abs(wx-u.bx)<=9*u.badgeScale && wy>=u.by-8*u.badgeScale/pitch() && wy<=u.by+12*u.badgeScale/pitch());
+    if(shield)return {unit:shield,shield:true};
+    const unit=model.hitUnits.findLast(u=>Math.abs(wx-u.x)<=u.width && wy>u.y-u.height && wy<u.y+5);
+    return unit ? {unit,shield:false} : null;
   }
   function hit(x,y){
     return chartHit(...toWorld(x,y),id=>model.byId.has(id));
   }
   function pointerTarget(x,y) {
-    const unit=hitUnitAt(x,y), tile=hit(x,y);
+    const piece=hitUnitAt(x,y),unit=piece?.unit,tile=hit(x,y);
+    const siegeHex=model.cityLabelPicking!==false && model.cityTiles.has(tile) && model.attackTiles.includes(tile);
     const current=cityCamera && cityCamera.s===base*zoom && cityCamera.cx===cx && cityCamera.cy===cy &&
       cityCamera.boxW===boxW && cityCamera.boxH===boxH && cityCamera.pitch===pitch();
     // Nameplates and HP plates paint above the armies. An available order
     // underneath a different city's plate still passes through cityLabelAt.
-    const city=current && cityLabelAt(cityMarks,x,y,unit?.tile || tile,model);
+    const city=current && cityLabelAt(cityMarks,x,y,siegeHex ? tile : unit?.tile || tile,model);
     if(city)return {id:city,city:true};
+    // Upright figures can project into a neighboring hex, especially in
+    // relief. Keep its highlighted city target and the figure's explicit shield.
+    if(siegeHex && !(piece?.shield && unit.tile!==tile))return {id:tile,city:true};
     return unit ? {id:unit.tile,unit} : {id:tile,city:false};
   }
   function overviewZoom(){return mapFitZoom(clearView(),extent,base,pitch());}
