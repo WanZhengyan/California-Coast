@@ -1,5 +1,29 @@
 # Development notes
 
+## Escort cover during a defended bay sortie
+
+The previous garrison trial left a narrower question. If the planned firing tile is threatened, can an admiral save its cutter by declining the six-gold supply order until a second armed friendly ship covers that tile? At reference `0ed0454`, we tested a candidate that declined stores when either a visible naval enemy could reach firing range of the planned station or a visible garrison occupied the planned target, unless a friendly armed ship already had the station within its weapon range. The governor could still give other legal movement and attack orders.
+
+**Opening.** Replay the saved two-settler San Francisco Large conquest opening `bay-sortie` used in `tests/naval-sortie.test.js`. The defender founded at 18,20, built a harbor at 18,19, trained a cutter, sent it to 19,18 and trained a militia. The attacker followed the test's harbor, scout and return voyage. Before commissioning its original cutter it bought a second cutter at the normal price, waited until it could move and held it at 18,16. Immediately before the final double end-turn of the opening, move this escort to the chosen station. Both ships regain movement before comparison. The original cutter returns to port with one movement point at round 18. In each pair the treasury, explored map, ships and orders leading up to the comparison were identical. After setup, both governors chose their own legal orders from their own observations.
+
+| Four-round outcome, defender at 19,18 | Current orders | Require escort cover |
+| --- | ---: | ---: |
+| Original cutters surviving (12 starts) | 8 | 12 |
+| Total attacking ships surviving (24 ships) | 15 | 23 |
+| Shots fired by the original cutter | 21 | 29 |
+| Cases ending with enemy city below full HP | 2 | 2 |
+| Gold spent on the original cutter's voyage stores | 30 | 0 |
+
+Escort stations were 15,15; 16,15; 17,14; 18,14; 19,14; 18,18; 19,17; 18,17; 19,16; 18,15; 17,17; and 20,16. These are variations on one coastline. At 15,15 both attacking ships sank under current orders. Under the candidate the original cutter fired in rounds 19 and 20 and had 85 HP at the next checkpoint. The escort had 7 HP. In twelve further pairs, crossing two escort stations (15,15 and 18,18) with six other defender stations from the previous trial, fleet survival rose only from 17 to 18 ships, and the original cutters fired 23 times instead of 25.
+
+**Decision.** Withdraw the requirement. In seven unescorted controls it saved a ship in three positions but lost a previously surviving ship in two. With the defender at 19,18, an unescorted attacker that survived with 46 HP under current orders sank under the candidate. Over a longer horizon, nine escorted pairs (three escort stations by three defender stations) ran until round 32 or victory. Both policies took the port in exactly one pair, each time on round 31. Short-term survival did not lead to another capture in this sample.
+
+The regular local room endpoint reproduced the 15,15 escorted opening and the 19,18 unescorted control with separate credentials. Players reconnected after four rounds, all attacks had current sight, and the opponent could not read the other seat's voyage plan. The public Pages homepage and game entry matched the source, and two public seats founded cities and reconnected on round two.
+
+Both builds passed 965 tests and ran each of the 18 ordinary campaign openings twice. 18 of the 18 campaign summaries, including action and final-state hashes, were identical across builds.
+
+**Next experiment.** Keep both ships and the patrol fixed, and vary whether a friendly ground unit can reach the port after bombardment. Compare time to capture and ships lost. This would test why the additional surviving ships rarely converted their advantage into control of the city.
+
 ## v7.4.0 campaign checks
 
 ### Pillaging, city output and late-game responsiveness
