@@ -1,5 +1,9 @@
 # Development notes
 
+## Multiplayer client assets
+
+GitHub Pages caches page and module URLs for ten minutes. The multiplayer links, room controller, spectator camera and lobby styles use content hashes so a fresh game page can load the matching interface when the displayed game version stays the same. After changing a fingerprinted file, run `node scripts/publish-pages.mjs --refresh-room-assets` before `npm test`. This updates the local game page and its homepage links.
+
 ## Territory, settlement and advanced units
 
 We compared the new rules with `6c3cf61` on the Large Los Angeles, San Francisco and San Diego maps. Two default external-agent strategies played each map at seeds 17 and 63 for up to 24 rounds. In the six reference games, neither side ever trained a second Settler. Under the new rules, all 12 players founded a second city between rounds 8 and 13 (median 10). Across the six games they founded 39 cities after their capitals, and those settlements completed 280 production projects. Both runs used the same starting civilizations, map seeds and turn limit.

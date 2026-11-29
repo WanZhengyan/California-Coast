@@ -91,6 +91,20 @@ test('a team order keeps the issuing seat key and the displayed revision even wh
 import {teamTurnLabels} from '../docs/room-turn.js';
 import {translate} from '../docs/i18n.js';
 
+test('numbered seat actions and assignments read as complete phrases in both languages',()=>{
+  for(const [label,localized] of [
+    ['Play in seat 8 · Team H','加入 8 号参战席 · H 队'],
+    ['Watch from seat 1','加入 1 号观战席'],
+    ['Playing in seat 1','当前在 1 号参战席'],
+    ['Watching from seat 2','当前在 2 号观战席'],
+    ['Switch to player seat 3 · Team C','换至 3 号参战席 · C 队'],
+    ['Switch to spectator seat 2','换至 2 号观战席']
+  ]){
+    assert.equal(translate(label,'en'),label);
+    assert.equal(translate(label,'zh-CN'),localized);
+  }
+});
+
 test('active, ready and rival seats see distinct turn controls in English and Chinese',()=>{
   const state={phase:'playing',turn:0,teamPhase:{team:2,activeSeats:[0],readySeats:[1]}};
   assert.deepEqual(teamTurnLabels(state,0),{owner:'Your team is playing',button:'Mark ready'});

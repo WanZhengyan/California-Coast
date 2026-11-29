@@ -104,7 +104,7 @@ test('all-computer rooms can launch while their organizer is unseated and legacy
   assert.equal(host.room.canStart,true);assert.ok(host.room.startInMs>0);
   privateView((await f.call('POST',{op:'start',code,revision:host.room.revision},host.token)).room);
   const old=await open(f,{op:'create',name:'Legacy',spectatorSeats:[true,false]});
-  const guest=await enter(f,old.room.code,'Original seat');assert.equal(guest.room.you,1);
+  const guest=await f.call('POST',{op:'join',code:old.room.code,name:'Original seat'});assert.equal(guest.room.you,1);
   const viewer=await f.call('POST',{op:'watch',code:old.room.code,name:'Watcher'});
   assert.equal((await f.call('POST',{op:'enter',code:old.room.code,name:'Recover',ticket:viewer.token})).room.role,'spectator');
   await change(f,old.room.code,guest.token,viewer.room.revision,'spectator',0,409);

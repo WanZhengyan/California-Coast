@@ -395,6 +395,12 @@ test('an observer watches four remote agents ready up and the board opens after 
   const code=page.location.searchParams.get('room');
   assert.deepEqual(sent[0].spectatorSeats,[true,true]);
   assert.equal(sent[0].hostRole,'organizer');
+  const firstLobby=page.dialog.innerHTML;
+  assert.match(firstLobby,/data-act="start" disabled aria-describedby="lobby-start-status"/);
+  assert.match(firstLobby,/<span>Agents to connect<\/span> · 4/);
+  assert.ok(firstLobby.indexOf('data-act="start"')<firstLobby.indexOf('data-act="copy"'));
+  assert.ok(firstLobby.indexOf('data-act="seat-spectator-0"')<firstLobby.indexOf('<h3>Playing seats'));
+  assert.ok(firstLobby.includes('>Watch from seat 1</button>'));
   const organizerToken=JSON.parse(storage.get('angel-basin.room-seats.v1'))[code];
   assert.doesNotMatch(page.dialog.innerHTML,/data-act="seat-player-/);
   page.click('seat-spectator-0');
@@ -411,7 +417,9 @@ test('an observer watches four remote agents ready up and the board opens after 
   page.poll();
   await until(()=>page.dialog.innerHTML.includes('>Agent D<'),'agent roster filled');
   assert.equal((page.dialog.innerHTML.match(/data-readiness="waiting"/g)||[]).length,4);
-  assert.doesNotMatch(page.dialog.innerHTML,/data-act="(?:start|ready-up|cancel-ready)"/);
+  assert.match(page.dialog.innerHTML,/data-act="start" disabled/);
+  assert.match(page.dialog.innerHTML,/<span>Players not ready<\/span> · 4/);
+  assert.doesNotMatch(page.dialog.innerHTML,/data-act="(?:ready-up|cancel-ready)"/);
   for(const agent of agents){
     const read=await fixture.call('GET',{code},agent.token);
     await fixture.call('POST',{op:'ready',code,ready:true,revision:read.room.revision},agent.token);
@@ -476,7 +484,9 @@ test('the playing host controls only their own readiness and can cancel the lobb
   page.click('seat-player-0');
   await until(()=>page.dialog.innerHTML.includes('data-act="ready-up"'),'host got a ready control');
   const code=page.location.searchParams.get('room');
-  assert.doesNotMatch(page.dialog.innerHTML,/data-act="start"/);
+  assert.match(page.dialog.innerHTML,/data-act="start" disabled/);
+  assert.match(page.dialog.innerHTML,/<span>Open human seats<\/span> · 1/);
+  assert.match(page.dialog.innerHTML,/<span>Players not ready<\/span> · 1/);
   assert.equal((page.dialog.innerHTML.match(/data-readiness="open"/g)||[]).length,1);
   assert.equal((page.dialog.innerHTML.match(/data-readiness="ready"/g)||[]).length,1,'built-in bot is ready');
   page.click('ready-up');
@@ -490,7 +500,8 @@ test('the playing host controls only their own readiness and can cancel the lobb
   assert.match(page.dialog.innerHTML,/data-act="start"[^>]*>Start now</);
   page.click('cancel-ready');
   await until(()=>page.dialog.innerHTML.includes('data-act="ready-up"') && !page.dialog.innerHTML.includes('data-act="ready-up" disabled'),'countdown cancelled');
-  assert.doesNotMatch(page.dialog.innerHTML,/data-start-clock|data-act="start"/);
+  assert.doesNotMatch(page.dialog.innerHTML,/data-start-clock/);
+  assert.match(page.dialog.innerHTML,/data-act="start" disabled/);
   assert.equal((page.dialog.innerHTML.match(/data-readiness="ready"/g)||[]).length,2);
   t.mock.timers.tick(9000);
   const after=await fixture.call('GET',{code},guest.token);
@@ -516,10 +527,14 @@ test('the same room member can switch player and spectator seats before launch a
   page.submit({name:'Guest',code});
   const has=(page,action)=>page.dialog.innerHTML.includes('data-act="'+action+'"') && !page.dialog.innerHTML.includes('data-act="'+action+'" disabled');
   await until(()=>has(page,'seat-player-2'),'chose from the human seats');
-  assert.doesNotMatch(page.dialog.innerHTML,/data-act="seat-player-1"|data-act="ready-up"/);
+  assert.doesNotMatch(page.dialog.innerHTML,/data-act="seat-player-1"|data-act="ready-up"|data-act="start"/);
+  assert.match(page.dialog.innerHTML,/>Play in seat 3 · Team C<\/button>/);
   const token=JSON.parse(storage.get('angel-basin.room-seats.v1'))[code];
   page.click('seat-player-2');
   await until(()=>has(page,'ready-up'),'claimed the second human seat');
+  assert.match(page.dialog.innerHTML,/<p>Playing in seat 3<\/p>/);
+  assert.match(page.dialog.innerHTML,/>Switch to spectator seat 1<\/button>/);
+  assert.ok(page.dialog.innerHTML.indexOf('data-act="seat-visitor"')<page.dialog.innerHTML.indexOf('<h3>Playing seats'));
   page.click('ready-up');
   await until(()=>has(page,'cancel-ready'),'marked own seat ready');
   page.click('seat-spectator-0');
@@ -545,7 +560,7 @@ test('the same room member can switch player and spectator seats before launch a
   assert.equal(result.room.spectators[0].occupied,false);
 });
 
-test('a generic room link still seats a player in an existing legacy lobby',async t=>{
+test('opening an old lobby preserves the host seat and lets a new guest choose an open seat',async t=>{
   t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
   const fixture=roomFixture(t);
   t.mock.method(globalThis,'fetch',(url,options)=>fixture.fetch(url,options));
@@ -554,10 +569,39 @@ test('a generic room link still seats a player in an existing legacy lobby',asyn
   const code=host.room.code, storage=new Map();
   const page=await openPage('https://example.test/Civilization-CA/game.html?room='+code,storage);
   page.submit({name:'Guest',code});
-  await until(()=>page.dialog.innerHTML.includes('data-act="ready-up"'),'legacy visitor got the normal player seat');
-  assert.doesNotMatch(page.dialog.innerHTML,/data-act="seat-player-|data-act="seat-visitor"/);
+  await until(()=>page.dialog.innerHTML.includes('data-act="seat-player-1"') && !page.dialog.innerHTML.includes('data-act="seat-player-1" disabled'),'guest can choose the vacant seat in the upgraded room');
+  assert.doesNotMatch(page.dialog.innerHTML,/data-act="seat-player-0"|data-act="seat-visitor"|data-act="ready-up"|data-act="start"/);
   const token=JSON.parse(storage.get('angel-basin.room-seats.v1'))[code];
+  assert.notEqual(token,host.token);
+  assert.equal((await fixture.call('GET',{code},token)).room.role,'visitor');
+  page.click('seat-player-1');
+  await until(()=>page.dialog.innerHTML.includes('data-act="ready-up"'),'guest took the second seat');
   assert.equal((await fixture.call('GET',{code},token)).room.you,1);
+  const hostView=(await fixture.call('GET',{code},host.token)).room;
+  assert.equal(hostView.you,0);
+  assert.equal(hostView.isHost,true);
+  assert.equal(hostView.players[1].name,'Guest');
+});
+
+test('a visitor can take the next slot in an upgraded flexible lobby without requiring eight players',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
+  const fixture=roomFixture(t);
+  t.mock.method(globalThis,'fetch',(url,options)=>fixture.fetch(url,options));
+  t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
+  const host=await fixture.call('POST',{op:'create',name:'Director'},null,201);
+  const code=host.room.code;
+  const {room}=await fixture.call('POST',{op:'ready',code,ready:true,revision:host.room.revision},host.token);
+  assert.equal(room.you,0);
+  const guest=await openPage('https://example.test/Civilization-CA/game.html?room='+code,new Map());
+  guest.submit({name:'Second player',code});
+  await until(()=>guest.dialog.innerHTML.includes('data-act="seat-player-1"') && !guest.dialog.innerHTML.includes('data-act="seat-player-1" disabled'),'show optional second seat');
+  assert.match(guest.dialog.innerHTML,/<span>Players ready<\/span> · 1 \/ 2/);
+  assert.match(guest.dialog.innerHTML,/<span>Open human seats<\/span> · 1/);
+  guest.click('seat-player-1');
+  await until(()=>guest.dialog.innerHTML.includes('data-act="ready-up"') && !guest.dialog.innerHTML.includes('data-act="ready-up" disabled'),'second player took the next slot');
+  assert.doesNotMatch(guest.dialog.innerHTML,/data-act="seat-player-2"/);
+  guest.click('ready-up');
+  await until(()=>guest.dialog.innerHTML.includes('Campaign starts in 8 seconds'),'two are enough to start');
 });
 
 test('a neutral guest sees only the live lobby until seated and loses the board when the gallery closes',async t=>{

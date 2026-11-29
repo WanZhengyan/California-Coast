@@ -2,7 +2,10 @@ import {createAtlas} from './atlas.js';
 import {describeBattle} from './battle-history.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {getLanguage,setLanguage,translate} from './i18n.js';
-import {getMap,UNIT_TYPES} from './rules.js';
+import {BUILDINGS,getMap,IMPROVEMENTS,UNIT_TYPES} from './rules.js';
+import {SCIENCE_PROJECT} from './victory-rules.js';
+import {WONDERS} from './wonders.js';
+import {galleryActionKind,newSpectatorEvents,SPECTATOR_HIGHLIGHT_MS} from './spectator-actions.js';
 
 const words={
   cameraHelp:['Zoom while following the action. Drag the map to explore. Select Follow the action to resume.','跟随行动时也可缩放。拖动地图可自由浏览，选择“跟随行动”即可恢复跟随。'],
@@ -12,7 +15,8 @@ const words={
   zoomIn:['Zoom in','放大'],zoomOut:['Zoom out','缩小'],activity:['Recent actions','近期行动'],
   awaiting:['Waiting for the first order','等待第一条指令'],finished:['Campaign over','战役结束'],
   eliminated:['Eliminated','已淘汰'],battle:['Last battle','最近交战'],tile:['Map inspection','地块详情'],
-  handoff:['Changing turns…','正在交替回合…'],online:['Reconnecting…','重新连接中…']
+  handoff:['Changing turns…','正在交替回合…'],online:['Reconnecting…','重新连接中…'],
+  lastHighlight:['Last highlight','最近要闻']
 };
 const copy=(key,locale)=>words[key][locale==='zh-CN'?1:0];
 const write=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
@@ -43,12 +47,72 @@ export function spectatorFocusTile(state,seat) {
     state.units.find(unit=>unit.seat===seat)?.tile;
 }
 
-const cameraEvents=new Set(['move','found','attack','cityBattery','capture','claim','contest']);
 export function spectatorActionTile(state) {
+  const latest=state.log.findLast(event=>galleryActionKind(event));
   if(state.phase==='finished')return spectatorFocusTile(state,state.winners[0]);
+  if(galleryActionKind(latest)==='highlight' && latest.round===state.round)return latest.tile;
   const active=state.teamPhase?.activeSeats ?? [state.turn];
-  const action=state.log.findLast(event=>event.round===state.round && active.includes(event.seat) && event.tile && cameraEvents.has(event.type));
+  const action=state.log.findLast(event=>event.round===state.round && active.includes(event.seat) && galleryActionKind(event));
   return action?.tile || spectatorFocusTile(state,active[0]);
+}
+
+export function spectatorNotice(state,event,locale) {
+  if(!event || galleryActionKind(event)!=='highlight')return null;
+  const zh=locale==='zh-CN', region=getMap(state);
+  const faction=CIVILIZATIONS[state.players[event.seat]?.faction];
+  const place=translate(region.byId[event.tile]?.name || event.tile,locale);
+  const city=state.cities.find(c=>c.id===event.city || c.tile===event.tile);
+  const location=city?translate(city.name,locale):place;
+  const meta=[zh?'第 '+event.round+' 回合':'Round '+event.round,faction && translate(faction.name,locale)].filter(Boolean).join(' · ');
+  const unit=UNIT_TYPES[event.item], building=BUILDINGS[event.item];
+  const product=unit || building || (event.item===SCIENCE_PROJECT.id && SCIENCE_PROJECT);
+  let title,detail;
+  if((event.type==='produce' || event.type==='complete') && product) {
+    const complete=event.type==='complete';
+    if(unit)title=zh?(complete?'部队训练完成':'开始训练部队'):(complete?'Unit trained':'Training started');
+    else if(building?.landmark)title=zh?(complete?'景点工程完工':'景点工程开工'):(complete?'Scenic work completed':'Scenic work started');
+    else if(Object.hasOwn(WONDERS,event.item))title=zh?(complete?'大学建成':'开始建设大学'):(complete?'University completed':'University construction started');
+    else if(building)title=zh?(complete?'建筑建成':'开始建造'):(complete?'Building completed':'Construction started');
+    else title=zh?(complete?'项目完成':'项目启动'):(complete?'Project completed':'Project started');
+    detail=location+' · '+translate(product.name,locale);
+  }else if(event.type==='found'){
+    title=zh?'建立新城':'City founded';detail=location;
+  }else if(event.type==='improve'){
+    title=zh?'地块改良完成':'Improvement built';
+    detail=[place,translate(IMPROVEMENTS[event.item]?.name,locale)].filter(Boolean).join(' · ');
+  }else {
+    const report=event.battleId!=null && state.battles?.find(r=>r.id===event.battleId);
+    title=report?.outcome==='captured' || event.type==='capture' ? (zh?'城市被占领':'City captured') :
+      (zh?'交战':'Battle');
+    if(report){
+      const battle=describeBattle(report,state.players,region,null,locale);
+      detail=[battle.action,place,zh?report.damage+' 点伤害':report.damage+' damage'].join(' · ');
+    }else{
+      // Legacy gallery entries may pre-date the public project or battle IDs.
+      if(event.type==='complete' || event.type==='produce')title=zh?'城市生产':'City production';
+      detail=translate(event.text,locale);
+    }
+  }
+  return {meta,title,detail,tile:event.tile};
+}
+
+// Several cities can finish work in one harvest. The server holds the board
+// for the combined dwell. Join the current part of that hold after a late poll.
+export function spectatorBeats(events,remainingMs) {
+  if(!events.length)return [];
+  const hold=Math.max(0,Math.min(Number(remainingMs)||0,events.length*SPECTATOR_HIGHLIGHT_MS));
+  if(!hold)return [{event:events.at(-1),ms:0}];
+  const count=Math.ceil(hold/SPECTATOR_HIGHLIGHT_MS);
+  return events.slice(-count).map((event,i)=>({event,ms:i?SPECTATOR_HIGHLIGHT_MS:hold-(count-1)*SPECTATOR_HIGHLIGHT_MS}));
+}
+
+export function spectatorNoticeCurrent(state,event,held=false) {
+  if(!event || state.phase==='finished')return false;
+  if(held)return true;
+  const latest=state.log.findLast(e=>galleryActionKind(e));
+  return event.round===state.round && latest?.round===event.round && latest.type===event.type &&
+    latest.seat===event.seat && latest.tile===event.tile && latest.item===event.item &&
+    latest.city===event.city && latest.battleId===event.battleId;
 }
 
 export function spectatorInspection(state,id,locale) {
@@ -91,6 +155,9 @@ export function mountSpectatorBoard(root,openRoom) {
   header.append(identity,turn,language,controls);
   const roster=make('nav','watch-roster');
   const map=make('div','watch-map');
+  const notice=make('aside','watch-notice'), noticeMeta=make('small'), noticeTitle=make('strong'), noticeDetail=make('span');
+  notice.setAttribute('role','status');notice.setAttribute('aria-atomic','true');notice.hidden=true;
+  notice.append(noticeMeta,noticeTitle,noticeDetail);
   const dock=make('div','watch-dock'), actions=make('div','watch-tools');
   const follow=button('watch-button','',()=>{
     following=!following;
@@ -105,14 +172,14 @@ export function mountSpectatorBoard(root,openRoom) {
   cities.onchange=()=>{if(cities.value)inspect(cities.value,true);};
   actions.append(follow,cities,zoomOut,magnification,zoomIn,reset);
   const attention=make('p','watch-inspection');
-  const chronicle=make('details','watch-chronicle'), summary=make('summary'), activity=make('strong'), latest=make('span');
-  summary.append(activity,latest);
+  const chronicle=make('details','watch-chronicle'), summary=make('summary'), activity=make('strong');
+  summary.append(activity);
   const events=make('ol');
   chronicle.append(summary,events);
-  dock.append(actions,attention,chronicle);
+  dock.append(notice,actions,attention,chronicle);
   root.append(header,roster,map,dock);
   const lang=()=>getLanguage();
-  let last=null, atlas=null, following=true, selected=null, observedBattle=null;
+  let last=null, atlas=null, following=true, selected=null, featured=null, featureTile=null, featureTimer;
   let signature='',holdUntil=0,holdTimer,actionTile=null,controlsKey='',logKey='';
 
   function manualCamera(){
@@ -142,8 +209,48 @@ export function mountSpectatorBoard(root,openRoom) {
     paintControls();
   }
   function focusAction() {
-    actionTile=spectatorActionTile(last.state);
+    actionTile=featureTile || spectatorActionTile(last.state);
     if(actionTile)atlas.focus(actionTile,{track:true});
+  }
+  function paintNotice(){
+    const description=spectatorNotice(last.state,featured,lang());
+    notice.hidden=!description;
+    if(description){
+      const current=spectatorNoticeCurrent(last.state,featured,!!featureTile);
+      notice.classList.toggle('is-past',!current);
+      write(noticeMeta,current?description.meta:copy('lastHighlight',lang())+' · '+description.meta);
+      write(noticeTitle,description.title);write(noticeDetail,description.detail);
+    }
+  }
+  function scheduleNotices(incoming,fresh) {
+    const highlights=incoming.filter(e=>galleryActionKind(e)==='highlight');
+    const lastMap=incoming.findLast(e=>galleryActionKind(e));
+    if(!highlights.length){
+      if(lastMap){clearTimeout(featureTimer);featureTile=null;}
+      return;
+    }
+    clearTimeout(featureTimer);
+    if(galleryActionKind(lastMap)!=='highlight'){
+      featured=highlights.at(-1);featureTile=null;
+      return;
+    }
+    const beats=spectatorBeats(highlights,last.room.botDelayMs);
+    function show(index){
+      const {event,ms}=beats[index];
+      featured=event;featureTile=ms?event.tile:null;
+      paintNotice();
+      if(following){
+        if(actionTile!==event.tile)focusAction();
+        const battle=!fresh && event.battleId!=null && last.state.battles?.find(r=>r.id===event.battleId);
+        if(battle)atlas.playBattle(battle,false,1100,false);
+      }
+      if(index+1<beats.length)featureTimer=setTimeout(()=>show(index+1),ms);
+      else if(ms)featureTimer=setTimeout(()=>{
+        featureTile=null;paintNotice();
+        if(following && actionTile!==spectatorActionTile(last.state))focusAction();
+      },ms);
+    }
+    show(0);
   }
   function paintControls(){
     if(!last)return;
@@ -196,23 +303,27 @@ export function mountSpectatorBoard(root,openRoom) {
   }
   function paintLog(){
     const {state}=last,locale=lang();
-    const recent=state.log.slice(-8).reverse(), combat=state.battles?.at(-1);
+    const recent=state.log.slice(-24).reverse(), combat=state.battles?.at(-1);
     const key=JSON.stringify([locale,recent,combat?.id]);
     if(key===logKey)return;
     logKey=key;
-    const rows=recent.map(e=>[locale==='zh-CN'?'第 '+e.round+' 回合':'Round '+e.round,translate(e.text,locale)]);
-    if(combat){
+    const rows=recent.map(e=>{
+      const info=spectatorNotice(state,e,locale);
+      return info ? [info.meta,info.title+' · '+info.detail] : [locale==='zh-CN'?'第 '+e.round+' 回合':'Round '+e.round,translate(e.text,locale)];
+    });
+    if(combat && !recent.some(e=>e.battleId===combat.id)){
       const battle=describeBattle(combat,state.players,getMap(state),null,locale);
       rows.push([copy('battle',locale),[battle.action,battle.details].filter(Boolean).join(' · ')]);
     }
     events.replaceChildren(...rows.map(([round,line])=>{
       const row=make('li');row.append(make('small','',round),make('span','',line));return row;
     }));
-    write(latest,rows[0]?.[1] || copy('awaiting',locale));
+    if(!rows.length)events.append(make('li','',copy('awaiting',locale)));
   }
   function paint(next) {
     const fresh=!last || last.room.code!==next.room.code;
     if(fresh){leave();root.hidden=false;document.body.classList.add('watching-game');}
+    const previousLog=last?.state.log;
     const newSnapshot=fresh || last.room.revision!==next.room.revision;
     last=next;
     if(!atlas)atlas=createAtlas(map,{onSelect:tile=>inspect(tile,false),onNavigate:manualCamera,
@@ -227,10 +338,8 @@ export function mountSpectatorBoard(root,openRoom) {
     if(newSnapshot || signature!==locale){
       updateMap();
       if(fresh){restoreCamera();if(selected)updateMap();}
-      if(following && actionTile!==spectatorActionTile(state))focusAction();
-      const battle=state.battles?.at(-1);
-      if(battle && battle.id!==observedBattle && !fresh && following)atlas.playBattle(battle,false,1100,false);
-      observedBattle=battle?.id;
+      if(newSnapshot)scheduleNotices(fresh?state.log:newSpectatorEvents(previousLog,state.log),fresh);
+      if(following && actionTile!==(featureTile || spectatorActionTile(state)))focusAction();
       const mapLabel=getMap(state).name+' strategy map. Use arrow keys to preview a district. Press Enter or Space to select it. Use plus and minus to zoom, and Home to reset the view.';
       map.querySelector('canvas').setAttribute('aria-label',translate(mapLabel,locale)+' '+copy('cameraHelp',locale));
     }
@@ -243,14 +352,14 @@ export function mountSpectatorBoard(root,openRoom) {
     zoomOut.setAttribute('aria-label',copy('zoomOut',locale));zoomIn.setAttribute('aria-label',copy('zoomIn',locale));
     cities.setAttribute('aria-label',copy('city',locale));roster.setAttribute('aria-label',copy('players',locale));
     attention.setAttribute('aria-label',copy('tile',locale));
-    paintTurn();paintPickers(status);paintControls();paintLog();
+    paintTurn();paintPickers(status);paintControls();paintLog();paintNotice();
     if(fresh)controls.focus({preventScroll:true});
   }
   function leave(){
     if(!last)return;
     rememberCamera();
     root.hidden=true;document.body.classList.remove('watching-game');atlas?.destroy();atlas=null;
-    clearTimeout(holdTimer);last=null;selected=null;following=true;observedBattle=null;
+    clearTimeout(holdTimer);clearTimeout(featureTimer);last=null;selected=null;following=true;featured=null;featureTile=null;notice.hidden=true;
     actionTile=null;controlsKey='';logKey='';signature='';chronicle.open=false;
   }
   window.addEventListener('pagehide',rememberCamera);

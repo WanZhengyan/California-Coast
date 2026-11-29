@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spectatorActionTile,spectatorFocusTile,spectatorInspection,spectatorStatus} from '../docs/spectator-board.js';
+import {spectatorActionTile,spectatorBeats,spectatorFocusTile,spectatorInspection,spectatorNotice,spectatorNoticeCurrent,spectatorStatus} from '../docs/spectator-board.js';
 import {createGame,applyAction,getMap} from '../docs/rules.js';
 import {galleryGame} from '../lib/room-gallery.js';
+import {galleryActionKind,newSpectatorEvents} from '../docs/spectator-actions.js';
 
 const seats=[{name:'Atlas',civilization:'pacific'},{name:'Juniper',civilization:'redwood'}];
 const room={players:seats};
@@ -71,4 +72,77 @@ test('spectators can read a parcel’s controller, unclaimed land and open water
   assert.match(spectatorInspection(state,water,'en'),/Controlled by Redwood Assembly/);
   delete state.board[land];
   assert.doesNotMatch(spectatorInspection(state,land,'en'),/Unclaimed land|Controlled by/);
+});
+
+test('two simultaneous city completions get separate four-second notices in harvest order across a handoff',()=>{
+  const game=createGame([{bot:true,difficulty:'normal'},...seats.slice(1)],'la',{seed:881,mapSize:'large'});
+  const [a,b]=game.cities, event=(city,item)=>({type:'complete',round:4,seat:0,city:city.id,tile:city.tile,item,text:city.name+' completed '+item+'.'});
+  const first=event(a,'workshop'),second=event(b,'academy');
+  const prior=[{round:3,type:'end',seat:1,text:'End of turn.'}];
+  game.round=4;game.turn=1;game.log=[...prior,first,second,{round:4,type:'end',seat:0,text:'Turn finished.'}];
+  const state=galleryGame(game,[1]);
+  const fresh=newSpectatorEvents(prior,state.log);
+  const high=fresh.filter(e=>galleryActionKind(e)==='highlight');
+  const beats=spectatorBeats(high,8000);
+  assert.deepEqual(beats.map(b=>[b.event.city,b.event.tile,b.ms]),[[a.id,a.tile,4000],[b.id,b.tile,4000]]);
+  assert.deepEqual(spectatorBeats(high,6400).map(b=>b.ms),[2400,4000]);
+  assert.deepEqual(spectatorBeats(high,2800).map(b=>b.event.item),['academy']);
+  for(const [index,word] of ['Workshop','Academy'].entries()) {
+    const info=spectatorNotice(state,beats[index].event,'en');
+    assert.equal(info.title,'Building completed');assert.equal(info.detail,[a,b][index].name+' · '+word);
+    assert.equal(info.tile,[a,b][index].tile);assert.ok(info.meta.includes('Round 4'));
+  }
+  const zh=spectatorNotice(state,beats[1].event,'zh-CN');
+  assert.equal(zh.title,'建筑建成');assert.ok(zh.detail.includes('学院'));assert.ok(zh.meta.includes('第 4 回合'));
+  assert.equal(spectatorActionTile(state),b.tile,'the issuing city stays in focus across the change of active seat');
+  assert.ok(spectatorNoticeCurrent(state,first,true),'while the first beat plays, it stays current even though the second city is already in the server snapshot');
+  assert.ok(spectatorNoticeCurrent(state,second));
+  const nextRound={...state,round:5};
+  assert.ok(spectatorNoticeCurrent(nextRound,second,true),'a staged completion remains current through its full hold after turn processing');
+  assert.equal(spectatorNoticeCurrent(nextRound,second),false,'after its deadline a previous-round completion is labeled as history');
+  assert.equal(spectatorActionTile(nextRound),spectatorFocusTile(nextRound,1));
+  const walk={type:'move',round:4,tile:'7,7',seat:1};
+  const marching={...state,log:[...state.log,walk]};
+  assert.equal(spectatorNoticeCurrent(marching,second),false,'an ordinary move ends the current highlight');
+  assert.equal(spectatorActionTile(marching),walk.tile);
+  assert.deepEqual(newSpectatorEvents(state.log,JSON.parse(JSON.stringify(state.log))),[]);
+  assert.deepEqual(newSpectatorEvents(state.log,state.log.slice(-2)),[],'log truncation is not another completion');
+});
+
+test('public notices distinguish training, construction, scenic works, universities, orbital projects and founding',()=>{
+  const game=createGame([{bot:true,difficulty:'easy'},seats[1]],'la',{seed:881,mapSize:'large'}),city=game.cities[0];
+  game.log=[
+    {type:'research',seat:0,item:'radio',text:'private choice'},
+    ...[
+      ['produce','settler'],['complete','settler'],['produce','workshop'],['complete','laBreaFieldLab'],
+      ['complete','stanford'],['complete','orbitalSurvey'],['found',undefined]
+    ].map(([type,item])=>({round:1,type,seat:0,item,city:city.id,tile:city.tile,text:'public',gold:65,private:'secret'}))
+  ];
+  city.queue={item:'settler',required:14,progress:9};
+  const state=galleryGame(game,[0]),reports=state.log.map(e=>spectatorNotice(state,e,'en'));
+  assert.deepEqual(reports.map(r=>r.title),['Training started','Unit trained','Construction started','Scenic work completed','University completed','Project completed','City founded']);
+  for(const [i,name] of ['Settler','Settler','Workshop','La Brea Fossil Lab','Stanford University','Orbital Survey'].entries())assert.ok(reports[i].detail.includes(name));
+  assert.equal(reports.at(-1).detail,city.name);
+  assert.deepEqual(state.log.map(e=>spectatorNotice(state,e,'zh-CN').title),['开始训练部队','部队训练完成','开始建造','景点工程完工','大学建成','项目完成','建立新城']);
+  assert.ok(!('queue' in state.cities[0]) && !state.log.some(e=>'gold' in e || 'private' in e || e.type==='research'));
+});
+
+test('regular attacks and barbarian raids use their own real field reports, while scouts’ private warnings stay hidden',()=>{
+  const game=createGame(seats,'la',{seed:881,mapSize:'large'}),u=game.units[0],v=game.units[1];
+  const target={kind:'unit',seat:1,type:'melee',tile:v.tile},source={kind:'unit',seat:0,type:'ranged',tile:u.tile};
+  game.spectatorReports=[{id:7,round:1,attacker:source,target,damage:12,retaliation:0,outcome:'hit'},
+    {id:8,round:1,attacker:{kind:'wild',seat:null,type:'raider',tile:u.tile},target,damage:5,retaliation:2,outcome:'hit'}];
+  game.log=[{round:1,seat:0,type:'attack',text:'Rangers attacked.',tile:v.tile,from:u.tile},
+    {round:1,seat:1,type:'barbarian',text:'Barbarian raiders clashed with your military unit.',tile:v.tile},
+    {round:1,seat:1,type:'barbarian',text:'A lookout spotted your city. Intercept it before it returns to camp.',tile:v.tile}];
+  const state=galleryGame(game,[1]);
+  assert.deepEqual(state.log.map(e=>e.battleId),[7,8]);
+  const first=spectatorNotice(state,state.log[0],'en'),raid=spectatorNotice(state,state.log[1],'zh-CN');
+  assert.match(first.detail,/Rangers attacked.*Militia.*12 damage/);
+  assert.ok(raid.detail.includes('攻击') && raid.detail.includes('5 点伤害'));
+  assert.equal(raid.tile,v.tile);assert.ok(!JSON.stringify(state.log).includes('lookout'));
+  assert.equal(spectatorActionTile({...state,turn:0}),v.tile);
+  const [old,now]=state.log;
+  assert.deepEqual(newSpectatorEvents([old,{...now,battleId:undefined}],[old,now]),[],'a disappearing report reference is not a fresh attack');
+  assert.equal(newSpectatorEvents([old],[old,old]).length,1,'a repeated identical order can be a new log entry');
 });

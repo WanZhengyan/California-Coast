@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {existsSync,readFileSync} from 'node:fs';
+import test from 'node:test';
+
+test('both multiplayer entry routes load the same content-addressed room modules and styles',()=>{
+  const shell=new URL('../docs/game.html',import.meta.url);
+  const html=readFileSync(shell,'utf8');
+  const imports=JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
+  const resources=[...Object.values(imports),...Array.from(html.matchAll(/(?:src|href)="(\.\/[^"]+\?asset=[^"]+)"/g),m=>m[1])];
+  for(const file of ['game.js','room-setup.js','spectator-actions.js','spectator-board.js','atlas.js','i18n.js','zh-catalog.js']) {
+    assert.ok(imports['./'+file],file+' must bypass previously cached multiplayer modules');
+  }
+  for(const file of ['hud.js','regions.css','spectator-board.css','title-screen.css']) {
+    assert.ok(resources.some(url=>url.startsWith('./'+file+'?asset=')),file);
+  }
+  const staticHome=new URL('index.html',shell);
+  const homePage=readFileSync(existsSync(staticHome)?staticHome:new URL('../app/campaign-document.html',shell),'utf8');
+  const stamp=createHash('sha256').update([...html.matchAll(/\.\/[\w-]+\.(?:js|css)\?asset=[\da-f]+/g)].map(m=>m[0]).join('\n')).digest('hex').slice(0,12);
+  for(const screen of ['host','join']) assert.ok(homePage.includes('game.html?setup='+screen+'&amp;ui='+stamp));
+  for(const url of resources) {
+    const [path,revision]=url.split('?asset=');
+    const hash=createHash('sha256').update(readFileSync(new URL(path,shell))).digest('hex').slice(0,12);
+    assert.equal(revision,hash,path+' changed; run node scripts/publish-pages.mjs --refresh-room-assets');
+    for(const route of ['/Civilization-CA/game.html','/game']){
+      const entry=new URL(route,'https://example.test');
+      const expected=route.endsWith('.html')?'/Civilization-CA/':'/';
+      assert.equal(new URL(url,entry).pathname,expected+path.slice(2));
+    }
+  }
+});

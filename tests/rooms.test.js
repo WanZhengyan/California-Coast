@@ -74,6 +74,7 @@ test("a deferred built-in computer wakes on a gallery poll and yields to the ext
   t.mock.timers.tick(1);
   for(let polls=0;room.game.turn===1 && polls<192;polls++){
     room=(await fixture.call('GET',{code},watcher.token)).room;
+    if(room.game.turn===1)t.mock.timers.tick(room.botDelayMs);
   }
   assert.equal(room.game.turn,agent.room.you);
   assert.equal(room.turnDelayMs,1000);
