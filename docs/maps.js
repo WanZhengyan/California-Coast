@@ -4,7 +4,7 @@ export const LOS_ANGELES = {
   id: 'la', name: 'The Los Angeles Basin', shortName: 'Los Angeles',
   coordinates: '34°03′ N   118°15′ W',
   description: 'An urban basin below the Santa Monica Mountains. Expand west to reach the Pacific.',
-  oceanLabel: [2,9,'PACIFIC','OCEAN'], ridgeLabel: [3.4,3,'SANTA MONICA MTNS'],
+  oceanLabel: [2,9,'Pacific Ocean'], ridgeLabel: [3.4,3,'Santa Monica Mountains'],
   districts: ['Malibu','Beverly Hills','Culver City','Inglewood','Compton','Venice','Glendale','Van Nuys','Altadena','Montebello']
 };
 
@@ -12,7 +12,7 @@ const BAY_AREA = {
   id: 'sf', name: 'San Francisco Bay', shortName: 'San Francisco',
   coordinates: '37°48′ N   122°25′ W',
   description: 'Two shores face across a navigable bay. Build a port or expand around the southern wetlands.',
-  oceanLabel: [8.5,5,'SAN FRANCISCO','BAY'], ridgeLabel: [14,2,'EAST BAY HILLS'],
+  oceanLabel: [8.5,5,'San Francisco Bay'], ridgeLabel: [14,2,'East Bay Hills'],
   districts: ['Sausalito','Richmond','Daly City','San Mateo','Fremont','Hayward','Alameda','Berkeley'],
   starts: [['6,5','5,5','6,6'],['12,5','12,6','13,5'],['10,1','11,1','12,1'],['4,1','5,1','4,2']],
   rows: [
@@ -53,7 +53,7 @@ const SAN_DIEGO = {
   id: 'sd', name: 'San Diego Bay', shortName: 'San Diego',
   coordinates: '32°43′ N   117°10′ W',
   description: 'Command the harbor from Point Loma to Chula Vista. The Silver Strand shelters the inner bay.',
-  oceanLabel: [2.3,6,'PACIFIC','OCEAN'], ridgeLabel: [14,2,'PENINSULAR RANGES'],
+  oceanLabel: [2.3,6,'Pacific Ocean'], ridgeLabel: [14,2,'Peninsular Ranges'], bayLabel: [9.6,8.6,'San Diego Bay'],
   districts: ['La Jolla','Pacific Beach','Ocean Beach','Point Loma','Old Town','Coronado','National City','Chula Vista','Imperial Beach'],
   starts: [['10,6','11,6','10,5'],['4,1','5,1','4,2'],['7,8','7,7','8,8'],['12,10','12,9','13,10']],
   rows: [

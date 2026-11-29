@@ -16,7 +16,8 @@ import {politicalPaths, inkPolitics} from './political-borders.js';
 import {drawResource} from './resource-art.js';
 import {drawCampus} from './campus-art.js';
 import {WONDERS,CIVIL_WONDERS} from './wonders.js';
-import {translate} from './i18n.js';
+import {getLanguage,translate} from './i18n.js';
+import {geographicSurvey,geographicLayout,surveyedBox,clearOfMapSymbols,cartographicFont} from './cartographic-names.js';
 import {renderReliefAtlas, RELIEF_PITCH} from './terrain-relief.js';
 import {surroundExtent,perimeterTiles,surroundSurvey,exteriorPath,createSurroundPlate} from './chart-surround.js';
 import {cameraProject,cameraUnproject,centeredCamera,zoomedCamera,pannedCamera,mapFitZoom} from './map-camera.js';
@@ -466,14 +467,6 @@ function renderAtlas(tiles,map,landmarkTiles,drawHistoricRiver=true,clearedTiles
   return {buffer:still,margin,resolution};
 }
 
-function smallCaps(g,txt,x,y,size,tracking,color) {
-  txt=translate(txt);
-  g.save();g.font='500 '+size+'px Georgia, serif';g.textAlign='left';g.textBaseline='middle';
-  const widths=[...txt].map(ch=>g.measureText(ch).width),whole=widths.reduce((a,b)=>a+b,0)+(txt.length-1)*tracking;
-  let left=x-whole/2;
-  for(let i=0;i<txt.length;i++){g.fillStyle=color;g.fillText(txt[i],left,y);left+=widths[i]+tracking;}
-  g.restore();
-}
 function flag(g,x,y,color){
   line(g,[x+1,y,x+1,y-19], '#24363d',2.6);line(g,[x,y,x,y-20], '#e9d7b3',1.1);
   poly(g,[x+.3,y-19,x+10,y-18,x+7.6,y-14.6,x+10,y-12.7,x+.3,y-13.8],color,'#413e36',.65);
@@ -907,24 +900,13 @@ function paintBoardPieces(g,tiles,model,scale,territories,sitesInView){
   }
 }
 
-function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes){
+function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes,viewport){
   const {board}=model,pitch=model.pitch||1,getFaction=owner=>factionColor(model,owner);
-  // Wide ocean lettering uses two lines, like a small-scale nautical chart.
-  const region=model.region||getMap('la');
-  const [oq,or,topLine,bottomLine]=region.oceanLabel;
-  const [ox,oy]=pos(oq,or);
-  g.save();g.translate(ox-3,oy+7);g.rotate(-.15);
-  g.shadowColor='#22576a';g.shadowBlur=2;smallCaps(g,topLine,0,-10,21,4,'#d6e3cf');smallCaps(g,bottomLine,0,14,17,4.1,'#d0e1d1');g.restore();
-  const labelScale=Math.max(.78,Math.min(1.30,.96/scale));
-  const [rq,rr,ridge]=region.ridgeLabel;
-  const [mountX,mountY]=pos(rq,rr);g.save();g.translate(mountX,mountY+20);g.rotate(.022);
-  g.shadowColor='#405b48';g.shadowBlur=2.3;smallCaps(g,ridge,0,0,9.3*labelScale,1.4,'#f9e9bd');g.restore();
-  if(region.id==='sd'){
-    const [bx,by]=pos(9.6,8.6),factor=region.scaleFactor||1;
-    g.save();g.translate(factor*(bx-W/2)+W/2,factor*(by-H/2)+H/2);g.rotate(.22);
-    g.shadowColor='#234651';g.shadowBlur=2;smallCaps(g,'SAN DIEGO BAY',0,0,9*labelScale,1.4,'#f5eac4');g.restore();
-  }
-  const labelBounds=[];
+  const region=model.region||getMap('la'),labelScale=Math.max(.78,Math.min(1.30,.96/scale));
+  const labelBounds=[],printedWater=new Set(),language=getLanguage();
+  const surveyed=id=>model.byId.has(id) && (!model.fog || model.fog.explored.has(id));
+  const inView=([left,top,right,bottom])=>left>=viewport[0] && top>=viewport[1] && right<=viewport[2] && bottom<=viewport[3];
+  const clearChart=rect=>inView(rect) && surveyedBox(rect,surveyed);
   function placeLabel(x,y,name){
     g.save();g.font='600 12.2px Georgia,serif';
     const half=(g.measureText(name).width+16)*labelScale/2,height=9.5*labelScale/pitch;g.restore();
@@ -932,7 +914,7 @@ function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes){
     for(const [dx,dy] of [[0,0],[12,-7],[-12,-7],[23,-4],[-23,-4],[9,11],[-9,11],[25,8],[-25,8],[0,-11]]){
       const [xx,yy]=fitAtlasCaption(x+dx,y+dy,half,height,region);
       const rect=[xx-half,yy-height,xx+half,yy+height];
-      if(cityBoxes.some(box=>boxesOverlap(rect,box,2/scale)))continue;
+      if(!clearChart(rect) || cityBoxes.some(box=>boxesOverlap(rect,box,2/scale)))continue;
       let score=Math.abs(xx-x)*.7+Math.abs(yy-y);
       for(const box of unitBoxes.concat(labelBounds)){
         score+=Math.max(0,Math.min(rect[2],box[2])-Math.max(rect[0],box[0]))*
@@ -956,51 +938,74 @@ function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes){
   }
   if(scale>.45 && region.waterways){
     for(const {name,tile,alternates} of model.waterCaptions||[]){
+      if(printedWater.has(translate(name)))continue;
       const caption=translate(name),size=Math.max(12,Math.min(20,12/scale));
-      g.save();g.font='italic 600 '+size+'px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
+      g.save();g.font=cartographicFont(size,language);g.textAlign='center';g.textBaseline='middle';
       const half=g.measureText(caption).width/2+2,occupied=[...cityBoxes,...unitBoxes,...labelBounds];
       for(const candidate of [tile,...alternates]){
         const [x,y]=pos(candidate.q,candidate.r),box=[x-half,y+5+size/2-size/(2*pitch),x+half,y+5+size/2+size/(2*pitch)];
         if(occupied.some(other=>boxesOverlap(box,other,2/scale)))continue;
-        if(model.fog && [box[0],x,box[2]].some(xx=>[box[1],box[3]].some(yy=>
-          !chartHit(xx,yy,id=>model.fog.explored.has(id)))))continue;
+        if(!clearChart(box) || !clearOfMapSymbols(box,model,pitch))continue;
         upright(g,x,y+5+size/2,pitch,()=>{
-          g.strokeStyle='#25515b';g.lineWidth=2.8/Math.max(.72,scale);g.strokeText(caption,x,y+5+size/2);
-          g.fillStyle='#e8f6e8';g.fillText(caption,x,y+5+size/2);
-        });labelBounds.push(box);break;
+          g.strokeStyle='#305d69cf';g.lineJoin='round';g.lineWidth=1.85;g.strokeText(caption,x,y+5+size/2);
+          g.fillStyle='#e3efe0';g.fillText(caption,x,y+5+size/2);
+        });labelBounds.push(box);printedWater.add(caption);break;
       }
       g.restore();
     }
   }
+  const fixedBoxes=cityBoxes.concat(unitBoxes);
+  function paintGroundName(tile,text,district){
+    const [x,y]=pos(tile.q,tile.r);
+    // Skip offscreen tiles before measuring or testing nearby resource icons.
+    if(x<viewport[0]-W || x>viewport[2]+W || y<viewport[1]-H || y>viewport[3]+H)return;
+    const name=translate(text),height=(district?9:8)/pitch;
+    g.save();g.font=cartographicFont(district?13:11,language);g.textAlign='center';g.textBaseline='middle';
+    const half=g.measureText(name).width/2+2;
+    for(const dy of [district?14:15,-14,0]){
+      const yy=y+dy,box=[x-half,yy-height,x+half,yy+height];
+      if(!clearChart(box) || fixedBoxes.some(b=>boxesOverlap(box,b,2/scale)) ||
+        labelBounds.some(b=>boxesOverlap(box,b,2/scale)) || !clearOfMapSymbols(box,model,pitch))continue;
+      upright(g,x,yy,pitch,()=>{
+        g.lineJoin='round';g.lineWidth=district?1.65:1.55;
+        g.strokeStyle=district?'#495641d1':'#4c5944c4';g.strokeText(name,x,yy);
+        g.fillStyle=district?'#eee1bd':'#f6e6bf';g.fillText(name,x,yy);
+      });
+      labelBounds.push(box);
+      break;
+    }
+    g.restore();
+  }
   if(scale>.88){
     for(const tile of tiles){
-      if(!tile.localityLabel||tile.waterway||model.clearedTiles.has(tile.id))continue;
-      const [x,y]=pos(tile.q,tile.r),name=translate(tile.locality);
-      g.save();g.font='italic 11px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
-      const half=g.measureText(name).width/2+2,box=[x-half,y+15-8/pitch,x+half,y+15+8/pitch];
-      if(![...cityBoxes,...unitBoxes,...labelBounds].some(other=>boxesOverlap(box,other,2/scale))){
-        upright(g,x,y+15,pitch,()=>{
-          g.strokeStyle='#34463e';g.lineWidth=2.4;g.strokeText(name,x,y+15);
-          g.fillStyle='#f6e6bf';g.fillText(name,x,y+15);
-        });labelBounds.push(box);labelBounds.push(box);
-      }
-      g.restore();
+      if(tile.localityLabel && !tile.waterway && !model.clearedTiles.has(tile.id))paintGroundName(tile,tile.locality,false);
     }
   }
   if(scale>1.02){
     const names=region.districts;
-    for(const t of tiles) if(t.namedCenter!==false && names.includes(t.name)&&!getAtlasPlace(t,board[t.id],model.sites.get(t.id))&&!model.clearedTiles.has(t.id)){
-      const [x,y]=pos(t.q,t.r);g.save();g.font='italic 13px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
-      const name=translate(t.name),half=g.measureText(name).width/2+2;
-      const box=[x-half,y+14-9/pitch,x+half,y+14+9/pitch];
-      if(![...cityBoxes,...unitBoxes,...labelBounds].some(other=>boxesOverlap(other,box,2/scale))){
-        upright(g,x,y+14,pitch,()=>{
-          g.strokeStyle='#39443e';g.lineWidth=2.5;g.strokeText(name,x,y+14);g.fillStyle='#eee1bd';g.fillText(name,x,y+14);
-        });labelBounds.push(box);
-      }
-      g.restore();
+    for(const tile of tiles){
+      if(tile.namedCenter!==false && names.includes(tile.name) && !model.clearedTiles.has(tile.id) &&
+        !getAtlasPlace(tile,board[tile.id],model.sites.get(tile.id)))paintGroundName(tile,tile.name,true);
     }
   }
+  if(model.nameTiles!==tiles || model.nameRegion!==region){
+    model.nameTiles=tiles;model.nameRegion=region;model.nameSurvey=geographicSurvey(region,tiles);
+  }
+  const occupied=[...cityBoxes,...unitBoxes,...labelBounds];
+  for(const name of geographicLayout(g,model.nameSurvey,scale,pitch,language)){
+    if(printedWater.has(name.text))continue;
+    const anchor=name.positions.find(({rect})=>inView(rect) && !occupied.some(b=>boxesOverlap(rect,b,3/scale)) && clearOfMapSymbols(rect,model,pitch));
+    if(!anchor)continue;
+    const {x,y,rect}=anchor,water=name.kind!=='ridge';
+    upright(g,x,y,pitch,()=>{
+      g.save();g.font=name.font;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+      g.strokeStyle=water?'#285d69c9':'#485846b8';g.lineWidth=water?1.75:1.65;
+      g.strokeText(name.text,x,y);
+      g.fillStyle=water?'#e0eee0':'#f2e8c8';g.fillText(name.text,x,y);g.restore();
+    });
+    occupied.push(rect);
+  }
+
 }
 import { getMap, getMovePath, UNIT_TYPES } from './rules.js';
 import {unitLayer} from './unit-occupancy.js';
@@ -1158,7 +1163,7 @@ export function createAtlas(host, options = {}) {
     ctx.save();ctx.clip(frame);
     if(model.fog)ctx.clip(model.fog.window);
     tacticalLayer(ctx,model,s);projectedRoute(ctx,model,s);settlementMarkers(ctx,model,s);
-    if(labels)paintChartLabels(ctx,surveyed,model,s,territories,unitBoxes,cityBoxes);
+    if(labels)paintChartLabels(ctx,surveyed,model,s,territories,unitBoxes,cityBoxes,[cx-halfW,cy-halfH,cx+halfW,cy+halfH]);
     if(model.fog){
       ctx.fillStyle=reliefView?'#19324480':'#24333c9c';ctx.fill(model.fog.memory);
       if(reliefView){
@@ -1354,7 +1359,12 @@ export function createAtlas(host, options = {}) {
       const priorFog=model.fog;
       if(state.intel && (model.intel!==state.intel || tilesChanged)) {
         const explored=new Set(state.intel.explored), visible=new Set(state.intel.visible);
-        const window=new Path2D(),memory=new Path2D(),knownTiles=tiles.filter(t=>explored.has(t.id));
+        // A fresh room snapshot can change unit sight while keeping the same
+        // explored coast. Keep that survey and its cartographic layout.
+        const sameExploration=!tilesChanged && priorFog && explored.size===priorFog.explored.size &&
+          priorFog.knownTiles.length===explored.size && priorFog.knownTiles.every(t=>explored.has(t.id));
+        const knownTiles=sameExploration?priorFog.knownTiles:tiles.filter(t=>explored.has(t.id));
+        const window=new Path2D(),memory=new Path2D();
         for(const t of knownTiles){window.addPath(hexPath(t.q,t.r));if(!visible.has(t.id)) memory.addPath(hexPath(t.q,t.r));}
         model.intel=state.intel;const pieces=exteriorPath(scenicBounds,frame);pieces.addPath(window);
         model.fog={explored,visible,window,memory,knownTiles,extent:chartExtent(knownTiles),pieces};
@@ -1365,7 +1375,8 @@ export function createAtlas(host, options = {}) {
       }
       if(tilesChanged)rim=perimeterTiles(tiles);
       if(tilesChanged || priorFog!==model.fog)scenicPatches=scenicSurveyChanged() || scenicPatches;
-      if(tilesChanged || priorFog!==model.fog)model.waterCaptions=waterCaptions(model.fog?.knownTiles || tiles);
+      if(tilesChanged || !model.waterCaptions || priorFog?.knownTiles!==model.fog?.knownTiles)
+        model.waterCaptions=waterCaptions(model.fog?.knownTiles || tiles);
       const boardChanged=state.board && state.board!==model.board;
       if(tilesChanged || boardChanged || priorFog!==model.fog){
         model.politics=politicalPaths(tiles,state.board||model.board,model.fog?.visible,hexPath);

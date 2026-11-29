@@ -1236,6 +1236,7 @@ PACIFIC|太平
 OCEAN|洋
 Pacific Ocean|太平洋
 Santa Monica Mtns|圣莫尼卡山脉
+Santa Monica Mountains|圣莫尼卡山脉
 Malibu|马利布
 Topanga|托潘加
 Topanga Canyon|托潘加峡谷

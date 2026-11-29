@@ -138,5 +138,6 @@ export function largeCampaignChart(standard,mapSize='large',scale=2) {
     crossings,bridgesByTile:crossingIndex(crossings),neighbors:id=>edges[id] || [],
     starts:standard.starts.map(group=>group.map(fineId)), anchorId:fineId,
     oceanLabel:fineCoordinates(standard.oceanLabel),ridgeLabel:fineCoordinates(standard.ridgeLabel),
+    ...(standard.bayLabel && {bayLabel:fineCoordinates(standard.bayLabel)}),
     routes:standard.routes?.map(route=>route.map(fineCoordinates))};
 }

@@ -400,3 +400,44 @@ test('a shield protruding beyond the playable rim selects its known unit while e
   h.atlas.update({tiles:h.tiles,units:[unit],intel:unknown});h.flush();
   assert.ok(!h.calls.some(c=>c.kind==='text'&&c.text==='M'),'a previously seen edge conceals the current unit');
 });
+
+test('the live label pass paints one complete ocean name and suppresses it when the chart shrinks to a single hex',async t=>{
+  const {getMap}=await import('../docs/rules.js'),map=getMap('la');
+  const h=harness(t,{tiles:map.tiles,insets:{}});
+  const sea=map.tiles.filter(tile=>tile.name==='Pacific Ocean').map(tile=>tile.id);
+  h.atlas.setLabels(true);
+  for(const relief of [true,false]){
+    h.atlas.setReliefView(relief);
+    h.atlas.update({board:{},intel:{seat:0,visible:sea,explored:sea}});
+    h.atlas.reset();h.flush();
+    const names=()=>h.calls.filter(c=>c.kind==='text').map(c=>c.text);
+    assert.equal(names().filter(name=>name==='Pacific Ocean').length,1);
+    assert.ok(!names().some(name=>['PACIFIC','OCEAN','P','O'].includes(name)));
+    // Between two seats, equally large surveys can cover different terrain.
+    const inland=map.tiles.filter(t=>t.terrain!=='ocean').slice(0,sea.length).map(t=>t.id);
+    assert.equal(inland.length,sea.length);
+    h.atlas.update({board:{},intel:{seat:1,visible:inland,explored:inland}});
+    h.flush();assert.ok(!names().includes('Pacific Ocean'));
+    h.atlas.update({board:{},intel:{seat:0,visible:[sea[0]],explored:[sea[0]]}});
+    h.flush();assert.ok(!names().includes('Pacific Ocean'));
+  }
+});
+
+test('a shoreline locality gives a displayed resource badge room in both projections',t=>{
+  const h=harness(t,{insets:{}});
+  const tile=h.tiles.find(t=>t.id==='3,3');
+  tile.locality='Ocean Park';tile.localityLabel=true;
+  const board={[tile.id]:{resource:'grain'}};
+  const label=()=>h.calls.find(c=>c.kind==='text' && c.text===tile.locality);
+  h.atlas.setLabels(true);
+  for(const relief of [true,false]){
+    h.atlas.setReliefView(relief);h.atlas.focus(tile.id,true);
+    h.atlas.update({board,showResources:false});h.flush();
+    const plain=label();assert.ok(plain);
+    h.atlas.update({showResources:true});h.flush();
+    const moved=label();assert.ok(moved);
+    assert.ok(plain.point[1]-moved.point[1]>10,'name moves to open space above the resource');
+    h.atlas.update({showResources:false});h.flush();
+    assert.deepEqual(label().point,plain.point);
+  }
+});

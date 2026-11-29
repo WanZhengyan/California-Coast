@@ -1,12 +1,18 @@
 import {RESOURCES} from './resources.js';
 
+const badgeX=17,badgeY=11,badgeRadius=7.2;
+export function resourceBadgeBounds(x,y,pitch){
+  const r=badgeRadius+.55;
+  return [x+badgeX-r,y+(badgeY-r)/pitch,x+badgeX+r,y+(badgeY+r)/pitch];
+}
+
 // Small geology-map medallions; each remains recognizable without color.
 export function drawResource(g, x, y, key) {
   const item=RESOURCES[key];
   if (!item) return;
   g.save();
-  g.translate(x+17,y+11);
-  g.beginPath(); g.arc(0,0,7.2,0,Math.PI*2); g.fillStyle='#173137'; g.fill();
+  g.translate(x+badgeX,y+badgeY);
+  g.beginPath(); g.arc(0,0,badgeRadius,0,Math.PI*2); g.fillStyle='#173137'; g.fill();
   g.strokeStyle=item.color; g.lineWidth=1.1; g.stroke();
   g.fillStyle=item.color; g.lineJoin='round'; g.lineCap='round'; g.lineWidth=1.25;
   const line=(points,fill=false)=>{

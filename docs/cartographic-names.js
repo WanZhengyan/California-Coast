@@ -1,0 +1,139 @@
+import {H,W,ROW,idFor,pos} from './hex-survey.js';
+import {translate} from './i18n.js';
+import {resourceBadgeBounds} from './resource-art.js';
+import {boxesOverlap} from './city-labels.js';
+
+// A box can cross a fog notch between two visible corners. Check every
+// intersected hex, including the sloping shoulders of the odd-row grid.
+function coversRows([left,top,right,bottom],covers){
+  const firstRow=Math.ceil((top-H)/ROW),lastRow=Math.floor(bottom/ROW);
+  for(let r=firstRow;r<=lastRow;r++){
+    const y=H/2+r*ROW,dy=Math.max(0,top-y,y-bottom);
+    const reach=Math.min(W/2,(H/2-dy)*2*W/H);
+    if(reach<0)continue;
+    const offset=W*(.5+(r&1)*.5);
+    const first=Math.ceil((left-reach-offset)/W),last=Math.floor((right+reach-offset)/W);
+    if(first<=last && !covers(r,first,last))return false;
+  }
+  return true;
+}
+
+export function surveyedBox(rect,includesHex){
+  return coversRows(rect,(r,first,last)=>{
+    for(let q=first;q<=last;q++)if(!includesHex(idFor(q,r),q,r))return false;
+    return true;
+  });
+}
+
+// Placement tests many nearby rectangles on the same immutable surface. Its
+// row runs answer those scans directly, without allocating an ID per hex.
+function surfaceRows(tiles){
+  const rows=new Map();
+  for(const t of tiles){
+    let row=rows.get(t.r);if(!row){row=[];rows.set(t.r,row);}
+    row.push(t.q);
+  }
+  for(const [r,cols] of rows){
+    cols.sort((a,b)=>a-b);
+    const runs=[];
+    for(const q of cols){
+      if(runs.length && q===runs.at(-1)[1]+1)runs.at(-1)[1]=q;
+      else runs.push([q,q]);
+    }
+    rows.set(r,runs);
+  }
+  return (r,first,last)=>rows.get(r)?.some(([lo,hi])=>first>=lo && last<=hi);
+}
+
+export function geographicSurvey(region,tiles){
+  const land=tiles.filter(t=>t.terrain!=='ocean');
+  const features=[];
+  for(const [kind,spec] of [['water',region.oceanLabel],['ridge',region.ridgeLabel],['inlet',region.bayLabel]]){
+    if(!spec)continue;
+    const [q,r,name]=spec,[homeX,homeY]=pos(q,r);
+    const ridge=kind==='ridge',radius=(region.scaleFactor || 1)*W*2.8;
+    const candidates=tiles.filter(tile=>{
+      if(!ridge)return tile.terrain==='ocean' && !tile.waterway && tile.name===name;
+      if(!['mountains','hills','forest'].includes(tile.terrain))return false;
+      const [x,y]=pos(tile.q,tile.r);
+      return (homeX-x)**2+(homeY-y)**2<radius*radius;
+    });
+    if(!candidates.length)continue;
+    const surface=ridge?land:candidates;
+    const centers=candidates.map(t=>{
+      const [x,y]=pos(t.q,t.r);return {x,y,distance:Math.hypot(x-homeX,y-homeY)};
+    }).sort((a,b)=>a.distance-b.distance);
+    features.push({kind,name,rows:surfaceRows(surface),centers,homeX,homeY});
+  }
+  return {features,layouts:new Map()};
+}
+
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+function anchorOptions(feature,half,height){
+  const {rows,centers,homeX,homeY}=feature;
+  const groups=[];
+  const box=(x,y,pad)=>[x-half-pad,y-height-pad,x+half+pad,y+height+pad];
+  for(const center of centers){
+    // Nearby sites get several offsets each. A fleet or shoal symbol can
+    // occupy the center while another position on the same water remains clear.
+    if(groups.length>=14 && center.distance>groups.at(-1)[0].score+W)break;
+    const offsets=[[0,0],[-W*.45,0],[W*.45,0],[-W/4,0],[W/4,0],[0,-ROW/4],[0,ROW/4],[-W/4,ROW/4],[W/4,-ROW/4]];
+    const options=[];
+    for(const [dx,dy] of offsets){
+      const x=center.x+dx,y=center.y+dy,rect=box(x,y,0);
+      if(!coversRows(rect,rows))continue;
+      const clearance=coversRows(box(x,y,12),rows)?0:coversRows(box(x,y,6),rows)?12:27;
+      options.push({x,y,rect,score:Math.hypot(homeX-x,homeY-y)+clearance});
+    }
+    if(options.length){
+      options.sort((a,b)=>a.score-b.score);groups.push(options);
+      groups.sort((a,b)=>a[0].score-b[0].score);
+      if(groups.length>14)groups.pop();
+    }
+  }
+  return groups.flat().sort((a,b)=>a.score-b.score);
+}
+
+export function cartographicFont(point,language,italic=true){
+  return (italic && language!=='zh-CN'?'italic ':'')+'500 '+point+'px Georgia, "Noto Serif CJK SC", serif';
+}
+
+// Measured in upright screen lettering. World-space boxes include the
+// selected relief pitch, halo, and breathing room from shore or fog.
+export function geographicLayout(g,survey,scale,pitch,language){
+  const size=s=>Math.round(clamp(s/scale,s*.67,s*1.46)*2)/2;
+  const key=[size(16),size(13),pitch,language].join('|');
+  if(survey.layouts.has(key))return survey.layouts.get(key);
+  const names=[];
+  g.save();
+  for(const feature of survey.features){
+    const major=feature.kind==='water',ridge=feature.kind==='ridge';
+    const text=translate(feature.name,language),point=size(major?16:13);
+    const font=cartographicFont(point,language,!ridge);
+    g.font=font;g.textAlign='center';g.textBaseline='middle';
+    const metrics=g.measureText(text);
+    const half=Math.max(metrics.width/2,metrics.actualBoundingBoxLeft || 0,metrics.actualBoundingBoxRight || 0)+4;
+    const height=(Math.max(point*.58,metrics.actualBoundingBoxAscent || 0,metrics.actualBoundingBoxDescent || 0)+3)/pitch;
+    const positions=anchorOptions(feature,half,height);
+    if(positions.length)names.push({kind:feature.kind,text,font,positions});
+  }
+  g.restore();
+  if(survey.layouts.size>=8)survey.layouts.delete(survey.layouts.keys().next().value);
+  survey.layouts.set(key,names);
+  return names;
+}
+
+
+// Only nearby, charted symbols can displace lettering. Unseen deposits and
+// installations cannot influence a private map's choice of anchor.
+export function clearOfMapSymbols(rect,model,pitch){
+  const [l,t,r,b]=rect;
+  return surveyedBox([l-34,t-26/pitch,r+34,b+40/pitch],(id,q,row)=>{
+    if(model.fog && !model.fog.explored.has(id))return true;
+    const site=model.sites.get(id),resource=model.showResources && !site && model.board[id]?.resource;
+    if(!site && !resource)return true;
+    const [x,y]=pos(q,row);
+    const bounds=site?[x-29,y-27/pitch,x+29,y+14/pitch]:resourceBadgeBounds(x,y,pitch);
+    return !boxesOverlap(rect,bounds,3);
+  });
+}

@@ -195,6 +195,8 @@ The gazetteer covers **3 counties, 9 cities and 6 field sites or coastal works**
 
 At the edge of the playable map, the hex outlines end and the landscape continues into a narrow rectangular surround. Pieces and buildings on the last row remain fully visible. Near Ocean Beach, the fine rim marks the limit of movement while the Pacific continues beyond it. [View the shoreline in a San Francisco Bay campaign.](./docs/art/map-edge.webp)
 
+Sea names appear on open, charted water when the full name fits. [See the Pacific label on the Los Angeles coast.](./docs/art/pacific-label.webp)
+
 ![The green band lies inside Pasadena’s territory. The grass and woodland across the solid border are unclaimed.](./docs/art/pasadena-territory.jpg)
 
 ## Set up a campaign
