@@ -8,7 +8,7 @@ export const REGIONAL_CIVICS = {
   },
   mutualAid: {
     name:'Mutual Aid Pacts', era:'frontier', requires:['charter'], cost:8,
-    description:'Damaged cities recover 6 additional health when their turn begins.'
+    description:'When a damaged city repairs at its harvest, it also stores 2 food.'
   },
   harborCommission: {
     name:'Harbor Commissions', era:'industrial', requires:['publicWorks'], cost:10,

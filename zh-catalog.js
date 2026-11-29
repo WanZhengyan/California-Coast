@@ -158,8 +158,8 @@ section(`
 Modern fortifications|现代城防
 Fire a city battery|使用城防炮台
 Build City walls in the city center. After Motorization, upgrade to Modern fortifications. Select the city, choose Fire city battery, then click a highlighted field force to review the shot. A city can fire once per round.|在市中心建造城墙，研究「机械化」后可升级为现代城防。选中城市，选择「发动城防炮击」，再点击高亮敌军查看预估伤害。每座城市每轮可炮击一次。
-Built in the city center. Adds 50 city health, reduces incoming damage by 7 and strengthens retaliation.|建在市中心。城市生命上限增加 50，受到的伤害减少 7，并增强反击。
-Upgrades the city center. Adds 35 city health and one battery shot per round for up to 32 damage against visible field forces within two hexes.|升级市中心城防，城市生命上限增加 35。每轮可炮击一次，两格内可见的野战部队最多受到 32 点伤害。
+Built in the city center. Adds 50 maximum city health, reduces incoming damage by 7 and strengthens retaliation.|建在市中心。城市生命上限增加 50，受到的伤害减少 7，并增强反击。
+Upgrades the city center. Adds 35 maximum city health and one battery shot per round for up to 32 damage against visible field forces within two hexes.|升级市中心城防，城市生命上限增加 35。每轮可炮击一次，两格内可见的野战部队最多受到 32 点伤害。
 Build city walls in this city first.|请先在本城建成城墙。
 City center|市中心
 City battery|城防炮台
@@ -401,6 +401,7 @@ Plan the science victory route|规划科技胜利路线
 Legacy Orbital Survey|原有轨道勘测计划
 Completing the survey grants 60 science.|完成勘测可获得 60 科研点。
 Switching projects preserves invested production. Each city after your first adds 10% of the base cost to buildings and wonders, including charter fees and deposits. Units keep their base production cost. Each remaining point costs 4 gold in the Frontier era, 6 in the Industrial era, 8 in the Modern era and 10 in the Future era. Wonders and scenic works require city production.|切换项目会保留已投入的生产力。从第二座城市起，每增加一座城市，建筑与奇观的生产成本、特许费和保证金各增加基础值的 10%。单位所需的生产力保持不变。用金币购买剩余生产力时，每点在拓荒、工业、现代和未来时代分别需要 4、6、8 和 10 金币。奇观和自然景观工程须由城市生产完成。
+Playing on|实际地图尺寸
 Additional city costs|城市数量加成
 Deposit refund|退还保证金
 Charter fee paid|已付特许费
@@ -572,7 +573,7 @@ Ruling policy|现行施政方针
 Irrigation Districts|灌溉合作区
 A city with a working farm or orchard gains 2 food per turn.|有运行中的农场或果园的城市每回合额外获得 2 粮食。
 Mutual Aid Pacts|互助公约
-Damaged cities recover 6 additional health when their turn begins.|受损城市在己方回合开始时额外恢复 6 点生命值。
+When a damaged city repairs at its harvest, it also stores 2 food.|受损城市在己方收获时修复生命值，并额外储存 2 点粮食。
 Harbor Commissions|港务委员会
 Each city with a harbor earns 3 additional capital per turn.|每座建有港口的城市每回合额外获得 3 资金。
 Teachers Colleges|师范学院
@@ -687,10 +688,10 @@ Starting over replaces the solo save for this region and size.|重新开始会�
 Official website|官方网站
 New player tutorial|新手教程
 Continue tutorial|继续新手教程
-Learn the first turns in Pasadena, or choose a California region for your own campaign.|在帕萨迪纳学会前几个回合，也可以选择加州地图，开启自己的战役。
+Learn the first turns in East Los Angeles, or choose a California region for your own campaign.|在东洛杉矶学会前几个回合，也可以选择加州地图，开启自己的战役。
 Restart the tutorial?|重新开始新手教程？
 Restart tutorial|重玩新手教程
-Restarting replaces your tutorial progress. You will start in Pasadena with one Easy computer rival.|重玩将覆盖当前教程进度。你会回到帕萨迪纳，与一名简单难度的电脑对手重新开局。
+Restarting replaces your tutorial progress. You will start in East Los Angeles with one Easy computer rival.|重玩将覆盖当前教程进度。你会回到东洛杉矶，与一名简单难度的电脑对手重新开局。
 This room server created a Standard map. Large maps are available in solo play.|当前联机服务器创建了标准地图。你可以在单人模式中选择大型地图。
 Planning|规划
 Roster|名册
@@ -944,6 +945,11 @@ Discover now|立即研究
 Attacker|进攻方
 Defender|防守方
 No retaliation|无反击伤害
+A surviving ground melee attacker defeats the last guard and occupies the city in this assault.|地面近战部队将在这次攻击中击败最后的驻军并占领城市。
+This attack removes the guard. A ground melee unit that can occupy cities must take the city.|此次攻击将击败驻军，随后仍需可占城的地面近战单位入城。
+The city stays at 1 HP. This strike hits the defending combat unit.|本次攻击打击守城部队，城市仍为 1 生命。
+No armed garrison remains. A capture-capable ground melee unit can enter without retaliation.|城内已无作战驻军。可占城的地面近战单位可以入城，城市不会反击。
+This strike hits the city first. Each garrison unit loses 25% of the HP actually lost by the city. At 1 city HP, attack the surviving guard directly.|此次攻击先打城市。每支驻军将承受城市实际生命损失的 25%；城市剩 1 生命时，可直接攻击幸存驻军。
 Finish the capture with a ground unit such as Militia.|用民兵等可占城的地面部队完成占领。
 On capture, the city garrison is defeated and removed.|城市陷落时，城内驻军将被击败并移除。
 Each garrison unit loses 25% of the HP lost by the city, rounded to the nearest whole point.|每支驻军受到城市实际损失生命值的 25% 作为伤害，四舍五入取整。
@@ -951,7 +957,7 @@ Garrison|驻军
 This unit can weaken a city down to 1 HP.|此单位最多可将城市削弱至 1 点生命。
 Ranged strike|远程攻击
 Melee strike|近战攻击
-Attacks hit the city first. Each garrison unit takes 25% of the city’s actual HP loss, rounded to the nearest whole point. Ranged attacks draw no retaliation and leave the city at 1 HP or more. A surviving capture-capable land unit takes the city and defeats every remaining garrison unit. Attacking spends all remaining movement.|攻城时先扣城市生命值。每支驻军承受城市实际损失生命值的 25% 作为伤害，四舍五入取整。远程攻击不会受到反击，城市至少保留 1 点生命。具备占城能力且在反击后存活的陆军可以夺城，消灭全部剩余驻军。攻击会耗尽本回合剩余移动力。
+Attacks hit the city first. The strongest armed garrison reduces incoming city damage and strengthens melee retaliation. Each garrison unit loses 25% of the city’s actual HP loss. At 1 city HP, attacks target the surviving guard. A capture-capable ground melee unit can occupy the city as it defeats the last guard. Ranged units can clear the guard, and scouts cannot assault cities.|攻城时先扣城市生命。战力最高的作战驻军能减少城市受击伤害，增强近战反击。城内每支单位承受城市实际生命损失的 25%。城市降至 1 生命后，再次攻击将打击驻军。可占城的地面近战部队击败最后的驻军后即可占领；远程单位可以清除驻军，侦察兵不能攻城。
 Your militia will capture this city.|你的民兵将占领这座城市。
 Both units will fall.|双方单位均会阵亡。
 Your unit will fall in this attack.|你的单位会在这次进攻中阵亡。
@@ -1172,10 +1178,10 @@ Your city limit is full. Raze this city or increase capacity before capturing an
 Decide whether to keep or raze the occupied city first.|请先决定保留还是夷平被占领的城市。
 This city is under occupation.|这座城市正被占领。
 Occupied cities|占领后的城市
-After a land unit occupies a city, choose its fate before giving other orders. Keeping it uses one city slot. It retains its founding territory and half its population, rounded down to a minimum of one. Razing removes the city and temporarily reduces gold and influence income.|地面部队占领城市后，请先决定城市的去留。保留城市会占用一个城市名额，留下建城时的领土及一半人口（向下取整，至少 1 人）。夷平将移除城市，并暂时减少金币和影响力收入。
+After occupying a city, choose its fate before giving other orders. Keeping an undisputed city halves its population, rounded down to at least one. Retaking a disputed city preserves its population and land. Every transfer starts at 1 HP and pauses healing for three owner harvests. From the fourth harvest, the city repairs up to 20 HP each harvest.|占领后，先决定城市去留。保留一座稳定城市会使人口减半，向下取整且至少保留 1 人；在争夺期夺回城市则保留其现有人口和领土。每次易主后，城市从 1 生命开始，接下来三次所属方收获暂停回血，第四次起每次最多恢复 20 生命。
 Take a city|占领城市
 Recover|恢复战力
-Units regain movement at the start of their faction’s turn. A unit in a friendly city heals up to 12 health. Each friendly city recovers up to 6.|每当己方回合开始，单位恢复移动力。驻扎在己方城市的单位最多恢复 12 点生命值，每座己方城市最多恢复 6 点。
+Units regain movement at the start of their faction’s turn. A unit in a friendly city heals up to 12 health.|每当己方回合开始，单位恢复移动力。驻扎在己方城市的单位最多恢复 12 点生命值。
 Research & victory|科技与胜利
 Choose a specialization|选择研究方向
 Agronomy adds 2 food per city. Industrial Engineering adds 2 production per city. Field Tactics adds 7 military attack damage and 3 retaliation damage. Civic Administration adds 2 capital and 1 influence per city.|农学使每座城市增加 2 粮食；工业工程增加 2 生产力；野战战术使军事单位的攻击伤害增加 7，反击伤害增加 3；市政管理使每座城市增加 2 资金和 1 影响力。
@@ -1490,7 +1496,7 @@ This land is controlled by another civilization. Border orders require unclaimed
 Check the selected unit’s movement allowance. Land units spend one point on coast, lowlands or urban land and two in woodland or foothills. Ships travel on open water. Occupied hexes block movement.|先查看所选单位的移动力。陆地单位进入海岸、低地或城区耗一点，进入林地或丘陵耗两点。船只在水面航行。已被其他单位占据的地块无法通行。
 Each tile holds one friendly combat unit and one civilian. Select either miniature or its name in the tile panel. To buy a combat unit, first move the military garrison out of the city center. Buying a combat ship also requires a free combat slot at the harbor. Training takes production and can deploy into an adjacent eligible tile.|每格可同时驻扎一支友方战斗单位和一支平民单位。点击模型，或在地块面板中选择名称，即可分别指挥。用金币购买战斗单位前，须先将驻军移出市中心。购买战舰还需留出港口的战斗单位位置。训练消耗城市生产力，可以部署到相邻的可用地块。
 Upgrade in the field|战场升级
-After the required discovery, select a veteran in your territory and pay the displayed capital cost to upgrade it. The unit keeps its health proportion and spends the rest of its movement.|研究所需科技后，在己方领土内选中部队，支付显示的资金即可升级。部队保留当前生命值比例，并消耗本回合剩余移动力。
+After the required discovery, select a veteran in your territory and pay the displayed capital cost to upgrade it. The unit recovers up to 50 HP and spends the rest of its movement.|研究所需科技后，在己方领土内选中部队，支付显示的资金即可升级。部队最多恢复 50 点生命，并消耗本回合剩余移动力。
 Workshop Engineering opens Steam Power and then Radio Networks. Field Tactics leads to Ballistics. Learn both Steam Power and Ballistics to unlock Motorization and train an Armored Column.|工坊工程解锁蒸汽动力，随后可研究无线电网络。野战战术解锁弹道学。掌握蒸汽动力和弹道学后可研究机械化，训练装甲纵队。
 Cities, population and discoveries contribute science. Culture funds a separate civic project at the same time. Switch projects without losing saved points. Surplus science and culture carry over.|城市、人口和已有的发现都能贡献科研点。文化同时推进独立的市政项目。切换项目不会损失已累积的点数，结余也会保留。
 Choose a civic path|选择市政路线
@@ -1917,7 +1923,7 @@ Otay Lake|奥泰湖
 `);
 
 section(`
-Adds 50 city health, reduces incoming damage by 7 and strengthens retaliation.|城市生命上限增加 50，受击伤害减少 7，并强化城市反击。
+Adds 50 maximum city health, reduces incoming damage by 7 and strengthens retaliation.|城市生命上限增加 50，受击伤害减少 7，并强化城市反击。
 `);
 
 section(`

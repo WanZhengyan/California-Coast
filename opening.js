@@ -25,7 +25,23 @@ export function shuffled(values, random) {
 const habitable = terrain => terrain !== 'mountains' && terrain !== 'ocean';
 const fertile = terrain => ['urban','plains','coast'].includes(terrain);
 
-export function selectStarts(map, count, seed, neighbors, distance) {
+export const MIN_START_EDGE_DEPTH=5;
+const depthsByShape=new WeakMap();
+
+// The outermost playable hex has depth zero. Water on the chart is part of
+// its geometry; missing neighbors also identify internal holes and headlands.
+export function openingEdgeDepths(map) {
+  if(depthsByShape.has(map.neighbors))return depthsByShape.get(map.neighbors);
+  const depth=new Map();
+  for(const tile of map.tiles)if(map.neighbors(tile.id).length<6)depth.set(tile.id,0);
+  for(const [id,steps] of depth)for(const next of map.neighbors(id)){
+    if(!depth.has(next))depth.set(next,steps+1);
+  }
+  depthsByShape.set(map.neighbors,depth);
+  return depth;
+}
+
+export function selectStarts(map, count, seed, neighbors, distance, firstHomeNear) {
   // Use the same crossings as land movement. An island without a bridge
   // cannot host a capital that every faction is expected to be able to take.
   const first = map.starts[0][0], mainland = new Set([first]);
@@ -41,12 +57,16 @@ export function selectStarts(map, count, seed, neighbors, distance) {
     return fertile(map.byId[id].terrain) && terrain.filter(habitable).length >= 3
       && terrain.filter(fertile).length >= 2;
   }), random);
+  const depth=openingEdgeDepths(map);
+  const interior=candidates.filter(id=>depth.get(id)>=MIN_START_EDGE_DEPTH);
+  if(interior.length<count)return null;
+  if(firstHomeNear)interior.sort((a,b)=>distance(a,firstHomeNear)-distance(b,firstHomeNear));
   // Backtrack on small peninsulas when a first pick would squeeze a fourth player.
   const minimumSeparation=4*(map.scaleFactor||1)+1;
   function pick(chosen, offset) {
     if (chosen.length === count) return chosen;
-    for (let i = offset; i < candidates.length; i++) {
-      const id = candidates[i];
+    for (let i = offset; i < interior.length; i++) {
+      const id = interior[i];
       if (chosen.every(other => distance(other,id) >= minimumSeparation)) {
         const found = pick([...chosen,id],i+1);
         if (found) return found;
@@ -58,17 +78,17 @@ export function selectStarts(map, count, seed, neighbors, distance) {
   // Fill the largest remaining gap, using the seeded shuffle to break ties.
   let homes;
   if(count>4){
-    homes=[candidates[0]];
-    const nearest=new Map(candidates.map(id=>[id,Infinity]));
+    homes=[interior[0]];
+    const nearest=new Map(interior.map(id=>[id,Infinity]));
     while(homes.length<count){
       const last=homes[homes.length-1];
       let best=null, separation=-1;
-      for(const id of candidates){
+      for(const id of interior){
         const gap=Math.min(nearest.get(id),distance(last,id));
         nearest.set(id,gap);
         if(gap>separation){best=id;separation=gap;}
       }
-      if(separation<3)throw new Error('This region has too few separate settlement sites.');
+      if(separation<3)return null;
       homes.push(best);
     }
     // Edge sites tend to be picked early. Give every seat the same draw from the final set.
@@ -76,7 +96,7 @@ export function selectStarts(map, count, seed, neighbors, distance) {
   }else{
     homes=pick([],0);
   }
-  if (!homes) throw new Error('This region has too few separate settlement sites.');
+  if (!homes) return null;
   return homes.map(id => [id,...shuffled(neighbors(id).filter(next => habitable(map.byId[next].terrain)),random).slice(0,2)]);
 }
 

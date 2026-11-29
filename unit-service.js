@@ -40,7 +40,7 @@ export function promotionOutcome(unit, source, destination, fasterShips) {
   const veteranBonus=unit.maxHp-source.maxHp;
   const maxHp=destination.maxHp+Math.max(0,veteranBonus);
   return {
-    maxHp,hp:Math.max(1,Math.floor(unit.hp/unit.maxHp*maxHp)),
+    maxHp,hp:Math.min(maxHp,unit.hp+50),
     moves:0,maxMoves:destination.moves+Number(destination.domain==='sea' && fasterShips),
     strength:destination.strength,range:destination.range
   };

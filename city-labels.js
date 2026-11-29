@@ -9,7 +9,7 @@ export function boxesOverlap(a,b,gap=0) {
 
 export function cityLabelAt(marks,x,y,underlying,model) {
   if(model.cityLabelPicking===false)return null;
-  const mark=marks.find(({box})=>box && x>=box[0] && x<=box[2] && y>=box[1] && y<=box[3]);
+  const mark=marks.find(mark=>{const box=mark.box || mark.hpBox;return box && x>=box[0] && x<=box[2] && y>=box[1] && y<=box[3];});
   const tile=mark?.city.tile;
   if(!model.cityTiles.has(tile) || (model.fog && !model.fog.visible.has(tile)))return null;
   if(model.attackTiles.includes(tile))return tile;
@@ -28,16 +28,19 @@ export function planCityLabels({cities,byId,visible,seat,forecasts,selectedTile,
     if(x<view.left || x>right || y<view.top || y>bottom)continue;
     const capital=city.originalSeat!=null,selected=city.tile===selectedTile;
     const name=city.name && city.name!==tile.name ? city.name : localize(tile.name);
-    const priority=(selected?4:0)+(capital?2:0)+(city.seat===seat?1:0);
+    const hasHealth=Number.isFinite(city.hp) && city.maxHp>0;
+    const priority=(selected?8:0)+(hasHealth && city.hp<=1?4:0)+(capital?2:0)+(city.seat===seat?1:0);
     const distance=(x-view.x)**2+(y-view.y)**2;
     const forecast=city.seat===seat ? forecasts?.get(city.id) : null;
     const border=forecast ? String(forecast.turns ?? '–') : '';
-    anchors.push({city,x,y,capital,selected,name,border,priority,distance,radius:capital?6:3.5});
+    anchors.push({city,x,y,capital,selected,name,border,priority,distance,health:hasHealth?city.hp+'/'+city.maxHp:'',radius:capital?6:3.5});
   }
   anchors.sort((a,b)=>b.priority-a.priority || a.distance-b.distance || a.city.tile.localeCompare(b.city.tile));
   const occupied=[...unitBoxes,...anchors.map(({x,y,radius:r})=>[x-r,y-r,x+r,y+r])];
-  const height=scale<.6?20:23, maxText=Math.min(scale<.6?135:210,view.width-24);
+  const compact=scale<.6, maxText=Math.min(scale<.6?135:210,view.width-24);
   for(const mark of anchors) {
+    const numbered=!!mark.health && (!compact || mark.city.hp<=1 || mark.selected);
+    const height=(compact?20:23)+(mark.health?(numbered?14:4):0);
     const badge=mark.border ? 17+measure(mark.border) : 0, nameLimit=maxText-badge;
     if(nameLimit<12 || view.height<height+4)continue;
     let text=mark.name;
@@ -46,9 +49,16 @@ export function planCityLabels({cities,byId,visible,seat,forecasts,selectedTile,
       while(letters.length && measure(letters.join('')+'…')>nameLimit)letters.pop();
       text=letters.join('')+'…';
     }
-    const width=Math.ceil(measure(text)+badge)+16,hw=width/2,hh=height/2;
+    const lock=numbered && mark.city.occupationHarvests>0 ? mark.city.occupationHarvests : 0;
+    const healthWidth=numbered?Math.ceil(measure(mark.health)*.88)+38+(lock?20:0):0;
+    const width=Math.ceil(Math.max(measure(text)+badge,healthWidth))+16,hw=width/2,hh=height/2;
+    if(width+4>view.width)continue;
+    mark.numbered=numbered;mark.lock=lock;
     const dx=hw+mark.radius+5,dy=hh+Math.min(32,Math.max(mark.radius+4,19*scale));
     const candidates=[[0,dy],[0,-dy],[-dx,0],[dx,0],[-hw*.7,dy],[hw*.7,dy],[-hw*.7,-dy],[hw*.7,-dy]];
+    if(mark.selected || (mark.health && mark.city.hp<=1)){
+      for(const offset of [20,40])for(const side of [-1,1])candidates.push([0,side*(dy+offset)],[hw*.5,side*(dy+offset)],[-hw*.5,side*(dy+offset)]);
+    }
     for(const [dx0,dy0] of candidates) {
       const x=Math.max(view.left+hw+2,Math.min(right-hw-2,mark.x+dx0));
       const y=Math.max(view.top+hh+2,Math.min(bottom-hh-2,mark.y+dy0));
@@ -58,6 +68,21 @@ export function planCityLabels({cities,byId,visible,seat,forecasts,selectedTile,
       break;
     }
   }
+  // A city surrounded by armies may have no clear space for its full name.
+  // Retain a compact, tappable health plate at normal zoom in that case.
+  for(const mark of anchors){
+    if(mark.box || !mark.health || (compact && !mark.selected && mark.city.hp>1))continue;
+    const width=Math.min(view.width-4,Math.ceil(measure(mark.health)*.88)+22+(mark.lock?18:0)), height=17;
+    if(width<26 || view.height<height+4)continue;
+    const bound=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+    const options=[[0,11],[0,-27],[22,9],[-22,9],[0,31],[0,-46],[0,51]];
+    const boxes=options.map(([dx,dy])=>{
+      const x=bound(mark.x+dx-width/2,view.left+2,right-width-2),y=bound(mark.y+dy,view.top+2,bottom-height-2);
+      return [x,y,x+width,y+height];
+    });
+    mark.hpBox=boxes.find(b=>occupied.every(other=>!boxesOverlap(b,other,1))) || boxes[0];
+    occupied.push(mark.hpBox);
+  }
   return anchors;
 }
 
@@ -65,6 +90,14 @@ function capitalCrown(g,x,y) {
   g.beginPath();g.moveTo(x-4,y-2);g.lineTo(x-2,y);g.lineTo(x,y-3.5);
   g.lineTo(x+2,y);g.lineTo(x+4,y-2);g.lineTo(x+3,y+2.5);g.lineTo(x-3,y+2.5);
   g.closePath();g.fillStyle='#ffe598';g.fill();
+}
+
+function healthMeter(g,city,left,top,width,height) {
+  const ratio=Math.max(0,Math.min(1,city.hp/city.maxHp));
+  g.fillStyle='#060e13';g.fillRect(left-1,top-1,width+2,height+2);
+  g.fillStyle='#584743';g.fillRect(left,top,width,height);
+  g.fillStyle=ratio>.6?'#8ed9a6':ratio>.25?'#ffd46e':'#ff8b77';
+  if(ratio>0)g.fillRect(left,top,Math.min(width,Math.max(2,width*ratio)),height);
 }
 
 export function paintCityLabels(g,marks,scale,colorForSeat) {
@@ -84,24 +117,50 @@ export function paintCityLabels(g,marks,scale,colorForSeat) {
     g.strokeStyle=colorForSeat(city.seat);g.lineWidth=1.7;g.stroke();
     if(capital)capitalCrown(g,x,y);
   }
-  for(const {box,text,border,city,selected} of marks) {
-    if(!box)continue;
+  for(const {box,hpBox,text,border,city,selected,health,numbered,lock,x,y,radius} of marks) {
+    if(!box){
+      if(hpBox){
+        const [l,t,r,b]=hpBox;
+        g.fillStyle='#14272e';g.fillRect(l,t,r-l,b-t);
+        g.strokeStyle=selected?'#fff2c3':colorForSeat(city.seat);g.lineWidth=1;g.strokeRect(l,t,r-l,b-t);
+        g.save();g.font='700 11px system-ui, sans-serif';g.textAlign='center';
+        g.fillStyle=city.hp<=1?'#ffac98':'#e5eee8';g.fillText(health,(l+r)/2-(lock?8:0),t+6.5);
+        if(lock){
+          g.strokeStyle='#ffd08a';g.lineWidth=1.3;g.beginPath();g.arc(r-14,t+5,2,Math.PI,0);g.stroke();
+          g.fillStyle='#ffd08a';g.fillRect(r-17,t+5,6,5);g.fillText(String(lock),r-6,t+6.5);
+        }
+        g.restore();healthMeter(g,city,l+2,b-5,r-l-4,3);
+      }else if(health)healthMeter(g,city,x-9,y+radius+2,18,3);
+      continue;
+    }
     const [left,top,right,bottom]=box;
     g.beginPath();g.roundRect(left,top,right-left,bottom-top,3);g.fillStyle='#172831';g.fill();
     g.strokeStyle=selected?'#fff2c3':'#c7c5aa';g.lineWidth=selected?1.8:1;g.stroke();
     g.fillStyle=colorForSeat(city.seat);g.fillRect(left+2,top+3,3,bottom-top-6);
-    g.fillStyle='#fff5db';g.fillText(text,left+9,(top+bottom)/2+.5);
+    const nameY=(top+bottom-(health?(numbered?14:4):0))/2+.5;
+    g.fillStyle='#fff5db';g.fillText(text,left+9,nameY);
     if(border) {
-      const y=(top+bottom)/2, x=left+13+g.measureText(text).width;
+      const y=nameY, x=left+13+g.measureText(text).width;
       g.save();g.strokeStyle='#a8dfb4';g.fillStyle='#b8ebbe';g.lineWidth=1.25;
       g.beginPath();g.moveTo(x,y-2.5);g.lineTo(x+4,y-5);g.lineTo(x+8,y-2.5);
       g.lineTo(x+8,y+2.5);g.lineTo(x+4,y+5);g.lineTo(x,y+2.5);g.closePath();g.stroke();
       g.fillRect(x+2,y-.5,4,1);g.fillRect(x+3.5,y-2,1,4);
       g.fillText(border,x+11,y+.5);g.restore();
     }
-    if(city.maxHp && city.hp<city.maxHp){
-      g.fillStyle='#743f39';g.fillRect(left+2,bottom-3,right-left-4,2);
-      g.fillStyle='#ffae88';g.fillRect(left+2,bottom-3,(right-left-4)*Math.max(0,city.hp/city.maxHp),2);
+    if(health){
+      if(numbered){
+        g.save();g.font='700 11px system-ui, sans-serif';g.textAlign='right';
+        let meterX=left+9;
+        if(lock){
+          const y=bottom-13;
+          g.strokeStyle='#ffd08a';g.lineWidth=1.5;g.beginPath();g.arc(meterX+3,y+2,2,Math.PI,0);g.stroke();
+          g.fillStyle='#ffd08a';g.fillRect(meterX,y+2,6,5);g.fillText(String(lock),meterX+15,bottom-8);
+          meterX+=20;
+        }
+        const width=right-meterX-15-g.measureText(health).width;
+        healthMeter(g,city,meterX,bottom-11,width,5);
+        g.fillStyle=city.hp<=1?'#ffac98':'#e5eee8';g.fillText(health,right-6,bottom-8);g.restore();
+      }else healthMeter(g,city,left+7,bottom-6,right-left-13,3);
     }
   }
   g.restore();

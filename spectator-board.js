@@ -1,3 +1,4 @@
+import {citySiegeReadout} from './city-siege-ui.js';
 import {formationLogText} from './unit-service-copy.js';
 import {createAtlas} from './atlas.js';
 import {describeBattle} from './battle-history.js';
@@ -107,7 +108,7 @@ export function spectatorNotice(state,event,locale) {
     detail=[place,translate(IMPROVEMENTS[event.item]?.name,locale)].filter(Boolean).join(' · ');
   }else {
     const report=event.battleId!=null && state.battles?.find(r=>r.id===event.battleId);
-    title=report?.outcome==='occupied'?(zh?'城市被占领':'City occupied'):report?.outcome==='captured' || event.type==='capture' ? (zh?'城市被占领':'City captured') :
+    title=report?.siegeStage==='garrison' && report.outcome!=='occupied' ? (zh?'攻击城市驻军':'Garrison under attack') : report?.outcome==='occupied'?(zh?'城市被占领':'City occupied'):report?.outcome==='captured' || event.type==='capture' ? (zh?'城市被占领':'City captured') :
       (zh?'交战':'Battle');
     if(report){
       const battle=describeBattle(report,state.players,region,null,locale);
@@ -166,7 +167,7 @@ export function spectatorInspection(state,id,locale) {
     const occupier=CIVILIZATIONS[state.players[city.occupiedBy]?.faction];
     if(occupier)entries.push((zh?'占领方 · ':'Occupied by ')+translate(occupier.name,locale));
   }
-  if(city)entries.push(zh?city.population+' 人口':'Population '+city.population,health(city));
+  if(city)entries.push(zh?city.population+' 人口':'Population '+city.population,health(city),...citySiegeReadout(state,city,locale));
   for(const unit of state.units.filter(u=>u.tile===id))
     entries.push(translate(UNIT_TYPES[unit.type]?.name || unit.type,locale)+' '+health(unit));
   return entries.join(' · ');

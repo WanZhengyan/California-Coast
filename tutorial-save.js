@@ -6,9 +6,9 @@ export const TUTORIAL_KEY = 'civilization-ca.tutorial.v1';
 
 const tutorialSeed = 24680;
 function tutorialOpening() {
-  // Pasadena can found in place. The Easy governor's city is ten hexes away.
+  // Keep the lesson near Pasadena while leaving five full rings inside the chart.
   return createGame([{name:'You',civilization:'valley'},{bot:true,civilization:'republic'}], 'la', {
-    seed:tutorialSeed, mapSize:'large', difficulty:'easy', victoryMode:'science'
+    seed:tutorialSeed, mapSize:'large', difficulty:'easy', victoryMode:'science', firstHomeDistrict:'Pasadena'
   });
 }
 

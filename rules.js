@@ -1,4 +1,4 @@
-import {ageRazePenalties,getCaptureDecision,getRazePenalty,governorCaptureOrder,occupyCity,resolveCityCapture} from './city-capture.js';
+import {ageRazePenalties,repairCityAtHarvest,restoreCaptureForecasts,getCaptureDecision,getRazePenalty,governorCaptureOrder,occupyCity,resolveCityCapture} from './city-capture.js';
 export {getCaptureDecision,getRazePenalty};
 import {cityLimitBonus,getCityCapacity,CITY_CAPACITY_REASON} from './city-capacity.js';
 export {getCityCapacity};
@@ -236,7 +236,7 @@ export function getMap(stateOrId, mapSize='standard') {
   const id = isState ? stateOrId.mapId : stateOrId;
   const key = Object.hasOwn(regionalCharts,id) ? id : 'la';
   if (isState && stateOrId.mapShape !== REGIONAL_SHAPE) return classicCharts[key];
-  const size=(isState?stateOrId.mapSize:mapSize)||'standard';
+  const size=(isState?(stateOrId.openingFootprint || stateOrId.mapSize):mapSize)||'standard';
   const scale=MAP_SCALES[size];
   let base=regionalCharts[key];
   if(scale>1){
@@ -420,6 +420,7 @@ export function migrateGame(state) {
   if (state?.intel) return state;
   let migrated=repriceBuildingQueues(restoreCityDefenses(modernizeFormations(migrateCore(state),UNIT_TYPES)));
   if(migrated?.phase==='playing' && migrated.cityTerritoryVersion!==1)migrated=restoreCityTerritory(migrated,getMap(migrated));
+  migrated=restoreCaptureForecasts(migrated,getMap);
   if (migrated?.phase==='playing' && validVictoryMode(migrated.victoryMode) && migrated.futureCouncil!==1) {
     migrated={...migrated,futureCouncil:1,players:migrated.players.map(player=>{
       if(!player.research || Object.hasOwn(councilTree(migrated,'research'),player.research))return player;
@@ -467,6 +468,10 @@ function drawOpeningSeat(seed,teams,count) {
   return pick(pick([...members.values()]));
 }
 export function createGame(players = [{name:"You"}, ...Array.from({length:3},()=>({bot:true}))], mapId = "la", options = {}) {
+  return createCampaign(players,mapId,options,options.mapSize ?? 'standard');
+}
+
+function createCampaign(players,mapId,options,footprint) {
   const {seed: requestedSeed, mapSize='standard', scoreTarget=TARGET_SCORE, practice=false, teams, difficulty='normal', drawInitiative=false, simultaneousTeams=false, civilizationTraits=true, waterways=true, victoryMode='standard', legacyVictory=false, researchPace=legacyVictory ? 0 : 2, campaignVariety=!legacyVictory && researchPace===2, fieldCommandRevision=campaignVariety ? 1 : 0, influencePlanning=fieldCommandRevision===1, warSupportRules=campaignVariety} = options;
   if (!validMapId(mapId)) throw new Error("Choose a valid campaign map.");
   if (!validVictoryMode(victoryMode)) throw new Error('Choose a valid victory mode.');
@@ -496,11 +501,18 @@ export function createGame(players = [{name:"You"}, ...Array.from({length:3},()=
   const seed = campaignSeed(requestedSeed);
   const firstSeat=drawInitiative===true ? drawOpeningSeat(seed,teams,players.length) : 0;
   const allocation = allocateCivilizations(players.map(player=>player?.civilization),seed,legacyVictory);
-  const base=getMap(mapId,mapSize);
+  function largerOpening(){
+    const largerFootprint=Object.keys(MAP_SCALES).find(size=>MAP_SCALES[size]>MAP_SCALES[footprint]);
+    if(!largerFootprint)throw new Error('This region has too few separate settlement sites.');
+    return createCampaign(players,mapId,{...options,seed},largerFootprint);
+  }
+  const base=getMap(mapId,footprint);
   const waterPlan=waterways ? planWaterways(base,seed) : null;
   const map=waterwayChart(base,waterPlan);
-  const starts = selectStarts(map, players.length, seed, map.neighbors, hexDistance);
-  const next = {seed, mapId, cityTerritoryVersion:1, formationVersion:1, ...(warSupportRules && campaignVariety && {warSupportRules:1}), ...(influencePlanning && campaignVariety ? {influencePlanning:1} : {}), ...(campaignVariety ? {campaignVariety:1} : {}), ...(campaignVariety && fieldCommandRevision===1 ? {fieldCommandRevision} : {}), ...(waterPlan ? {waterways:waterPlan} : {}), ...([1,2].includes(researchPace) ? {researchPace} : {}), ...(civilizationTraits ? {civilizationTraits:1} : {}), ...(legacyVictory ? {} : {victoryMode,futureCouncil:1}), ...(mapSize!=='standard' ? {mapSize} : {}), ...(practice ? {practice:true} : {}),
+  const near=options.firstHomeDistrict && map.tiles.find(tile=>tile.name===options.firstHomeDistrict)?.id;
+  const starts = selectStarts(map, players.length, seed, map.neighbors, hexDistance,near);
+  if(!starts)return largerOpening();
+  const next = {seed, mapId, ...(footprint!==mapSize && {openingFootprint:footprint}), cityTerritoryVersion:1, formationVersion:1, ...(warSupportRules && campaignVariety && {warSupportRules:1}), ...(influencePlanning && campaignVariety ? {influencePlanning:1} : {}), ...(campaignVariety ? {campaignVariety:1} : {}), ...(campaignVariety && fieldCommandRevision===1 ? {fieldCommandRevision} : {}), ...(waterPlan ? {waterways:waterPlan} : {}), ...([1,2].includes(researchPace) ? {researchPace} : {}), ...(civilizationTraits ? {civilizationTraits:1} : {}), ...(legacyVictory ? {} : {victoryMode,futureCouncil:1}), ...(mapSize!=='standard' ? {mapSize} : {}), ...(practice ? {practice:true} : {}),
     ...(teams ? {teams:[...teams]} : {}), ...(difficulty!=='normal' ? {difficulty} : {}),
     ...(drawInitiative===true ? {firstSeat} : {}), ...(!legacyVictory || scoreTarget===TARGET_SCORE ? {} : {scoreTarget}), mapShape:REGIONAL_SHAPE, naturalWonderVersion:2, opening:'settlers', rulesVersion:3, nextId:1, cities:[], units:[], round:1,turn:firstSeat,actionsLeft:ACTIONS_PER_TURN,phase:'playing',winners:[],
     board:Object.fromEntries(map.tiles.map(tile=>[tile.id,{owner:null,level:0,improvement:null}])),
@@ -515,12 +527,7 @@ export function createGame(players = [{name:"You"}, ...Array.from({length:3},()=
   const protectedHexes=placeNaturalWonders(next,map);
   const homes=starts.map(([tile])=>tile);
   const towns=planGovernorTowns(map,homes,quotas,seed,hexDistance,protectedHexes);
-  if(!towns){
-    // Standard remains available to legacy callers but is smaller than every
-    // size offered in game setup. A crowded new match uses the next footprint.
-    if(mapSize==='standard')return createGame(players,mapId,{...options,seed,mapSize:'large'});
-    throw new Error('This region has too few separate settlement sites.');
-  }
+  if(!towns)return largerOpening();
   for(const [seat,quota] of quotas.entries()){
     next.players[seat].surveyEnabled=quota>0;
     if(quota){
@@ -1063,6 +1070,22 @@ function unitImprovement(state,unit,tile) {
   }
   return unit.type==='builder' ? improvementAt(state,unit.seat,tile) : null;
 }
+// Field formations can share a center with a civilian. For stacked historical
+// armies use the strongest remaining defender, then the stable unit ID.
+export function getCityGarrison(state,city) {
+  if(!city)return null;
+  let guard=null,power=-1;
+  for(const unit of state.units){
+    if(unit.tile!==city.tile || !(unit.hp>0) || !sameTeam(state,unit.seat,city.seat))continue;
+    const type=UNIT_TYPES[unit.type];
+    if(!type?.strength)continue;
+    const ready=type.strength*unit.hp/(unit.maxHp || type.maxHp);
+    if(ready>power || (ready===power && unit.id<guard.id)){guard=unit;power=ready;}
+  }
+  if(!guard)return null;
+  const bonus=Math.round(power*.3);
+  return {unit:guard,defense:bonus,retaliation:bonus};
+}
 function attackTargets(state,unit) {
   const range=UNIT_TYPES[unit.type].range;
   if (!range) return [];
@@ -1072,7 +1095,7 @@ function attackTargets(state,unit) {
   const hostileTowns=state.cities.filter(c=>!sameTeam(state,c.seat,unit.seat));
   const cityTiles=new Set(hostileTowns.map(c=>c.tile));
   const occupied=state.units.filter(u=>!cityTiles.has(u.tile) && !sameTeam(state,u.seat,unit.seat) && inRange(u.tile)).map(u=>u.tile);
-  const cities=hostileTowns.filter(c=>c.occupiedBy==null && inRange(c.tile) && (UNIT_TYPES[unit.type].captures || c.hp>1)).map(c=>c.tile);
+  const cities=hostileTowns.filter(c=>c.occupiedBy==null && inRange(c.tile) && (UNIT_TYPES[unit.type].captures || c.hp>1 || getCityGarrison(state,c))).map(c=>c.tile);
   const wilds=[...(state.barbarians?.camps||[]),...(state.barbarians?.parties||[])].filter(t=>!cityTiles.has(t.tile) && inRange(t.tile) && (t.type!=="camp" || unit.type!=="scout" && (t.hp>1 || UNIT_TYPES[unit.type].captures)));
   return [...new Set([...occupied,...(unit.type==='scout'?[]:cities),...wilds.map(p=>p.tile)])];
 }
@@ -1440,7 +1463,9 @@ function completeCityProject(state,city,purchased=false) {
     city.buildings.push(queue.item);
     if (cityCenterProject(queue.item)) {
       const bonus=FORTIFICATIONS[queue.item].health;
-      city.maxHp+=bonus;city.hp=Math.min(city.maxHp,city.hp+bonus);
+      const intact=city.hp===city.maxHp && !(city.occupationHarvests>0);
+      city.maxHp+=bonus;
+      if(intact)city.hp=city.maxHp;
     }
   }
   const departure=queue.item==='settler';
@@ -1514,6 +1539,7 @@ function settleSeatEconomy(state,seat) {
     if (parcel) record(state,seat,'border','The city incorporated a district.',parcel,{city:city.id});
     workTimber(city);
     produceCityTurn(state,city);
+    repairCityAtHarvest(city,adopted(state,seat,'mutualAid'));
     endFestivalHarvest(state,city);
     if (state.phase==='finished') {refreshScores(state); return;}
   }
@@ -1541,9 +1567,6 @@ function startNextRound(state) {
   return true;
 }
 function refreshSeat(state,next) {
-  const towns=state.cities.filter(c=>c.seat===next);
-  const recovery=adopted(state,next,'mutualAid') ? 12 : 6;
-  for (const city of towns) city.hp=Math.min(city.maxHp,city.hp+recovery);
   for (const unit of state.units) if (unit.seat===next) {
     const def=UNIT_TYPES[unit.type];
     if (def.domain==='sea' && knows(state,next,'hydrography')) unit.maxMoves=def.moves+1;
@@ -1589,7 +1612,7 @@ function endTurn(state,seat) {
 export function campaignView(state, seat, {includeCouncilIncome=true}={}) {
   if(!state || state.intel?.seat===seat) return state;
   if(state.phase==='playing' && state.cityTerritoryVersion!==1)state=restoreCityTerritory(state,getMap(state));
-  state=actingPerspective(repriceBuildingQueues(restoreCityDefenses(state)),seat);
+  state=actingPerspective(repriceBuildingQueues(restoreCityDefenses(restoreCaptureForecasts(state,getMap))),seat);
   const view=projectForSeat(state,seat), forecasts={}, unavailableSites=[], portSites={}, workSites={}, districtChoices=[];
   const harborChoices={};
   for(const city of view.cities) if(city.seat===seat) {
@@ -1649,18 +1672,21 @@ function calculateCombatPreview(state,unitId,target) {
   if (wild) return wildForecast(unit,UNIT_TYPES[unit.type],wild,state);
 
   const occupants=state.units.filter(other=>other.tile===target && !sameTeam(state,other.seat,unit.seat));
-  const defender = town ? null : (occupants.find(other=>unitLayer(other.type,UNIT_TYPES)==='combat') || occupants[0]);
+  const garrison=getCityGarrison(state,town);
+  const breached=town?.hp===1;
+  const defender = town ? (breached ? garrison?.unit : null) :
+    (occupants.find(other=>unitLayer(other.type,UNIT_TYPES)==='combat') || occupants[0]);
   const opponent = defender || town;
   const canCapture = UNIT_TYPES[unit.type].captures === true;
   const mode=attackMode(UNIT_TYPES[unit.type]);
   const melee=mode==='melee';
-  const walls = !!town?.buildings.includes('walls');
+  const walls = !defender && Boolean(town && (town.buildings.includes('walls') || state.board[target]?.visibleBuildings?.includes('walls')));
   const terrain = getMap(state).byId[target].terrain;
   const terrainDefense = terrain === 'hills' || terrain === 'forest' ? 4 : 0;
   const strength = currentAttackStrength(unit,UNIT_TYPES[unit.type]);
   const attackBonus = (knows(state, unit.seat, 'tactics') ? 7 : 0)
     + (UNIT_TYPES[unit.type].range > 1 && knows(state, unit.seat, 'ballistics') ? 5 : 0);
-  const role=matchup(unit,defender,town,state,hexDistance,UNIT_TYPES);
+  const role=matchup(unit,defender,defender ? null : town,state,hexDistance,UNIT_TYPES);
   const position=defender?.fortified && fieldPosition(state,defender,UNIT_TYPES[defender.type],terrain);
   if (position) role.notes.push(position.benefit);
   const assault=drillAttack(state,unit), guard=drillDefense(state,defender);
@@ -1669,16 +1695,17 @@ function calculateCombatPreview(state,unitId,target) {
   const support=battleSupport(state,unit.seat,opponent.seat);
   if(support.attack)role.notes.push('War support reduces attack damage by '+support.attack+'%.');
   if(support.counter && melee)role.notes.push('War support reduces retaliation by '+support.counter+'%.');
-  const hit=Math.max(1,strength + role.damage + attackBonus + assault - guard - terrainDefense - (position?.guard || 0) - (walls ? 7 : 0));
+  const shield=!defender && garrison ? garrison.defense : 0;
+  const hit=Math.max(1,strength + role.damage + attackBonus + assault - guard - terrainDefense - (position?.guard || 0) - (walls ? 7 : 0) - shield);
   let damage=Math.min(opponent.hp,supportedDamage(hit,support.attack));
   let retaliation = 0;
   if (melee) {
     if (defender) {
       const military = UNIT_TYPES[defender.type].strength;
-      retaliation = Math.round(military * (0.45 + 0.15 * defender.hp / defender.maxHp));
+      retaliation = town ? Math.round(military*.6*defender.hp/defender.maxHp) : Math.round(military * (0.45 + 0.15 * defender.hp / defender.maxHp));
       if (military && knows(state, defender.seat, 'tactics')) retaliation += 3;
     } else {
-      retaliation = walls ? 24 : 15;
+      retaliation = breached ? 0 : (walls ? 24 : 15)+(garrison?.retaliation || 0);
     }
   }
   const counterGuard=drillDefense(state,unit);
@@ -1688,18 +1715,24 @@ function calculateCombatPreview(state,unitId,target) {
   }
   retaliation = Math.min(supportedDamage(retaliation,support.counter), unit.hp);
   const attackerHpAfter = unit.hp - retaliation;
-  if (!defender && (!canCapture || attackerHpAfter === 0)) damage = Math.min(damage, town.hp - 1);
-  const defenderHpAfterHit = opponent.hp - damage;
-  const capture = !defender && defenderHpAfterHit === 0;
-  const defeated = !!defender && defenderHpAfterHit === 0;
-  // A surviving hostile escort or civilian still holds the field. Capturing a city removes its whole garrison.
-  const advances = melee && movementCost(state,unit,target)>0 && attackerHpAfter > 0 && (capture || (defeated && occupants.length===1));
+  const mayOccupy=Boolean(town && canCapture && melee && attackerHpAfter>0 && movementCost(state,unit,target)>0);
+  if(!defender && (!mayOccupy || garrison))damage=Math.min(damage,town.hp-1);
+  const defenderHpAfterHit=opponent.hp-damage;
+  const defeated=Boolean(defender && defenderHpAfterHit===0);
+  const lastGuard=defeated && town && !occupants.some(other=>other!==defender && UNIT_TYPES[other.type]?.strength>0 && other.hp>0);
+  const capture=mayOccupy && (lastGuard || (!defender && defenderHpAfterHit===0));
+  const advances=melee && movementCost(state,unit,target)>0 && attackerHpAfter>0 &&
+    (capture || (!town && defeated && occupants.length===1));
+  const cityHpAfter=town && (defender ? town.hp : Math.max(1,defenderHpAfterHit));
+  const defenderHpAfter=town && !defender ? cityHpAfter : defenderHpAfterHit;
   return {
     attackMode:mode, ...(state.warSupportRules===1 && {warSupportQuote:support.attack+','+support.counter}), defenderType: defender ? 'unit' : 'city', defenderId: opponent.id, roleNotes:role.notes,
-    ...(town && {cityGarrison:occupants.map(g=>garrisonImpact(g,damage,capture))}),
-    damage, retaliation, capture, defeated, advances, attackerDefeated: attackerHpAfter === 0,
-    attackerHpBefore: unit.hp, defenderHpBefore: opponent.hp, attackerHpAfter, defenderHpAfterHit,
-    defenderHpAfter: capture ? Math.ceil(town.maxHp / 2) : defenderHpAfterHit
+    ...(town && {siegeStage:defender?'garrison':breached?'occupation':'city',siegeCity:town.id,cityHpAfter,
+      ...(garrison && {garrisonType:garrison.unit.type,garrisonHp:garrison.unit.hp,garrisonMaxHp:garrison.unit.maxHp,
+        garrisonDefense:garrison.defense,garrisonRetaliation:garrison.retaliation}),
+      cityGarrison:occupants.filter(other=>other!==defender && (!defender || capture)).map(other=>garrisonImpact(other,defender?0:damage,capture))}),
+    damage, retaliation, capture:Boolean(capture), defeated, advances:Boolean(advances), attackerDefeated:attackerHpAfter===0,
+    attackerHpBefore:unit.hp,defenderHpBefore:opponent.hp,attackerHpAfter,defenderHpAfterHit,defenderHpAfter
   };
 }
 function resolveAttack(state, unit, target) {
@@ -1713,12 +1746,18 @@ function resolveAttack(state, unit, target) {
   const from = unit.tile;
   const isUnit = result.defenderType === 'unit';
   const defender = isUnit ? unitOrNull(state, result.defenderId) : cityOrNull(state, result.defenderId);
+  const siegeCity=result.siegeCity && cityOrNull(state,result.siegeCity);
   openHostilities(state,unit.seat,defender.seat);
-  const recordResult = prepareBattle(state, unit, defender, result, result.capture ? {outcome:'occupied'} : {});
+  if(siegeCity && siegeCity.seat!==defender.seat)openHostilities(state,unit.seat,siegeCity.seat);
+  const recordResult = prepareBattle(state,unit,defender,result,{
+    ...(result.capture && {outcome:'occupied'}),...(siegeCity && {siegeStage:result.siegeStage,cityName:siegeCity.name,citySeat:siegeCity.seat})});
   const name = isUnit ? UNIT_TYPES[defender.type].name+' in '+getMap(state).byId[target].name : defender.name;
   defender.hp = result.defenderHpAfter;
   for (const hit of result.cityGarrison || []) unitOrNull(state,hit.id).hp=hit.hpAfter;
-  if(result.capture)occupyCity(state,defender,unit.seat,getMap(state));
+  if(result.capture){
+    siegeCity.hp=1;
+    occupyCity(state,siegeCity,unit.seat,getMap(state));
+  }
   unit.hp = result.attackerHpAfter;
   unit.moves = 0;
   if (result.damage>0 || result.retaliation>0) {
@@ -1727,7 +1766,7 @@ function resolveAttack(state, unit, target) {
   }
   if (result.advances) unit.tile = target;
   if (result.attackerDefeated || result.defeated || result.cityGarrison?.some(hit=>hit.hpAfter===0)) state.units = state.units.filter(other => other.hp > 0);
-  const text = UNIT_TYPES[unit.type].name+(result.capture ? ' occupied ' : ' attacked ')+name+' for '+result.damage+' damage.';
+  const text = UNIT_TYPES[unit.type].name+(result.capture ? ' occupied '+siegeCity.name : ' attacked '+name)+' for '+result.damage+' damage.';
   record(state, unit.seat, 'attack', text, target, {unit: unit.id, from, ...result});
   recordResult();
   if(!result.capture)settleAfterCombat(state,unit.seat,false);

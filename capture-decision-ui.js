@@ -33,16 +33,18 @@ export function captureDecisionBody(report,cityName,lang,confirming=false,busy=f
   const loss=heldTiles-retainedTiles;
   const result='<table class="capture-forecast"><thead><tr><th scope="col">'+L('Measure','项目')+'</th><th scope="col">'+L('Now','当前')+'</th><th scope="col">'+L('Keep','保留')+'</th><th scope="col">'+L('Raze','夷平')+'</th></tr></thead><tbody>'+
     stat(L('Population','人口'),population,keptPopulation,0)+stat(L('Land (tiles)','领土（格）'),heldTiles,retainedTiles,0)+
-    '</tbody></table>';
+    (report.occupationHarvests?stat(L('City HP','城市生命'),report.cityHp??'—',1,'—'):'')+'</tbody></table>';
   const founding=Number.isInteger(report.foundingTiles) ? (zh?report.foundingTiles+' 格':districts(report.foundingTiles)) : null;
-  const landText=zh?'建城时的领土'+(founding?'（'+founding+'）':'')+'将全部保留。'+(loss?'另有 '+loss+' 格后来自然扩张的领土将归为中立。':'这次占领不会使领土归为中立。'):
+  const landText=report.disputed ? L('Recaptured during the recovery period. Keeping the city preserves all current residents and tiles.','本城仍在争夺期。此次保留将留下全部现有人口和领土。') : zh?'建城时的领土'+(founding?'（'+founding+'）':'')+'将全部保留。'+(loss?'另有 '+loss+' 格后来自然扩张的领土将归为中立。':'这次占领不会使领土归为中立。'):
     'All founding territory'+(founding?' ('+founding+')':'')+' stays with the city. '+(loss?districts(loss)+' gained through natural growth will become neutral.':'No land will become neutral.');
   const capText=zh?'你的城市容量 · '+count+' / '+limit+(canKeep?' → '+(count+1)+' / '+limit:'（已满，无法保留）'):
     'Your city capacity · '+count+' / '+limit+(canKeep?' → '+(count+1)+' / '+limit:' (full, keeping is unavailable)');
   const penaltyText=zh?'夷平将使全部 '+heldTiles+' 格领土归为中立。在接下来的 '+penalty.turns+' 个己方回合，每回合损失 '+penalty.gold+' 金币和 '+penalty.influence+' 影响力。':
     'Razing releases all '+districts(heldTiles)+'. For your next '+quantity(penalty.turns,'turn','turns','')+', you lose '+penalty.gold+' gold and '+penalty.influence+' influence per turn.';
+  const protectedSites=L('Completed buildings, wonders, improvements and harbors stay with the city.','已建成的建筑、奇观、地块改良和港口都随城市保留。');
+  const recovery=report.occupationHarvests ? (zh?'保留后从 1 生命开始，前三次所属方收获不回血，第四次起每次最多恢复 '+report.recoveryHp+' 生命。':'If kept, the city starts at 1 HP. It cannot heal for '+report.occupationHarvests+' owner harvests, then repairs up to '+report.recoveryHp+' HP per harvest.') : '';
   const content=confirming?'<p>'+L('The city and its population will be permanently removed.','城市及其人口将永久消失。')+'</p><p>'+penaltyText+'</p>':
-    result+'<p>'+landText+'</p><p class="capture-capacity">'+capText+'</p><p>'+penaltyText+'</p>';
+    result+'<p>'+landText+' '+protectedSites+'</p>'+(recovery?'<p>'+recovery+'</p>':'')+'<p class="capture-capacity">'+capText+'</p><p>'+penaltyText+'</p>';
   const buttons=confirming?button('back',L('Go back','返回选择'))+button('confirm',L('Confirm raze','确认夷平'),busy):
     button('keep',L('Keep city','保留城市'),busy||!canKeep)+button('raze',L('Raze city…','夷平城市…'),busy);
   return '<div class="modal-shell"><header class="modal-head"><div><small>'+L('Occupied city','已占领的城市')+'</small><h2 class="modal-title" id="capture-title" tabindex="-1">'+
@@ -66,7 +68,7 @@ export function mountCaptureDecision({current,submit,locate}) {
   function refresh(view,report) {
     const city=view.state.cities.find(c=>c.id===report.city), lang=getLanguage();
     const name=city?localName(city,getMap(view.state),lang):report.cityName;
-    const html=captureDecisionBody(report,name,lang,confirming,view.busy||!!view.roomStatus);
+    const html=captureDecisionBody({...report,cityHp:city?.hp},name,lang,confirming,view.busy||!!view.roomStatus);
     if(html===previous)return;
     const focus=dialog.contains(document.activeElement)?document.activeElement.dataset.disposition:null;
     previous=html;dialog.innerHTML=html;

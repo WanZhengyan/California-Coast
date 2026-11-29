@@ -25,5 +25,7 @@ export function pannedCamera({cx,cy,scale,pitch=1},dx,dy) {
 }
 
 export function mapFitZoom(view,extent,base,pitch=1) {
-  return regionOverviewZoom(view.width,view.height,extent.width,extent.height*pitch,base);
+  // Terrain bounds describe the ground. Preserve space for upright spires,
+  // flags and health bars when fitting the entire region into the safe viewport.
+  return regionOverviewZoom(view.width,view.height,extent.width+24,extent.height*pitch+64,base);
 }

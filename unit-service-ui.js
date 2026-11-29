@@ -27,7 +27,8 @@ export function advancementPanel(plans,open=false,disabled=false,unitId='') {
     gates.push(prerequisite(plan.station==='shipyard'?'Own shipyard waters':'Own land',plan.legalSite));
     const old=plan.current;
     const stats=metric('Strength',change(old.strength,out.strength))+metric('Range',change(old.range,out.range))+
-      metric('Movement',change(old.maxMoves,out.maxMoves))+metric('HP',change(old.hp+' / '+old.maxHp,out.hp+' / '+out.maxHp));
+      metric('Movement',change(old.maxMoves,out.maxMoves))+metric('HP',change(old.hp+' / '+old.maxHp,out.hp+' / '+out.maxHp))+
+      metric('HP restored on upgrade','+'+(out.hp-old.hp));
     const capture=def.captures ? 'Can capture cities' : 'Cannot capture cities';
     const training=retainedTraining(plan.retained);
     const gains=serviceSpecialties[plan.to] ? '<p>'+label(serviceSpecialties[plan.to])+'</p>' : '';

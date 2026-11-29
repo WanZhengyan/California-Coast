@@ -22,7 +22,7 @@ const labels={
   raided:['City raided','城市遭劫掠'], lost:['Attacker defeated','攻方被击败'], held:['No damage','未受伤害']
 };
 const words=(id,locale)=>labels[id][locale==='zh-CN'?1:0];
-const incoming=(r,seat)=>(r.target.seat===seat || (r.garrisonHits || r.garrisonLost)?.some(g=>g.seat===seat)) && r.attacker.seat!==seat;
+const incoming=(r,seat)=>(r.target.seat===seat || (Number.isInteger(seat) && r.citySeat===seat) || (r.garrisonHits || r.garrisonLost)?.some(g=>g.seat===seat)) && r.attacker.seat!==seat;
 const turn=(n,zh)=>zh?'第 '+n+' 回合':'Turn '+n;
 
 function combatant(part,players,locale) {
@@ -40,6 +40,10 @@ export function describeBattle(report,players,region,seat,locale=getLanguage()) 
   const district=region.byId[report.target.tile]?.name;
   const location=[district && translate(district,locale),'('+report.target.tile.split(',').join(', ')+')'].filter(Boolean).join(' ');
   const details=[];
+  if(report.siegeStage==='garrison' && report.cityName){
+    const name=report.cityName===district ? translate(report.cityName,locale) : report.cityName;
+    details.push(zh?'交战目标 · '+name+'的驻军':'Target · Garrison of '+name);
+  }
   if(report.damage>0)details.push(zh?'守方损失 '+report.damage+' 生命':report.damage+' damage to defender');
   const mode=witnessedMode(report,UNIT_TYPES);
   if(mode)details.push(translate(mode==='ranged'?'Ranged strike':'Melee strike',locale));

@@ -34,6 +34,13 @@ export const captureOrderHint='Finish the capture with a ground unit such as Mil
 
 export function cityAttackHint(forecast,definition,city) {
   if(!city)return '';
+  if(forecast.siegeStage==='garrison'){
+    if(forecast.capture)return 'A surviving ground melee attacker defeats the last guard and occupies the city in this assault.';
+    if(forecast.defeated)return 'This attack removes the guard. A ground melee unit that can occupy cities must take the city.';
+    return 'The city stays at 1 HP. This strike hits the defending combat unit.';
+  }
+  if(forecast.siegeStage==='occupation')return 'No armed garrison remains. A capture-capable ground melee unit can enter without retaliation.';
+  if(forecast.siegeStage==='city' && forecast.garrisonType)return 'This strike hits the city first. Each garrison unit loses 25% of the HP actually lost by the city. At 1 city HP, attack the surviving guard directly.';
   if(forecast.defenderType==='city' && forecast.cityGarrison?.length)
     return forecast.capture?'On capture, the city garrison is defeated and removed.':'Each garrison unit loses 25% of the HP lost by the city, rounded to the nearest whole point.';
   if(forecast.defenderType==='city' && !definition.captures)return 'This unit can weaken a city down to 1 HP.';
@@ -43,6 +50,6 @@ export function cityAttackHint(forecast,definition,city) {
 // A teammate may change a siege while the confirmation dialog is open.
 export function siegeQuote(forecast) {
   if(!Array.isArray(forecast?.cityGarrison))return forecast?.warSupportQuote;
-  return JSON.stringify([forecast.defenderId,forecast.defenderHpBefore,forecast.defenderHpAfterHit,
+  return JSON.stringify([forecast.siegeCity,forecast.siegeStage,forecast.cityHpAfter,forecast.garrisonType,forecast.garrisonHp,forecast.defenderId,forecast.defenderHpBefore,forecast.defenderHpAfterHit,
     forecast.attackerHpAfter,forecast.capture,forecast.cityGarrison.map(g=>JSON.stringify([g.id,g.seat,g.type,g.hpBefore,g.hpAfter])).sort()]);
 }

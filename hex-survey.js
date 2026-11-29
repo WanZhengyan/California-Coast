@@ -89,27 +89,21 @@ export function chartFrame(tiles) {
   return frame;
 }
 
-export function paintChartMargin(ctx, width, height) {
-  ctx.fillStyle = '#17232b';
-  ctx.fillRect(0,0,width,height);
-  ctx.beginPath();
-  for (let x = -height; x < width; x += 10) {
-    ctx.moveTo(x,0);
-    ctx.lineTo(x+height,height);
-  }
-  ctx.strokeStyle = '#26323a';
-  ctx.lineWidth = 1;
-  ctx.stroke();
+export function paintChartMargin(ctx,width,height,relief=false) {
+  const paper=ctx.createLinearGradient(0,0,0,height);
+  paper.addColorStop(0,relief?'#c5d2c8':'#e4dfce');
+  paper.addColorStop(1,relief?'#9eafa9':'#c8c8b6');
+  ctx.fillStyle=paper;ctx.fillRect(0,0,width,height);
 }
 
 export function inkChartFrame(ctx, frame, scale) {
   ctx.save();
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#1b262c';
-  ctx.lineWidth = 5 / scale;
+  ctx.strokeStyle = '#394b46';
+  ctx.lineWidth = 3.7 / scale;
   ctx.stroke(frame);
-  ctx.strokeStyle = '#e1cf9e';
-  ctx.lineWidth = 2 / scale;
+  ctx.strokeStyle = '#eadbb4';
+  ctx.lineWidth = 1.45 / scale;
   ctx.stroke(frame);
   ctx.restore();
 }
