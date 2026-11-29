@@ -934,13 +934,14 @@ function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxe
     for(const t of tiles){
       if(model.fog && !model.fog.visible.has(t.id))continue;
       const holding=board[t.id];if(holding?.owner==null)continue;
-      g.save();g.globalAlpha=model.pitch<1?.095:.15;g.fillStyle=getFaction(holding.owner);g.fill(hexPath(t.q,t.r));g.restore();
+      g.save();g.globalAlpha=pitch<1?.18:.20;g.fillStyle=getFaction(holding.owner);g.fill(hexPath(t.q,t.r));g.restore();
       if(holding.level>0 && !t.landmark){
         const [x,y]=pos(t.q,t.r);
         piece(t,()=>{town(g,x+1,y+5,5.5,5.3,5+holding.level*2,2,true);
         if(holding.level>1)town(g,x-5,y+8,4,4,5,3,true);});
       }
     }
+    inkPolitics(g,model.politics,scale,getFaction,pitch);
   }
   for(const t of tiles){const improvement=board[t.id]?.improvement;if(improvement)piece(t,()=>drawImprovement(g,t,improvement));}
   if(model.showResources) for(const tile of tiles) {
@@ -968,7 +969,6 @@ function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxe
     }
   }
   drawBarbarians(g,model,pos);
-  if(territories)inkPolitics(g,model.politics,scale,getFaction);
   tacticalLayer(g,model,scale);projectedRoute(g,model,scale);settlementMarkers(g,model,scale);
   const lookup=model.byId;
   for(const city of model.cities || [])if(city.originalSeat!=null){

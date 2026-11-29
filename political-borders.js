@@ -82,39 +82,41 @@ function outline(edges) {
 }
 
 export function politicalPaths(tiles, board, visible, hexPath) {
-  const claims = new Map(), pairs = new Map(), cells = new Map();
+  const neutral = [], pairs = new Map(), borders = new Map();
   for (const edge of frontierEdges(tiles, board, visible)) {
     const [first, second] = edge.owners;
     if (first == null || second == null) {
-      const seat = first ?? second;
-      if (!claims.has(seat)) claims.set(seat, []);
-      claims.get(seat).push(edge);
+      neutral.push(edge);
     } else {
       const key = [Math.min(first, second), Math.max(first, second)].join(',');
       if (!pairs.has(key)) pairs.set(key, []);
       pairs.get(key).push(edge);
-      for (const [i, seat] of edge.owners.entries()) {
-        if (!cells.has(seat)) cells.set(seat, new Set());
-        cells.get(seat).add(edge.cells[i]);
-      }
+    }
+    for (const [i, seat] of edge.owners.entries()) {
+      if (seat == null) continue;
+      if (!borders.has(seat)) borders.set(seat, {edges: [], cells: new Set()});
+      const border = borders.get(seat);
+      border.edges.push(edge);
+      border.cells.add(edge.cells[i]);
     }
   }
-  const contacts = new Path2D();
+  const contacts = pairs.size ? new Path2D() : null;
   for (const edges of pairs.values()) contacts.addPath(outline(edges));
   const ribbons = new Map();
-  for (const [seat, ids] of cells) {
+  for (const [seat, {edges, cells}] of borders) {
     const clip = new Path2D();
-    for (const id of ids) clip.addPath(hexPath(...id.split(',').map(Number)));
-    ribbons.set(seat, clip);
+    for (const id of cells) clip.addPath(hexPath(...id.split(',').map(Number)));
+    ribbons.set(seat, {clip, perimeter: outline(edges)});
   }
-  return {claims: [...claims].map(([seat, edges]) => [seat, outline(edges)]), contacts, ribbons};
+  return {claims: neutral.length ? outline(neutral) : null, contacts, ribbons};
 }
 
-export function inkPolitics(ctx, paths, scale, color) {
-  if (!paths) return;
-  // Keep the inks legible when zooming, with a cap in world units so a phone
-  // overview never loses an entire district under a frontier.
-  const pen = Math.min(1 / scale, 1.7);
+export function inkPolitics(ctx, paths, scale, color, pitch = 1) {
+  if (!paths?.ribbons.size) return;
+  // Relief compresses the ink vertically. Compensate at normal zoom, but cap
+  // its footprint in world units when a whole region fits on a phone screen.
+  const pen = Math.min(1 / (scale * Math.sqrt(pitch)), 2.1);
+  const dark = '#223034', light = '#fff1cf';
   function stroke(path, ink, width) {
     ctx.strokeStyle = ink;
     ctx.lineWidth = width * pen;
@@ -123,21 +125,23 @@ export function inkPolitics(ctx, paths, scale, color) {
   ctx.save();
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'round';
-  for (const [seat, path] of paths.claims) {
-    stroke(path, '#263237', 3.6);
-    stroke(path, color(seat), 1.9);
+  // The ribbon sits exclusively on the claimed side. Its location identifies
+  // which side is owned even when terrain and civilization colors are similar.
+  for (const [seat, {clip, perimeter}] of paths.ribbons) {
+    ctx.save();
+    ctx.clip(clip);
+    stroke(perimeter, dark, 13);
+    stroke(perimeter, color(seat), 11.2);
+    ctx.restore();
   }
-  if (paths.ribbons.size) {
-    for (const [seat, clip] of paths.ribbons) {
-      ctx.save();
-      ctx.clip(clip);
-      stroke(paths.contacts, '#203036', 9.4);
-      stroke(paths.contacts, color(seat), 7.2);
-      ctx.restore();
-    }
-    stroke(paths.contacts, '#253137', 2);
-    ctx.setLineDash([3.2 * pen, 4.2 * pen]);
-    stroke(paths.contacts, '#fff3cf', 1.15);
+  if (paths.claims) {
+    stroke(paths.claims, dark, 4.4);
+    stroke(paths.claims, light, 1.8);
+  }
+  if (paths.contacts) {
+    stroke(paths.contacts, dark, 3.4);
+    ctx.setLineDash([3.6 * pen, 3.8 * pen]);
+    stroke(paths.contacts, light, 1.65);
   }
   ctx.restore();
 }

@@ -57,6 +57,10 @@ export function spectatorInspection(state,id,locale) {
   if(!tile)return '';
   const city=state.cities.find(c=>c.tile===id), zh=locale==='zh-CN';
   const entries=[translate(city?.name || tile.name,locale),id];
+  const owner=state.board?.[id]?.owner;
+  const faction=CIVILIZATIONS[state.players[owner]?.faction];
+  if(faction)entries.push(translate('Controlled by',locale)+(zh?'：':' ')+translate(faction.name,locale));
+  else if(owner===null)entries.push(translate(tile.terrain==='ocean'?'Open water':'Unclaimed land',locale));
   const health=piece=>piece.hp+' / '+piece.maxHp+(zh?' 生命':' HP');
   if(city)entries.push(zh?city.population+' 人口':'Population '+city.population,health(city));
   for(const unit of state.units.filter(u=>u.tile===id))
