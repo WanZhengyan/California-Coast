@@ -23,7 +23,9 @@ if (mode==='--refresh-room-assets') {
   const home=new URL('index.html',shell);
   const original=readFileSync(home,'utf8');
   const key=digest([...after.matchAll(/\.\/[\w-]+\.(?:js|css)\?asset=[\da-f]+/g)].map(m=>m[0]).join('\n'));
-  const updated=original.replace(/href="(\.\/game\.html\?setup=[^"]+)"/g,(_,url)=>
+  const updated=original.replace(/(\b(?:href|src)=")(\.\/(?:[\w-]+\.(?:css|js)|(?:art|film)\/[\w-]+\.(?:webp|mp4)))(?:\?asset=[\da-f]+)?"/g,
+    (_,attribute,file)=>attribute+file+'?asset='+digest(readFileSync(new URL(file,home)))+'"')
+    .replace(/href="(\.\/game\.html\?setup=[^"]+)"/g,(_,url)=>
     'href="'+url.replace(/&amp;ui=[\da-f]+/g,'')+'&amp;ui='+key+'"');
   if (original!==updated) writeFileSync(home,updated);
   process.exit(0);

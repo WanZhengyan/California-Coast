@@ -1515,7 +1515,6 @@ Empire planning|势力规划
 Council selection|选择议会
 Close council|关闭议会
 Change map|切换地图
-California campaigns|加州战役
 No campaign started on this map.|此地图尚未开始战役。
 Starting over replaces the saved campaign on the selected map. Your other regions keep their progress.|重新开始会替换所选地图的单人存档。其他地区的进度会保留。
 Recon unit|侦察单位

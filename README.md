@@ -2,6 +2,8 @@
 
 A turn-based strategy game for one to eight players, set in Los Angeles, San Francisco Bay and San Diego. Start with a settler, found a capital, and explore the coast one hex at a time. A harbor can open a route into the interior. A well-placed university can bring your next discovery several turns closer.
 
+<a href="https://wanzhengyan.github.io/California-Coast/"><img src="./docs/art/california-coast-share.jpg" width="440" alt="California Coast game homepage · An illustrated view of the Pacific coast at sunset"></a>
+
 **[Play the Los Angeles tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial)** · [Start a solo campaign](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo) · [Play with friends](https://wanzhengyan.github.io/California-Coast/game.html?setup=host)
 
 [Game homepage](https://wanzhengyan.github.io/California-Coast/) · [v7.4.0 release notes](./CHANGELOG.md) · [简体中文](./README.zh-CN.md)
@@ -250,7 +252,7 @@ Use Node.js 22.13 or newer. From the repository root, run:
 npm run dev
 ```
 
-Open the [local homepage](http://127.0.0.1:8080/California-Coast/). The development server serves the game and API together and keeps room data in `.civitas-local/`. A second browser profile or private window can join a local room as a different player.
+Open the [local homepage](http://127.0.0.1:8080/California-Coast/). The development server serves the game and API together and stores new installations’ room data in `.california-coast-local/`. Existing installations continue to use their original room directory. A second browser profile or private window can join a local room as a different player.
 
 ```sh
 npm test
@@ -284,7 +286,7 @@ Solo games use browser storage. Online rooms and visitor counts use a Cloudflare
 
    ```sh
    npx wrangler@4 login
-   npx wrangler@4 d1 create civitas-la-rooms
+   npx wrangler@4 d1 create california-coast-rooms
    cp wrangler.example.jsonc wrangler.jsonc
    ```
 
@@ -292,10 +294,10 @@ Solo games use browser storage. Online rooms and visitor counts use a Cloudflare
 3. Apply the database migrations and deploy.
 
    ```sh
-   npx wrangler@4 d1 migrations apply civitas-la-rooms --remote
+   npx wrangler@4 d1 migrations apply california-coast-rooms --remote
    npx wrangler@4 deploy
    ```
 
-4. Set the `civitas-api-origin` meta tag in both HTML entry points to the Worker’s HTTPS origin. Publish the frontend and join a room from two browser sessions to check that both see the next turn and their own explored map. The maintained service accepts the project’s Pages origin, `https://wanzhengyan.github.io`. [D1 migration reference](https://developers.cloudflare.com/d1/reference/migrations/)
+4. Set the `california-coast-api-origin` meta tag in `docs/index.html` and `docs/game.html` to the Worker’s HTTPS origin. Leave its `content` empty for a same-origin deployment. Publish the frontend and join a room from two browser sessions to check that both see the next turn and their own explored map. The maintained service accepts the project’s Pages origin, `https://wanzhengyan.github.io`. [D1 migration reference](https://developers.cloudflare.com/d1/reference/migrations/)
 
 Interface icons are from Lucide. See the [third-party notices](./THIRD-PARTY-NOTICES.txt).

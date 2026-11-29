@@ -391,6 +391,7 @@ test('official setup remains on its region after refresh and browser Back from a
   const page=await openPage(base+'?setup=solo&region=sf',storage);
   assert.equal(page.dialog.presentation,'page');
   assert.match(page.dialog.innerHTML,/<h1[^>]*>Solo game setup<\/h1>/);
+  assert.match(page.dialog.innerHTML,/<div class="modal-kicker">California Coast<\/div>/);
   page.select('mapId','sd');
   const refreshed=await openPage(page.location.href,storage);
   assert.equal(refreshed.location.searchParams.get('region'),'sd');
@@ -413,6 +414,7 @@ test('About opens from a saved campaign or directly and credits leave the campai
   const storage=new Map([[SOLO_KEY,saved]]);
   const page=await openPage(base+'#campaign',storage);
   page.Game.open('menu');
+  assert.match(page.dialog.innerHTML,/<div class="modal-kicker">California Coast<\/div>/);
   page.click('about');
   assert.equal(page.dialog.presentation,'overlay');
   assert.match(page.dialog.innerHTML,/<h2[^>]*>About<\/h2>/);

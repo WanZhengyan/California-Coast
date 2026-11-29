@@ -9,7 +9,8 @@
 .watch-header,.watch-roster,.watch-dock {background:#172b2a}
 .watch-header {display:flex;align-items:center;gap:.65rem;padding:.6rem max(1rem,env(safe-area-inset-right)) .55rem max(1rem,env(safe-area-inset-left))}
 .watch-heading {flex:1;min-width:0}
-.watch-kicker {margin:0;color:#e8cc93;font-weight:650;letter-spacing:.055em;font-size:.78rem}
+.watch-kicker {display:flex;align-items:baseline;flex-wrap:wrap;gap:.12rem .7rem;margin:0;color:#e8cc93;font-weight:650;letter-spacing:.055em;font-size:.78rem}
+.watch-brand {color:#efe3cb;font:500 1.12rem/1.15 var(--serif,Georgia,serif);letter-spacing:0;white-space:nowrap}
 .watch-heading h1 {margin:.1rem 0 0;font:600 clamp(1rem,2.5vw,1.48rem)/1.17 var(--sans,system-ui,sans-serif);overflow-wrap:anywhere}
 .watch-round {color:#e1dcc9;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
 .watch-button,.watch-seat {

@@ -2,6 +2,8 @@
 
 一款可供 1–8 人游玩的回合制策略游戏。你带领一名开拓者来到加州，选择在哪里建都，然后一步步探索洛杉矶、旧金山湾或圣迭戈湾。沿海城市能修建港口，把船开进内陆水道；擅长科研的城市可以建造大学，缩短通往下一项科技的时间。
 
+<a href="https://wanzhengyan.github.io/California-Coast/"><img src="./docs/art/california-coast-share.jpg" width="440" alt="《加州海岸》游戏官网 · 日落时的太平洋沿岸插画"></a>
+
 **[开始洛杉矶新手教程](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial)** · [开始单人战役](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo) · [创建联机房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=host)
 
 [游戏主页](https://wanzhengyan.github.io/California-Coast/) · [v7.4.0 更新记录](./CHANGELOG.md) · [English](./README.md)
@@ -248,6 +250,8 @@
 npm run dev
 ```
 
-打开[本地游戏](http://127.0.0.1:8080/California-Coast/)。本地房间数据保存在 `.civitas-local/`。可用第二个浏览器或隐私窗口模拟另一位玩家。运行 `npm test` 检查规则、界面和联机功能，运行 `npm run playtest` 可在三个地区重复试玩 18 局固定开局。
+打开[本地游戏](http://127.0.0.1:8080/California-Coast/)。首次安装时，本地房间数据保存在 `.california-coast-local/`。升级已有安装会继续使用原来的房间目录。可用第二个浏览器或隐私窗口模拟另一位玩家。运行 `npm test` 检查规则、界面和联机功能，运行 `npm run playtest` 可在三个地区重复试玩 18 局固定开局。
+
+独立部署联机服务时，在 `docs/index.html` 和 `docs/game.html` 的 `california-coast-api-origin` 标签中填入 Worker 的 HTTPS 源地址。前端与服务在同一源时，将其 `content` 留空。
 
 查看[发布流程](./README.md#publish-an-update)、[独立部署联机服务](./README.md#host-your-own-room-service)、[开发测试记录](./DEVELOPMENT.md)与[100 个可玩版本的逐版改动](./VERSIONS.md)。

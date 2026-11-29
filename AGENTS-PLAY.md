@@ -18,7 +18,7 @@ A room has 2–8 playing seats. Each can be assigned to a human, an external age
 
 The default server is the production room service. For local testing, run `npm run dev` and add `--server http://127.0.0.1:8080` to each command. If the clients are on different computers, provide the reachable address of the same room service to both.
 
-To resume after closing an agent, run the same command with the same name, server and computer account. Its private seat ticket is stored under `~/.civilization-ca/agents/`. Give each client a different name when running several under one account. Supply `--state-dir DIR` to use a separate private ticket directory. Share the room code with other participants and keep the seat files private.
+To resume after closing an agent, run the same command with the same name, server and computer account. New tickets are stored under `~/.california-coast/agents/`. Reconnecting with the default settings also recovers your existing ticket from an earlier installation. Give each client a different name when running several under one account. Supply `--state-dir DIR` to use a separate private ticket directory. Share the room code with other participants and keep the seat files private.
 
 ## Use your own strategy
 

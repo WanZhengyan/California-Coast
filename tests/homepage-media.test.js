@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {existsSync, readFileSync} from 'node:fs';
 import test from 'node:test';
 
@@ -17,9 +18,9 @@ function attribute(tag, name) {
 }
 
 function checkLocalizedCaptures(urls) {
-  assert.equal(urls[1], urls[0].replace(/\.webp$/, '-zh.webp'));
+  assert.equal(urls[1].split('?')[0], urls[0].split('?')[0].replace(/\.webp$/, '-zh.webp'));
   const captures = urls.map((url, language) => {
-    assert.ok(readmes[language].includes('./docs/' + url.slice(2)), url);
+    assert.ok(readmes[language].includes('./docs/' + url.slice(2).split('?')[0]), url);
     const bytes = readFileSync(new URL(url, site));
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
@@ -59,6 +60,17 @@ test('showcase media, including social previews and both languages, use release-
   for (const [, url] of references) assert.doesNotMatch(url, /(?:^|[\/_.?=-])v?\d+\.\d+|[\/_-]v\d+/i, url);
 });
 
+test('changing a homepage screenshot, film, stylesheet or script changes its browser cache key', () => {
+  const urls = [...homepage.matchAll(/\b(?:href|src)="(\.\/(?:[\w-]+\.(?:css|js)|(?:art|film)\/[\w-]+\.(?:webp|mp4))[^"]*)"/g)].map(match => match[1]);
+  assert.ok(urls.some(url => url.startsWith('./art/turn-orders-zh.webp')));
+  assert.ok(urls.some(url => url.startsWith('./film/research-walkthrough.mp4')));
+  for (const url of new Set(urls)) {
+    const target = new URL(url, site);
+    const hash = createHash('sha256').update(readFileSync(target)).digest('hex').slice(0, 12);
+    assert.equal(target.search, '?asset=' + hash, url);
+  }
+});
+
 test('each homepage screen opens its full capture and matches the README in the selected language', () => {
   const panels = homepage.match(/<article\b[^>]*data-screen="[^"]+"[^>]*>[\s\S]*?<\/article>/g);
   assert.ok(panels?.length >= 3);
@@ -68,7 +80,7 @@ test('each homepage screen opens its full capture and matches the README in the 
   assert.equal(attribute(panels[0], 'id'), openingId);
   for (const panel of panels) {
     const image = panel.match(/<img\b[^>]*>/)[0];
-    const links = panel.match(/<a\b[^>]*href="[^"]+\.webp"[^>]*>/g);
+    const links = panel.match(/<a\b[^>]*href="[^"]+\.webp(?:\?[^"]*)?"[^>]*>/g);
     const previews = [attribute(image, 'src'), attribute(image, 'data-zh-src')];
     assert.ok(links?.length);
     const full = [attribute(links[0], 'href'), attribute(links[0], 'data-zh-href')];
@@ -78,9 +90,9 @@ test('each homepage screen opens its full capture and matches the README in the 
     checkLocalizedCaptures(full);
     assert.deepEqual(previews, full);
     if (attribute(panel, 'id') === openingId) {
-      assert.equal(full[0], './art/turn-orders.webp');
+      assert.equal(full[0].split('?')[0], './art/turn-orders.webp');
       for (const [language, url] of full.entries()) {
-        const map = './docs/' + url.slice(2);
+        const map = './docs/' + url.slice(2).split('?')[0];
         const detail = map.replace('turn-orders', 'turn-orders-detail');
         assert.ok(readmes[language].includes('](' + detail + ')](' + map + ')'));
         assert.ok(existsSync(new URL(url.replace('turn-orders', 'turn-orders-detail'), site)));
@@ -90,11 +102,11 @@ test('each homepage screen opens its full capture and matches the README in the 
 });
 
 test('the homepage and both README walkthrough links lead to published MP4 files', () => {
-  const link = homepage.match(/<a\b[^>]*data-zh-href="[^"]+\.mp4"[^>]*>[^<]*<\/a>/)[0];
+  const link = homepage.match(/<a\b[^>]*data-zh-href="[^"]+\.mp4(?:\?[^"]*)?"[^>]*>[^<]*<\/a>/)[0];
   assert.doesNotMatch(link, /v\d+\.\d+/i);
   const urls = [attribute(link, 'href'), attribute(link, 'data-zh-href')];
   for (const [language, url] of urls.entries()) {
-    assert.ok(readmes[language].includes('/' + url.slice(2)), url);
+    assert.ok(readmes[language].includes('/' + url.slice(2).split('?')[0]), url);
     const video = readFileSync(new URL(url, site));
     assert.equal(video.toString('ascii', 4, 8), 'ftyp');
     const oldName=language ? 'councils-v721-zh.mp4' : 'councils-v721.mp4';

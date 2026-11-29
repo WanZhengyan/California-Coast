@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { mkdir, readFile, readdir } from "node:fs/promises";
 import { extname, relative } from "node:path";
@@ -8,7 +9,8 @@ import { handleRoomHTTP } from "./lib/room-http.js";
 import { handleVisitsHTTP } from "./lib/visit-http.js";
 
 const docs = new URL("./docs/", import.meta.url);
-const local = new URL("./.civitas-local/", import.meta.url);
+const previousLocal = new URL("./.civitas-local/", import.meta.url);
+const local = existsSync(previousLocal) ? previousLocal : new URL("./.california-coast-local/", import.meta.url);
 await mkdir(local, {recursive:true});
 const sqlite = new DatabaseSync(new URL("rooms.sqlite", local));
 const schema = await readFile(new URL("./drizzle/0000_game_rooms.sql", import.meta.url), "utf8");
@@ -78,7 +80,7 @@ const server = createServer(async (req, res) => {
     if (!assets.has(file) || file.startsWith(".")) { res.writeHead(404); res.end(); return; }
     let content = await readFile(new URL(file,docs));
     if (file==="index.html" || file==="game.html") {
-      content=Buffer.from(content.toString().replace(/(<meta name="civitas-api-origin" content=")[^"]*(")/, "$1$2"));
+      content=Buffer.from(content.toString().replace(/(<meta name="california-coast-api-origin" content=")[^"]*(")/, "$1$2"));
     }
     res.writeHead(200,{"Content-Type":types[extname(file).toLowerCase()] || "application/octet-stream","Cache-Control":"no-store"});
     res.end(req.method==="HEAD" ? undefined : content);

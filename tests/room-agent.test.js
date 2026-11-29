@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {setImmediate} from 'node:timers/promises';
 import {test} from 'node:test';
 import {playRoomAgent} from '../docs/agent-client.js';
 import {chooseBotActionFromView} from '../docs/rules.js';
 import {handleRoom} from '../lib/room-service.js';
+import {seatTicket} from '../scripts/room-agent.mjs';
 
 test('two agents ready themselves, start without a host and recover a lost order response', {timeout:20000}, async t => {
   const sqlite = new DatabaseSync(':memory:');
@@ -270,4 +275,38 @@ test('custom city groups negotiate older servers, and invalid or rejected groups
     fetchImpl:async()=>{requests++;return Response.json({token:ticket,room:base});},
     chooseAction:()=>({type:'cityOrders',orders:[orders[0],{type:'move',unit:'u',tile:'2,0'}]})}),/different cities/);
   assert.equal(requests,1);
+});
+
+test('default agent tickets recover only a matching older seat and prefer the current directory', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'coast-agent-'));
+  t.after(() => rm(root, {recursive:true, force:true}));
+  const origin = 'https://game.test', code = 'ABC234', name = 'Pilot';
+  const filename = createHash('sha256').update(JSON.stringify([origin,code,name])).digest('hex') + '.seat';
+  const oldDir = join(root, '.civilization-ca', 'agents');
+  const currentDir = join(root, '.california-coast', 'agents');
+  const archivedTicket = 'a'.repeat(48);
+  await mkdir(oldDir, {recursive:true});
+  await writeFile(join(oldDir, filename), archivedTicket);
+
+  const matched = await seatTicket(origin, code, name, undefined, root);
+  assert.equal(matched, archivedTicket);
+  assert.equal(await readFile(join(currentDir, filename), 'utf8'), archivedTicket);
+  if (process.platform !== 'win32') assert.equal((await stat(join(currentDir, filename))).mode & 0o777, 0o600);
+  await writeFile(join(oldDir, filename), 'b'.repeat(48));
+  assert.equal(await seatTicket(origin, code, name, undefined, root), matched);
+
+  for (const identity of [[origin,code,'Skipper'],[origin,'BCD345',name],['https://example.org',code,name]]) {
+    const replies = await Promise.all([0,1].map(() => seatTicket(...identity, undefined, root)));
+    assert.equal(replies[0], replies[1]);
+    assert.match(replies[0], /^[a-f0-9]{48}$/);
+    assert.notEqual(replies[0], archivedTicket);
+  }
+  assert.equal((await readdir(currentDir)).length, 4);
+
+  const custom = join(root, 'my-seats');
+  const customTicket = await seatTicket(origin, code, name, custom, root);
+  assert.notEqual(customTicket, matched);
+  assert.equal(await seatTicket(origin, code, name, custom, root), customTicket);
+  assert.equal(await readFile(join(custom, filename), 'utf8'), customTicket);
+  assert.equal(await readFile(join(oldDir, filename), 'utf8'), 'b'.repeat(48));
 });

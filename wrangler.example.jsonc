@@ -1,5 +1,5 @@
 {
-  "name": "civitas-la-rooms",
+  "name": "california-coast-rooms",
   "main": "worker.js",
   "compatibility_date": "2026-01-01",
   "vars": {
@@ -8,7 +8,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "civitas-la-rooms",
+      "database_name": "california-coast-rooms",
       "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
       "migrations_dir": "drizzle"
     }

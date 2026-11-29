@@ -262,9 +262,9 @@ Start on an illustrated California coast. Choose a region and save for solo play
 
 Military formations now specialize in scouting, defense, siege, support and naval combat. Science rewards surveying, resource specialization, rail connections and observation from harbors. The civic assembly can adopt regional projects and fund one operating policy at a time. Open the field guide’s unit handbook to compare requirements and costs across eras.
 
-## Civilization CA
+## A statewide campaign and a new opening guide
 
-A regional title and an inherited opening guide no longer described the campaign. The project now uses the Civilization CA name and an opening guide for settlement, reconnaissance, surveyed resources, population, raiders and universities. Computer opponents plan reconnaissance, military routes and settlements from their own charted territory.
+The campaign expanded beyond its original region. Its revised opening guide covered settlement, reconnaissance, surveyed resources, population, raiders and universities. Computer opponents plan reconnaissance, military routes and settlements from their own charted territory.
 
 94 checks passed. 18 fixed campaigns replayed identically twice. Continue measuring opening balance and late-game campus races with players.
 
