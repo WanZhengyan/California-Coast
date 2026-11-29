@@ -1,3 +1,4 @@
+import {buildingWorks} from './operating-buildings.js';
 import {settlerPopulationReason} from './population.js';
 // Wagon roads follow charted land. Unseen hexes cannot shorten the journey.
 export function tradeCorridors(state,seat,originId,map,explored) {
@@ -42,8 +43,8 @@ export function freightOffer(state,seat,route,item,service='standard') {
   const origin=state.cities.find(c=>c.id===route.origin && c.seat===seat);
   const destination=state.cities.find(c=>c.id===route.destination && c.seat===seat);
   if (!cargo || !origin || !destination || !['standard','express'].includes(service)) return null;
-  if(cargo.atOrigin && !origin.buildings.includes(cargo.atOrigin))return null;
-  if(cargo.atDestination && !destination.buildings.includes(cargo.atDestination))return null;
+  if(cargo.atOrigin && !buildingWorks(origin,cargo.atOrigin))return null;
+  if(cargo.atDestination && !buildingWorks(destination,cargo.atDestination))return null;
   const player=state.players[seat], fleet=player.caravans || [];
   const mailKey=JSON.stringify([route.origin,route.destination]),mailThrough=player.mailTickets?.[mailKey];
   if(item==='returnMail' && !(mailThrough>=state.round))return null;
@@ -137,7 +138,7 @@ export function diversionRoads(state,seat,id,map,explored) {
   const cargo=CARGO[wagon.item];
   const speed=wagon.service==='express'?6:3;
   const towns=state.cities.filter(c=>c.seat===seat && c.id!==wagon.destination &&
-    (!cargo.atDestination || c.buildings.includes(cargo.atDestination)));
+    (!cargo.atDestination || buildingWorks(c,cargo.atDestination)));
   return roadsFrom(current,wagon.origin,towns,map,explored).map(route=>({...route,speed,turns:Math.max(1,Math.ceil(route.steps/speed))}));
 }
 export function divertWagon(state,seat,order,routes) {
@@ -154,7 +155,7 @@ export function tradeCapacity(state,seat) {
 }
 export function establishDepot(state,seat,id) {
   const city=state.cities.find(c=>c.id===id && c.seat===seat);
-  if(!city || !city.buildings.includes('shop') || tradeCapacity(state,seat)>1 || state.players[seat].capital<18)
+  if(!city || !buildingWorks(city,'shop') || tradeCapacity(state,seat)>1 || state.players[seat].capital<18)
     throw new Error('A wagon depot needs a local Shop, 18 gold and an unassigned depot charter.');
   state.players[seat].capital-=18;
   city.wagonDepot=true;
@@ -189,9 +190,9 @@ export function planOverlandCommerce(state,seat,routesFor) {
       if(city===destination)continue;
       if(city.food>=10 && destination.food<4)consider(city,destination,'provisions',8);
       if(destination.queue && !destination.freightTimber && (stock.timber || 0)>=3)consider(city,destination,'lumber',6);
-      if(player.capital<20 && destination.buildings.includes('shop') && (stock.citrus || 0)>=3)consider(city,destination,'citrusMarket',5);
+      if(player.capital<20 && buildingWorks(destination,'shop') && (stock.citrus || 0)>=3)consider(city,destination,'citrusMarket',5);
       if(player.capital<15 && Object.values(stock).some(n=>n>=3))consider(city,destination,'fair',4);
-      if(player.research && player.capital>=24 && city.buildings.includes('academy'))consider(city,destination,'scholars',3);
+      if(player.research && player.capital>=24 && buildingWorks(city,'academy'))consider(city,destination,'scholars',3);
     }
   }
   return best?.order || null;

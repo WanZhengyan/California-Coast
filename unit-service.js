@@ -1,3 +1,4 @@
+import {buildingDamaged} from './operating-buildings.js';
 import {seatMayOrder} from './team-turns.js';
 
 // Artillery, armor and destroyer refits charge 60% of the production difference
@@ -76,7 +77,7 @@ export function modernizeFormations(state,definitions) {
 export function recoveryAt(state,unit,definition,distance) {
   const sea=definition.domain==='sea';
   const city=state.cities.find(c=>c.seat===unit.seat && c.tile===unit.tile);
-  const harbor=sea && state.cities.find(c=>c.seat===unit.seat && c.portTile && distance(c.portTile,unit.tile)<=1);
+  const harbor=sea && state.cities.find(c=>c.seat===unit.seat && c.portTile && !buildingDamaged(c,'harbor') && distance(c.portTile,unit.tile)<=1);
   const field=definition.strength>0 && !sea && state.board[unit.tile]?.owner===unit.seat &&
     state.players[unit.seat].technologies?.includes('fieldMedicine');
   const station=city?'city':harbor?'harbor':field?'field':'none';
@@ -96,7 +97,7 @@ export function nearestServiceStation(state,unit,definition,distance) {
   const sea=definition.domain==='sea';
   let nearest=null;
   for (const city of state.cities) {
-    if (city.seat!==unit.seat || (sea && !city.portTile)) continue;
+    if (city.seat!==unit.seat || (sea && (!city.portTile || buildingDamaged(city,'harbor')))) continue;
     const tile=sea ? city.portTile : city.tile;
     const hexes=distance(unit.tile,tile);
     if (!nearest || hexes<nearest.hexes)

@@ -44,7 +44,7 @@ import {FUTURE_CIVICS,LEGACY_FUTURE_CIVICS} from './future-civics.js';
 const originalCivics = {
   ...REGIONAL_CIVICS,
   charter: {name: 'Municipal Charter', era: 'frontier', requires: [], cost: 7,
-    description: 'Each city generates 1 extra culture per turn.'},
+    description: 'Each city generates 1 extra culture per turn and can build a Theatre Square.'},
   publicWorks: {name: 'Public Works', era: 'frontier', requires: [], cost: 8,
     description: 'Each city produces 1 more production per turn.'},
   conservation: {name: 'Park Conservancies', era: 'industrial', requires: ['charter'], cost: 10,

@@ -7,7 +7,7 @@ export const MAX_CITY_BATCH=8;
 
 // Only ordinary city work can share a transaction. Special commissions, global
 // races, harbor berths and orders acting on a deployed unit keep their own turn.
-const buildings=new Set(['granary','neighborhood','workshop','shop','academy','grainMill',
+const buildings=new Set(['granary','neighborhood','workshop','shop','academy','theatreSquare','grainMill',
   'foundry','printingHouse','exchange','laboratory','monument']);
 const ordinary=new Set([...buildings,'barracks','settler','builder','scout','melee','ranged',
   ...Object.keys(FORTIFICATIONS),...Object.keys(ERA_UNITS),...Object.keys(REGIMENTS),...Object.keys(VESSELS)]);

@@ -461,6 +461,7 @@ Open Knowledge Commons|开放知识共享
 Open research and public collections earn 2 science and 2 culture per city each harvest.|通过开放研究成果和公共馆藏，每座城市每次收获额外获得 2 点科技和 2 点文化。
 Distributed Infrastructure|分布式基础设施
 Coordinate essential services across regional networks.|通过跨区域网络统筹公共服务。
+Exceeding city capacity reduces production, gold, influence, science and culture across your empire.|超出城市容量将降低全境的生产力、金币、影响力、科研和文化产出。
 Your city limit is full. Advance to a new era or complete a city-limit project to found or keep another city.|城市数量已达到上限。进入新时代或完成增加城市上限的项目后，即可继续建城或保留攻占的城市。
 Participatory Budgeting|参与式预算
 Residents direct local spending. Each city earns 3 extra gold and 2 influence per harvest.|居民共同决定地方支出，每座城市每次收获额外获得 3 枚金币和 2 点影响力。
@@ -468,6 +469,21 @@ World wonder|世界奇观
 World wonders|世界奇观
 World wonder completed|世界奇观建成
 Dismiss world wonder notice|关闭世界奇观建成通知
+Theatre Square|剧院广场
+Generates 2 culture per harvest for civics.|每次收获为市政提供 2 点文化。
+This city needs a working Theatre Square.|本城需要一座正常运作的剧院广场。
+Old Point Loma Lighthouse|洛马角老灯塔
+In San Diego, choose open coast, plains or hills within two hexes of the city beside charted open sea.|在圣迭戈，选择距市中心两格以内、紧邻已探明外海的空闲海岸、平原或丘陵。
+Coastal navigation brings in 3 gold and 1 science per harvest.|沿海导航每次收获带来 3 金币和 1 点科研。
+Cable Car Powerhouse|缆车动力站
+In San Francisco, choose an open hill, or urban land or plains beside a charted hill, within two hexes of the city.|在旧金山，选择距市中心两格以内的空闲丘陵，或紧邻已探明丘陵的空闲城区或平原。
+The cable works generate 3 production for this city and 2 gold per harvest.|缆车动力站每次收获为本城提供 3 点生产力，并为国库增加 2 金币。
+Mount Wilson Observatory|威尔逊山天文台
+In Los Angeles, choose an open hill, or forest beside a charted hill or mountain, within two hexes of the city.|在洛杉矶，选择距市中心两格以内的空闲丘陵，或紧邻已探明丘陵或山脉的空闲森林。
+The telescopes generate 5 science per harvest.|天文望远镜每次收获提供 5 点科研。
+Spreckels Organ Pavilion|斯普雷克尔斯管风琴亭
+In San Diego, choose open urban land or plains within two hexes of a city with a working Theatre Square.|在圣迭戈，选择距市中心两格以内的空闲城区或平原。本城须有正常运作的剧院广场。
+Public organ concerts generate 4 culture per harvest.|公共管风琴音乐会每次收获提供 4 点文化。
 California Aqueduct|加利福尼亚输水渠
 Construction deposit|建造保证金
 Choose open flat land within two hexes of the city beside a river or a working friendly farm or orchard.|在距城市两格以内选择一块空置平地，须邻接河流或己方正在运作的农场或果园。
@@ -479,7 +495,7 @@ One of your cities is already building this world wonder.|你的另一座城市�
 World wonders require city production.|世界奇观必须由城市使用生产力建造。
 A competing city completed this world wonder. Your construction deposit was returned.|另一座城市抢先建成了这座世界奇观，你的建造保证金已退还。
 Build a world wonder|建造世界奇观
-Research Hydrographic Charts to build the California Aqueduct on flat land beside a river or working farm or orchard. Adopt California Expositions to build the Hollywood Bowl on a hill. Only the first city to finish each wonder keeps it. Rivals recover their construction deposits.|研究水道测绘后，可在河流或运作中的农场、果园旁的平地上建造加利福尼亚输水渠。通过加州博览会市政后，可在丘陵上建造好莱坞露天剧场。每座奇观归最先建成它的城市，其他参建城市将获退保证金。
+Open the Wonders journal to see which wonders your region offers. Each entry lists its council unlock, eligible land and harvest bonuses. Multiple cities can commission the same wonder. The first city to finish keeps it, and rivals recover their construction deposits.|打开奇观日志可查看本地区的奇观。每项都列出解锁所需的科技或市政、选址条件及收获收益。多座城市可以竞建同一座奇观，最先建成的城市获得奇观，其他城市收回开工保证金。
 University wonders require city production.|大学奇观必须使用城市生产力建造。
 This project is ready for completion.|项目已准备完成。
 Not enough gold.|金币不足。
@@ -815,6 +831,8 @@ Map line key|地图线型图例
 Map key|地图图例
 Original capital|初始首府
 Place names|地名
+Standard map resolution (1×)|标准地图分辨率（1×）
+Render the map at one pixel per screen pixel to reduce drawing work on high-density displays.|按屏幕逻辑像素绘制地图，降低高像素密度屏幕的绘制开销。
 Geographic labels|地名与地标名称
 Show or hide place and landmark names. City names stay enabled.|显示或隐藏地名和地标名称。城市名称不受此开关影响。
 Territories|领土
@@ -1179,6 +1197,23 @@ Decide whether to keep or raze the occupied city first.|请先决定保留还是
 This city is under occupation.|这座城市正被占领。
 Occupied cities|占领后的城市
 After occupying a city, choose its fate before giving other orders. Keeping an undisputed city halves its population, rounded down to at least one. Retaking a disputed city preserves its population and land. Every transfer starts at 1 HP and pauses healing for three owner harvests. From the fourth harvest, the city repairs up to 20 HP each harvest.|占领后，先决定城市去留。保留一座稳定城市会使人口减半，向下取整且至少保留 1 人；在争夺期夺回城市则保留其现有人口和领土。每次易主后，城市从 1 生命开始，接下来三次所属方收获暂停回血，第四次起每次最多恢复 20 生命。
+Read a resource tile|查看资源地块
+Select a surveyed resource on the map. Its improvement preview shows the food, production or gold supplied each harvest, plus the stored resource. A connected improvement supplies the city without a citizen. A citizen assigned to that tile also earns its terrain yields.|在地图上选择已勘测的资源，可查看改良后每次收获的食物、生产力或金币，以及入库的资源。接入城市的改良无需分配市民即可供给城市，分配到此的市民还会产出地形收益。
+Pillage and repair|掠夺与修复
+Move a combat unit onto an enemy installation during war to pillage it for gold. This spends its remaining movement and stops the site’s benefits. The owning city can repair the site with production or pay gold immediately. First clear any hostile unit from the site.|交战期间，将作战单位移到敌方设施上即可掠夺并获得金币。掠夺会用尽剩余移动力，并使设施停止提供收益。清除地块上的敌军后，所属城市可投入生产力修复，或支付金币立即修复。
+Site repair|地块修复
+This site is already pillaged.|此处已遭掠夺。
+You must be at war with the owner to pillage this site.|必须与地块所属文明交战才能掠夺。
+This unit must be ready to pillage.|单位需要处于可行动状态才能掠夺。
+Choose an enemy site beneath your unit.|请选择单位脚下的敌方设施。
+Clear hostile units from the site before repairing it.|请先清除地块上的敌军，再进行修复。
+This repair is already in production.|该地块已在修复中。
+Your treasury cannot cover this repair.|金币不足，无法支付本次修复。
+Choose a pillaged site belonging to this city.|请选择属于这座城市且已遭掠夺的地块。
+The repair price changed. Review the new quote.|修复费用已变化，请核对最新报价。
+Repair the required building before supplying this project.|请先修复所需建筑，再向该项目运送材料。
+Confirm switching the current city project to repairs.|请确认将当前城市项目切换为地块修复。
+Finish or switch the current city project before starting repairs.|请先处理当前生产项目，再开始修复。
 Take a city|占领城市
 Recover|恢复战力
 Units regain movement at the start of their faction’s turn. A unit in a friendly city heals up to 12 health.|每当己方回合开始，单位恢复移动力。驻扎在己方城市的单位最多恢复 12 点生命值。
@@ -1383,6 +1418,7 @@ Each city generates 2 more science per turn.|每座城市每回合额外获得 2
 Motorization|机械化
 Municipal Charter|市政宪章
 Each city generates 1 extra culture per turn.|每座城市每回合额外获得 1 文化。
+Each city generates 1 extra culture per turn and can build a Theatre Square.|每座城市每回合额外获得 1 点文化，并可建造剧院广场。
 Public Works|公共工程
 Each city produces 1 more production per turn.|每座城市每回合额外获得 1 生产力。
 Park Conservancies|公园保护区
@@ -1537,7 +1573,8 @@ section(`
 Sight radius|视野半径
 hex|格
 hexes|格
-Awaiting city income|建城后开始积累
+Awaiting production income|等待恢复生产力
+Awaiting city income|等待城市产生收入
 `);
 
 section(`

@@ -84,7 +84,7 @@ export function explorerRows(view,mode='places'){
       if(!harbor)continue;
       for(const site of getProjectSites(state,city.id,'harbor')){
         const offers=sites.get(site.id)||[];
-        offers.push(tr(city.name)+' · '+harbor.required+L(' production',' 生产力')+' · '+harbor.turns+L(' turns',' 回合'));
+        offers.push(tr(city.name)+' · '+harbor.required+L(' production',' 生产力')+' · '+(harbor.turns==null?L('Awaiting production income','等待恢复生产力'):harbor.turns+L(' turns',' 回合')));
         sites.set(site.id,offers);
       }
     }
@@ -99,7 +99,7 @@ export function explorerRows(view,mode='places'){
         for(const site of getWonderSites(state,city.id,project.item)){
           const items=offers.get(site.id)||[];
           const detail=tr(project.label)+' · '+tr(city.name)+' · '+project.grant+L(' gold',' 金币')+
-            ' · '+project.turns+L(' turns',' 回合')+(site.favored?' · +1 '+tr(wonder.specialty):'');
+            ' · '+(project.turns==null?L('Awaiting production income','等待恢复生产力'):project.turns+L(' turns',' 回合'))+(site.favored?' · +1 '+tr(wonder.specialty):'');
           items.push(detail);offers.set(site.id,items);
         }
       }

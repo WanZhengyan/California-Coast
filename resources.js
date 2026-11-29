@@ -1,3 +1,4 @@
+import {buildingWorks} from './operating-buildings.js';
 import {trainedAs} from './unit-service.js';
 import {landCityId,isCityTile} from './city-territory.js';
 import {settlerPopulationReason} from './population.js';
@@ -74,7 +75,7 @@ export function serviceCity(state, tileId, byId, neighbors) {
   const city=state.cities.find(candidate=>candidate.id===owner && candidate.seat===holding.owner);
   if (!city) return null;
   if (holding.improvement==='fishery') {
-    return holding.portCity===city.id && city.portTile && city.buildings?.includes('harbor') ? city : null;
+    return holding.portCity===city.id && city.portTile && buildingWorks(city,'harbor') ? city : null;
   }
   if (['ocean','mountains'].includes(byId[tileId]?.terrain)) return null;
   if (tileId===city.tile) return city;
@@ -106,7 +107,7 @@ export const SHIPMENT = {goods:2, gold:5, yield:4};
 
 export function materialShipmentGain(city) {
   const project=city?.queue;
-  return project && !settlerPopulationReason(city) ? Math.min(SHIPMENT.yield,Math.max(0,project.required-project.progress)) : 0;
+  return project && project.item!=='repair' && !settlerPopulationReason(city) ? Math.min(SHIPMENT.yield,Math.max(0,project.required-project.progress)) : 0;
 }
 
 export function shipGoods(state, seat, order) {

@@ -179,7 +179,74 @@ function deckHut(g,x,y) {
   block(g,x,y,8,3.8,5,'#aeac8a','#c6b891','#8a8974');
   roof(g,x,y-5,9,3.6,4,'#798b72','#526c63');
 }
+function telescopeDome(g,x,y,r){
+  oval(g,x,y+.5,r+1.4,r*.37,'#8c9b90');
+  face(g,[x-r,y-1,x-r,y-r*.78,x+r,y-r*.78,x+r,y-1,x+r*.60,y+1.5,x-r*.4,y+2],'#d6d4bd','#757e73');
+  face(g,[x+r*.25,y+1.7,x+r*.25,y-r*.78,x+r,y-r*.78,x+r,y-1],'#a6b3a9');
+  for(const dx of [-.68,-.22,.65])stroke(g,[x+dx*r,y-1.8,x+dx*r,y-r*.56],'#84918b',1.0);
+  const base=y-r*.77;
+  g.beginPath();g.ellipse(x,base,r,r*.96,0,Math.PI,Math.PI*2);g.closePath();g.fillStyle='#c0cdca';g.fill();
+  arc(g,x,base,r,r*.96,Math.PI,2*Math.PI,'#566968',1);
+  arc(g,x,base,r*.61,r*.96,Math.PI,1.5*Math.PI,'#e5e2c9',1);
+  face(g,[x-.2*r,base-r*.92,x+.05*r,base-r*.95,x+.40*r,base-r*.55,x+.50*r,base,x+.20*r,base,x+.12*r,base-r*.48],'#495b5b');
+  stroke(g,[x+.12*r,base-r*.9,x+.48*r,base-r*.52,x+.57*r,base],'#e7e5d0',1);
+  stroke(g,[x-r,base,x+r,base],'#687c79',1.1);
+}
 const projects={
+  pointLomaLighthouse(g){
+    face(g,[-24,6,-14,-3,5,-7,25,-2,18,7,-5,13],'#bda779');
+    boulder(g,-17,5,5.6,3.4,'#ab9676','#87765f');
+    block(g,0,1,14,5.8,8.0,'#dcd2b7','#f0dfba','#b5b69e');
+    roof(g,0,-7.2,15.4,6.2,6,'#965a45','#744c40');
+    for(const [x,y] of [[-10,-2],[-5,.1],[6,.5],[10,-1.15]])stroke(g,[x,y-1.8,x,y+1.8],'#435859',1.8);
+    face(g,[-3.4,-10.1,-3.1,-19.1,2.9,-19.1,3.7,-10.7,.3,-9.1],'#e5dbc0','#9e9985');
+    oval(g,0,-19,5.1,1.45,'#435150');
+    face(g,[-3.4,-19,-3.4,-23.2,0,-24.3,3.5,-23.2,3.5,-19,.1,-18.1],'#d9c892','#465554');
+    for(const x of [-3,0,3])stroke(g,[x,-22.55,x,-19.1],'#4b5855',.86);
+    face(g,[-5,-23.2,0,-26.8,5,-23.2,0,-22.4],'#455656');stroke(g,[0,-26.3,0,-28.5],'#4f5750',.85);
+    stroke(g,[-22,5,-13,8,-5,6],'#e0cda0',1.7);
+  },
+  cableCarPowerhouse(g){
+    face(g,[-27,4,4,-9,26,-1,-9,13],'#ad9678');
+    block(g,0,-1,16,6.4,14,'#ab7656','#b97656','#865442');
+    roof(g,0,-15.2,16.9,6.8,4.7,'#646e63','#4b5a53');
+    face(g,[-12,-2,-12,-10,-8,-12,-4,-9,-4,1.3],'#66483a');
+    for(const [x,y,rx] of [[-8,-5,3.15],[7,-4.7,4.45]]){
+      oval(g,x,y,rx+.85,rx+1.9,'#573f34');oval(g,x,y,rx,rx+1,'#c29150');
+      oval(g,x,y,rx-.95,rx+.02,'#695448');
+      for(let i=0;i<6;i++){const a=i*Math.PI/3;stroke(g,[x,y,x+Math.cos(a)*rx*.85,y+Math.sin(a)*(rx+.6)],'#d3a362',.7);}
+      oval(g,x,y,.8,1.05,'#e6c085');
+    }
+    for(const dy of [0,2.4])stroke(g,[-22,11.5+dy,23,-4.1+dy],'#545d59',1.1);
+    block(g,5.5,6.6,8,2.6,3.6,'#dfc58b','#a9503f','#793a32');
+    for(const dx of [-5.3,-1,2.7,6.3])stroke(g,[5.5+dx,4.8-Math.abs(dx)*.15,5.5+dx,.7-Math.abs(dx)*.15],'#d6bb80',1.1);
+    block(g,5.5,.3,8.8,3.1,1.1,'#e2ca97','#ad8050','#8a674a');
+  },
+  mountWilsonObservatory(g){
+    face(g,[-27,5,-14,-9,6,-10,24,-2,21,6,-1,12],'#929982');
+    pine(g,-21,4,12);pine(g,20,1,13);pine(g,15,-5,12);
+    telescopeDome(g,7,-1,7.0);
+    block(g,-1,1,7,3.6,3,'#b5b69f','#a2a38e','#828d82');
+    telescopeDome(g,-8,3,10.9);
+    stroke(g,[1,5,9,2,18,4],'#d3c5a4',2);
+  },
+  spreckelsPavilion(g){
+    face(g,[-26,4,-15,-8,13,-8,27,2,4,12,-12,10],'#c8b395');
+    // The shallow curved wings are open colonnades with a distinct pipe case between them.
+    for(const side of [-1,1]){
+      for(const [dx,y] of [[10,-.2],[14,.6],[18,.4],[22,-.75],[25,-2.0]]){
+        stroke(g,[side*dx,y,side*dx,y-7.1],'#ac957b',2.45);
+        stroke(g,[side*dx-.5,y,side*dx-.5,y-7.1],'#f0dfba',1.45);
+      }
+      stroke(g,[side*9,-8,side*15,-6.9,side*20,-7.3,side*26,-9.4],'#ad9477',3);
+      stroke(g,[side*9,-9,side*15,-7.9,side*20,-8.3,side*26,-10.4],'#eddbb6',2.4);
+    }
+    face(g,[-10,1,-10,-12,-8.5,-12,-7.5,-18,-4,-20,0,-22,5,-19,8,-17,8.8,-12,10.3,-12,10.3,1.5,.5,4.1],'#e1cc9f','#a58e70');
+    face(g,[-6.6,.1,-6.6,-11.7,-4,-15.8,0,-17.8,4,-15.8,6.5,-11.7,6.5,.1],'#715649');
+    for(let i=-3;i<=3;i++){const x=i*1.67,h=8.5+Math.abs(i)*1.38;stroke(g,[x,-.6,x,-h],'#e5c37e',1.3);stroke(g,[x-.3,-h+2.8,x+.25,-h+2.1],'#7c735c',.53);}
+    face(g,[-11,2,0,3.7,12,1.2,12,3.3,0,5.8,-11,4],'#c8b289');
+    for(const y of [6.2,8.7])stroke(g,[-15,y,-6,y+1.9,7,y+1.4,15,y-.4],'#a48768',1.4);
+  },
   laBreaFieldLab(g){
     face(g,[-28,1,-10,-8,9,0,-4,13,-23,8],'#907557','#6b614c');
     face(g,[-24,2,-10,-4,3,1,-6,9,-20,6],'#655c48');

@@ -1,3 +1,4 @@
+import {roundHarvest} from './harvest-math.js';
 import {getActions, getEra, hexDistance, getBorderCharter, getCityExpansions, getInfluenceIncomeSources, getMap} from './rules.js';
 import {borderPriceDetails} from './city-expansion.js';
 import {CIVICS, ERAS} from './progression.js';
@@ -79,7 +80,7 @@ function influenceOrders(view,lang) {
 }
 
 const sources = {
-  raze:['Razing penalty','夷城惩罚'],
+  cityCapacity:['City capacity penalty','城市超额减产'],raze:['Razing penalty','夷城惩罚'],
   trait:['Civilization trait','文明特性'],
   settlement:['Settled civilization','文明定居'],territory:['Territory size','领土规模'],development:['Settled land','已定居土地'],
   monuments:['Monuments','纪念碑'],civics:['Civics research','市政学研究'],festivals:['Festivals','节庆'],charters:['City charters','城市特许状'],
@@ -99,7 +100,7 @@ export function influencePanelModel(view,lang,selections={}) {
     if(card.selected?.button)card.button=card.selected.button;
     card.reason = wait || card.selected?.reason || (!card.selected && card.empty) || '';
   }
-  return {era:translate(getEra(state,seat).name,lang),balance:p.influence,gold:p.capital,rate:Object.values(income).reduce((sum,n)=>sum+n,0),income,cards};
+  return {era:translate(getEra(state,seat).name,lang),balance:p.influence,gold:p.capital,rate:roundHarvest(Object.values(income).reduce((sum,n)=>sum+n,0)),income,cards};
 }
 
 function cardHtml(card,lang,model) {

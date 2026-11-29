@@ -96,7 +96,7 @@ export function paintCitizenLedger(state,seat,canAct,readProjects) {
     const selected=city.queue?.item===p.item;
     const capacity=current.population.housing;
     const after=built ? capacity : capacity+housingCapacity({...city,buildings:[...city.buildings,p.item]})-housingCapacity(city);
-    const detail=built?'Completed':selected?'Under construction':!p.enabled?p.reason:p.turns+' '+(p.turns===1?'turn':'turns');
+    const detail=built?'Completed':selected?'Under construction':!p.enabled?p.reason:p.turns===null?'Awaiting production income':p.turns+' '+(p.turns===1?'turn':'turns');
     return '<button type="button" class="housing-project" data-housing-project="'+p.item+'" '+(!p.enabled||!canAct?'disabled':'')+'>'+
       illustration(p.item)+'<b>'+escape(p.label)+'</b><span>'+escape(detail)+'</span>'+
       (!built ? '<small><span>Housing capacity</span> · '+capacity+' → '+after+'</small>' : '')+

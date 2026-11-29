@@ -1,3 +1,4 @@
+import {roundHarvest} from './harvest-math.js';
 import {councilFestivalIncome,incomeHorizon} from './harvest-forecast.js';
 import {BUILDINGS, getMap, getProductionOptions, getProjectSites, getStats} from './rules.js';
 import {councilCourse} from './council-path.js';
@@ -28,7 +29,7 @@ export function councilInvestments(state,seat) {
       const proposed={...city,buildings:[...city.buildings,option.item]};
       if (school && site.favored) proposed.campusHonors=[...(city.campusHonors||[]),option.item];
       const after=getStats({...state,cities:state.cities.map(c=>c.id===city.id?proposed:c)},seat);
-      const science=after.scienceIncome-current.scienceIncome, culture=after.cultureIncome-current.cultureIncome;
+      const science=roundHarvest(after.scienceIncome-current.scienceIncome), culture=roundHarvest(after.cultureIncome-current.cultureIncome);
       if (science>0 || culture>0) quotes.push({city:city.id,cityName:city.name,customName:city.name!==getMap(state).byId[city.tile]?.name,
         item:option.item,label:option.label,site:site.id,turns:option.turns,science,culture,fee:option.grant ?? school?.grant ?? 0,paused:city.queue?.item});
     }
@@ -57,7 +58,7 @@ export function investmentPanel(state,seat,council,goal,canOrder) {
     (!canOrder?L('Review available city investments on your turn.','在你的回合可查看可建项目。'):L('No available city building would increase '+unit+' income right now.','当前可建的城市项目不会直接增加'+unit+'收入。'))+'</p></details>';
   const cards=quotes.slice(0,3).map(q=>{
     const expired=bonuses.filter(b=>b.turns<=q.turns).reduce((n,b)=>n+b.amount,0);
-    const newRate=council.rate+q[resource]-expired;
+    const newRate=roundHarvest(council.rate+q[resource]-expired);
     const gain='+'+council.rate+' → +'+newRate+' '+unit+L('/turn','／回合')+
       (expired?' · '+L('Building adds ','建筑提供 ')+q[resource]+' '+unit+L('/turn','／回合'):'');
     const project=escape(translate(q.label)),city=escape(q.customName?q.cityName:translate(q.cityName));

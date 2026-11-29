@@ -1,3 +1,4 @@
+import {buildingWorks,buildingDamaged} from './operating-buildings.js';
 import {seatMayOrder} from './team-turns.js';
 
 export const CHARTERS = {
@@ -12,7 +13,7 @@ export function charterOptions(state,seat,city) {
     let reason='';
     if (city.charter) reason=city.charter===id ? 'Charter in force' : 'This city has already granted its charter.';
     else if (city.population<2) reason='The city needs two residents.';
-    else if (!city.buildings.includes(charter.building)) reason={
+    else if (!buildingWorks(city,charter.building)) reason={
       granary:'Build a granary first.',workshop:'Build a workshop first.',monument:'Build a monument first.'
     }[charter.building];
     else if (!seatMayOrder(state,seat)) reason='Wait for your turn.';
@@ -29,7 +30,8 @@ export function grantCharter(state,seat,city,id) {
 }
 
 export function charterBenefit(state,city) {
-  return state.campaignVariety===1 && CHARTERS[city.charter];
+  const charter=CHARTERS[city.charter];
+  return state.campaignVariety===1 && charter && !buildingDamaged(city,charter.building) && charter;
 }
 
 export function proposeCharter(state,seat) {

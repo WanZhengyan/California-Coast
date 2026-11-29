@@ -1,5 +1,5 @@
 import {rememberScenicWorks} from './scenic-works.js';
-import {getCityCapacity} from './city-capacity.js';
+import {cityOutputPercent,getCityCapacity} from './city-capacity.js';
 import {cityTerritory,naturalCityParcel,releaseReservedBerth} from './city-territory.js';
 import {hexDistance} from './hex-distance.js';
 import {updateCampusRegistry} from './wonders.js';
@@ -97,6 +97,10 @@ export function restoreCaptureForecasts(state,mapFor){
 // resolved only when the captor chooses; its own provisional city earns nothing.
 export function occupyCity(state,city,seat,map){
   rememberScenicWorks(state,city.buildings);
+  if(city.queue?.item==='repair' && state.board[city.queue.site]?.pillaged){
+    const tile=city.queue.site;
+    state.board[tile]={...state.board[tile],repairWork:city.queue.progress};
+  }
   releaseReservedBerth(state,city);
   city.queue=null;delete city.parkedProduction;delete city.parkedBaseRequired;city.productionRevision=(city.productionRevision||0)+1;
   city.occupiedBy=seat;
@@ -111,14 +115,15 @@ export function getCaptureDecision(state,seat){
   const city=state.cities.find(c=>c.id===pending.city);
   const capacity=getCityCapacity(state,seat);
   if(!city || !capacity)return null;
+  const outputPercentAfterKeep=cityOutputPercent(capacity.used+1,capacity.limit);
   return {...pending,keptPopulation:pending.keptPopulation ?? Math.max(1,Math.floor(pending.population/2)),
     disputed:pending.disputed===true,cityName:city.name,tile:city.tile,occupationHarvests:OCCUPATION_HARVESTS,recoveryHp:CITY_REPAIR_HP,
-    canKeep:capacity.remaining>0,limit:capacity.limit,count:capacity.used,penalty:RAZE_PENALTY};
+    canKeep:true,outputPercentAfterKeep,penaltyPercentAfterKeep:100-outputPercentAfterKeep,limit:capacity.limit,count:capacity.used,penalty:RAZE_PENALTY};
 }
 
 export function governorCaptureOrder(state,seat){
   const choice=getCaptureDecision(state,seat);
-  return choice ? {type:'resolveCapture',city:choice.city,item:choice.canKeep?'keep':'raze'} : null;
+  return choice ? {type:'resolveCapture',city:choice.city,item:choice.disputed || choice.penaltyPercentAfterKeep<=10?'keep':'raze'} : null;
 }
 
 function clearParcel(state,id){
@@ -134,7 +139,6 @@ export function resolveCityCapture(state,seat,action,map,record){
   const decision=getCaptureDecision(state,seat);
   if(!decision || decision.city!==action.city || !['keep','raze'].includes(action.item))throw new Error('Choose how to resolve the occupied city.');
   const keep=action.item==='keep';
-  if(keep && !decision.canKeep)throw new Error('Your city limit is full. Raze this city or increase capacity before capturing another.');
   const city=state.cities.find(c=>c.id===decision.city),{held,lost,forecast}=captureLand(state,city,map);
   for(const id of keep ? lost : [...held,...lost])clearParcel(state,id);
   delete city.occupiedBy;

@@ -92,7 +92,7 @@ function housingDesk({state,cities,L,t,name,add,options}){
   for(const city of cities){
     const food=getPopulationReport(state,city.id);
     if(!food.housingLimited || food.surplus<=0)continue;
-    for(const project of options(city).filter(p=>p.enabled && ['granary','neighborhood'].includes(p.item))){
+    for(const project of options(city).filter(p=>p.enabled && p.turns!=null && ['granary','neighborhood'].includes(p.item))){
       const capacity=food.housing+housingCapacity({...city,buildings:[...city.buildings,project.item]})-housingCapacity(city);
       add('housing',L('Open housing in ','增加住房 · ')+name(city),
         L(t(project.label)+' raises capacity from '+food.housing+' to '+capacity+'. This city banks '+food.food+' food and has a '+food.surplus+' surplus each harvest. Build in '+project.turns+' turns.',

@@ -1,3 +1,6 @@
+import {onMapResolutionChange,setStandardMapResolution,standardMapResolution} from './map-resolution.js';
+import {tileEconomyRows} from './tile-economy-ui.js';
+import {siteEventText} from './site-orders-ui.js';
 import {citySiegeReadout} from './city-siege-ui.js';
 import {formationLogText} from './unit-service-copy.js';
 import {createAtlas} from './atlas.js';
@@ -69,6 +72,7 @@ export function spectatorNotice(state,event,locale) {
   const place=translate(region.byId[event.tile]?.name || event.tile,locale);
   const city=state.cities.find(c=>c.id===event.city || c.tile===event.tile);
   const location=city?translate(city.name,locale):place;
+  const siteEvent=siteEventText(state,event,locale);
   const meta=[zh?'第 '+event.round+' 回合':'Round '+event.round,faction && translate(faction.name,locale)].filter(Boolean).join(' · ');
   if(event.cityEvents){
     const orders=event.cityEvents;
@@ -98,6 +102,9 @@ export function spectatorNotice(state,event,locale) {
     else if(building)title=zh?(complete?'建筑建成':'开始建造'):(complete?'Building completed':'Construction started');
     else title=zh?(complete?'项目完成':'项目启动'):(complete?'Project completed':'Project started');
     detail=location+' · '+translate(product.name,locale);
+  }else if(siteEvent){
+    const [kind,...parts]=siteEvent.split(' · ');
+    title=kind;detail=parts.join(' · ');
   }else if(event.type==='raze' || (event.type==='capture' && event.from!=null)){
     title=event.type==='raze'?(zh?'城市被夷平':'City razed'):(zh?'占领方保留了城市':'Captured city kept');
     detail=event.cityName && event.cityName!==region.byId[event.tile]?.name ? event.cityName : location;
@@ -162,6 +169,7 @@ export function spectatorInspection(state,id,locale) {
   const faction=CIVILIZATIONS[state.players[owner]?.faction];
   if(faction)entries.push(translate('Controlled by',locale)+(zh?'：':' ')+translate(faction.name,locale));
   else if(owner==null && state.board?.[id]?.owner===null)entries.push(translate(tile.terrain==='ocean'?'Open water':'Unclaimed land',locale));
+  for(const row of tileEconomyRows(state,id,null,locale))entries.push(row.label+' · '+row.value);
   const health=piece=>piece.hp+' / '+piece.maxHp+(zh?' 生命':' HP');
   if(city && Number.isInteger(city.occupiedBy)){
     const occupier=CIVILIZATIONS[state.players[city.occupiedBy]?.faction];
@@ -205,6 +213,10 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     if(following){selected=null;updateMap();focusAction();}
     paintControls();
   });
+  const resolution=button('watch-button','',()=>setStandardMapResolution(!standardMapResolution()));
+  resolution.dataset.mapResolution='standard';
+  resolution.setAttribute('aria-pressed',String(standardMapResolution()));
+  onMapResolutionChange(enabled=>resolution.setAttribute('aria-pressed',String(enabled)));
   const zoomOut=button('watch-button','−',()=>atlas.zoomBy(.8));
   const zoomIn=button('watch-button','+',()=>atlas.zoomBy(1.25));
   const magnification=make('span','watch-zoom');
@@ -216,7 +228,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   speedGroup.hidden=true;
   const speeds=[1,2,4].map(value=>button('watch-button',value+'×',()=>setWatchSpeed(value)));
   speedGroup.append(speedLabel,...speeds);
-  actions.append(follow,cities,zoomOut,magnification,zoomIn,reset,speedGroup);
+  actions.append(follow,cities,zoomOut,magnification,zoomIn,reset,resolution,speedGroup);
   const attention=make('p','watch-inspection');
   const chronicle=make('details','watch-chronicle'), summary=make('summary'), activity=make('strong');
   summary.append(activity);
@@ -412,6 +424,8 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     write(language,locale==='zh-CN'?'EN':'中文');
     language.setAttribute('aria-label',locale==='zh-CN'?'English':'简体中文');
     write(controls,copy('controls',locale));write(follow,copy('follow',locale));write(reset,copy('world',locale));
+    write(resolution,locale==='zh-CN'?'标准分辨率（1×）':'Standard resolution (1×)');
+    resolution.title=locale==='zh-CN'?'在高像素密度屏幕上降低地图绘制开销。':'Reduce map drawing work on high-density screens.';
     follow.title=copy('cameraHelp',locale);
     speedGroup.hidden=!canAdjustWatchSpeed(room);
     if(!speedGroup.hidden){

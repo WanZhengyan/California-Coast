@@ -1,17 +1,18 @@
+import {buildingWorks} from './operating-buildings.js';
 import {sameTeam} from './teams.js';
 import {waterDistances} from './water-navigation.js';
 
 const foodPerCrate=4;
 export function alliedFreightPorts(state,seat,visible) {
   if(state.campaignVariety!==1)return [];
-  return state.cities.filter(c=>c.seat!==seat && sameTeam(state,seat,c.seat) && c.buildings.includes('harbor') && visible.has(c.portTile))
+  return state.cities.filter(c=>c.seat!==seat && sameTeam(state,seat,c.seat) && buildingWorks(c,'harbor') && visible.has(c.portTile))
     .map(({id,seat,name,portTile})=>({id,seat,name,portTile}));
 }
 
 export function freightManifest(state,unit,map,vision,distance) {
   if(state.campaignVariety!==1 || unit.type!=='workboat' || unit.fishCargo)return null;
   const {visible,explored}=vision;
-  const own=state.cities.filter(c=>c.seat===unit.seat && c.portTile && c.buildings.includes('harbor'));
+  const own=state.cities.filter(c=>c.seat===unit.seat && c.portTile && buildingWorks(c,'harbor'));
   const allies=state.intel?.alliedFreightPorts ?? alliedFreightPorts(state,unit.seat,visible);
   const ports=[...own,...allies],here=ports.find(c=>c.portTile===unit.tile);
   const cargo=unit.freight;
@@ -29,7 +30,7 @@ export function freightManifest(state,unit,map,vision,distance) {
 
 export function carryFreight(state,unit,action,manifest) {
   if(!manifest?.ready || action.type!==manifest.type)throw new Error('Review the cargo and charted friendly harbors before giving this order.');
-  const city=state.cities.find(c=>c.portTile===unit.tile && sameTeam(state,c.seat,unit.seat) && c.buildings.includes('harbor'));
+  const city=state.cities.find(c=>c.portTile===unit.tile && sameTeam(state,c.seat,unit.seat) && buildingWorks(c,'harbor'));
   if(action.type==='loadFreight'){
     city.food-=foodPerCrate;
     unit.freight={id:city.id,name:city.name,portTile:city.portTile};

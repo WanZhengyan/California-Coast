@@ -1,3 +1,4 @@
+import {roundHarvest} from './harvest-math.js';
 // A city's production revision identifies the exact order shown by its menu.
 export function revisionOf(city) { return city.productionRevision || 0; }
 export function advanceProduction(city) { city.productionRevision=revisionOf(city)+1; }
@@ -41,5 +42,5 @@ export function constructionQuote(definition,cityCount,building,baseRequired=def
 
 export function purchasePrice(city,item,required,era='frontier') {
   const work=city.queue?.item===item ? city.queue.progress : parkedProduction(city,item);
-  return Math.ceil(goldPerProduction[era] * Math.max(0,required-work));
+  return Math.ceil(roundHarvest(goldPerProduction[era] * Math.max(0,required-work)));
 }

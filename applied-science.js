@@ -1,3 +1,4 @@
+import {buildingWorks} from './operating-buildings.js';
 import {trainedAs} from './unit-service.js';
 import {allowsScience,FINAL_SCIENCE_TECH} from './victory-rules.js';
 // Technology IDs are persisted with each civilization. The branch catalog also
@@ -55,7 +56,7 @@ export function nextTechnology(state, seat, threatened, tree) {
   const cities=state.cities.filter(city=>city.seat===seat);
   const units=state.units.filter(unit=>unit.seat===seat);
   const holdings=Object.values(state.board).filter(tile=>tile.owner===seat && !tile.pillaged);
-  const fleet=cities.some(city=>city.buildings.includes('harbor'));
+  const fleet=cities.some(city=>buildingWorks(city,'harbor'));
   const crops=holdings.some(tile=>tile.improvement==='farm' || tile.improvement==='orchard');
   const minerals=holdings.some(tile=>(tile.improvement==='mine' && tile.resource==='iron')
     || (tile.improvement==='quarry' && tile.resource==='stone'));
@@ -70,7 +71,7 @@ export function nextTechnology(state, seat, threatened, tree) {
     ...(fleet ? ['navigation','celestialNavigation','hydrography','shipbuilding'] : []),
     ...(threatened ? ['militaryEngineering'] : []),
     ...(cities.length>=3 && threatened ? ['aerialSurvey'] : []),
-    ...(cities.some(c=>c.buildings.includes('foundry')) ? ['powerDistribution'] : []),
+    ...(cities.some(c=>buildingWorks(c,'foundry')) ? ['powerDistribution'] : []),
     ...(crops ? ['weatherForecasting'] : []),
     ...(hurt && threatened ? ['agronomy','tactics','fieldMedicine','ballistics'] : []),
     ...(minerals ? ['industry','metallurgy'] : []),

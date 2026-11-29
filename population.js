@@ -1,3 +1,4 @@
+import {buildingWorks} from './operating-buildings.js';
 export const SETTLER_MIN_POPULATION = 5;
 export const SETTLER_RESIDENT_COST = 1;
 export const SETTLER_WAITING = 'Waiting for ' + SETTLER_MIN_POPULATION + ' residents';
@@ -10,9 +11,9 @@ export function settlerPopulationReason(city, item = city?.queue?.item) {
 // A stored unit of food can cover a later lean turn. A city can gain or lose
 // at most one citizen per harvest and its founding household always remains.
 export function housingCapacity(city) {
-  return 3 + (city.buildings?.includes('granary') ? 2 : 0)
-    + (city.buildings?.includes('neighborhood') ? 3 : 0)
-    + (city.buildings?.includes('californiaAqueduct') ? 2 : 0);
+  return 3 + (buildingWorks(city,'granary') ? 2 : 0)
+    + (buildingWorks(city,'neighborhood') ? 3 : 0)
+    + (buildingWorks(city,'californiaAqueduct') ? 2 : 0);
 }
 
 export function foodForecast(city, harvest, bonusHousing = 0) {

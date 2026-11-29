@@ -1,3 +1,4 @@
+import {operatingCity} from './operating-buildings.js';
 import {resumeWork} from './works.js';
 import {isCityTile} from './city-territory.js';
 // University names are historical inspirations. Their host city belongs to this campaign.
@@ -14,6 +15,22 @@ export const WONDERS = {
 
 // These world wonders compete internationally but do not grant university honors.
 export const CIVIL_WONDERS = {
+  pointLomaLighthouse:{name:'Old Point Loma Lighthouse',region:'sd',era:'frontier',tech:'navigation',required:22,grant:5,
+    terrain:['coast','plains','hills'],yields:{capital:3,science:1},
+    siteHint:'In San Diego, choose open coast, plains or hills within two hexes of the city beside charted open sea.',
+    description:'Coastal navigation brings in 3 gold and 1 science per harvest.'},
+  cableCarPowerhouse:{name:'Cable Car Powerhouse',region:'sf',era:'industrial',tech:'steam',required:32,grant:8,
+    terrain:['urban','plains','hills'],yields:{production:3,capital:2},
+    siteHint:'In San Francisco, choose an open hill, or urban land or plains beside a charted hill, within two hexes of the city.',
+    description:'The cable works generate 3 production for this city and 2 gold per harvest.'},
+  mountWilsonObservatory:{name:'Mount Wilson Observatory',region:'la',era:'modern',tech:'radio',required:40,grant:10,
+    terrain:['hills','forest'],yields:{science:5},
+    siteHint:'In Los Angeles, choose an open hill, or forest beside a charted hill or mountain, within two hexes of the city.',
+    description:'The telescopes generate 5 science per harvest.'},
+  spreckelsPavilion:{name:'Spreckels Organ Pavilion',region:'sd',era:'modern',civic:'publicRadio',building:'theatreSquare',required:38,grant:9,
+    terrain:['urban','plains'],yields:{culture:4},
+    siteHint:'In San Diego, choose open urban land or plains within two hexes of a city with a working Theatre Square.',
+    description:'Public organ concerts generate 4 culture per harvest.'},
   californiaAqueduct:{name:'California Aqueduct',era:'industrial',tech:'hydrography',required:32,grant:8,
     terrain:['plains','urban','coast'],
     siteHint:'Choose open flat land within two hexes of the city beside a river or a working friendly farm or orchard.',
@@ -26,7 +43,7 @@ export const CIVIL_WONDERS = {
 export const WORLD_WONDERS={...WONDERS,...CIVIL_WONDERS};
 
 export function universityYield(city, yieldName) {
-  return city.buildings.reduce((total, item) => total + (WONDERS[item]?.[yieldName] || 0) + Number(city.campusHonors?.includes(item) && WONDERS[item]?.specialty===yieldName || false), 0);
+  return operatingCity(city).buildings.reduce((total, item) => total + (WONDERS[item]?.[yieldName] || 0) + Number(city.campusHonors?.includes(item) && WONDERS[item]?.specialty===yieldName || false), 0);
 }
 
 export function universitiesUnlockedBy(project) {
