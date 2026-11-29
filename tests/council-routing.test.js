@@ -3,7 +3,7 @@ import test from 'node:test';
 import {createGame,getResearchOptions,getCivicOptions} from '../docs/rules.js';
 import {councilGraphRows,routeCouncilEdges} from '../docs/council-graph.js';
 
-const eras = ['frontier','industrial','modern'];
+const eras = ['frontier','industrial','modern','future'];
 const game = createGame([{name:'Player'}],'la',{seed:624101,mapSize:'large',practice:true});
 
 // Place the real rule graph using the same lanes and row gaps as the responsive

@@ -71,3 +71,61 @@ test('a full diplomatic ribbon and dossier use the civilization of each seat in 
     }
   }
 });
+
+import {applyAction,campaignView,createGame,getStats,UNIT_TYPES} from '../docs/rules.js';
+import {currentAttackStrength} from '../docs/attack-mode.js';
+
+test('a civilization portrait counts its own controlled hexes, deployed unit classes and current base attack',()=>{
+  const game=createGame([{name:'Local'},{name:'Ally'},{name:'Rival'}],'la',{seed:175,teams:[0,0,1]});
+  function piece(seat,type,hp) {
+    const def=UNIT_TYPES[type];
+    return {id:type+seat,seat,type,tile:game.units.find(u=>u.seat===seat).tile,hp:hp??def.maxHp,maxHp:def.maxHp,moves:0,maxMoves:def.moves};
+  }
+  game.units=[
+    piece(0,'scout'),piece(0,'cutter',42),piece(0,'ranged',40),piece(0,'workboat'),piece(0,'signals'),piece(0,'settler'),
+    piece(1,'armor'),piece(2,'destroyer')];
+  const tiles=Object.keys(game.board);
+  game.board[tiles[0]]={...game.board[tiles[0]],owner:0};
+  game.board[tiles.at(-1)]={...game.board[tiles.at(-1)],owner:0};
+  const before=Object.values(game.board).filter(tile=>tile.owner===0).length;
+  const state=campaignView(game,0), owner={seat:0,state}, rows=publicContacts(owner);
+  const self=rows.find(row=>row.relation==='self');
+  const stats=getStats(state,0);
+  assert.equal(stats.territories,before);
+  const expectRow=(html,label,value)=>assert.ok(html.includes('<dt>'+label+'</dt><dd>'+value+'</dd>'),label);
+  for(const [lang,labels] of [
+    ['en',['Controlled hexes','Deployed units','Combat units','Civilian units','Military strength']],
+    ['zh-CN',['控制地块','已部署单位','作战单位','非作战单位','军事力量']]
+  ]){
+    const profile=dossierMarkup(owner,self,stats,lang);
+    [before,6,3,3,84].forEach((value,i)=>expectRow(profile,labels[i],value));
+    assert.ok(profile.includes('0.75') && profile.includes('0.25'));
+    const foreign=dossierMarkup(owner,rows.find(row=>row.relation==='ally'),stats,lang);
+    assert.ok(!foreign.includes(labels[4]));
+    const ribbon=ribbonMarkup(rows,lang,0);
+    assert.match(ribbon,/delegate-self-tag/);
+    assert.match(ribbon,lang==='en'?/View territory and forces/:/查看领土与军力/);
+  }
+  const wounded=state.units.find(u=>u.type==='ranged');
+  assert.equal(currentAttackStrength(wounded,UNIT_TYPES.ranged),31);
+  const healed={...state,units:state.units.map(u=>u===wounded?{...u,hp:u.maxHp}:u)};
+  expectRow(dossierMarkup({...owner,state:healed},self,getStats(healed,0),'en'),'Military strength',88);
+});
+
+test('an opening settler shows zero military strength and no player dossier is produced for observers',()=>{
+  const game=createGame([{name:'Local'},{name:'Rival'}],'la',{seed:46,opening:'settlers',mapSize:'large'});
+  const state=campaignView(game,0), view={seat:0,state}, self=publicContacts(view).find(row=>row.relation==='self');
+  const stats=getStats(state,0), html=dossierMarkup(view,self,stats,'en');
+  for(const [label,value] of [['Controlled hexes',0],['Deployed units',1],['Civilian units',1],['Military strength',0]])
+    assert.ok(html.includes('<dt>'+label+'</dt><dd>'+value+'</dd>'),label);
+  const settler=game.units.find(u=>u.seat===0),founded=applyAction(game,0,{type:'found',unit:settler.id});
+  const projected=campaignView(founded,0), totals=getStats(projected,0);
+  assert.ok(totals.territories>0);
+  const current=dossierMarkup({seat:0,state:projected},self,totals,'en');
+  assert.ok(current.includes('<dt>Controlled hexes</dt><dd>'+totals.territories+'</dd>'));
+  assert.ok(current.includes('<dt>Deployed units</dt><dd>0</dd>'));
+  for(const guest of [{...view,seat:null},{...view,spectating:true},{...view,seat:1}]){
+    assert.deepEqual(publicContacts(guest),[]);
+    assert.equal(dossierMarkup(guest,self,stats,'en'),'');
+  }
+});

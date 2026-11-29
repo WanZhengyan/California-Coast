@@ -21,14 +21,14 @@ In a new tutorial, your settler starts in Pasadena. One Easy computer rival alre
 Three decisions will get you through the opening.
 
 1. **What does the city need?** Start with a Scout to explore. Open **City production** to see the Settler card, your current population and the requirement of 3 residents to train or buy one. One resident leaves when the unit deploys, so a city of 3 goes back to 2. Choose Agronomy for food or Workshop Engineering to unlock the Workshop and speed up construction.
-2. **Do you need the next hex now?** Open **Influence** to see the next parcel and how long your city needs to claim it naturally. In a new campaign, an early charter within two hexes starts at 6 influence in Frontier, 12 in Industrial or 18 in Modern. The price rises for farther parcels and repeated purchases from the same city. The panel shows the exact price before you spend. Expansion stops five hexes from the city center. To reach land farther away, found another city.
+2. **Do you need the next hex now?** Open **Influence** to see the next parcel and how long your city needs to claim it naturally. In a new campaign, an early charter within two hexes starts at 6 influence in Frontier, 12 in Industrial or 18 in Modern. The price rises for farther parcels and repeated purchases from the same city. The panel quotes only unclaimed land. A rival or ally keeps every hex it already controls. Expansion stops five hexes from the city center. To reach land farther away, found another city.
 3. **Who still needs orders?** Check the button at the lower right. Its number counts all remaining decisions, including technology, civics and city production. When it reads **Unit needs orders**, click it to select the unit on the map. Move it, or choose **Skip this turn** to leave it in place. You can select it again and use its remaining movement before ending the turn. Once you’ve handled every decision in a solo game, the button reads **End turn**.
 
 [![Close-up of the Unit needs orders button and its count of remaining decisions. Open the full campaign map.](./docs/art/turn-orders-detail.webp)](./docs/art/turn-orders.webp)
 
 The left production drawer names the city and centers it on the exposed map. Pick a highlighted parcel for buildings such as the Academy. Walls always use the city center. After Motorization, a city with walls can build Modern fortifications and fire once per round at a visible enemy field formation within two hexes.
 
-Buying an eligible unit or building costs gold for its remaining production. In the Frontier era, each remaining production point costs 3 gold. That rate rises to 4 in the Industrial era and 5 in the Modern era. A project with 10 production left therefore costs 30, 40 or 50 gold, depending on your civilization’s current era.
+Buying an eligible unit or building costs gold for its remaining production. In the Frontier era, each remaining production point costs 3 gold. That rate rises to 4 in the Industrial era and 5 from the Modern era onward. A project with 10 production left therefore costs 30, 40 or 50 gold, depending on your civilization’s current era.
 
 A city starting from zero invested production pays the following prices for advanced units. Each gold quote uses the earliest era in which the unit can be trained.
 
@@ -86,6 +86,20 @@ Open **Technology** or **Civics** on the left of the map and scroll down through
 
 [Watch the technology and civics walkthrough (MP4)](https://wanzhengyan.github.io/Civilization-CA/film/research-walkthrough.mp4)
 
+### The Future councils
+
+After Rocketry, one civilization can research the five technologies below in order. Each has a fixed price. Finishing Interstellar Navigation wins a Science or Standard campaign for that civilization and its allies. Future civics use a separate culture reserve. Each civic adds a permanent benefit to every city you control, including cities founded later.
+
+| Technology | Science | Civic | Culture | Benefit per city |
+| --- | ---: | --- | ---: | --- |
+| Orbital Systems | 360 | Climate Adaptation Compacts | 240 | +2 food per turn |
+| Quantum Computing | 460 | Housing Guarantees | 320 | +2 housing |
+| Fusion Power | 580 | Circular Procurement | 420 | +3 production per turn |
+| Planetary Engineering | 720 | Open Knowledge Commons | 540 | +2 science and +2 culture per turn |
+| Interstellar Navigation | 880 | Participatory Budgeting | 680 | +3 gold and +2 influence per turn |
+
+The five technologies cost 3,000 science in all. Read your current reserves and income per turn beside gold, and open the victory panel to check your progress.
+
 ## Armies and rivals
 
 Each computer starts a new campaign with one city on Easy, three on Normal and five on Hard. Each city starts with one resident. Human players choose where to settle with their original Settler.
@@ -107,6 +121,7 @@ The gazetteer covers **3 counties, 9 cities and 6 field sites or coastal works**
 | When you want to… | Open… |
 | --- | --- |
 | See where neutral land begins | Open **Layers** for the border key. Along a solid border, the colored band lies inside the civilization’s territory. A dashed border has a different civilization on each side. |
+| Check the size of your civilization | Select your own civilization portrait above the map to see controlled hexes, deployed units and current military strength. |
 | Find a surveyed deposit or decide where to settle | **Map explorer** for legal choices, then **Map lens** to inspect the surrounding land and its current use. |
 | Understand a town’s food or construction problem | **Compare cities → City view** for harvest forecasts and returns from investments. **Menu → Advisors** compares available actions. |
 | Send supplies to another city | **Supply ledger** to compare charted land routes, check the cargo and cost, and dispatch a wagon. |
@@ -138,7 +153,7 @@ Human players press **Ready up** after joining. The agent runner readies its sea
 
 When all playing seats belong to built-in computers or external agents, either spectator can select **1×**, **2×** or **4×** beside the map controls. Both spectators watch at the selected speed. At 1×, a move gets about three seconds and a battle or construction announcement gets about four. At 4×, those pauses shrink to about three quarters of a second and one second. When several cities finish projects in one harvest, the camera visits them in order. With **Follow the action** on, zoom in for a skirmish or out for the wider front. Drag the map to explore freely, then select **Follow the action** to resume tracking. [Run an agent or connect your own strategy](./AGENTS-PLAY.md)
 
-For **Conquest**, eliminate every civilization outside your team. A rival with another city or a surviving Settler can still rebuild. Allies share the victory. For **Science**, research Rocketry and finish the Orbital Survey in a city. **Standard** allows either route. On the way, you can discover natural wonders, build one of four university wonders, send a delegation to a rival, or use a river or coastal harbor to move freight and ships.
+For **Conquest**, eliminate every civilization outside your team. A rival with another city or a surviving Settler can still rebuild. Allies share the victory. For **Science**, complete the five Future technologies after Rocketry. The fifth discovery wins for the researching civilization and its allies. **Standard** allows either route. On the way, you can discover natural wonders, build one of four university wonders, send a delegation to a rival, or use a river or coastal harbor to move freight and ships.
 
 ## Run locally
 

@@ -44,15 +44,14 @@ test('new and pre-release saves charge their own quoted amount and accurately pr
 });
 
 
-test('a governor can bank a deployment-blocked formation to start a scientific launch',()=>{
+test('future research leaves a deployment-blocked formation and its invested work in place',()=>{
   let s=fresh();s=applyAction(s,0,{type:'found',unit:s.units[0].id});
-  const p=s.players[0];p.technologies.push('rocketry');p.research='industry';p.civic='charter';
+  const p=s.players[0];p.technologies.push('rocketry');p.civic='charter';
   const city=s.cities[0];city.productionRevision=5;city.queue={item:'melee',progress:10,required:10};
   const order=chooseBotAction(s,'easy');
-  assert.deepEqual(order,{type:'switchProduction',city:city.id,item:'orbitalSurvey',expected:5});
+  assert.deepEqual(order,{type:'research',item:'orbitalSystems'});
   s=applyAction(s,0,order);
-  assert.equal(s.cities[0].queue.item,'orbitalSurvey');
-  assert.equal(s.cities[0].parkedProduction.melee,10);
+  assert.deepEqual(s.cities[0].queue,city.queue);
 });
 
 test('both new catalogs have accessible entry choices and increasing prices at every prerequisite',()=>{

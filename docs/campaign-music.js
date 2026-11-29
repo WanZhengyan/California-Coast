@@ -46,7 +46,7 @@ export class CampaignMusic {
   level() { return (this.preference.volume/100) ** 1.5; }
 
   setScene(era) {
-    const scene = Object.hasOwn(themes, era) ? era : null;
+    const scene = era==='future' ? 'modern' : Object.hasOwn(themes, era) ? era : null;
     if (this.scene === scene) return;
     this.scene = scene;
     this.failedScene = null;

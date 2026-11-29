@@ -50,7 +50,7 @@ test('the panel excludes foreign and hidden targets, escapes city names and hono
   projected.board[hidden.id]={owner:1,level:0};
   const model=influencePanelModel({state:projected,seat:0},'en');
   assert.match(model.cards[0].reason,/does not support/);
-  assert.ok(model.cards.find(c=>c.id==='contest').options.every(o=>o.tile!==hidden.id));
+  assert.ok(model.cards.flatMap(c=>c.options).every(o=>o.tile!==hidden.id));
   const html=influencePanelHtml(model,'en');
   assert.match(html,/&lt;New town&gt;/);
   assert.doesNotMatch(html,/<New town>/);

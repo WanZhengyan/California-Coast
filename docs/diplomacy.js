@@ -97,7 +97,7 @@ export function diplomacyView(state,observer,visible) {
   });
 }
 
-// Reserve influence for border contests and policy changes. A city that has
+// Reserve influence for neutral land and policy changes. A city that has
 // disappeared into fog makes a more useful destination than one in plain view.
 export function proposeDelegation(rows,round,influence,difficulty) {
   if (difficulty==='easy' || round<7 || rows.some(row=>row.delegation)) return null;

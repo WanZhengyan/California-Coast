@@ -20,7 +20,7 @@ function play(mapId,difficulty) {
       for(const id of state.players[seat][known].slice(before.players[seat][known].length)) {
         first[track+'-'+catalog[id].era]??=before.round;
         first[catalog[id].era]??=before.round;
-        if(id==='rocketry')first.rocketry??=before.round;
+        if(id==='rocketry' || id==='interstellarNavigation' || id==='participatoryBudgeting')first[id]??=before.round;
       }
     }
   }
@@ -48,7 +48,7 @@ if(process.argv.includes('--summary')) {
   // A conquest can end a match before Rocketry. Only games reaching each
   // milestone contribute a time for it; retain the count as its denominator.
   const milestones={};
-  for(const key of ['technology-industrial','technology-modern','civic-industrial','civic-modern','rocketry']) {
+  for(const key of ['technology-industrial','technology-modern','civic-industrial','civic-modern','rocketry','technology-future','civic-future','interstellarNavigation','participatoryBudgeting']) {
     milestones[key]=observedRounds(results.map(result=>result.first[key]));
   }
   const completed=results.filter(result=>!result.censored);

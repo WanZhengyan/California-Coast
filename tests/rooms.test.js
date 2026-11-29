@@ -863,14 +863,12 @@ test('room authority awards the selected science or conquest victory to both mem
     const write=state=>f.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(state),code);
     let state=retrieve();
     if(victoryMode==='science') {
-      const city=state.cities.find(c=>c.seat===1);
-      state.players[1].technologies=Object.keys(rules.TECHS);
+      const last='interstellarNavigation';
+      state.players[1].technologies=Object.keys(rules.TECHS).filter(id=>id!==last);
+      state.players[1].science=rules.TECHS[last].cost;
       write(state);
-      await order(await read(1),{type:'produce',city:city.id,item:'orbitalSurvey'});
-      state=retrieve();
-      const q=state.cities.find(c=>c.id===city.id).queue;
-      q.progress=q.required-1;write(state);
-      room=await order(await read(1),{type:'end'});
+      room=await order(await read(1),{type:'research',item:last});
+      assert.equal(room.game.scienceVictoryMethod,'future');
     } else {
       const capital=state.cities.find(c=>c.originalSeat===2);
       const map=rules.getMap(state);

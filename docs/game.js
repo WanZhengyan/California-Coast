@@ -18,7 +18,7 @@ import {freightExchange} from './commerce-ledger.js';
 import {ledgerBody} from './resource-ledger.js';
 import {getResourceLedger} from './rules.js';
 import {getLanguage, translate, installLanguage, languageControl, observeCityNames, setLanguage} from './i18n.js';
-import {SCIENCE_PROJECT} from './victory-rules.js';
+import {FUTURE_TECHS,FINAL_SCIENCE_TECH} from './victory-rules.js';
 import {historicalConquestResult,victoryPanel} from './victory-panel.js';
 import {modeLabels,modePicker,civilizationPicker,civilizationName,compareCivilizations,validCivilization} from './campaign-choices.js';
 import {mapPicker, sizePicker, sizeName, rivalPicker, installMapStyles} from './regions-ui.js';
@@ -1035,7 +1035,7 @@ const guideSections = {
     ['Give your capital a project', 'Open Cities in the Empire roster, select your capital and choose production. Your cities add food and production when you end your turn.'],
     ['Choose research', 'Open Technology and Civics beside the map. Choose a project in each council. Once you found your first city, your faction earns science and culture separately every turn.'],
     ['Fund a government program', 'In Civics, open Government policy. Municipal Charter unlocks Public lectures. Public Works unlocks Public contracts. Compare the gain with the cost in each city, then ratify a program. Select Full tree to see which civics unlock future policies and universities.'],
-    ['Plan your turn', 'Each turn you have two border orders. Choose a visible tile next to your land and within five hexes of one of your city centers. The tile panel shows the price to claim neutral land or contest an unguarded rival tile.']
+    ['Plan your turn', 'Each turn you have two border orders. Choose an unclaimed tile in sight, next to your land and within five hexes of one of your city centers. Its panel shows the price in gold and influence.']
   ]},
   influence: {label:'Influence', entries:[]},
   city: {label:'City growth', entries:[
@@ -1048,7 +1048,7 @@ const guideSections = {
     ['Assign citizens', 'Select your city and open Manage citizens. Food, industry and science priorities change which controlled districts are worked. Each citizen works one district or a specialist job in town. The same district cannot support two cities.'],
     ['Choose a construction tile', 'Choose a building in City production, then select one of the outlined map tiles and confirm. Municipal buildings can share the city center. Campuses need their own empty parcel. A harbor reserves a shore berth.'],
     ['Build a world wonder', 'Research Hydrographic Charts to build the California Aqueduct on flat land beside a river or working farm or orchard. Adopt California Expositions to build the Hollywood Bowl on a hill. Only the first city to finish each wonder keeps it. Rivals recover their construction deposits.'],
-    ['Change production or buy', 'The city keeps its invested production when you switch projects. Buy the remaining work for 3 gold per point in the Frontier era, 4 in the Industrial era or 5 in the Modern era. World wonders, university wonders, scenic works and Orbital Survey require city production.'],
+    ['Change production or buy', 'The city keeps its invested production when you switch projects. Buy the remaining work for 3 gold per point in the Frontier era, 4 in the Industrial era or 5 in the Modern and Future eras. World wonders, university wonders and scenic works require city production.'],
     ['Choose a building', 'Build a Granary for food or a Monument for influence from the start. Research Workshop Engineering for a Workshop, Land Surveying for a Shop or Topographic Mapping for an Academy. Each city can build one of each.'],
     ['Make room for recruits', 'Each tile holds one friendly combat unit and one civilian. Select either miniature or its name in the tile panel. To buy a combat unit, first move the military garrison out of the city center. Buying a combat ship also requires a free combat slot at the harbor. Training takes production and can deploy into an adjacent eligible tile.']
   ]},
@@ -1113,7 +1113,12 @@ function guideTopics(chapter, language, state) {
       ? 'Your side wins by controlling every original capital or by being the last side with a surviving civilization.'
       : 'Your team wins when every opposing civilization is eliminated. A rival that loses its capital stays in the game as long as it has another city or a settler.']);
     if(!state || state.victoryMode!=='conquest') entries.push(['Science victory',
-      '<span>Research Radio Networks and Motorization, then Rocketry. In City production, choose Orbital Survey. Finish it in one city to win for your entire side.</span> <strong>Production required</strong> · '+SCIENCE_PROJECT.required]);
+      state?.phase==='finished' && !state.futureCouncil ? 'Research Rocketry, then complete the Orbital Survey in one city.' :
+      '<span>After Rocketry, research these five technologies in order. Completing Interstellar Navigation wins for your entire side.</span><ol>'+
+      Object.values(FUTURE_TECHS).map(project=>'<li><span>'+project.name+'</span> · '+project.cost+' <span>science</span></li>').join('')+'</ol>']);
+  }
+  if(chapter==='research' && (!state || councilTree(state,'civic').climateCompacts)){
+    entries=[...entries,['Plan future civics','Five Future civics spend culture in sequence. Their benefits accumulate in every city, from food and housing to production, research and public revenue. Adopting the final civic keeps the campaign in play.']];
   }
   const topics=[...orders, ...entries].map(([title,detail],i)=>({
     key:'topic-'+i, title, body:typeof detail==='function'?detail(state):detail
@@ -1129,7 +1134,7 @@ function guideTopics(chapter, language, state) {
     }
   }
   if(chapter==='city') {
-    const tree=councilTree(state || {researchPace:2},'research');
+    const tree=councilTree(state || {researchPace:2,victoryMode:'standard',futureCouncil:1},'research');
     const name=value=>translate(value,language);
     for(const [item,building] of Object.entries(BUILDINGS)) {
       if(SCENIC_WORKS[item] || !building.tech || !tree[building.tech] || !(building.yields || item==='workshop' || item==='walls' || item==='modernWalls'))continue;
@@ -1150,7 +1155,7 @@ export function gameGuideIndex(state) {
 }
 
 function civilWonderTopics(state) {
-  const source=state || {researchPace:2};
+  const source=state || {researchPace:2,victoryMode:'standard',futureCouncil:1};
   return Object.entries(CIVIL_WONDERS).map(([id,work])=>{
     const gate=councilTree(source,work.tech?'research':'civics')[work.tech || work.civic]?.name;
     const facts=[gate && '<span>'+escapeHTML(gate)+'</span>',work.required+' <span>production</span>',
@@ -1388,9 +1393,9 @@ function modalAction(act) {
     }
     return;
   }
-  if(act==='plan-rocketry'){
+  if(act==='plan-future'){
     dismissDialog();
-    document.dispatchEvent(new CustomEvent('civitas-plan-research',{detail:{item:'rocketry'}}));
+    document.dispatchEvent(new CustomEvent('civitas-plan-research',{detail:{item:FINAL_SCIENCE_TECH}}));
     return;
   }
   if(act==='battle-reports'){dismissDialog();document.dispatchEvent(new Event('civitas-battle-history'));return;}

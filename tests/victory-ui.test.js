@@ -34,42 +34,31 @@ test('a seat can relinquish a civilization without reserving it on behalf of ano
   assert.ok(changeRoomSetup(setup,'seat-civilization-0','arroyo'));
 });
 
-test('science-only victory progress follows a real launch, respects fog, and translates the public result',()=>{
+test('the victory screen shows each milestone, a private forecast and the correct modern or archived result',()=>{
   let state=createGame([{name:'Host',civilization:'arroyo'},{name:'Guest'}],'la',{seed:39,victoryMode:'science'});
   const view=seat=>victoryPanel(campaignView(state,seat),seat,encodeURIComponent);
-  assert.match(view(0),new RegExp('0 / '+SCIENCE_PROJECT.required));
-  assert.doesNotMatch(view(0),/Opposing civilizations|capitals confirmed|round 30|civic target/);
-  assert.match(view(0),/data-act="plan-rocketry"/);
-  assert.equal(translate('Plan Rocketry','zh-CN'),'规划火箭技术路线');
+  assert.match(view(0),/0 \/ 5/);
+  assert.match(view(0),/Orbital Systems/);
+  assert.match(view(0),/data-act="plan-future"/);
+  assert.doesNotMatch(view(0),/Opposing civilizations|Orbital Survey/);
   state=applyAction(state,0,{type:'found',unit:state.units[0].id});
-  const city=state.cities[0].id;
-  state.players[0].technologies.push('industry','tactics','steam','ballistics','radio','motorization');
-  state.players[0].science=getResearchOptions(state,0).find(o=>o.item==='rocketry').cost;
-  state=applyAction(state,0,{type:'research',item:'rocketry'});
-  assert.doesNotMatch(view(0),/data-act="plan-rocketry"/);
-  const launch=getProductionOptions(state,city,{replace:true}).find(o=>o.item===SCIENCE_PROJECT.id);
-  const buttons=orderButtons(launch,true);
-  assert.match(buttons,/data-produce="orbitalSurvey"/);
-  assert.doesNotMatch(buttons,/data-buy/);
-  state=applyAction(state,0,{type:'produce',city,item:SCIENCE_PROJECT.id});
-  assert.match(view(0),/Launch city/);
-  assert.doesNotMatch(view(1),/Launch city/);
-  state=applyAction(applyAction(state,0,{type:'end'}),1,{type:'end'});
-  const invested=state.cities[0].queue.progress;
-  assert.ok(invested>0);
-  state=applyAction(state,0,{type:'switchProduction',city,item:'builder',expected:state.cities[0].productionRevision});
-  assert.match(view(0),/Paused project/);
-  assert.match(view(0),new RegExp(invested+' / '+SCIENCE_PROJECT.required));
-  assert.doesNotMatch(view(1),/Paused project/);
-  assert.equal(translate('Paused project','zh-CN'),'暂停的发射项目');
-  state=applyAction(state,0,{type:'switchProduction',city,item:SCIENCE_PROJECT.id,expected:state.cities[0].productionRevision});
-  assert.match(view(0),/Launch city/);
-  for(let n=0;n<40 && state.phase==='playing';n++) state=applyAction(state,state.turn,{type:'end'});
-  assert.equal(state.victoryReason,'science');
-  assert.match(view(0),/The winning side completed the Orbital Survey/);
+  state.players[0].technologies.push('rocketry');
+  state.players[0].science=360;
+  state=applyAction(state,0,{type:'research',item:'orbitalSystems'});
+  assert.match(view(0),/1 \/ 5/);assert.match(view(0),/Estimated turns at current income/);
+  assert.match(view(1),/0 \/ 5/);assert.doesNotMatch(view(1),/Estimated turns/);
+  assert.equal(translate('Interstellar Navigation','zh-CN'),'星际导航');
+  for(const next of getResearchOptions(state,0).filter(option=>option.era==='future' && !option.completed)){
+    state.players[0].science=next.cost;
+    state=applyAction(state,0,{type:'research',item:next.item});
+  }
+  assert.match(view(0),/The winning side completed Interstellar Navigation/);
+  assert.match(view(0),/5 \/ 5/);
   assert.match(view(1),/Campaign ended/);
-  assert.match(view(0),new RegExp(SCIENCE_PROJECT.required+' / '+SCIENCE_PROJECT.required));
   assert.equal(translate(state.log.at(-1).text,'zh-CN'),'阿罗约同盟取得了科技胜利。');
+  delete state.futureCouncil;delete state.scienceVictoryMethod;
+  assert.match(view(0),/The winning side completed the Orbital Survey/);
+  assert.doesNotMatch(view(0),/Future discoveries/);
 });
 
 test('conquest counts opposing civilizations from public status, even after all capitals change hands',()=>{

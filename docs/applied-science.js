@@ -1,5 +1,5 @@
 import {trainedAs} from './unit-service.js';
-import {allowsScience} from './victory-rules.js';
+import {allowsScience,FINAL_SCIENCE_TECH} from './victory-rules.js';
 // Technology IDs are persisted with each civilization. The branch catalog also
 // supplies English labels and effects to the research council.
 export const appliedScience = {
@@ -37,7 +37,7 @@ export const appliedScience = {
 // depend only on holdings, formations and wounded units the governor can see.
 export function nextTechnology(state, seat, threatened, tree) {
   const known=new Set(state.players[seat].technologies);
-  if (state.researchPace===2 && state.victoryMode==='science') {
+  if (tree[FINAL_SCIENCE_TECH] && (state.victoryMode==='science' || known.has('rocketry'))) {
     if (threatened && !known.has('tactics')) return 'tactics';
     // Follow the actual launch dependencies. The available-project list alone
     // can send a governor through unrelated branches when its goal is locked.
@@ -49,7 +49,7 @@ export function nextTechnology(state, seat, threatened, tree) {
       }
       return id;
     }
-    const next=nextRequired('rocketry');
+    const next=nextRequired(FINAL_SCIENCE_TECH);
     if (next)return next;
   }
   const cities=state.cities.filter(city=>city.seat===seat);

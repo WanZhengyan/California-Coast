@@ -1,6 +1,6 @@
 import {drillAttack,drillDefense,recordExperience,attackTrainingNote,counterTrainingNote} from './combat-training.js';
 import {fieldPosition} from './field-position.js';
-import {attackMode} from './attack-mode.js';
+import {attackMode,currentAttackStrength} from './attack-mode.js';
 import {prepareBattle} from './battle-reports.js';
 import {sameTeam} from './teams.js';
 
@@ -53,7 +53,7 @@ export function wildForecast(unit,definition,target,state={}) {
   const mode=attackMode(definition);
   const occupies=mode==='melee' && definition.captures===true;
   const assault=drillAttack(state,unit), guard=drillDefense(state,unit);
-  const hit=Math.max(1,Math.round(definition.strength*(.75+.25*unit.hp/unit.maxHp))+assault);
+  const hit=Math.max(1,currentAttackStrength(unit,definition)+assault);
   const retaliation=mode==='melee' ? Math.min(unit.hp,Math.max(0,WILDS[target.type].strength-guard)) : 0;
   const notes=[];
   if (assault) notes.push(attackTrainingNote);

@@ -6,7 +6,7 @@ const premiums={
 };
 export function councilProjectCost(state,focus,tree,item) {
   const project=tree[item];
-  if(state.researchPace!==1)return project.cost;
+  if(state.researchPace!==1 || project.era==='future')return project.cost;
   const prices=premiums[focus],prerequisites=project.requires;
   const eraPrice=prices[project.era] || 0;
   const branchPrice=Math.max(0,prerequisites.length-1)*prices.branch;

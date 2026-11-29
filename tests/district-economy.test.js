@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {applyAction,campaignView,chooseBotAction,createGame,getActions,getMap,getStats,migrateGame} from '../docs/rules.js';
+import {applyAction,campaignView,chooseBotAction,createGame,getActions,getBorderCharter,getCityExpansions,getMap,getStats,migrateGame} from '../docs/rules.js';
+import {borderFee} from '../docs/city-expansion.js';
+import {captureRoomOrder} from '../docs/room-turn.js';
 import {createClassicGame} from './classic-game.js';
+import {roomFixture} from './room-fixture.js';
 import {influencePanelModel,influencePanelHtml} from '../docs/influence-panel.js';
 
 function founded(region='la') {
@@ -39,23 +42,34 @@ test('a selected neutral border tile still costs four gold and one order',()=>{
   }
 });
 
-test('the influence panel and rules quote the same border price even on previously upgraded land',()=>{
-  const state=founded(), frontier=campaignView(state,0).intel.districtChoices[0];
-  state.board[frontier].owner=1;
-  state.players[0].influence=9;
-  for(const level of [0,3]) {
-    state.board[frontier].level=level;
-    const view=campaignView(state,0);
-    const model=influencePanelModel({state:view,seat:0},'en'), panelOffer=model.cards.find(c=>c.id==='contest').selected;
-    assert.deepEqual(getActions(view,0,frontier)[0].cost,{capital:4,influence:7});
-    assert.equal(panelOffer.cost,7);
-    assert.equal(panelOffer.gold,4);
-    assert.match(influencePanelHtml(model,'en'),/7 influence \+ 4 gold/);
-    const contested=applyAction(state,0,panelOffer.action);
-    assert.equal(contested.board[frontier].owner,0);
-    assert.equal(contested.board[frontier].level,level);
-    assert.equal(contested.players[0].influence,state.players[0].influence-7);
-    assert.equal(contested.actionsLeft,state.actionsLeft-1);
+test('foreign holdings are absent from border quotes, map actions and both language panels',()=>{
+  for(const legacy of [false,true]){
+    const state=founded(),frontier=campaignView(state,0).intel.districtChoices[0];
+    if(legacy)delete state.warSupportRules;
+    const city=state.cities[0];
+    state.board[frontier].owner=1;
+    state.players[0].influence=200;
+    for(const level of [0,3]){
+      state.board[frontier].level=level;
+      const snapshot=structuredClone(state),view=campaignView(state,0);
+      assert.equal(borderFee(state,0,city,frontier,'claim'),null);
+      assert.deepEqual(getActions(state,0,frontier),[]);
+      assert.deepEqual(getActions(view,0,frontier),[]);
+      assert(!view.intel.districtChoices.includes(frontier));
+      for(const lang of ['en','zh-CN']){
+        const panel=influencePanelModel({state:view,seat:0},lang);
+        assert(!panel.cards.some(card=>card.id==='contest'));
+        assert(panel.cards.flatMap(card=>card.options).every(option=>option.tile!==frontier));
+        assert.doesNotMatch(influencePanelHtml(panel,lang),/Contest a border district|争夺边境地块/);
+      }
+      for(const type of ['claim','contest','charterBorder']){
+        assert.throws(()=>applyAction(state,0,{type,city:city.id,tile:frontier}));
+        assert.deepEqual(state,snapshot);
+      }
+      const resumed=migrateGame(JSON.parse(JSON.stringify(state)));
+      assert.equal(resumed.board[frontier].owner,1);
+      assert.deepEqual(getActions(resumed,0,frontier),[]);
+    }
   }
 });
 
@@ -77,7 +91,7 @@ test('old district investments survive reload, keep their terrain income and pay
   }
 });
 
-test('easy claims neutral land and stops at a rival border while other governors may contest',()=>{
+test('all three governor difficulties claim neutral land and stop at a rival border',()=>{
   const state=createClassicGame(['West','East']);
   state.units=[];
   Object.assign(state.players[0],{research:'industry',civic:'charter',policyRound:state.round,capital:30,influence:30});
@@ -89,10 +103,47 @@ test('easy claims neutral land and stops at a rival border while other governors
     assert.doesNotThrow(()=>applyAction(state,0,decision));
   }
   for(const id of campaignView(state,0).intel.visible) if(state.board[id].owner===null) state.board[id].owner=1;
-  assert.deepEqual(chooseBotAction(state,'easy'),{type:'end'});
-  for(const level of ['normal','hard']) {
-    const order=chooseBotAction(state,level);
-    assert.equal(order.type,'contest');
-    assert.doesNotThrow(()=>applyAction(state,0,order));
+  for(const level of ['easy','normal','hard'])assert.deepEqual(chooseBotAction(state,level),{type:'end'});
+});
+
+test('the room rejects a stale neutral parcel and legacy contest for human and agent without billing either seat',async t=>{
+  const api=roomFixture(t);
+  const host=await api.call('POST',{op:'create',name:'Organizer',hostRole:'organizer',
+    seats:[{kind:'human',team:0},{kind:'agent',team:1}]},null,201);
+  const code=host.room.code,tokens=[];
+  for(const [name,controller] of [['Human','human'],['Agent','agent']]){
+    const actor=await api.call('POST',{op:'join',code,name,controller});
+    tokens.push(actor.token);
+  }
+  await api.launch(code,host.token);
+  const read=async seat=>(await api.call('GET',{code},tokens[seat])).room;
+  const save=api.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?');
+  for(const seat of [0,1]){
+    let s=createGame(['Human','Agent'],'la',{seed:417005,warSupportRules:seat===0});
+    s.turn=seat;
+    s=applyAction(s,seat,{type:'found',unit:s.units.find(u=>u.seat===seat).id});
+    s.players[seat].capital=100;s.players[seat].influence=100;
+    const city=s.cities.find(c=>c.seat===seat),plans=getCityExpansions(s,seat);
+    const {tile}=getBorderCharter(s,seat,city.id,plans);
+    assert.ok(tile);
+    save.run(JSON.stringify(s),code);
+    const initial=await read(seat),order=type=>captureRoomOrder(initial,{type,tile,city:city.id});
+    assert(initial.game.intel.districtChoices.includes(tile));
+    // A delayed client still has the old neutral quote when the room loads the new owner.
+    s.board[tile]={...s.board[tile],owner:1-seat};
+    save.run(JSON.stringify(s),code);
+    assert.equal(getBorderCharter(s,seat,city.id,plans).tile,null);
+    for(const type of ['claim','contest','charterBorder'])
+      await api.call('POST',order(type),tokens[seat],422);
+    const current=await read(seat);
+    assert.equal(current.revision,initial.revision);
+    assert.equal(current.game.board[tile].owner,1-seat);
+    assert.deepEqual(current.orderReceipts,initial.orderReceipts);
+    assert.equal(current.game.players[seat].capital,100);
+    assert.equal(current.game.players[seat].influence,100);
+    assert.equal(current.game.actionsLeft,initial.game.actionsLeft);
+    assert(!current.game.intel.districtChoices.includes(tile));
+    const alternative=getBorderCharter(current.game,seat,city.id);
+    if(alternative.tile)assert.equal(current.game.board[alternative.tile].owner,null);
   }
 });

@@ -43,16 +43,15 @@ function influenceOrders(view,lang) {
       ? L('Requires '+t(CIVICS[o.civic].name)+'.','需要先完成「'+t(CIVICS[o.civic].name)+'」。') : t(o.reason),
     cost:o.fee,action:{type:'policy',item:o.id}
   }));
-  const claims=[],contests=[];
+  const claims=[];
   for (const id of state.intel?.visible || []) {
-    if (state.board[id]?.owner===seat || !map.neighbors(id).some(tile=>state.board[tile]?.owner===seat)) continue;
+    if (state.board[id]?.owner!==null || !map.neighbors(id).some(tile=>state.board[tile]?.owner===seat)) continue;
     const [order]=getActions(state,seat,id);
     if (!order) continue;
-    const options=order.type==='claim'?claims:contests;
     const city=cities.find(c=>c.id===order.city);
     const distance=city && hexDistance(city.tile,id);
     const detail=city ? L(distance+' '+(distance===1?'hex':'hexes')+' from '+cityName(city)+'.','距'+cityName(city)+' '+distance+' 格。') : '';
-    options.push({key:id,target:parcelName(id),tile:id,cost:order.cost.influence,gold:order.cost.capital,reason:t(order.reason),detail,
+    claims.push({key:id,target:parcelName(id),tile:id,cost:order.cost.influence,gold:order.cost.capital,reason:t(order.reason),detail,
       action:{type:order.type,tile:id}});
   }
   const soloOnly = state.practice || state.players.length === 1;
@@ -60,15 +59,13 @@ function influenceOrders(view,lang) {
   return [
     {id:'border',title:L('Expand borders now','提前扩张'),description:L('Once per city each round, take its next growth parcel immediately. The frontier extends up to five hexes from the city center.','每座城市每轮可立即取得下一块自然扩张地块。扩张范围最远到市中心外五格。')+landPrice,button:L('Expand now','立即扩张'),
       empty:L('Found your first city to see the district it can annex.','先建立首都，即可看到可以纳入领土的地块。'),options:borders},
-    {id:'claim',title:L('Buy neutral land','购买中立地块'),description:L('Choose a visible neutral parcel next to your land and within five hexes of one of your cities. Uses one border order.','选择紧邻己方领土、距任一己方城市不超过五格的可见中立地块。消耗一次边境指令。')+landPrice,button:t('Claim district'),
+    {id:'claim',title:L('Buy neutral land','购买中立地块'),description:L('Choose an unclaimed parcel in sight, next to your land and within five hexes of one of your cities. Uses one border order.','选择紧邻己方领土、距任一己方城市不超过五格的可见中立地块。消耗一次边境指令。')+landPrice,button:t('Claim district'),
       empty:L('No neutral parcel is visible along your border.','你的边界上没有可见的中立地块。'),options:claims},
     ...(state.warSupportRules===1 && !soloOnly?[{id:'war',title:L('War support','战争支持度'),description:warSupportRulesText(lang),
       button:L('Review war support','查看战争支持度'),empty:L('Meet a rival to review war mobilization.','接触一个对手后可查看战争动员。'),options:fronts}]:[]),
     {id:'mission',title:L('Send a delegation','派遣使团'),description:L('See a rival’s era and total city count for three rounds.','在三轮内查看对方所处的时代和城市总数。'),button:L('Send delegation','派遣使团'),
       empty:soloOnly?L('This practice campaign has no rival.','本场单人练习没有对手。'):L('Explore until you meet a rival civilization.','先探索地图，接触另一个文明。'),options:missions},
-    {id:'policy',title:L('Change policy','调整政策'),description:L('Your first vote is free. Later changes cost influence and are limited to one per round.','第一次颁布政策免费，此后更换需花影响力，每轮限一次。'),button:L('Enact policy','颁布政策'),options:policies},
-    {id:'contest',title:L('Contest a border district','争夺边境地块'),description:L('Take an unguarded rival parcel beside your land and within five hexes of one of your cities. Uses one border order.','选择紧邻己方领土、距任一己方城市不超过五格且无人守卫的敌方地块。消耗一次边境指令。'),button:t('Contest district'),
-      empty:soloOnly?L('This practice campaign has no rival territory.','本场单人练习没有敌方领土。'):L('No eligible rival district is visible along your border.','当前边境视野内没有可以争夺的敌方地块。'),options:contests}
+    {id:'policy',title:L('Change policy','调整政策'),description:L('Your first vote is free. Later changes cost influence and are limited to one per round.','第一次颁布政策免费，此后更换需花影响力，每轮限一次。'),button:L('Enact policy','颁布政策'),options:policies}
   ];
 }
 
@@ -76,7 +73,7 @@ const sources = {
   trait:['Civilization trait','文明特性'],
   settlement:['Settled civilization','文明定居'],territory:['Territory size','领土规模'],development:['Settled land','已定居土地'],
   monuments:['Monuments','纪念碑'],civics:['Civics research','市政学研究'],festivals:['Festivals','节庆'],charters:['City charters','城市特许状'],
-  atlases:['Published atlases','已出版的地图集'],exposition:['Exposition campuses','博览会大学园区'],portDues:['Port concessions','港口特许经营']
+  participatoryBudgeting:['Participatory Budgeting','参与式预算'],atlases:['Published atlases','已出版的地图集'],exposition:['Exposition campuses','博览会大学园区'],portDues:['Port concessions','港口特许经营']
 };
 
 export function influencePanelModel(view,lang,selections={}) {

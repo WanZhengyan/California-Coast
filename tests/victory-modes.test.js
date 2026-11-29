@@ -25,44 +25,60 @@ test('old saved rules remain separate from new default standard',()=>{
   assert.equal(applyAction(applyAction(old,0,{type:'end'}),1,{type:'end'}).victoryReason,'civic');
 });
 import {getProductionOptions,getResearchOptions} from '../docs/rules.js';
-import {SCIENCE_PROJECT,scienceProgress} from '../docs/victory-rules.js';
+import {SCIENCE_PROJECT,scienceProgress,FUTURE_TECH_IDS} from '../docs/victory-rules.js';
 
-test('Rocketry unlocks a sixty-production orbital project with no purchase or parcel',()=>{
-  let s=createGame(duo,'la',{seed:39,victoryMode:'science'});
-  s=applyAction(s,0,{type:'found',unit:s.units[0].id});const city=s.cities[0].id;
-  const option=state=>getProductionOptions(state,city,{replace:true}).find(o=>o.item===SCIENCE_PROJECT.id);
-  assert.equal(option(s),undefined);
-  assert.equal(getResearchOptions(s,0).find(t=>t.item==='rocketry').locked,true);
-  s.players[0].technologies.push('industry','tactics','steam','ballistics','radio','motorization');
-  s.players[0].science=getResearchOptions(s,0).find(o=>o.item==='rocketry').cost;s.players[0].capital=10000;
-  s=applyAction(s,0,{type:'research',item:'rocketry'});
-  assert.equal(option(s).kind,'project');assert.equal(option(s).required,60);assert.equal(option(s).buyEnabled,false);
-  assert.throws(()=>applyAction(s,0,{type:'buyProduction',city,item:'orbitalSurvey',expected:0,gold:120}));
-  assert.throws(()=>applyAction(s,0,{type:'produce',city,item:'orbitalSurvey',site:s.cities[0].tile}));
-  s=applyAction(s,0,{type:'produce',city,item:'orbitalSurvey'});
-  const viewed=campaignView(s,0);assert.equal(scienceProgress(viewed,0).cityName,s.cities[0].name);
-  assert.equal(scienceProgress(campaignView(s,1),0),null);
-  for(let n=0;n<30 && s.phase==='playing';n++)s=applyAction(s,s.turn,{type:'end'});
-  assert.equal(s.victoryReason,'science');assert.deepEqual(s.winners,[0]);assert.equal(scienceProgress(s,0).production,SCIENCE_PROJECT.required);
-  assert(!s.cities[0].buildings.includes('orbitalSurvey'));
-  assert.match(s.log.at(-1).text,/won a science victory\.$/);
+test('Rocketry opens five fixed-price discoveries in active games across all saved research paces',()=>{
+  for(const researchPace of [0,1,2]){
+    let s=createGame(duo,'la',{seed:39,victoryMode:'science',researchPace});
+    delete s.futureCouncil;
+    s=applyAction(s,0,{type:'found',unit:s.units[0].id});
+    const city=s.cities[0].id;
+    s.players[0].technologies.push('radio','motorization','industry');
+    assert.equal(s.futureCouncil,1);
+    const future=state=>getResearchOptions(state,0).filter(t=>t.era==='future');
+    assert.deepEqual(future(s).map(t=>t.cost),[360,460,580,720,880]);
+    assert(future(s).every(option=>option.locked));
+    s.players[0].science=getResearchOptions(s,0).find(option=>option.item==='rocketry').cost;
+    s=applyAction(s,0,{type:'research',item:'rocketry'});
+    assert(!getProductionOptions(s,city).some(option=>option.item==='orbitalSurvey'));
+    assert.throws(()=>applyAction(s,0,{type:'produce',city,item:'orbitalSurvey'}));
+    for(const [i,id] of FUTURE_TECH_IDS.entries()){
+      const available=future(s).filter(option=>option.enabled);
+      assert.deepEqual(available.map(option=>option.item),[id]);
+      s.players[0].science=available[0].cost+7;
+      s=applyAction(s,0,{type:'research',item:id});
+      assert.equal(s.players[0].science,7);
+      assert.equal(scienceProgress(campaignView(s,0),0).completedFuture,i+1);
+      assert.equal(scienceProgress(campaignView(s,1),0),null);
+      assert.equal(s.phase,i===4?'finished':'playing');
+    }
+    assert.equal(s.victoryReason,'science');
+    assert.deepEqual(s.winners,[0]);
+    assert.equal(campaignView(s,1).scienceVictoryMethod,'future');
+  }
 });
 
-test('an allied launch wins for all members, and conquest and historic games never offer the orbital project',()=>{
-  let s=createGame([{name:'A'},{name:'B'},{name:'C'}],'sf',{seed:7,victoryMode:'standard',teams:[0,1,0],simultaneousTeams:true});
+test('the final future discovery is individual and wins for every ally on its harvest',()=>{
+  let s=createGame(['A','B','C'],'sf',{seed:7,victoryMode:'standard',teams:[0,1,0],simultaneousTeams:true});
   s=applyAction(s,2,{type:'found',unit:s.units.find(u=>u.seat===2).id});
-  s.players[2].technologies.push('rocketry');const city=s.cities[0].id;
-  s=applyAction(s,2,{type:'produce',city,item:'orbitalSurvey'});s.cities[0].queue.progress=SCIENCE_PROJECT.required-1;
-  s=applyAction(s,2,{type:'end'});assert.equal(s.victoryReason,'science');assert.deepEqual(s.winners,[0,2]);
+  s.players[0].technologies.push(...FUTURE_TECH_IDS.slice(0,4));
+  s.players[2].technologies.push('rocketry');
+  assert.throws(()=>applyAction(s,2,{type:'research',item:'interstellarNavigation'}));
+  s.players[2].technologies.push(...FUTURE_TECH_IDS.slice(0,4));
+  s.players[2].science=879;
+  s=applyAction(s,2,{type:'research',item:'interstellarNavigation'});
+  assert.equal(s.phase,'playing');
+  s=applyAction(s,2,{type:'end'});
+  assert.equal(s.victoryReason,'science');assert.deepEqual(s.winners,[0,2]);
   assert.equal(s.log.at(-1).text,'Team A won a science victory.');
   for(const settings of [{victoryMode:'conquest'},{legacyVictory:true}]){
     let old=createGame(duo,'sf',{seed:7,...settings});old=applyAction(old,0,{type:'found',unit:old.units[0].id});
     old.players[0].technologies.push('rocketry');
     assert(!getProductionOptions(old,old.cities[0].id).some(x=>x.item==='orbitalSurvey'));
-    assert(!getResearchOptions(old,0).some(x=>x.item==='rocketry'));
+    assert(!getResearchOptions(old,0).some(x=>x.item==='rocketry' || x.era==='future'));
+    assert.throws(()=>applyAction(old,0,{type:'research',item:'orbitalSystems'}));
   }
 });
-
 
 function addMilitia(state,seat,target) {
   const map=getMap(state);
@@ -125,15 +141,15 @@ test('holding all original capitals cannot win while another civilization still 
   assert.equal(s.phase,'finished');assert.equal(s.victoryReason,'conquest');
   assert.deepEqual(s.winners,[0]);
 });
-test('an autonomous science campaign researches, produces and launches from the untouched settler opening',()=>{
+test('an autonomous science campaign researches all five future discoveries from the untouched settler opening',()=>{
   let state=createGame(duo,'sd',{seed:417005,victoryMode:'science'});
   const milestones=new Set();
-  for(let order=0;order<1500 && state.phase==='playing';order++){
+  for(let order=0;order<3500 && state.phase==='playing';order++){
     const action=chooseBotAction(state);
     milestones.add(action.type+'/'+action.item);
     state=applyAction(state,state.turn,action);
   }
-  assert(milestones.has('research/rocketry'));assert(milestones.has('produce/orbitalSurvey') || milestones.has('switchProduction/orbitalSurvey'));
+  assert(milestones.has('research/rocketry'));for(const id of FUTURE_TECH_IDS)assert(milestones.has('research/'+id));
   assert.equal(state.victoryReason,'science');
 });
 
@@ -143,7 +159,9 @@ test('switching a city away from its launch preserves private, resumable mission
   s=applyAction(s,0,{type:'found',unit:s.units[0].id});
   const city=s.cities[0].id, name=s.cities[0].name;
   s.players[0].technologies.push('rocketry');
-  s=applyAction(s,0,{type:'produce',city,item:'orbitalSurvey'});
+  delete s.futureCouncil;
+  s.cities[0].productionRevision=1;
+  s.cities[0].queue={item:'orbitalSurvey',required:60,progress:0};
   s=applyAction(applyAction(s,0,{type:'end'}),1,{type:'end'});
   const earned=s.cities[0].queue.progress;
   assert(earned>0);
@@ -161,4 +179,10 @@ test('switching a city away from its launch preserves private, resumable mission
   switchTo('orbitalSurvey');
   const resumed=scienceProgress(campaignView(s,0),0);
   assert.equal(resumed.production,earned);assert.equal(resumed.paused,false);
+  s.cities[0].queue.progress=59;
+  const initial=s.players[0].science, income=getStats(s,0).scienceIncome;
+  s=applyAction(s,0,{type:'end'});
+  assert.equal(s.phase,'playing');assert.equal(s.players[0].science,initial+income+60);
+  assert.equal(s.cities[0].queue,null);
+  assert(!getProductionOptions(s,city).some(o=>o.item===SCIENCE_PROJECT.id));
 });

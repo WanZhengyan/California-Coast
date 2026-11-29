@@ -100,11 +100,13 @@ test('recovery advice compares the two real health forecasts before consuming mo
   u.resting=true;assert.ok(!read(s).some(r=>r.desk==='recovery'));
 });
 
-test('the launch office compares construction sites only in campaigns that permit a science victory',()=>{
-  const s=capital(),c=s.cities[0];s.victoryMode='science';s.players[0].technologies=['rocketry'];
-  const choice=read(s).find(r=>r.desk==='launch');assert.equal(choice.link.city,c.id);assert.match(choice.detail,/0\/60/);
-  c.queue={item:'orbitalSurvey',progress:38,required:60};assert.match(read(s).find(r=>r.desk==='launch').detail,/38\/60/);
-  s.victoryMode='conquest';assert.ok(!read(s).some(r=>r.desk==='launch'));
+test('the science victory adviser quotes the next future discovery in eligible campaigns',()=>{
+  const s=capital();s.victoryMode='science';s.players[0].technologies=['rocketry'];
+  const choice=read(s).find(r=>r.desk==='scienceVictory');
+  assert.deepEqual(choice.link,{kind:'research',item:'orbitalSystems'});assert.match(choice.detail,/360 science/);
+  s.players[0].technologies.push('orbitalSystems');
+  assert.match(read(s).find(r=>r.desk==='scienceVictory').detail,/1\/5.+460 science/);
+  s.victoryMode='conquest';assert.ok(!read(s).some(r=>r.desk==='scienceVictory'));
 });
 
 test('priority briefing caps its list, keeps each department accessible and handles quiet turns',async()=>{

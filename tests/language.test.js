@@ -84,7 +84,7 @@ test('city ownership, district decisions and the map key use distinct terms in b
   const terms={
     'City':'城市','Landmark':'地标','Original capital':'初始首府','Captured original capital':'已易主的初始首府',
     'Controlled by':'当前控制方','Original capital of':'建都阵营','District':'地区',
-    'Claim district':'拓展领土','Contest district':'争夺地区',
+    'Claim district':'拓展领土','This land is controlled by another civilization. Border orders require unclaimed land.':'这块土地已由其他文明控制。边境指令只适用于无主地块。',
     '1 border order':'1 次边境指令','1 border order remains this turn.':'本回合还可下达 1 次边境指令。',
     'Capital per turn':'每回合资金收入','Influence per turn':'每回合影响力收入',
     'Your capital city':'己方首府','Rival capital city':'敌方首府','Map key':'地图图例',

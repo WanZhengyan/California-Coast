@@ -1,6 +1,6 @@
 import {getLanguage,translate} from './i18n.js';
 
-const eras=['frontier','industrial','modern'];
+const eras=['frontier','industrial','modern','future'];
 const esc=v=>String(v).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const L=(en,zh)=>getLanguage()==='zh-CN'?zh:en;
 const txt=v=>esc(translate(v));

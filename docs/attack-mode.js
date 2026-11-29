@@ -5,6 +5,12 @@ export function attackMode(definition) {
   return definition.domain==='sea' || definition.range>1 ? 'ranged' : 'melee';
 }
 
+// Base attack before battlefield, training and research modifiers.
+export function currentAttackStrength(unit,definition) {
+  const maxHp=unit.maxHp ?? definition.maxHp;
+  return Math.round(definition.strength*(0.75+0.25*(unit.hp??maxHp)/maxHp));
+}
+
 export function witnessedMode(report,definitions) {
   // Early saves have no explicit mode. A seat that saw the attacker may
   // reconstruct it from the recorded unit type, never from the current map.

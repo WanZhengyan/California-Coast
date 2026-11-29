@@ -2,6 +2,14 @@
 
 ## v7.4.0 campaign checks
 
+### Future councils, territory and the treasury
+
+Three single-city research campaigns completed the full 3,000-science sequence. Los Angeles won on harvest in round 380, San Francisco won by allocating its saved science in round 248, and San Diego finished in round 327 with its ally sharing the victory. In three separate campaigns, the fifth civic retained the playing phase and delivered the quoted yields. Two more matches used separate authenticated seats and the room API. San Francisco reached the fifth discovery in round 353 and San Diego in round 236.
+
+We reloaded three campaigns saved by the previous build. A running and a paused Orbital Survey each kept 9 of 60 production and finished for 60 science. A finished game continued to identify its historical Orbital Survey victory. Human and external-agent room credentials could not acquire a parcel that had passed into another civilization’s control. Rejected orders preserved the turn, resources and owner.
+
+### Earlier Barracks and navigation build
+
 We exercised research, construction and diplomacy from legal openings on all three California maps. The playing seats earned their science, culture, gold and influence. For the room checks, each seat used its own HTTP credential and private map.
 
 We also replayed the same 18 governor openings twice on each release. Across three maps, two to four seats and two opening strategies, the median victory moved from round 33 on v7.3.1 to round 40 on v7.4.0. Each release produced 16 science victories and two conquests. Every repeated opening reproduced its outcome and action hash.

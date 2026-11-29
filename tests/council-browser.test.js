@@ -3,13 +3,12 @@ import assert from 'node:assert/strict';
 import {applyAction,createGame,getResearchOptions,getCivicOptions,getStats,BUILDINGS,UNIT_TYPES} from '../docs/rules.js';
 import {WONDERS} from '../docs/wonders.js';
 import {POLICIES} from '../docs/policy.js';
-import {SCIENCE_PROJECT} from '../docs/victory-rules.js';
 import {councilOverview,initialCouncilView,matchesCouncilView,navigateCouncilButtons,renderCouncilBrowser} from '../docs/research-catalog.js';
 import {setLanguage} from '../docs/i18n.js';
 import {renderCouncilPath} from '../docs/council-path.js';
 import {councilGraphRows,councilEdgePath} from '../docs/council-graph.js';
 
-const catalog={buildings:Object.fromEntries(Object.entries(BUILDINGS).filter(([id])=>!WONDERS[id])),units:UNIT_TYPES,universities:WONDERS,policies:POLICIES,projects:{orbitalSurvey:SCIENCE_PROJECT}};
+const catalog={buildings:Object.fromEntries(Object.entries(BUILDINGS).filter(([id])=>!WONDERS[id])),units:UNIT_TYPES,universities:WONDERS,policies:POLICIES,projects:{}};
 const full={mode:'all',era:''};
 function opening(){
   const game=createGame([{name:'Player'}],'la',{seed:624101,mapSize:'large',practice:true});
@@ -58,6 +57,8 @@ test('each council shows actual unlocks from its own track, policies and success
   assert.match(card(science,'steam'),/Shipyard/);
   assert.match(card(science,'steam'),/Field Artillery/);
   assert.match(card(science,'steam'),/Caltech/);
+  assert.match(card(science,'rocketry'),/Orbital Systems/);
+  assert.doesNotMatch(card(science,'rocketry'),/Orbital Survey/);
   assert.match(card(civics,'charter'),/Public lectures/);
   assert.match(card(civics,'mutualAid'),/Pike Guard/);
   assert.match(card(civics,'publicWorks'),/Residential quarter/);
@@ -107,7 +108,7 @@ test('both vertical trees draw every real prerequisite exactly once and above it
   for(const pace of [1,2])for(const track of ['research','civic']){
     const state=opening();state.researchPace=pace;
     const c=council(state,track), html=renderCouncilBrowser(c,full,catalog,true);
-    const {rows,width}=councilGraphRows(c.options,['frontier','industrial','modern']);
+    const {rows,width}=councilGraphRows(c.options,['frontier','industrial','modern','future']);
     const rank=new Map(rows.flatMap((row,i)=>row.nodes.map(({option})=>[option.item,i])));
     const edges=Array.from(html.matchAll(/data-from="([^"]+)" data-to="([^"]+)"/g),m=>m[1]+'>'+m[2]);
     assert.deepEqual(edges.sort(),c.options.flatMap(o=>o.requires.map(id=>id+'>'+o.item)).sort());

@@ -5,7 +5,7 @@ import {roomSeatTurn} from './room-turn.js';
 const departments=[
   {id:'cities',names:['Cities','城市'],desks:['food','housing','industry','settle']},
   {id:'economy',names:['Economy','经济'],desks:['supplies','treasury','borders','coast']},
-  {id:'knowledge',names:['Councils','议会'],desks:['science','civic','launch']},
+  {id:'knowledge',names:['Councils','议会'],desks:['science','civic','scienceVictory']},
   {id:'field',names:['Field orders','野外行动'],desks:['improve','explore','recovery']}
 ];
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

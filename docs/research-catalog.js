@@ -4,7 +4,7 @@ import {councilGraphRows} from './council-graph.js';
 const L=(en,zh)=>getLanguage()==='zh-CN'?zh:en;
 const esc=value=>String(value??'').replace(/[&<>"']/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
 const txt=value=>esc(translate(value));
-const eras=['frontier','industrial','modern'];
+const eras=['frontier','industrial','modern','future'];
 const eraName=id=>txt(id[0].toUpperCase()+id.slice(1)+' Era');
 const points=resource=>resource==='science'?L('science','科研点'):L('culture','文化点');
 const eta=turns=>turns===null?L('Awaiting income','等待收入'):turns===0?L('Ready now','立即完成'):L(turns+(turns===1?' turn':' turns'),turns+' 回合');
@@ -58,11 +58,14 @@ function projectDetails(option,catalog,track,options) {
 // Project portraits reuse the campaign's illustrated buildings, units and terrain.
 const portraits = {
   powerDistribution:'foundry',weatherForecasting:'farm',militaryEngineering:'barracks',celestialNavigation:'cutter',shipbuilding:'corvette',aerialSurvey:'signals',
+  climateCompacts:'californiaAqueduct',housingGuarantees:'neighborhood',circularProcurement:'foundry',
+  knowledgeCommons:'laboratory',participatoryBudgeting:'civic-delegates',
   marketCharters:'shop',publicSanitation:'neighborhood',researchEndowments:'berkeley',
   agronomy:'grain',industry:'workshop',tactics:'melee',civics:'shop',navigation:'cutter',
   mechanics:'foundry',steam:'shipyard',ballistics:'artillery',metallurgy:'iron',electricity:'academy',
   radio:'signals',cartography:'cabrilloTidePools',railways:'lumberCamp',motorization:'armor',
   agriculturalScience:'farm',hydrography:'workboat',fieldMedicine:'riflemen',radar:'destroyer',rocketry:'orbitalSurvey',
+  orbitalSystems:'orbitalSurvey',quantumComputing:'signals',fusionPower:'foundry',planetaryEngineering:'academy',interstellarNavigation:'orbitalSurvey',
   publicWorks:'neighborhood',irrigationDistricts:'orchard',charter:'civic-delegates',mutualAid:'pikes',
   landRegistry:'shop',federation:'monument',harborCommission:'harbor',normalSchools:'ucla',
   housingTrust:'neighborhood',publicLibraries:'printingHouse',publicRadio:'signals',conservation:'topanga',
