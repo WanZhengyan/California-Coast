@@ -3,7 +3,7 @@ import {newGazetteer,gazetteerContent,gazetteerAction,bindGazetteer,districtProf
 import {fieldGuideOrders} from './campaign-field-guide.js';
 import {installSoundtrack,soundtrackControls} from './music-controls.js';
 import {fishingGuide,inlandGuide,freightGuide,voyageGuide} from './maritime-guide.js';
-import {captureRoomOrder,isComputerActing,recoveryMessage,roomSeatTurn,teamMemberStatus} from './room-turn.js';
+import {canAdjustWatchSpeed,captureRoomOrder,isComputerActing,recoveryMessage,roomSeatTurn,spectatorPollDelay,teamMemberStatus} from './room-turn.js';
 import {DEFAULT_MAP_SIZE,validNewMapSize} from './maps.js';
 import {advancementGuide,recoveryGuide} from './unit-service-copy.js';
 import {naturalWonderArt} from './natural-wonder-art.js';
@@ -118,6 +118,7 @@ let pending = false, errorMessage = '', playingBots = false;
 let unconfirmedOrder=null;
 let pollTimer, polling = false, roomEpoch = 0, offline = false, initialized = false;
 let lobbyStartAt=null,lobbyClockTimer;
+let spectatorHoldUntil=0,unchangedPolls=0,foregroundGalleryCheck=null;
 let inviteOpen = false, resultShown = '', guideTab = 'start';
 let renderedSource, renderedSeat, renderedView;
 const spectating=()=>mode==='online' && room?.role==='spectator';
@@ -358,7 +359,10 @@ function syncRoom(incoming) {
   if (room?.code === incoming.code && room.revision >= incoming.revision) return;
   const previous=room;
   room = incoming;
+  unchangedPolls=0;
+  spectatorHoldUntil=Date.now()+Math.max(0,room.botDelayMs || 0,room.turnDelayMs || 0);
   if(!previous || room.role!==previous.role || room.you!==previous.you){
+    foregroundGalleryCheck=null;
     const watching=room.role==='spectator';
     // A seat change keeps its credential. Remove only this identity from its previous role.
     forgetSeat(room.code,!watching,token);
@@ -440,7 +444,8 @@ function schedulePoll() {
   if (mode !== 'online' || !room || (room.phase === 'finished' && !unconfirmedOrder && !(room.unifiedLobby && room.you==null))) return;
   const computerTurn=!offline && isComputerActing(room.game);
   const activeWatch=spectating() && room.phase==='playing' && !offline;
-  let delay=document.hidden || room.phase==='finished' ? 7000 : activeWatch ? 380 : computerTurn ? 450 : 1400;
+  let delay=document.hidden || room.phase==='finished' ? 7000 : activeWatch
+    ? spectatorPollDelay(room.watchSpeed,spectatorHoldUntil-Date.now(),unchangedPolls) : computerTurn ? 450 : 1400;
   if(!offline && room.phase==='lobby' && lobbyStartAt!==null){
     const remaining=lobbyStartAt-Date.now();
     delay=Math.min(delay,remaining>0 ? remaining+20 : 250);
@@ -452,11 +457,18 @@ async function poll() {
   if (polling || mode !== 'online' || !room) return;
   const epoch = roomEpoch;
   polling = true;
+  const foregroundCheck=foregroundGalleryCheck;
   try {
     const data = await requestRoom({ code: room.code, revision: room.revision, auth: token });
     if (epoch !== roomEpoch) return;
     if (offline) { offline = false; emit(); toast?.('Reconnected to the room.'); }
-    if (!data.unchanged) syncRoom(data.room);
+    const previous=room;
+    if (data.unchanged)unchangedPolls=Math.min(3,unchangedPolls+1);
+    else syncRoom(data.room);
+    if(foregroundCheck && foregroundCheck===foregroundGalleryCheck){
+      foregroundGalleryCheck=null;
+      if(room===previous)document.dispatchEvent(new Event('civitas-watch-current'));
+    }
     if(unconfirmedOrder && !pending && !settleOrder()) {
       await mutate('action',unconfirmedOrder.action,unconfirmedOrder);
     }
@@ -477,7 +489,9 @@ async function poll() {
   } finally {
     if (epoch === roomEpoch) {
       polling = false;
-      schedulePoll();
+      // A tab may return while a background request is still in flight.
+      if(foregroundGalleryCheck && foregroundCheck!==foregroundGalleryCheck)poll();
+      else schedulePoll();
     }
   }
 }
@@ -592,12 +606,16 @@ async function seatRequest(form) {
   }
 }
 
+function setWatchSpeed(speed) {
+  if(!canAdjustWatchSpeed(room) || pending || offline || ![1,2,4].includes(speed) || speed===room.watchSpeed)return;
+  return mutate('watchSpeed',{speed});
+}
 async function mutate(op, action, retry=null) {
   if (pending || !room || !token || (unconfirmedOrder && !retry)) return;
-  if(room.you==null && !['start','spectators','leaveWatch','chooseSeat','civilization'].includes(op) && !(op==='ready' && canReadyFromGallery()))return;
+  if(room.you==null && !['start','spectators','leaveWatch','chooseSeat','civilization','watchSpeed'].includes(op) && !(op==='ready' && canReadyFromGallery()))return;
   if(op==='start' && (room.phase!=='lobby' || !isRoomHost() || !(room.canStart ?? room.players.length>=2)))return;
   const epoch = roomEpoch;
-  const request = retry || (op==='action' ? captureRoomOrder(room,action) : {op,code:room.code,revision:room.revision,...(['civilization','spectators','ready','chooseSeat'].includes(op)?action:{})});
+  const request = retry || (op==='action' ? captureRoomOrder(room,action) : {op,code:room.code,revision:room.revision,...(['civilization','spectators','ready','chooseSeat','watchSpeed'].includes(op)?action:{})});
   const journaled=Boolean(request.actionId || request.orderKey);
   if(journaled) rememberOrder(request);
   pending = true;
@@ -642,7 +660,7 @@ async function mutate(op, action, retry=null) {
   } finally {
     if (epoch === roomEpoch) {
       pending = false;
-      if(unconfirmedOrder && room?.phase==='finished') schedulePoll();
+      if(op==='watchSpeed' || (unconfirmedOrder && room?.phase==='finished'))schedulePoll();
       if (modal === 'multiplayer') drawDialog();
       emit();
     }
@@ -1533,6 +1551,7 @@ async function init({ render, locate, toast: showToast }) {
   dialog.addEventListener('cancel', e => { e.preventDefault(); dismissDialog(); });
   dialog.addEventListener('close', () => { if (!dialog.open) modal = ''; });
   document.addEventListener('visibilitychange', () => {
+    foregroundGalleryCheck=!document.hidden && spectating()?{}:null;
     if (mode === 'online' && !document.hidden && !polling) { clearTimeout(pollTimer); poll(); }
   });
   const entry = launchDestination(location.href, Boolean(solo), savedSeats(false),savedSeats(true));
@@ -1561,5 +1580,5 @@ function openDistrictNotes(tileId) {
   gazetteer.district=tileId;
   open('gazetteer');
 }
-export const Game = {openDistrictNotes,init, doAction, setTutorialProgress, eventText, endTurn:()=>doAction('end'), open, close};
+export const Game = {openDistrictNotes,setWatchSpeed,init, doAction, setTutorialProgress, eventText, endTurn:()=>doAction('end'), open, close};
 window.Game = Game;

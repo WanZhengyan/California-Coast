@@ -2,11 +2,75 @@ const highlights=new Set(['attack','cityBattery','capture','found','produce','co
 const mapOrders=new Set(['move','claim','contest','train','upgrade']);
 
 export const SPECTATOR_HIGHLIGHT_MS=4000;
+export const SPECTATOR_MAP_MS=3000;
 
 export function galleryActionKind(event) {
   if(!event?.tile)return null;
   if(highlights.has(event.type))return 'highlight';
   return mapOrders.has(event.type)?'map':null;
+}
+
+export function spectatorActionMs(event) {
+  return galleryActionKind(event)==='highlight' ? SPECTATOR_HIGHLIGHT_MS : SPECTATOR_MAP_MS;
+}
+
+// Advance one visible action at a time. Remaining work is measured at 1× so a
+// speed change keeps the elapsed fraction of the current action without replay.
+export function createSpectatorPlayback({show,settle,now=()=>performance.now(),later=setTimeout,cancel=clearTimeout}) {
+  const pending=[];
+  let current=null,speed=1,left=0,started=0,timer=null;
+  function schedule() {
+    started=now();
+    timer=later(advance,left/speed);
+  }
+  function advance() {
+    timer=null;
+    current=pending.shift() || null;
+    if(!current){settle();return;}
+    left=current.ms;
+    show(current,speed);
+    schedule();
+  }
+  return {
+    get current(){return current;},
+    get length(){return pending.length+Number(!!current);},
+    append(frames){pending.push(...frames);if(!current && pending.length)advance();},
+    setSpeed(value){
+      const next=value===2 || value===4 ? value : 1;
+      if(next===speed)return;
+      if(current){left=Math.max(0,left-(now()-started)*speed);cancel(timer);}
+      speed=next;
+      if(current)schedule();
+    },
+    clear(){cancel(timer);timer=null;pending.length=0;current=null;speed=1;}
+  };
+}
+
+// A poll can contain several moves. Walk backwards from its public snapshot:
+// for an earlier frame, a unit with a later recorded move is still at its origin.
+export function spectatorFrames(previous,state,events) {
+  const mapEvents=events.filter(galleryActionKind);
+  const frames=[];
+  let units=state.units,cities=state.cities,board=state.board;
+  for(let i=mapEvents.length-1;i>=0;i--){
+    const event=mapEvents[i];
+    frames[i]={event,ms:spectatorActionMs(event),state:{...state,units,cities,board}};
+    if(!i)break;
+    if(event.unit && event.from){
+      const unit=units.find(u=>u.id===event.unit) || previous?.units.find(u=>u.id===event.unit);
+      if(unit)units=[...units.filter(u=>u.id!==unit.id),{...unit,tile:event.from}];
+    }
+    if(event.type==='complete'){
+      const city=cities.find(c=>c.id===event.city), before=previous?.cities.find(c=>c.id===event.city);
+      if(city?.buildings?.includes(event.item) && !before?.buildings?.includes(event.item)){
+        const sites={...city.buildingSites}, site=sites[event.item];
+        delete sites[event.item];
+        cities=cities.map(c=>c===city ? {...city,buildings:city.buildings.filter(b=>b!==event.item),buildingSites:sites} : c);
+        if(site && board[site]?.facility===event.item)board={...board,[site]:{...board[site],facility:previous?.board[site]?.facility}};
+      }
+    }
+  }
+  return frames;
 }
 
 // Room snapshots contain a rolling public log. Compare overlapping entries
