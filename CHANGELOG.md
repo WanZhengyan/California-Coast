@@ -1,5 +1,15 @@
 # Campaign updates
 
+## v7.4.0 — Barracks, navigation and war support
+
+- Military Engineering unlocks a placeable Barracks and the Crossbow Company. A Barracks adds 25% to production spent on units that can attack. Its land recruits deploy at the Barracks or a legal neighboring hex. Ships launch from their harbor. Project quotes and turn estimates include fractional progress.
+- Scouts retain their field expeditions throughout the campaign. Light Cavalry is a separate formation. The new Crossbow Company counters infantry, the Coastal Corvette counters armed ships, and the Tank Destroyer counters armor. Advanced units now take longer to train. At their first available era, Field Artillery costs 28 production or 112 gold, an Escort Destroyer 40 or 200, and an Armored Column 44 or 220.
+- Six new technologies and three new civics bring the trees to 25 and 18 projects. Both trees deepen from 2/3/3 to 3/4/4 steps within the Frontier, Industrial and Modern eras. Celestial Navigation extends the vision of vessels already at sea. Naval Architecture opens the Corvette to cities with a Shipyard. New civic decisions include Market Charters, Public Sanitation and Research Endowments.
+- A Shop can develop a Produce Exchange for 1 food and 4 gold per turn. An Academy can add a Research Laboratory for 4 science per turn. Both buildings also need their associated research.
+- Compete to build two world wonders. The California Aqueduct adds housing and rewards a city with working farms or orchards. The Hollywood Bowl earns culture, with extra culture and influence while its host city celebrates a festival.
+- In new campaigns, paid expansion gets more expensive in later eras, farther from a city, and after repeated land purchases by that city. Natural growth remains free within the five-hex limit. Declaring war with influence starts the sides at even support. A first strike starts the aggressor at −1. Each negative point reduces damage dealt to that opposing team by 5%, up to 15%. Allies can rally once every two rounds on each front.
+- When two solo maps are open in separate browser tabs, refreshing either tab restores that map’s latest turn. The homepage still resumes the last campaign you played.
+
 ## v7.3.1 — Read the next turn order at a glance
 
 - The host sees **Start now** and readiness at the top of the lobby. Players and spectators can see their current seat and switch directly before the campaign starts.

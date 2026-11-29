@@ -28,7 +28,9 @@ export function openFestival(state,seat,city,id) {
 }
 
 export function festivalBenefit(state,city) {
-  return state.campaignVariety===1 && city.festivalHarvests>0 && FESTIVALS[city.festival];
+  const festival=state.campaignVariety===1 && city.festivalHarvests>0 && FESTIVALS[city.festival];
+  if (!festival || !city.buildings.includes('hollywoodBowl')) return festival;
+  return {...festival,culture:(festival.culture || 0)+3,influence:(festival.influence || 0)+2};
 }
 
 // Count the owner's harvests, including when allies settle their economies together.

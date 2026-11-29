@@ -73,7 +73,7 @@ test('a governor brings a charted sortie back into sight and lands its first hit
     state=applyAction(state,state.turn,move);
   }
   assert.ok(sailedFromMemory);assert.ok(hit);
-  assert.equal(state.battleReports[0].at(-1).damage,36);
+  assert.equal(state.battleReports[0].at(-1).damage,34); // 36 naval damage with the 5% first-strike penalty.
   assert.equal(state.battleReports[0].at(-1).retaliation,0);
   while(state.turn!==0 || state.round<19)state=applyAction(state,state.turn,{type:'end'});
   assert.ok(!state.units.find(u=>u.id===ship.id).voyagePlan);

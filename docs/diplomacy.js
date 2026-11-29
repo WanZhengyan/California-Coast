@@ -1,6 +1,7 @@
 import {influenceCost} from './influence-cost.js';
 import {eraFor} from './progression.js';
 import {seatMayOrder} from './team-turns.js';
+import {warOffer} from './war-support.js';
 import {sameTeam} from './teams.js';
 
 // Remember whom this observer actually encountered. Older charts contain terrain,
@@ -87,6 +88,7 @@ export function diplomacyView(state,observer,visible) {
       cityCount:state.cities.filter(c=>c.seat===seat).length} : null;
     const rival=relation==='rival';
     return [{seat,relation,knownCities,
+      ...(state.warSupportRules===1 && rival && {warSupport:warOffer(state,observer,seat,true)}),
       delegationOrder:rival?delegationOption(state,observer,seat,contacts):null,
       delegation:rival?report:null,
       visibleUnits:state.units.filter(u=>u.seat===seat && visible.has(u.tile)).length,

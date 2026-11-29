@@ -1199,11 +1199,13 @@ test('two allied city batteries must recheck a common target when an earlier sho
   }
   const [a,b]=await Promise.all([quote(host,first),quote(ally,second)]);
   const firstShot=(await f.call('POST',a,host.token,200)).room;
-  assert.equal(firstShot.game.units[0].hp,63);
+  assert.equal(a.action.expectedDamage,30); // Both batteries share the aggressor’s 5% penalty.
+  assert.equal(firstShot.game.units[0].hp,65);
   await f.call('POST',b,ally.token,409);
   const updated=await quote(ally,second);
   const secondShot=(await f.call('POST',updated,ally.token,200)).room;
-  assert.equal(secondShot.game.units[0].hp,31);
+  assert.equal(updated.action.expectedDamage,30);
+  assert.equal(secondShot.game.units[0].hp,35);
   assert.deepEqual(rules.getBatteryTargets(secondShot.game,1,second.id),[]);
 });
 

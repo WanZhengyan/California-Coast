@@ -4,7 +4,7 @@ A turn-based strategy game for one to eight players, set in Los Angeles, San Fra
 
 **[Play the Pasadena tutorial](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=tutorial)** · [Start a solo campaign](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) · [Play with friends](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host)
 
-[Game homepage](https://wanzhengyan.github.io/Civilization-CA/) · [v7.3.1 release notes](./CHANGELOG.md) · [简体中文](./README.zh-CN.md)
+[Game homepage](https://wanzhengyan.github.io/Civilization-CA/) · [v7.4.0 release notes](./CHANGELOG.md) · [简体中文](./README.zh-CN.md)
 
 ## Design inspiration and trademarks
 
@@ -21,7 +21,7 @@ In a new tutorial, your settler starts in Pasadena. One Easy computer rival alre
 Three decisions will get you through the opening.
 
 1. **What does the city need?** Start with a Scout to explore. Open **City production** to see the Settler card, your current population and the requirement of 3 residents to train or buy one. One resident leaves when the unit deploys, so a city of 3 goes back to 2. Choose Agronomy for food or Workshop Engineering to unlock the Workshop and speed up construction.
-2. **Do you need the next hex now?** Open **Influence** to see the next parcel and how long your city needs to claim it naturally. To take it immediately, pay 6 influence in the Frontier era, 9 in the Industrial era or 12 in the Modern era. Expansion stops five hexes from the city center. To reach land farther away, found another city.
+2. **Do you need the next hex now?** Open **Influence** to see the next parcel and how long your city needs to claim it naturally. In a new campaign, an early charter within two hexes starts at 6 influence in Frontier, 12 in Industrial or 18 in Modern. The price rises for farther parcels and repeated purchases from the same city. The panel shows the exact price before you spend. Expansion stops five hexes from the city center. To reach land farther away, found another city.
 3. **Who still needs orders?** Check the button at the lower right. Its number counts all remaining decisions, including technology, civics and city production. When it reads **Unit needs orders**, click it to select the unit on the map. Move it, or choose **Skip this turn** to leave it in place. You can select it again and use its remaining movement before ending the turn. Once you’ve handled every decision in a solo game, the button reads **End turn**.
 
 [![Close-up of the Unit needs orders button and its count of remaining decisions. Open the full campaign map.](./docs/art/turn-orders-detail.webp)](./docs/art/turn-orders.webp)
@@ -34,9 +34,19 @@ A city starting from zero invested production pays the following prices for adva
 
 | Unit | Production | Gold to buy |
 | --- | ---: | ---: |
-| Field Artillery | 22 | 88 |
-| Escort Destroyer | 30 | 150 |
-| Armored Column | 32 | 160 |
+| Field Artillery | 28 | 112 |
+| Escort Destroyer | 40 | 200 |
+| Armored Column | 44 | 220 |
+
+## Barracks, navigation and war support
+
+Research **Military Engineering**, open the city production panel, then choose a land tile for the **Barracks**. A city producing 8 per turn puts 10 toward each combat unit. Land recruits and purchases deploy at the barracks. A full site can send a recruit to an eligible neighboring hex. Ships launch from the harbor. Keeping the city garrison clear also leaves the option to buy a combat unit.
+
+A **Scout** keeps its exploration role throughout the campaign. Train **Light Cavalry** separately for fast ground combat. At sea, **Celestial Navigation** extends a vessel’s sight to three hexes. Later, a shipyard can build the **Coastal Corvette**.
+
+Before attacking a contacted rival, open **Diplomacy**. Mobilizing with influence starts the war at even support. Striking first without mobilizing starts your side at −1. Each negative point reduces the damage your side deals to that opponent by 5%, up to 15%. Allies share support against that opponent. You can fund another rally every two rounds. The same influence also pays for land, so check your city’s next border quote before you commit.
+
+Two world wonders give cities different reasons to compete for a site. The **California Aqueduct** adds 2 housing and up to 3 food from working farms and orchards. Build the **Hollywood Bowl** on a hill for 3 culture per turn. While that city holds a festival, it earns another 3 culture and 2 influence per turn. Each wonder can be completed once per campaign.
 
 ## Build beside a natural wonder
 

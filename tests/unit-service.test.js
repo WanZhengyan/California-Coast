@@ -10,7 +10,7 @@ function fixture(){
 }
 test('legacy unit identities keep their direct advancement at the current price',()=>{
   assert.deepEqual(advancementRoutes('melee',UNIT_TYPES)[0],{to:'riflemen',cost:10});
-  assert.deepEqual(advancementRoutes('cavalry',UNIT_TYPES)[0],{to:'armor',cost:60});
+  assert.deepEqual(advancementRoutes('cavalry',UNIT_TYPES)[0],{to:'armor',cost:96});
   assert.deepEqual(advancementRoutes('settler',UNIT_TYPES),[]);
 });
 
@@ -35,16 +35,19 @@ test('the authority accepts only the selected valid promotion and rejects stale 
   assert.equal(next.players[0].capital,state.players[0].capital-10);
 });
 
-test('infantry can specialize through a civic, while scouts choose two distinct discoveries',()=>{
+test('infantry can specialize through a civic, while recon scouts retain their field role',()=>{
   const {state,unit}=fixture();
   const pike=()=>getUpgradePlans(state,unit.id,0).find(p=>p.to==='pikes');
   assert.equal(pike().civic,'mutualAid');assert.equal(pike().enabled,false);
   state.players[0].civics=['mutualAid'];assert.equal(pike().enabled,true);
   const n=applyAction(state,0,{type:'upgrade',unit:unit.id,item:'pikes'});
   assert.equal(n.units.find(u=>u.id===unit.id).type,'pikes');
-  unit.type='scout';state.players[0].technologies=['tactics'];
-  const plans=getUpgradePlans(state,unit.id,0);
-  assert.deepEqual(plans.map(o=>[o.to,o.enabled]),[['skirmisher',true],['cavalry',false]]);
+  unit.type='scout';state.campaignVariety=1;unit.combatXP=3;
+  state.players[0].technologies=Object.keys(TECHS);
+  assert.deepEqual(getUpgradePlans(state,unit.id,0),[]);
+  assert.equal(getUnitOptions(state,unit.id).upgrade,null);
+  assert.throws(()=>applyAction(state,0,{type:'upgrade',unit:unit.id,item:'cavalry'}),/No field upgrade/);
+  assert.throws(()=>applyAction(state,0,{type:'train',unit:unit.id,item:'assault'}),/untrained military/);
 });
 
 import {getMap} from '../docs/rules.js';
@@ -214,17 +217,19 @@ test('every field upgrade strengthens the original formation and charges its quo
     assert.equal(upgraded.players[0].capital,100-route.cost);
     checked++;
   }
-  assert.equal(checked,16);
+  assert.equal(checked,14);
 });
 
-test('expedition commissions follow the original scout, including a second upgrade and a reload',()=>{
+test('scouts keep expedition commissions, including veterans already specialized in an older save',()=>{
   const {state,unit}=fixture();state.campaignVariety=1;unit.type='scout';
   Object.assign(unit,{maxHp:65,hp:59,maxMoves:3,moves:3,tile:state.cities[0].tile});
   state.players[0].technologies=Object.keys(TECHS);state.players[0].civics=Object.keys(CIVICS);
   state.players[0].capital=80;
   const commissioned=applyAction(state,0,{type:'fieldStudy',unit:unit.id,item:'start',study:'transect'});
-  const promote=(game,to)=>applyAction(advance(game),0,{type:'upgrade',unit:unit.id,item:to});
-  const advanced=JSON.parse(JSON.stringify(promote(promote(commissioned,'skirmisher'),'artillery')));
+  const legacy=JSON.parse(JSON.stringify(commissioned));
+  const veteran=legacy.units.find(u=>u.id===unit.id);
+  Object.assign(veteran,{type:'skirmisher',serviceHistory:['scout'],maxHp:UNIT_TYPES.skirmisher.maxHp});
+  const advanced=applyAction(advance(legacy),0,{type:'upgrade',unit:unit.id,item:'artillery'});
   const gun=advanced.units.find(u=>u.id===unit.id);
   assert.deepEqual(gun.serviceHistory,['scout','skirmisher']);
   assert.equal(fieldReport(advanced,gun,getMap(advanced),hexDistance).mission.key,'transect');

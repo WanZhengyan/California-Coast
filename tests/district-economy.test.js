@@ -29,31 +29,32 @@ test('a selected neutral border tile still costs four gold and one order',()=>{
     const state=founded(region),view=campaignView(state,0);
     const tile=view.intel.districtChoices.find(id=>view.board[id].owner===null);
     const [claim]=getActions(view,0,tile);
-    assert.deepEqual(claim.cost,{capital:4,influence:0});
+    assert.deepEqual(claim.cost,{capital:4,influence:2});
     const claimed=applyAction(state,0,{type:'claim',tile});
     assert.equal(claimed.board[tile].owner,0);
     assert.equal(claimed.players[0].capital,state.players[0].capital-4);
-    assert.equal(claimed.players[0].influence,state.players[0].influence);
+    assert.equal(claimed.players[0].influence,state.players[0].influence-2);
     assert.equal(claimed.actionsLeft,state.actionsLeft-1);
     assert.deepEqual(getActions(claimed,0,tile),[]);
   }
 });
 
-test('the influence panel and rules quote the same flat border price even on previously upgraded land',()=>{
+test('the influence panel and rules quote the same border price even on previously upgraded land',()=>{
   const state=founded(), frontier=campaignView(state,0).intel.districtChoices[0];
   state.board[frontier].owner=1;
+  state.players[0].influence=9;
   for(const level of [0,3]) {
     state.board[frontier].level=level;
     const view=campaignView(state,0);
     const model=influencePanelModel({state:view,seat:0},'en'), panelOffer=model.cards.find(c=>c.id==='contest').selected;
-    assert.deepEqual(getActions(view,0,frontier)[0].cost,{capital:4,influence:5});
-    assert.equal(panelOffer.cost,5);
+    assert.deepEqual(getActions(view,0,frontier)[0].cost,{capital:4,influence:7});
+    assert.equal(panelOffer.cost,7);
     assert.equal(panelOffer.gold,4);
-    assert.match(influencePanelHtml(model,'en'),/5 influence \+ 4 gold/);
+    assert.match(influencePanelHtml(model,'en'),/7 influence \+ 4 gold/);
     const contested=applyAction(state,0,panelOffer.action);
     assert.equal(contested.board[frontier].owner,0);
     assert.equal(contested.board[frontier].level,level);
-    assert.equal(contested.players[0].influence,state.players[0].influence-5);
+    assert.equal(contested.players[0].influence,state.players[0].influence-7);
     assert.equal(contested.actionsLeft,state.actionsLeft-1);
   }
 });

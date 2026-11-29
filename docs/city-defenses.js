@@ -1,6 +1,7 @@
 import {getVisibleTiles} from './vision.js';
 import {sameTeam} from './teams.js';
 import {seatMayOrder} from './team-turns.js';
+import {battleSupport,openHostilities,supportedDamage} from './war-support.js';
 import {prepareBattle} from './battle-reports.js';
 
 export const FORTIFICATIONS={
@@ -47,19 +48,20 @@ export function batteryTargets(state,seat,city,distance,units) {
   const parties=state.barbarians?.parties || [];
   return [...enemyUnits,...parties].filter(piece=>piece.hp>0 && visible.has(piece.tile) &&
     !cityTiles.has(piece.tile) && distance(city.tile,piece.tile)<=2).map(piece=>{
-    const damage=Math.min(32,piece.hp);
+    const support=battleSupport(state,seat,piece.seat).attack;
+    const damage=Math.min(supportedDamage(32,support),piece.hp);
     return {id:piece.id,tile:piece.tile,type:piece.type,seat:piece.seat ?? null,hp:piece.hp,maxHp:piece.maxHp,
-      damage,hpAfter:piece.hp-damage,distance:distance(city.tile,piece.tile)};
+      damage,...(support && {supportPenalty:support}),hpAfter:piece.hp-damage,distance:distance(city.tile,piece.tile)};
   }).sort((a,b)=>a.hpAfter-b.hpAfter || a.distance-b.distance || String(a.id).localeCompare(String(b.id)));
 }
 
 export function batteryOrder(city,round,target) {
-  return {type:'cityBattery',city:city.id,round,tile:target.tile,target:target.id,expectedHp:target.hp};
+  return {type:'cityBattery',city:city.id,round,tile:target.tile,target:target.id,expectedHp:target.hp,...(target.damage!=null && {expectedDamage:target.damage})};
 }
 
 export function reviewedBatteryTarget(targets,action,round) {
   if(action.round!==round)return null;
-  return targets.find(t=>t.tile===action.tile && t.id===action.target && t.hp===action.expectedHp);
+  return targets.find(t=>t.tile===action.tile && t.id===action.target && t.hp===action.expectedHp && (action.expectedDamage===undefined || t.damage===action.expectedDamage));
 }
 
 export function fireBattery(state,seat,action,targets,record) {
@@ -67,6 +69,7 @@ export function fireBattery(state,seat,action,targets,record) {
   const target=reviewedBatteryTarget(targets,action,state.round);
   if(!city || !target)throw new Error('City battery orders changed. Review the target again.');
   const wild=target.seat===null;
+  if(!wild)openHostilities(state,seat,target.seat);
   const group=wild ? state.barbarians.parties : state.units;
   const unit=group.find(u=>u.id===target.id);
   const finish=prepareBattle(state,city,unit,{attackMode:'ranged',defenderType:wild?'wild':'unit',

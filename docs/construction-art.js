@@ -40,7 +40,21 @@ export function drawCivicBuilding(g,item,x,y,color,siteScale=1) {
     g.strokeStyle=color;g.lineWidth=width;g.stroke();
   };
   polygon([[-11,4],[-2,8],[12,3],[2,-2]],'#79735c');
-  if(SCENIC_WORKS[item]){
+  if(item==='californiaAqueduct'){
+    // Concrete banks frame a blue channel under the gates of the pumping station.
+    polygon([[-12,2],[7,-6],[12,-3],[-7,6]],'#ddd2ae');
+    polygon([[-10,2],[7,-5],[10,-3],[-7,4]],'#498f9a');
+    stroke([[-8,2],[5,-3]],'#94c6bb',1);
+    block(3,-3,2,6,'#e4bf89','#ce9866');block(8,-1,2,6,'#e4bf89','#ce9866');
+    stroke([[2,-9],[9,-6]],'#b27554',2.3);
+  } else if(item==='hollywoodBowl'){
+    // The pale, concentric bandshell opens onto three curved rows of terraced seats.
+    for(let i=0;i<3;i++){
+      const w=8-i*2,h=10-i*2.5;
+      polygon([[-w,-1],[-w*.82,-1-h*.60],[-w*.42,-1-h*.94],[0,-1-h],[w*.52,-1-h*.82],[w,-1-h*.38],[w,0]],['#f1e2bc','#c4bba2','#726e65'][i]);
+    }
+    for(let i=0;i<3;i++)stroke([[-8+i,1+i*1.6],[-3,3+i*1.4],[3,3+i],[9-i,1+i]],'#d69d70',1.2);
+  } else if(SCENIC_WORKS[item]){
     const boardwalk=()=> {
       polygon([[-10,2],[-3,5],[9,-1],[4,-3]],'#c8a471');
       stroke([[-8,0],[-8,-3],[1,0],[8,-4],[8,-1]],'#765738');
@@ -93,10 +107,29 @@ export function drawCivicBuilding(g,item,x,y,color,siteScale=1) {
     }
     stroke([[-7,0],[-7,3]],'#3d6e67');stroke([[-2,2],[-2,5]],'#3d6e67');
   }
+  else if(item==='exchange'){
+    block(1,0,8,7,'#a35f46','#bc856b','#966951');
+    polygon([[-9,-4],[-2,-1],[2,-3],[-6,-6]],'#b3a271');
+    stroke([[-8,-3],[-8,4]],'#665a48');
+    for(const [dx,dy] of [[-4,3],[-1,4],[3,3]]) block(dx,dy,1.6,2,'#ecab5e','#b88a4b');
+  }
+  else if(item==='laboratory'){
+    block(0,1,8,7,'#9fae9e','#d0c8a8','#789193');
+    block(-4,0,3,10,'#ad8c6b','#d6c7a2');
+    stroke([[0,-3],[5,-4],[5,-1],[0,0]],'#89bbc2',1.7);
+    stroke([[5,-6],[5,-10]],'#5e7579',1.4);
+    g.beginPath();g.ellipse(5,-11,4.4,1.8,-.45,0,Math.PI*2);g.fillStyle='#d8ddca';g.fill();g.stroke();
+  }
   else if(item==='academy'){
     block(0,1,9,6,'#ae6550','#ead9af');
     polygon([[-8,-5],[-5,-8],[-5,-10],[-3,-11],[-1,-9],[-1,-6],[1,-2]],'#ecd4a3');
     for(let i=0;i<3;i++)stroke([[-6+i*2.4,-2+i*.8],[-6+i*2.4,1+i*.8]],'#665a48',1.5);
+  }
+  else if(item==='barracks'){
+    block(-4,0,5,5,'#696d59','#bcab86');block(3,2,5,5,'#7d7d60','#cec09a');
+    stroke([[7,1],[7,-12]],'#51483a',1.4);
+    polygon([[7,-12],[12,-10],[7,-8]],color||'#a0513e');
+    stroke([[-7,4],[-4,5],[-1,4]],'#dcb477');
   }
   else if(item==='grainMill'){
     block(-2,1,6,7,'#b79064');

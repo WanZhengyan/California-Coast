@@ -5,9 +5,10 @@ import {installSoundtrack,soundtrackControls} from './music-controls.js';
 import {fishingGuide,inlandGuide,freightGuide,voyageGuide} from './maritime-guide.js';
 import {canAdjustWatchSpeed,captureRoomOrder,isComputerActing,recoveryMessage,roomSeatTurn,spectatorPollDelay,teamMemberStatus} from './room-turn.js';
 import {DEFAULT_MAP_SIZE,validNewMapSize} from './maps.js';
-import {advancementGuide,recoveryGuide} from './unit-service-copy.js';
+import {advancementGuide,recoveryGuide,formationLogText} from './unit-service-copy.js';
 import {naturalWonderArt} from './natural-wonder-art.js';
 import {SCENIC_WORKS} from './scenic-works.js';
+import {CIVIL_WONDERS} from './wonders.js';
 import {scenicProjectFor,scenicProjectDetails,scenicGate,scenicSiteHint} from './scenic-project-ui.js';
 import {discoveredNaturalWonders} from './natural-wonders.js';
 import {invitationCode, launchDestination} from './launch.js';
@@ -56,8 +57,37 @@ function save(key, value) {
   } catch { /* Play can continue when device storage is unavailable. */ }
 }
 
+// The global snapshot remains readable by older releases and the homepage.
+const multiSoloKey=SOLO_KEY+'.multiple-maps';
+const slotOf=game=>soloSlotKey(getMap(game).id,game.mapSize);
+let previousSoloJSON;
+function writeSnapshot(key,encoded) {
+  try { localStorage.setItem(key,encoded); return true; } catch { return false; }
+}
+function persistCampaign() {
+  try {
+    const slot=slotOf(solo), encoded=JSON.stringify(solo);
+    const previous=localStorage.getItem(SOLO_KEY);
+    let globalAvailable=true, multiple=Boolean(localStorage.getItem(multiSoloKey));
+    if (previous && previous!==previousSoloJSON) {
+      let displaced;
+      try { displaced=restoreSolo(JSON.parse(previous)); } catch { /* Replace a malformed legacy save. */ }
+      if (displaced && slotOf(displaced)!==slot) {
+        const displacedSlot=slotOf(displaced);
+        if (!multiple || localStorage.getItem(displacedSlot)===null)
+          globalAvailable=writeSnapshot(displacedSlot,previous);
+        multiple=true;
+        writeSnapshot(multiSoloKey,'1');
+      }
+    }
+    if (multiple) writeSnapshot(slot,encoded);
+    // A full storage area may refuse a new slot but still permit an update to
+    // the existing one. Never replace another map's sole surviving copy.
+    if (globalAvailable && writeSnapshot(SOLO_KEY,encoded)) previousSoloJSON=encoded;
+  } catch { /* The campaign can continue without device storage. */ }
+}
 function archiveSolo() {
-  if (solo && !tutorial) save(soloSlotKey(getMap(solo).id,solo.mapSize), solo);
+  if (solo && !tutorial && !read(multiSoloKey,false)) save(slotOf(solo),solo);
 }
 function campaignSave(mapId, size) {
   const matches = state => state && getMap(state).id === mapId && (state.mapSize || 'standard') === size;
@@ -80,7 +110,7 @@ function persistSolo() {
   if (tutorial) {
     tutorial.game = solo;
     save(TUTORIAL_KEY,tutorial);
-  } else save(SOLO_KEY,solo);
+  } else persistCampaign();
 }
 function leaveTutorialSlot() {
   if (!tutorial) return;
@@ -512,6 +542,7 @@ function returnToSolo() {
   room = token = unconfirmedOrder = null;
   offline = inviteOpen = false;
   updateURL(null,true);
+  if (!tutorial) history.replaceState({...history.state,soloSlot:slotOf(solo)},'',new URL(location.href));
   close();
   emit();
   runBots();
@@ -523,7 +554,9 @@ function enterSoloCampaign(target) {
   archiveSolo();
   solo = target;
   resultShown = '';
-  save(SOLO_KEY,solo);
+  // A map switch in the same tab also needs to archive the previous active slot.
+  previousSoloJSON=undefined;
+  persistCampaign();
   returnToSolo();
 }
 
@@ -746,7 +779,7 @@ const oldFactions = ['加州共和国', '太平洋联盟', '山谷联盟', '阿�
 
 function eventText(entry) {
   if (!entry) return '';
-  const text = String(entry.text || '');
+  const text = formationLogText(entry.text);
   if (!/[\u3400-\u9fff]/.test(text)) return text;
   const faction = FACTION_NAMES[seatFaction(entry.seat)] || 'A faction';
   const oldFaction = oldFactions[seatFaction(entry.seat)];
@@ -994,7 +1027,9 @@ const guideSections = {
     ['Train your next settler', 'Your starting settler is free. Use a scout to explore while your capital grows. A city can train or buy another settler at 3 residents. One resident leaves on deployment. If the city falls below 3, it keeps its work until it grows again.'],
     ['Read city markers', 'City markers use the owner’s color. A crown marks the first capital and stays with that city after capture. The green hex beside your city name estimates turns to the next district at its current population. Select the city to see the target and expansion progress. Zoom in when names overlap.'],
     ['Read territory borders', 'At the edge of neutral land, a solid line has a colored band on the owned side. Where two civilizations meet, a dashed line separates their colored bands. Open Layers to see both symbols.'],
-    ['Explore the fog', 'Each unit sees two hexes in every direction. Dark tiles are uncharted. Shaded tiles keep the terrain you explored, but enemies there are hidden.'],
+    ['Explore the fog', state=>!state || state.researchPace===2
+      ? 'Units normally see two hexes. Celestial Navigation gives ships and fishing crews a third ring of sight. Dark tiles are uncharted. Shaded tiles show remembered terrain and hide enemy units.'
+      : 'Each unit sees two hexes in every direction. Dark tiles are uncharted. Shaded tiles keep the terrain you explored, but enemies there are hidden.'],
     ['Survey for deposits', 'Resources are hidden at the start. Choose Survey resources on your settler to spend one movement point and reveal deposits in sight. Founding your first city also unlocks surveying. Deposits you have seen remain marked as your units move on.'],
     ['Choose your map', 'Each region and size has its own solo save. Choose a victory condition, a civilization and up to seven computer opponents. Multiplayer rooms have two to eight seats. The host sets the map and the victory condition.'],
     ['Give your capital a project', 'Open Cities in the Empire roster, select your capital and choose production. Your cities add food and production when you end your turn.'],
@@ -1012,14 +1047,15 @@ const guideSections = {
     ['Plan housing', 'A new city has room for three citizens. A granary adds two places. Public Works unlocks residential quarters, which add three. A full city keeps one growth reserve and can grow after more housing opens. Choose a housing investment in the citizen panel.'],
     ['Assign citizens', 'Select your city and open Manage citizens. Food, industry and science priorities change which controlled districts are worked. Each citizen works one district or a specialist job in town. The same district cannot support two cities.'],
     ['Choose a construction tile', 'Choose a building in City production, then select one of the outlined map tiles and confirm. Municipal buildings can share the city center. Campuses need their own empty parcel. A harbor reserves a shore berth.'],
-    ['Change production or buy', 'The city keeps its invested production when you switch projects. Buy the remaining work for 3 gold per point in the Frontier era, 4 in the Industrial era or 5 in the Modern era. University wonders, scenic works and Orbital Survey require city production.'],
+    ['Build a world wonder', 'Research Hydrographic Charts to build the California Aqueduct on flat land beside a river or working farm or orchard. Adopt California Expositions to build the Hollywood Bowl on a hill. Only the first city to finish each wonder keeps it. Rivals recover their construction deposits.'],
+    ['Change production or buy', 'The city keeps its invested production when you switch projects. Buy the remaining work for 3 gold per point in the Frontier era, 4 in the Industrial era or 5 in the Modern era. World wonders, university wonders, scenic works and Orbital Survey require city production.'],
     ['Choose a building', 'Build a Granary for food or a Monument for influence from the start. Research Workshop Engineering for a Workshop, Land Surveying for a Shop or Topographic Mapping for an Academy. Each city can build one of each.'],
     ['Make room for recruits', 'Each tile holds one friendly combat unit and one civilian. Select either miniature or its name in the tile panel. To buy a combat unit, first move the military garrison out of the city center. Buying a combat ship also requires a free combat slot at the harbor. Training takes production and can deploy into an adjacent eligible tile.']
   ]},
   formations: {label:'Unit handbook'},
   battle: {label:'Field tactics', entries:[
-    ['Train a scout', 'Train a Scout after founding a city. It has three movement points to a Militia unit’s two. Move again after revealing new ground. Topographic Mapping makes foothills cost only one point for scouts and mounted scouts.'],
-    ['Choose a frontier formation', 'Trail skirmishers cross woods and hills for one movement point. Pike Guards make poor targets for cavalry and gain a bonus when attacking mounted scouts.'],
+    ['Train a scout', 'Train a Scout after founding a city. It has three movement points to a Militia unit’s two. Move again after revealing new ground. Topographic Mapping makes foothills cost only one point for scouts and light cavalry.'],
+    ['Choose a frontier formation', 'Trail skirmishers cross woods and hills for one movement point. Pike Guards make poor targets for cavalry and gain a bonus when attacking light cavalry.'],
     ['Fire a city battery', 'Build City walls in the city center. After Motorization, upgrade to Modern fortifications. Select the city, choose Fire city battery, then click a highlighted field force to review the shot. A city can fire once per round.'],
     ['Support an assault', 'Siege Engineers attack city walls directly, including in garrisoned cities. An adjacent friendly Signal Corps adds 8 damage against rival civilizations.'],
     ['Read the terrain', 'Check the selected unit’s movement allowance. Land units spend one point on coast, lowlands or urban land and two in woodland or foothills. Ships travel on open water. Occupied hexes block movement.'],
@@ -1083,6 +1119,7 @@ function guideTopics(chapter, language, state) {
     key:'topic-'+i, title, body:typeof detail==='function'?detail(state):detail
   }));
   if(chapter==='universities') {
+    topics.push(...civilWonderTopics(state));
     for(const site of discoveredNaturalWonders(state)) {
       const item=scenicProjectFor(state,site.id);
       if(!item)continue;
@@ -1112,6 +1149,17 @@ export function gameGuideIndex(state) {
   return buildGuideIndex(guideSections,(chapter,language)=>guideTopics(chapter,language,state));
 }
 
+function civilWonderTopics(state) {
+  const source=state || {researchPace:2};
+  return Object.entries(CIVIL_WONDERS).map(([id,work])=>{
+    const gate=councilTree(source,work.tech?'research':'civics')[work.tech || work.civic]?.name;
+    const facts=[gate && '<span>'+escapeHTML(gate)+'</span>',work.required+' <span>production</span>',
+      '<span>Construction deposit</span> · '+work.grant+' <span>gold</span>'].filter(Boolean).join(' · ');
+    return {key:'civil-'+id,item:id,title:work.name,inJournal:true,
+      body:facts+'<br><span>'+escapeHTML(work.siteHint)+'</span><br><span>'+escapeHTML(work.description)+'</span>'};
+  });
+}
+
 function wonderJournal(state) {
   const discoveries=state ? discoveredNaturalWonders(state) : [];
   const region=getMap(state || 'la');
@@ -1130,6 +1178,9 @@ function wonderJournal(state) {
   return '<h3 class="journal-heading">Natural wonders</h3>'+desc(intro)+
     (discoveries.some(site=>scenicProjectFor(state,site.id))?muted(scenicSiteHint):'')+
     (entries.length?'<ul class="wonder-journal">'+entries.join('')+'</ul>':'')+
+    '<h3 class="journal-heading">World wonders</h3><ul class="wonder-journal">'+civilWonderTopics(state).map(work=>
+      '<li class="journal-entry" tabindex="-1" data-guide-target="'+work.key+'"><img src="./art/'+work.item+'.webp" width="72" height="72" alt=""><div><strong>'+
+      escapeHTML(work.title)+'</strong><small>'+work.body+'</small></div></li>').join('')+'</ul>'+
     '<h3 class="journal-heading">University wonders</h3>';
 }
 function countLabel(n, singular, plural = singular + 's') {
@@ -1503,7 +1554,11 @@ async function init({ render, locate, toast: showToast }) {
     drawDialog();
     dialog.querySelector(`input[name="${name}"]:checked`)?.focus({preventScroll:true});
   });
-  solo = restoreSolo(read(SOLO_KEY,null));
+  const pinned=location.hash==='#campaign' && history.state?.soloSlot;
+  const lastCampaign=restoreSolo(read(SOLO_KEY,null));
+  solo=lastCampaign;
+  if (typeof pinned==='string' && pinned.startsWith(SOLO_KEY+'.') && (!lastCampaign || slotOf(lastCampaign)!==pinned))
+    solo=restoreSolo(read(pinned,null)) || lastCampaign;
   formName = String(read(NAME_KEY, '') || '');
   const title = document.getElementById('title-screen');
   const syncLocale = () => {

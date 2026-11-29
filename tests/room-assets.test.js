@@ -17,8 +17,11 @@ test('both multiplayer entry routes load the same content-addressed room modules
   const staticHome=new URL('index.html',shell);
   const homePage=readFileSync(existsSync(staticHome)?staticHome:new URL('../app/campaign-document.html',shell),'utf8');
   const stamp=createHash('sha256').update([...html.matchAll(/\.\/[\w-]+\.(?:js|css)\?asset=[\da-f]+/g)].map(m=>m[0]).join('\n')).digest('hex').slice(0,12);
-  for(const screen of ['host','join']) assert.ok(homePage.includes('game.html?setup='+screen+'&amp;ui='+stamp));
-  for(const url of resources) {
+  for(const screen of ['host','join','solo','guide','tutorial']) assert.ok(homePage.includes('game.html?setup='+screen+'&amp;ui='+stamp));
+  const styleText=readFileSync(new URL('styles.css',shell),'utf8');
+  const thumbnailSheet=styleText.match(/\.\/production-art\.css\?asset=[\da-f]+/)?.[0];
+  assert.ok(thumbnailSheet, 'City production must load the current illustrated catalog.');
+  for(const url of [...resources,thumbnailSheet]) {
     const [path,revision]=url.split('?asset=');
     const hash=createHash('sha256').update(readFileSync(new URL(path,shell))).digest('hex').slice(0,12);
     assert.equal(revision,hash,path+' changed; run node scripts/publish-pages.mjs --refresh-room-assets');

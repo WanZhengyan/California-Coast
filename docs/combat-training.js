@@ -4,7 +4,7 @@ const drills={
   guard:{name:'Guard training',effect:'Reduce damage received by 6, including counterattacks.'}
 };
 export function militaryTraining(state,unit,definition) {
-  if (state.campaignVariety!==1 || !unit || !definition?.strength) return null;
+  if (state.campaignVariety!==1 || !unit || unit.type==='scout' || !definition?.strength) return null;
   return {xp:unit.combatXP || 0, drill:drills[unit.drill] || null};
 }
 export function recordExperience(state,unit,definition,finishedOpponent) {

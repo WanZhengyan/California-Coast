@@ -7,6 +7,9 @@ export function councilAgenda(state,seat,openFrontier=false) {
   const cities=state.cities.filter(c=>c.seat===seat);
   const owns=key=>state.players[seat].civics.includes(key);
   const ideas=[seat%2 ? 'publicWorks' : 'charter'];
+  if (cities.some(c=>c.buildings.includes('shop'))) ideas.push('marketCharters');
+  if (cities.some(c=>c.population>=5)) ideas.push('publicSanitation');
+  if (cities.some(c=>c.buildings.some(id=>WONDERS[id]))) ideas.push('researchEndowments');
   if (cities.some(c=>c.hp<c.maxHp)) ideas.push('mutualAid');
   if (cities.some(c=>c.buildings.includes('harbor'))) ideas.push('harborCommission');
   if (cities.some(c=>c.buildings.some(id=>WONDERS[id]))) ideas.push('exposition','normalSchools','conservation');
@@ -14,7 +17,7 @@ export function councilAgenda(state,seat,openFrontier=false) {
   if (cities.some(c=>c.population>=3)) ideas.push('housingTrust','normalSchools');
   if (Object.values(state.board).some(t=>t.owner===seat && !t.pillaged && ['farm','orchard'].includes(t.improvement))) ideas.push('irrigationDistricts');
   ideas.push('charter','federation','publicWorks','conservation','irrigationDistricts','normalSchools','mobilization','publicRadio',...Object.keys(tree));
-  return ideas.find(key=>!owns(key) && tree[key].requires.every(owns));
+  return ideas.find(key=>!owns(key) && tree[key]?.requires.every(owns));
 }
 
 export function proposePolicy(state,seat,foodForCity) {

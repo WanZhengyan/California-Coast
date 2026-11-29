@@ -62,7 +62,7 @@ import {drawCivicBuilding} from '../docs/construction-art.js';
 
 test('city buildings have individual map silhouettes even without faction colors',()=>{
   const drawn=new Map();
-  for(const id of ['academy','shop','grainMill','foundry','printingHouse','workshop','shipyard','neighborhood']){
+  for(const id of ['exchange','laboratory','academy','shop','grainMill','foundry','printingHouse','workshop','shipyard','neighborhood']){
     const geometry=[];
     const g=new Proxy({},{
       get:(_,key)=>(...args)=>geometry.push([key,...args]),

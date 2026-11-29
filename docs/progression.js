@@ -74,6 +74,18 @@ function stagedTree(definitions,requirements,prices) {
 
 export const TECHS=stagedTree({
   ...originalTechs,
+  militaryEngineering:{name:'Military Engineering',era:'frontier',requires:['tactics'],cost:12,
+    description:'Unlocks Barracks and Crossbow Companies. Barracks train combat units 25% faster.'},
+  celestialNavigation:{name:'Celestial Navigation',era:'frontier',requires:['navigation'],cost:13,
+    description:'Ships and fishing crews can see three hexes away, including vessels already in service.'},
+  shipbuilding:{name:'Naval Architecture',era:'industrial',requires:['steam','celestialNavigation'],cost:16,
+    description:'Allows a city with a shipyard to train Coastal Corvettes for fast attacks on enemy ships.'},
+  powerDistribution:{name:'Regional Power Grids',era:'industrial',requires:['electricity'],cost:16,
+    description:'Foundries add 2 production per turn to their cities.'},
+  weatherForecasting:{name:'Weather Forecasting',era:'modern',requires:['aerialSurvey'],cost:21,
+    description:'Each working farm, orchard or fishery adds 1 food to its city, up to 4 per turn.'},
+  aerialSurvey:{name:'Aerial Surveying',era:'modern',requires:['radar'],cost:18,
+    description:'Each city center observes three hexes in every direction.'},
   mechanics:{name:'Applied Mechanics',era:'frontier',requires:['industry'],cost:12,
     description:'Each workshop supplies 1 additional production per turn.'},
   electricity:{name:'Electrical Engineering',era:'industrial',requires:['metallurgy'],cost:16,
@@ -84,11 +96,17 @@ export const TECHS=stagedTree({
   fieldMedicine:['agriculturalScience','tactics'],radio:['electricity'],
   motorization:['railways','ballistics'],
 },{
-  frontier:[0,16],industrial:[50,80,108],modern:[145,196,270]
+  frontier:[0,16,32],industrial:[50,80,108,137],modern:[145,196,270,325]
 });
 
 export const CIVICS=stagedTree({
   ...originalCivics,
+  marketCharters:{name:'Market Charters',era:'frontier',requires:['landRegistry'],cost:11,
+    description:'Each city with a Shop earns 2 additional gold per turn.'},
+  publicSanitation:{name:'Public Sanitation',era:'industrial',requires:['publicLibraries'],cost:14,
+    description:'Every city gains 1 housing space, including newly founded settlements.'},
+  researchEndowments:{name:'Research Endowments',era:'modern',requires:['regionalPlanning'],cost:17,
+    description:'Each completed university generates 3 additional science per turn.'},
   landRegistry:{name:'Land Registry',era:'frontier',requires:['charter'],cost:9,
     description:'Each city earns 1 additional gold per turn.'},
   publicLibraries:{name:'Public Libraries',era:'industrial',requires:['normalSchools'],cost:12,
@@ -100,7 +118,7 @@ export const CIVICS=stagedTree({
   harborCommission:['publicWorks','federation'],publicRadio:['publicLibraries'],
   mobilization:['housingTrust','mutualAid'],exposition:['publicRadio','conservation'],
 },{
-  frontier:[0,10],industrial:[28,45,65],modern:[82,115,150]
+  frontier:[0,10,21],industrial:[28,45,65,78],modern:[82,115,150,190]
 });
 
 export function councilTree(state,focus) {
@@ -109,16 +127,16 @@ export function councilTree(state,focus) {
 }
 
 export const ERA_UNITS = {
-  cavalry: {name:'Mounted Scouts', era:'frontier', role:'Recon unit', tech:'agronomy', captures:true,
+  cavalry: {name:'Light Cavalry', era:'frontier', role:'Cavalry unit', tech:'agronomy', captures:true,
     description:'Fast riders move four hexes and can occupy a weakened city.',
-    maxHp:80, moves:4, range:1, strength:32, required:12, upgrade:'armor', upgradeCost:60},
+    maxHp:80, moves:4, range:1, strength:32, required:12, upgrade:'armor', upgradeCost:96},
   riflemen: {name:'Rifle Company', era:'industrial', role:'Infantry unit', tech:'ballistics', captures:true,
     description:'Durable infantry fight at close range and capture weakened cities.',
-    maxHp:110, moves:2, range:1, strength:55, required:15, upgrade:'armor', upgradeCost:51},
+    maxHp:110, moves:2, range:1, strength:55, required:18, upgrade:'armor', upgradeCost:78},
   artillery: {name:'Field Artillery', era:'industrial', role:'Siege unit', tech:'steam', captures:false,
     description:'Guns bombard targets up to three hexes away. A ground unit must occupy the city.',
-    maxHp:90, moves:3, range:3, strength:46, required:22},
+    maxHp:90, moves:3, range:3, strength:46, required:28},
   armor: {name:'Armored Column', era:'modern', role:'Armored unit', tech:'motorization', captures:true,
     description:'Armored columns move four hexes, break defended positions and occupy cities.',
-    maxHp:130, moves:4, range:1, strength:68, required:32}
+    maxHp:130, moves:4, range:1, strength:68, required:44}
 };

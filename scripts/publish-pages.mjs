@@ -10,15 +10,21 @@ if (mode==='--refresh-room-assets') {
   const shell=new URL('../docs/game.html',import.meta.url);
   const before=readFileSync(shell,'utf8');
   const digest=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,12);
+  const styles=new URL('styles.css',shell);
+  const previousStyles=readFileSync(styles,'utf8');
+  const nextStyles=previousStyles.replace(/(\.\/[\w-]+\.css)\?asset=[\da-f]+/g,(_,file)=>
+    file+'?asset='+digest(readFileSync(new URL(file,styles))));
+  if(nextStyles!==previousStyles)writeFileSync(styles,nextStyles);
   const after=before.replace(/(\.\/[\w-]+\.(?:js|css))\?asset=[\da-f]+/g,(_,file)=>{
     return file+'?asset='+digest(readFileSync(new URL(file,shell)));
   });
   if (after!==before) writeFileSync(shell,after);
-  // The two home links also need a fresh HTML cache key on GitHub Pages.
+  // Entering any campaign from the homepage should load this release's game shell.
   const home=new URL('index.html',shell);
   const original=readFileSync(home,'utf8');
   const key=digest([...after.matchAll(/\.\/[\w-]+\.(?:js|css)\?asset=[\da-f]+/g)].map(m=>m[0]).join('\n'));
-  const updated=original.replace(/(\.\/game\.html\?setup=(?:host|join))(?:&amp;ui=[\da-f]+)?"/g,'$1&amp;ui='+key+'"');
+  const updated=original.replace(/href="(\.\/game\.html\?setup=[^"]+)"/g,(_,url)=>
+    'href="'+url.replace(/&amp;ui=[\da-f]+/g,'')+'&amp;ui='+key+'"');
   if (original!==updated) writeFileSync(home,updated);
   process.exit(0);
 }

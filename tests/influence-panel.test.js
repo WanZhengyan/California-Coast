@@ -62,7 +62,7 @@ test('the bilingual influence panel quotes a real land purchase and charter at t
   const player=state.players[0],city=state.cities[0];
   city.name='Preview City';
   for(const [era,tech,civ,claimFee,charterFee,switchFee] of [
-    ['Frontier',[],[],0,6,3],['Industrial',['steam'],[],2,9,5],['Modern',[],['publicRadio'],4,12,6]
+    ['Frontier',[],[],2,6,3],['Industrial',['steam'],[],4,12,5],['Modern',[],['publicRadio'],6,18,6]
   ]){
     Object.assign(player,{technologies:tech,civics:['publicWorks',...civ],capital:20,influence:30,policyRound:0});
     for(const lang of ['en','zh-CN']){
@@ -87,7 +87,7 @@ test('the bilingual influence panel quotes a real land purchase and charter at t
   }
   player.influence=0;
   const locked=panel(state,'zh-CN');
-  assert.match(locked.cards.find(c=>c.id==='claim').reason,/需要 4 .*影响力/);
-  assert.match(locked.cards.find(c=>c.id==='border').reason,/需要 12 .*影响力/);
+  assert.match(locked.cards.find(c=>c.id==='claim').reason,/需要 6 .*影响力/);
+  assert.match(locked.cards.find(c=>c.id==='border').reason,/需要 18 .*影响力/);
   assert.match(influencePanelHtml(locked,'zh-CN'),/data-issue="claim" disabled/);
 });

@@ -1,5 +1,23 @@
 # Development notes
 
+## v7.4.0 campaign checks
+
+We exercised research, construction and diplomacy from legal openings on all three California maps. The playing seats earned their science, culture, gold and influence. For the room checks, each seat used its own HTTP credential and private map.
+
+We also replayed the same 18 governor openings twice on each release. Across three maps, two to four seats and two opening strategies, the median victory moved from round 33 on v7.3.1 to round 40 on v7.4.0. Each release produced 16 science victories and two conquests. Every repeated opening reproduced its outcome and action hash.
+
+| Scenario | Map and seed | Outcome |
+| --- | --- | --- |
+| Barracks deployment through the room service | Los Angeles 624201 and San Diego 624202 | A Crossbow appeared on the chosen Barracks hex in rounds 17 and 14. Each opponent reconnected without seeing the other side’s research. |
+| Shipbuilding | San Diego 624135 | A coastal city built a Harbor and Shipyard, learned Celestial Navigation and Naval Architecture, then launched a Corvette in round 43. |
+| Civil wonders | San Francisco 624147 and Los Angeles 624148 | Cities finished the California Aqueduct after developing a working farm. Two hill cities on Los Angeles 624142 and San Diego 624140 completed the Hollywood Bowl after California Expositions. |
+| Support before and after war | Los Angeles 624170 and 624171 | The funded declaration started at 0. An ordinary first strike started at −1, applied a 5% damage reduction and allowed a later rally to remove it. |
+| Saved production | v7.3.1 standard and historical games, seed 610927 | A stored Granary retained its 6 of 10 progress and finished the following round in both games. |
+
+With every project expanded, at widths of 1020 and 309 pixels the new technology tree had zero and four full wire crossings. The civics tree had one at each width. Additional fixed governors reached conquest on Los Angeles (round 47, seed 624240) and science on San Diego (round 32, seed 624242). These observations establish working routes through the new rules.
+
+The new quarter-point training rate, rounding of gold quotes, full garrisons, blocked Barracks, simultaneous declarations, first-strike combat previews and duplicate room orders also have targeted regression tests. For a quick local check, run `node --test tests/barracks.test.js tests/war-support.test.js tests/civil-wonders.test.js tests/council-expansion.test.js`. Run `npm run playtest` for the longer three-region campaign suite.
+
 ## Multiplayer client assets
 
 GitHub Pages caches page and module URLs for ten minutes. The multiplayer links, room controller, spectator camera and lobby styles use content hashes so a fresh game page can load the matching interface when the displayed game version stays the same. After changing a fingerprinted file, run `node scripts/publish-pages.mjs --refresh-room-assets` before `npm test`. This updates the local game page and its homepage links.

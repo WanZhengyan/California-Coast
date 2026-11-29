@@ -1,7 +1,19 @@
 import {hexDistance} from './hex-distance.js';
 import {influenceCost} from './influence-cost.js';
+import {eraFor} from './progression.js';
 
 export const MAX_CITY_RADIUS = 5;
+
+// The first two rings have the same survey cost. Each farther ring and each
+// prior paid acquisition by this city (up to four) add two frontier influence.
+export function borderFee(state,seat,city,tile,type) {
+  const player=state.players[seat],rank=eraFor(player?.technologies,player?.civics).rank;
+  if(state.warSupportRules!==1)return type==='claim'?rank*2:influenceCost(player,type==='contest'?5:6);
+  const outer=city && tile?Math.max(0,hexDistance(city.tile,tile)-2):0;
+  const surveys=Math.min(4,city?.borderPurchases || 0);
+  const base=type==='claim'?2:type==='contest'?7:6;
+  return (base+2*(outer+surveys))*(1+rank);
+}
 
 // Direct claims and contests must connect back to a city inside its five-hex footprint.
 // Older land outside a footprint stays owned, but cannot become an expansion origin.

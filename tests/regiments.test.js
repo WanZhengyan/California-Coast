@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {formationChoices} from '../docs/regiments.js';
 import {createClassicGame} from './classic-game.js';
-import {applyAction,combatPreview,getMap,getProductionOptions,getRouteDetail,neighbors,UNIT_TYPES,CIVICS,TECHS} from '../docs/rules.js';
+import {applyAction,combatPreview,getCityYield,getStats,getProjectSites,getMap,getProductionOptions,getRouteDetail,neighbors,UNIT_TYPES,CIVICS,TECHS} from '../docs/rules.js';
 
 const game=()=>createClassicGame(['Coast','Valley']);
 function piece(id,type,seat,tile) {
@@ -103,4 +103,61 @@ test('adjacent teammate signals assist a visible attack once without treating fr
   assert.deepEqual(response(),[]);
   state.teams[2]=1;
   assert.deepEqual(response(),['sappers','pikes']);
+});
+
+
+test('new specialists use their advertised counters in the battle forecast and on the board',()=>{
+  for(const [attacker,target,other,bonus] of [
+    ['crossbow','riflemen','cavalry',8],['corvette','frigate','workboat',10],['tankDestroyer','armor','pikes',20]
+  ]){
+    const state=game();
+    state.cities=[];
+    state.units=[piece('a',attacker,0,'10,7'),piece('d',other,1,'11,8')];
+    assert.equal(combatPreview(state,'a','11,8').roleNotes.length,0);
+    state.units[1]=piece('d',target,1,'11,8');
+    const forecast=combatPreview(state,'a','11,8');
+    assert.equal(forecast.damage,UNIT_TYPES[attacker].strength+bonus);
+    assert.equal(forecast.roleNotes.length,1);
+    const next=applyAction(state,0,{type:'attack',unit:'a',tile:'11,8'});
+    assert.equal(next.units.find(u=>u.id==='d').hp,forecast.defenderHpAfter);
+  }
+});
+
+test('training and buying the new formations respects research and local shipbuilding facilities',()=>{
+  const state=game(),town=state.cities[0],find=id=>getProductionOptions(state,town.id).find(o=>o.item===id);
+  for(const item of ['crossbow','tankDestroyer','corvette']) assert.equal(find(item),undefined);
+  state.players[0].technologies=Object.keys(TECHS);
+  state.players[0].capital=1000;
+  assert.ok(find('crossbow').enabled && find('tankDestroyer').enabled);
+  assert.equal(find('corvette'),undefined);
+  town.buildings=['harbor'];
+  assert.equal(find('corvette'),undefined);
+  town.buildings.push('shipyard');
+  assert.equal(find('corvette').upkeep,4);
+  assert.ok(find('corvette').enabled);
+});
+
+test('the Produce Exchange and Research Laboratory require a local parent and provide their city yields',()=>{
+  for(const [id,parent,tech,food,gold,science] of [
+    ['exchange','shop','agriculturalScience',1,4,0],['laboratory','academy','radio',0,0,4]
+  ]){
+    const s=game(),city=s.cities[0];
+    s.players[0].capital=600;
+    const rows=()=>getProductionOptions(s,city.id);
+    city.buildings=[parent];
+    assert.equal(rows().some(o=>o.item===id),false);
+    s.players[0].technologies=[tech];
+    city.buildings=[];
+    assert.equal(rows().some(o=>o.item===id),false);
+    city.buildings=[parent];
+    const offer=rows().find(o=>o.item===id);
+    assert.ok(offer?.buyEnabled && offer.enabled);
+    const location=getProjectSites(s,city.id,id).at(-1)?.id;
+    assert.ok(location);
+    const before=getCityYield(s,city.id),stats=getStats(s,0);
+    const after=applyAction(s,0,{type:'buyProduction',city:city.id,item:id,site:location,expected:0,gold:offer.gold});
+    const result=getCityYield(after,city.id),next=getStats(after,0);
+    assert.ok(after.cities.find(c=>c.id===city.id).buildings.includes(id));
+    assert.deepEqual([result.food-before.food,result.capital-before.capital,next.capitalIncome-stats.capitalIncome,next.scienceIncome-stats.scienceIncome],[food,gold,gold,science]);
+  }
 });

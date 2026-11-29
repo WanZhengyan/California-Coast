@@ -34,6 +34,8 @@ function count(n,word) {
   return n+' '+(counters[normalized] || word);
 }
 const phraseRules = [
+  [/^Rally again in round (\d+)\.$/,n=>'第 '+n+' 轮可再次争取支持。'],
+  [/^War support reduces (attack damage|retaliation) by (\d+)%\.$/,(kind,n)=>'战争支持度使'+(kind==='retaliation'?'反击':'攻击')+'伤害降低 '+n+'%。'],
   [/^The city spent (\d+) influence to incorporate its next district\.$/,n=>'城市花费了 '+n+' 点影响力，将下一块候选地纳入领土。'],
   [/^Ratify for (\d+) influence$/,n=>'花 '+n+' 点影响力颁布政策'],
   [/^(.+) won a science victory\.$/,winner=>zh(winner)+'取得了科技胜利。'],

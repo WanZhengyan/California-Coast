@@ -31,6 +31,13 @@ export function drawRegiment(g,b,type,p,phase,strike) {
     b.line([[-1,y-1.6],[3,y+.5],[7,y-2]],p.lit,2.1);
     b.line([[-5,y+3],[-9,y-6]],'#885e44',2.3);
     b.polygon([[-8,y-5],[-11,y-9],[-8.2,y-8.5]],'#b6ab82','#463b33',.3);
+  }else if(type==='crossbow'){
+    b.oval(0,y-9,3.4,2.3,'#839394','#373c39',.7);
+    b.line([[-4.7,y-7.9],[4.5,y-8.8]],'#aaa991',1.3);
+    b.line([[1,y-1],[4,y+.3],[6,y-2]],p.lit,2.2);
+    b.line([[-2,y],[10+strike,y-3.5]],'#674b37',2.2);
+    b.curve([3,y-7],[10,y-5],[12,y-2],[14,y+1],'#a77f4c',1.5);
+    b.line([[3,y-7],[5,y-1],[14,y+1]],'#d9c88f',.65);
   }else if(type==='signals'){
     b.polygon([[-3.7,y-8],[-4,y-9.6],[-1,y-11.7],[2,y-11.5],[4.2,y-8.4],[1.9,y-8.1]],'#627965','#35443a',.7);
     b.oval(-2.6,y-7.1,1.1,1.35,'#363f39','#d9cfa7',.45);
@@ -56,7 +63,7 @@ export function drawRegiment(g,b,type,p,phase,strike) {
 }
 
 export function drawFleetSpecialist(g,b,type,p,phase,strike) {
-  const monitor=type==='ironclad', half=monitor?21:23, wave=Math.sin(phase);
+  const monitor=type==='ironclad', half=monitor?21:type==='corvette'?19:23, wave=Math.sin(phase);
   g.save();
   g.translate(0,wave*.45);
   g.rotate(wave*.018);
@@ -70,6 +77,14 @@ export function drawFleetSpecialist(g,b,type,p,phase,strike) {
     b.oval(2.6,-16.2,5.7,1.45,lit,edge,.55);
     b.line([[6.4,-14.4],[15.3-strike*1.5,-15.6]],edge,1.9);
     for(const x of [0,3.2,6.1])b.oval(x,-12.7,.48,.44,lit);
+  }else if(type==='corvette'){
+    b.polygon([[-9,-10],[-8,-16],[2,-17],[7,-12],[5,-10]],lit,edge,.7);
+    b.polygon([[-5,-15],[-5,-23],[-2,-23],[-1,-15]],'#b29659',edge,.7);
+    b.line([[2,-15],[2,-29]],edge,1);
+    b.line([[-1,-23],[5,-24]],steel,1);
+    b.line([[2,-27],[-12,-11]],shadow,.5);
+    b.oval(10,-12,2.7,2.2,steel,edge,.6);
+    b.line([[10,-12.9],[17-strike,-15.1]],edge,1.6);
   }else{
     b.polygon([[-14,-9.7],[-12.8,-14.2],[-3,-15.6],[1,-12.2],[.4,-10]],shadow,edge,.7);
     for(const x of [-9,-5]){

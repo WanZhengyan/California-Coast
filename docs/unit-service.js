@@ -4,14 +4,13 @@ import {seatMayOrder} from './team-turns.js';
 // at the destination era’s gold rate, rounded to the nearest gold.
 const specializations={
   cutter:[{to:'frigate',cost:13},{to:'ironclad',cost:15}],
-  frigate:[{to:'destroyer',cost:42}],
-  ironclad:[{to:'destroyer',cost:33}],
-  scout:[{to:'skirmisher',cost:7},{to:'cavalry',cost:9}],
+  frigate:[{to:'destroyer',cost:60}],
+  ironclad:[{to:'destroyer',cost:45}],
   melee:[{to:'pikes',cost:7},{to:'sappers',cost:11}],
   ranged:[{to:'skirmisher',cost:7}],
   pikes:[{to:'riflemen',cost:9}],
-  skirmisher:[{to:'artillery',cost:26}],
-  sappers:[{to:'armor',cost:48}]
+  skirmisher:[{to:'artillery',cost:41}],
+  sappers:[{to:'armor',cost:84}]
 };
 // Existing save files identify formations by type. Derive their service paths from
 // the current unit catalogue, so veterans loaded from older campaigns retain them.
@@ -30,7 +29,7 @@ export function trainedAs(unit,type) {
 export const serviceSpecialties={
   scout:'Survey resources, chart routes and carry out field expeditions.',
   cavalry:'With Topographic Mapping, foothills cost one movement point.',
-  pikes:'Gain 14 attack and defense against mounted scouts.',
+  pikes:'Gain 14 attack and defense against light cavalry.',
   skirmisher:'Woodland and foothills cost one movement point.',
   sappers:'Gain 18 attack against walled cities.',
   ironclad:'Gain 14 attack against cities.',
@@ -52,6 +51,7 @@ const previousHealth={artillery:75,skirmisher:65,sappers:90,pikes:95,destroyer:9
 export function modernizeFormations(state,definitions) {
   if (!state || state.formationVersion===1) return state;
   const formerNames=new Map(Object.entries(definitions).map(([id,def])=>[def.name,id]));
+  formerNames.set('Mounted Scouts','cavalry');
   const history=new Map();
   for (const event of state.log || []) {
     if (event.type!=='upgrade' || !event.unit || !event.text) continue;

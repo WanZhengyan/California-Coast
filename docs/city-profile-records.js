@@ -1,3 +1,4 @@
+import {formationLogText} from './unit-service-copy.js';
 import {getMap,UNIT_TYPES,BUILDINGS} from './rules.js';
 import {SCIENCE_PROJECT} from './victory-rules.js';
 import {FESTIVALS} from './city-festivals.js';
@@ -30,7 +31,7 @@ export function historyPage(state,city){
     if(entry.tile && entry.tile!==city.tile && (!state.intel || state.intel.explored.includes(entry.tile))){
       sites.add(entry.tile);facts.push(label(map.byId[entry.tile].name));
     }
-    return [entry.round,types[entry.type],label(entry.text),facts.join(' · ')||'—'];
+    return [entry.round,types[entry.type],label(formationLogText(entry.text)),facts.join(' · ')||'—'];
   });
   return section(local('City chronicle','城市编年史'),table([local('Round','回合'),local('Event','事件'),local('Record','记录'),local('Details','详情')],rows)+
     '<div class="city-study-actions">'+[...sites].map(id=>action('tile',local('Locate ','定位')+label(map.byId[id].name),id)).join('')+'</div>',

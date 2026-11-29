@@ -30,7 +30,7 @@ test('all solo setups keep their chosen opponents, civilization and victory cond
 
 // Exercise the normal dialog handlers and storage writes. Only the DOM, URL
 // and storage surface are replaced; each campaign and player view is real.
-async function openPage(address,storage) {
+async function openPage(address,storage,entryState=null) {
   const document = new EventTarget();
   const body = {scrollTop:0};
   const guideNodes=new Map(), guideSelectors={
@@ -69,8 +69,9 @@ async function openPage(address,storage) {
   };
   const entries=[location.href];
   const history = {
-    replaceState(_data,_title,url){location.href=url.href;entries[entries.length-1]=url.href;},
-    pushState(_data,_title,url){location.href=url.href;entries.push(url.href);}
+    state:entryState,
+    replaceState(data,_title,url){this.state=data;location.href=String(url);entries[entries.length-1]=location.href;},
+    pushState(data,_title,url){this.state=data;location.href=String(url);entries.push(location.href);}
   };
   Object.assign(globalThis,{document,location,history,window:Object.assign(new EventTarget(),{localStorage,scrollTo(){}}),localStorage,requestAnimationFrame:cb=>cb()});
   const {Game} = await import('../docs/game.js?session='+crypto.randomUUID());
@@ -81,7 +82,7 @@ async function openPage(address,storage) {
     Object.defineProperty(event,'target',{value:target});
     dialog.dispatchEvent(event);
   }
-  return {Game,dialog,body,location,entries,
+  return {Game,dialog,body,location,history,entries,
     get setupVisible(){return !title.hidden && dialog.parentNode===setupDock;},
     poll(){document.dispatchEvent(new Event('visibilitychange'));},
     submit(fields){dispatch('submit',{matches:selector=>selector==='[data-room-form]',fields});},
@@ -318,6 +319,43 @@ test('reopening a tutorial saved during the Easy turn finishes that turn once an
   assert.equal(resumed.id,slot.id);
   assert.deepEqual(resumed.progress,slot.progress);
   assert.equal(storage.has(SOLO_KEY),false);
+});
+
+test('two tabs running different regions can each reload their own latest solo turn',async()=>{
+  const base='https://example.test/Civilization-CA/game.html',storage=new Map();
+  const la=await openPage(base+'?setup=solo&region=la',storage);
+  la.select('rivals',0);la.click('start-configured');
+  assert.equal(storage.has(soloSlotKey('la','large')),false,'one active map uses one full storage record');
+  const sd=await openPage(base+'?setup=solo&region=sd',storage);
+  sd.select('rivals',0);sd.select('mapSize','grand');sd.click('start-configured');
+  await sd.Game.endTurn();
+  const sdTurn=sd.view.state.round;
+  assert.equal(sdTurn,2);
+  await la.Game.endTurn(); // The global Continue link now belongs to Los Angeles.
+  const slot=storage.get(soloSlotKey('sd','grand'));
+  assert.ok(slot,'the active San Diego turn must be durable before the tab closes');
+  assert.equal(JSON.parse(slot).round,sdTurn);
+  const restored=await openPage(sd.location.href,storage,sd.history.state);
+  assert.equal(restored.view.state.mapId,'sd');
+  assert.equal(restored.view.state.round,sdTurn);
+  assert.equal(restored.view.state.mapSize,'grand');
+  const other=await openPage(la.location.href,storage,la.history.state);
+  assert.equal(other.view.state.mapId,'la');
+  assert.equal(other.view.state.round,2);
+});
+
+test('a missing map-slot allocation cannot prevent updates to an existing active save',async()=>{
+  const base='https://example.test/Civilization-CA/game.html',storage=new Map();
+  const page=await openPage(base+'?setup=solo&region=sd',storage);
+  page.select('rivals',0);page.click('start-configured');
+  storage.set(SOLO_KEY+'.multiple-maps','1');
+  const write=storage.set.bind(storage);
+  storage.set=(key,value)=>{
+    if (!storage.has(key)) throw new Error('Storage quota exceeded');
+    return write(key,value);
+  };
+  await page.Game.endTurn();
+  assert.equal(JSON.parse(storage.get(SOLO_KEY)).round,2);
 });
 
 test('official setup remains on its region after refresh and browser Back from a new campaign', async()=>{

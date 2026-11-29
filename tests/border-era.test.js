@@ -62,11 +62,12 @@ test('an isolated friendly holding cannot sponsor a paid claim even inside a cit
   assert.throws(()=>applyAction(state,0,{type:'claim',tile:row[5]}),/connected/);
 });
 
-test('private quotes agree with debits in all eras, including a civic-only era advance',()=>{
+test('legacy private quotes agree with debits in all eras, including a civic-only era advance',()=>{
   for(const [civics,technologies,neutral,contest,charter,policy,threshold] of [
     [[],[],0,5,6,3,8], [['conservation'],[],2,8,9,5,12], [[],['radio'],4,10,12,6,16]
   ]) {
     const state=corridor(),city=state.cities[0],player=state.players[0];
+    delete state.warSupportRules; // A campaign saved before escalating outer-ring fees.
     player.civics=['charter',...civics];player.technologies=technologies;
     state.players[1].technologies=['radio']; // A rival's era never raises our prices.
     state.round=2;
@@ -98,5 +99,39 @@ test('private quotes agree with debits in all eras, including a civic-only era a
     player.influence=contest-1;
     assert.equal(getActions(state,0,row[5])[0].enabled,false);
     assert.throws(()=>applyAction(state,0,{type:'contest',tile:row[5]}),new RegExp(`need ${contest} influence`));
+  }
+});
+
+test('paid parcels reflect the sponsoring city, distance and era while free growth stays free',()=>{
+  for(const [technologies,multiplier] of [[[],1],[['steam'],2],[['radio'],3]]) {
+    const state=corridor(),city=state.cities[0],tile=row[5],player=state.players[0];
+    player.influence=200;player.technologies=technologies;
+    city.borderPurchases=2;
+    const original=structuredClone(state),charter=(6+6+4)*multiplier,claim=(2+6+4)*multiplier,contest=(7+6+4)*multiplier;
+    for(const board of [state,campaignView(state,0)]){
+      assert.equal(getBorderCharter(board,0,city.id).cost,charter);
+      assert.equal(getActions(board,0,tile)[0].cost.influence,claim);
+    }
+    for(const [action,fee] of [[{type:'claim',tile},claim],[{type:'charterBorder',tile,city:city.id},charter]]){
+      const paid=applyAction(state,0,action);
+      assert.equal(paid.players[0].influence,200-fee);
+      assert.equal(paid.cities[0].borderPurchases,3);
+      assert.equal(paid.log.findLast(e=>e.type===action.type).influence,fee);
+    }
+    assert.deepEqual(state,original);
+    state.board[tile].owner=1;
+    assert.equal(getActions(campaignView(state,0),0,tile)[0].cost.influence,contest);
+    assert.equal(applyAction(state,0,{type:'contest',tile}).players[0].influence,200-contest);
+    city.borderPurchases=4;
+    const capped=getActions(state,0,tile)[0].cost.influence;
+    city.borderPurchases=10;
+    assert.equal(getActions(state,0,tile)[0].cost.influence,capped);
+    state.board[tile].owner=null;
+    city.borderProgress=getCityExpansion(state,city.id).required-1;
+    player.influence=0;
+    const grown=applyAction(state,0,{type:'end'});
+    assert.equal(grown.board[tile].owner,0);
+    assert.equal(grown.cities[0].borderPurchases,10);
+    assert.equal(getCityExpansion(grown,city.id).tile,null);
   }
 });

@@ -10,6 +10,19 @@ export const WONDERS = {
     description:'A research observatory generating 5 science per turn.'}
 };
 
+// These world wonders compete internationally but do not grant university honors.
+export const CIVIL_WONDERS = {
+  californiaAqueduct:{name:'California Aqueduct',era:'industrial',tech:'hydrography',required:32,grant:8,
+    terrain:['plains','urban','coast'],
+    siteHint:'Choose open flat land within two hexes of the city beside a river or a working friendly farm or orchard.',
+    description:'Adds 2 housing and 1 food per working farm or orchard assigned to this city, up to 3 extra food.'},
+  hollywoodBowl:{name:'Hollywood Bowl',era:'modern',civic:'exposition',required:36,grant:10,
+    terrain:['hills'],yields:{culture:3},
+    siteHint:'Choose an open hill within two hexes of the city.',
+    description:'Earns 3 culture per harvest. While this city hosts a festival, earn another 3 culture and 2 influence per harvest.'}
+};
+export const WORLD_WONDERS={...WONDERS,...CIVIL_WONDERS};
+
 export function universityYield(city, yieldName) {
   return city.buildings.reduce((total, item) => total + (WONDERS[item]?.[yieldName] || 0) + Number(city.campusHonors?.includes(item) && WONDERS[item]?.specialty===yieldName || false), 0);
 }
@@ -20,7 +33,7 @@ export function universitiesUnlockedBy(project) {
 
 // Screen, AI and authoritative orders use the same catalogue of possible sites.
 export function surveyCampus(state, city, item, map, distance) {
-  const campus=WONDERS[item];
+  const campus=WORLD_WONDERS[item];
   if (!city || !campus) return [];
   const reserved=new Set(state.cities.flatMap(c=>[c.tile,c.portTile,c.id===city.id ? null : c.queue?.site]).filter(Boolean));
   const sites=[];
@@ -44,10 +57,10 @@ export function updateCampusRegistry(state) {
   // Availability is public. Host cities, positions and queue progress are private to each view.
   const registry={};
   for (const city of state.cities) {
-    if (WONDERS[city.queue?.item]) registry[city.queue.item]='commissioned';
+    if (WORLD_WONDERS[city.queue?.item]) registry[city.queue.item]='commissioned';
   }
   for (const city of state.cities) {
-    for (const id of city.buildings) if (WONDERS[id]) registry[id]='complete';
+    for (const id of city.buildings) if (WORLD_WONDERS[id]) registry[id]='complete';
   }
   state.wonderRegistry=registry;
 }
@@ -60,7 +73,7 @@ export function settleCampusRace(state, winner, item, record) {
     state.players[city.seat].capital+=refund;
     city.queue=null;
     city.productionRevision=(city.productionRevision || 0)+1;
-    record(state,city.seat,'wonder-refund','A competing campus opened first. The charter fee was returned.',city.tile,
+    record(state,city.seat,'wonder-refund',CIVIL_WONDERS[item] ? 'A competing city completed this world wonder. Your construction deposit was returned.' : 'A competing campus opened first. The charter fee was returned.',city.tile,
       {item,city:city.id,refund});
   }
   // A parked project loses the same global race as one still in the queue.

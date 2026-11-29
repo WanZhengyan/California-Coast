@@ -5,7 +5,7 @@
     "type": "git",
     "url": "https://github.com/WanZhengyan/Civilization-CA.git"
   },
-  "version": "7.3.1",
+  "version": "7.4.0",
   "private": true,
   "type": "module",
   "description": "A bilingual, turn-based strategy game of exploration and city building across California",

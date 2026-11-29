@@ -3,6 +3,7 @@
 .delegate-label{font:600 10px/1.15 system-ui;letter-spacing:.07em;text-transform:uppercase;padding-inline:3px;color:#d7c8a5}
 .delegate-strip{display:flex;align-items:center;gap:1px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
 .delegate-seal{display:grid;place-items:center;flex:none;width:37px;height:37px;padding:2px;border:0;background:transparent}
+.delegate-seal[data-war] .delegate-portrait{outline:2px dashed #f0a389;outline-offset:0}
 .delegate-portrait{display:block;border-radius:50%;width:31px;height:31px;background-image:url('./art/civic-delegates.webp');background-size:200% 200%;border:2px solid var(--civ);box-shadow:0 0 0 1px #0d181a;background-color:#26302c}
 .delegate-redwood,.delegate-sierra,.delegate-delta,.delegate-channel{background-image:url('./art/coastal-delegates.webp')}
 .delegate-republic,.delegate-redwood{background-position:0 0}.delegate-pacific,.delegate-sierra{background-position:100% 0}.delegate-valley,.delegate-delta{background-position:0 100%}.delegate-arroyo,.delegate-channel{background-position:100% 100%}

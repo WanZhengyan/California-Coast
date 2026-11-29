@@ -11,7 +11,8 @@ export function settlerPopulationReason(city, item = city?.queue?.item) {
 // at most one citizen per harvest and its founding household always remains.
 export function housingCapacity(city) {
   return 3 + (city.buildings?.includes('granary') ? 2 : 0)
-    + (city.buildings?.includes('neighborhood') ? 3 : 0);
+    + (city.buildings?.includes('neighborhood') ? 3 : 0)
+    + (city.buildings?.includes('californiaAqueduct') ? 2 : 0);
 }
 
 export function foodForecast(city, harvest, bonusHousing = 0) {

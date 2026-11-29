@@ -13,7 +13,7 @@ import {mountTutorialCoach} from './tutorial-coach.js';
 import {mountTurnResults} from './turn-results.js';
 import {turnButtonState,paintTurnButton,pendingTurnTasks} from './turn-button.js';
 import {districtProfiles} from './gazetteer.js';
-import {getLanguage} from './i18n.js';
+import {getLanguage,translate} from './i18n.js';
 import {mountInfluencePanel} from "./influence-panel.js";
 import {unchartedFrom,scoutingRoutes,openScoutingRoutes} from './scout-routes.js';
 import {notebookReport,notebookPanel} from './regional-atlas.js';
@@ -38,7 +38,6 @@ import {naturalWonderArt} from './natural-wonder-art.js';
 import {mountMapWorkspace, compactMap, showMapPanel, closeMapPanel, displayMapOnMobile, inspectMapOnMobile, chartViewInsets} from './map-workspace.js';
 import {illustration, illustrationPath} from './illustrations.js';
 import {mountBattleReports} from './battle-history.js';
-import {constructionTurns} from './harvest-forecast.js';
 import {directoryButton,mountCityDirectory} from './city-directory.js';
 import {councilInvestments,investmentPanel} from './council-investment.js';
 import {renderCouncilPath} from './council-path.js';
@@ -53,12 +52,12 @@ import {populationSummary,openCitizenLedger,paintCitizenLedger} from "./city-pla
 import {getPopulationReport} from "./rules.js";
 import {wildAt,WILDS} from "./barbarians.js";
 import {addPolicyPanel} from "./policy-panel.js";
-import {draftOrder, orderButtons, orderReview, paintSiteBar, purchaseRateMarkup, siteOrderAllowed} from './work-orders.js';
+import {draftOrder, orderButtons, orderReview, trainingSummary, paintSiteBar, purchaseRateMarkup, siteOrderAllowed} from './work-orders.js';
 import {getProjectSites} from './rules.js';
 import {roomSeatTurn,teamTurnLabels} from './room-turn.js';
 import {sameTeam,teamLabel} from './teams.js';
 import {cityKind,foundingLabel} from './district-command.js';
-import {WONDERS, campusStatus} from './wonders.js';
+import {CIVIL_WONDERS,WONDERS,WORLD_WONDERS, campusStatus} from './wonders.js';
 import {captureOrderHint,cityAttackHint,forecastCounterLabel,siegeQuote} from './attack-mode.js';
 import {militaryTraining,trainingPanel} from './combat-training.js';
 import {fieldPosition,fieldPositionPanel} from './field-position.js';
@@ -69,7 +68,7 @@ import {createAtlas} from "./atlas.js";
 import {mountSpectatorBoard} from "./spectator-board.js";
 import {drawUnitPortrait} from "./unit-art.js";
 import {Game} from "./game.js";
-import {FACTIONS,getMap,getCivicOptions,getEra,ERAS,MAX_ROUNDS,getRouteDetail,getSettlementAssessment,getResearchOptions,combatPreview,getActions,getStats,getCityYield,getProductionOptions,getUnitOptions,getWorkingCity,UNIT_TYPES,BUILDINGS,IMPROVEMENTS} from "./rules.js";
+import {FACTIONS,getMap,getCivicOptions,getEra,ERAS,MAX_ROUNDS,getRouteDetail,getSettlementAssessment,getResearchOptions,combatPreview,getActions,getStats,cityProjectTurns,getCityYield,getProductionOptions,getUnitOptions,getWorkingCity,UNIT_TYPES,BUILDINGS,IMPROVEMENTS} from "./rules.js";
 
 const el=id=>document.getElementById(id);
 const names=FACTIONS.map(f=>f.name);
@@ -83,8 +82,8 @@ const councilGoals={research:"",civics:""};
 const councilViews={};
 const routeOrigins={};
 const councilCatalog={
-  buildings:Object.fromEntries(Object.entries(BUILDINGS).filter(([id])=>!WONDERS[id] && !SCENIC_WORKS[id])),
-  units:UNIT_TYPES,universities:WONDERS,policies:POLICIES,projects:{[SCIENCE_PROJECT.id]:SCIENCE_PROJECT}
+  buildings:Object.fromEntries(Object.entries(BUILDINGS).filter(([id])=>!WONDERS[id] && !CIVIL_WONDERS[id] && !SCENIC_WORKS[id])),
+  units:UNIT_TYPES,universities:WONDERS,civilWonders:CIVIL_WONDERS,policies:POLICIES,projects:{[SCIENCE_PROJECT.id]:SCIENCE_PROJECT}
 };
 let mapRegion,councilKind="research",lastCouncilMarkup="",lastProjectsMarkup="";
 const itemDesc={builder:"Builds farms and mines in your territory. Three charges.",melee:"Fights adjacent enemies and captures weakened cities.",ranged:"Strikes enemies up to two hexes away.",granary:"Adds 2 food per turn to help this city grow.",workshop:"Adds 2 production per turn in this city.",monument:"Adds 3 influence per turn.",walls:"Increases this city’s defenses."};
@@ -410,7 +409,7 @@ function inspect(){
   }else{image.onerror=null;if(activeUnit)drawUnitPortrait(portrait,activeUnit.type,gov.color)}
   if(image.getAttribute("src")!==art)image.src=art;
   const allied=owner!==view.seat && sameTeam(state,owner,view.seat);
-  text("entity-kind",activeUnit ? (own?"Your ":allied?"Allied ":"Rival ")+(UNIT_TYPES[activeUnit.type].role||unitRole[activeUnit.type]||"unit") : activeCity ? cityKind(activeCity,view.seat,state) : (nature?"Natural wonder":campus?"University wonder":SCENIC_WORKS[facility]?"Natural wonder project":facility?"Municipal building":construction?"Construction site":port?"Harbor district":tile.landmark?"Landmark":tile.waterway?"Waterway":"District"));
+  text("entity-kind",activeUnit ? (own?"Your ":allied?"Allied ":"Rival ")+(UNIT_TYPES[activeUnit.type].role||unitRole[activeUnit.type]||"unit") : activeCity ? cityKind(activeCity,view.seat,state) : (nature?"Natural wonder":campus?"University wonder":CIVIL_WONDERS[facility]?"World wonder":SCENIC_WORKS[facility]?"Natural wonder project":facility?"Municipal building":construction?"Construction site":port?"Harbor district":tile.landmark?"Landmark":tile.waterway?"Waterway":"District"));
   el("entity-name").translate=!customCity(activeCity);
   text("entity-name",activeUnit ? (items[activeUnit.type]||activeUnit.type) : activeCity?.name||nature?.name||(campus?WONDERS[campus]?.name:facility?items[facility]:port?"Harbor":tile.name));
   if(activeCity && Number.isInteger(activeCity.originalSeat) && activeCity.originalSeat !== activeCity.seat) {
@@ -430,7 +429,8 @@ function inspect(){
     const training=militaryTraining(state,u,UNIT_TYPES[u.type]);
     if (training?.drill) info+=trainingPanel(training,own,disabled);
     if (own) info+=retainedTraining(u.serviceHistory);
-    const radius=getSightRadius();
+    const owner=state.players[u.seat];
+    const radius=UNIT_TYPES[u.type].domain==='sea' && state.researchPace===2 && !owner?.technologies ? '2–3' : getSightRadius(u.type,owner);
     info+='<div class="unit-sight"><span>'+icon("inspect")+' <span>Sight radius</span></span><strong>'+radius+' <small>'+(radius===1?'hex':'hexes')+'</small></strong></div>';
     if(own){
       const moving=o.moves.length>0 && order!=="inspect" && order!=="attack";
@@ -651,7 +651,7 @@ function redraw(){inspect();updateMap();roster()}
 function projectTurns(city){
   if(!city.queue || settlerPopulationReason(city))return null;
   const remaining=Math.max(0,city.queue.required-city.queue.progress);
-  return constructionTurns(view.state,city,remaining,getCityYield(view.state,city.id).production);
+  return cityProjectTurns(view.state,city,remaining,getCityYield(view.state,city.id).production);
 }
 function paintProjects(){
   const cities=ownCities();
@@ -713,7 +713,8 @@ function productionOptions(){
   if (productionDraft) {
     const o=list.find(o=>o.item===productionDraft.item);
     if (o && (productionDraft.type==='buyProduction' ? o.buyEnabled : o.enabled) &&
-        productionDraft.expected===(c.productionRevision||0) && (productionDraft.gold==null || productionDraft.gold===o.gold)) {
+        productionDraft.expected===(c.productionRevision||0) &&
+        (!productionDraft.deploymentTile || productionDraft.deploymentTile===o.deployment?.buyTile) && (productionDraft.gold==null || productionDraft.gold===o.gold)) {
       const needsSite=o.kind==='building' && !cityCenterProject(o.item) && c.queue?.item!==o.item;
       const sites=needsSite?getProjectSites(view.state,c.id,o.item):[];
       if (!productionDraft.site && sites.length) productionDraft.site=sites[0].id;
@@ -725,7 +726,8 @@ function productionOptions(){
   const groups=[
     ["Victory project",list.filter(x=>x.kind==="project")],
     ["Train a unit",list.filter(x=>x.kind==="unit"&&!isSeaUnit(x.item))],
-    ["Construct a building",list.filter(x=>x.kind==="building"&&!portBuildings.has(x.item)&&!WONDERS[x.item]&&!SCENIC_WORKS[x.item])],
+    ["Construct a building",list.filter(x=>x.kind==="building"&&!portBuildings.has(x.item)&&!WORLD_WONDERS[x.item]&&!SCENIC_WORKS[x.item])],
+    ["World wonders",list.filter(x=>CIVIL_WONDERS[x.item])],
     ["Natural wonder projects",list.filter(x=>SCENIC_WORKS[x.item])],
     ["University wonders",list.filter(x=>WONDERS[x.item])],
     ["Port and fleet",list.filter(x=>isSeaUnit(x.item)||portBuildings.has(x.item))]
@@ -737,12 +739,13 @@ function productionOptions(){
       const growth=settlerPopulationReason(c,o.item) ? getPopulationReport(view.state,c.id) : null;
       const lock=settlerPopulationCard(view.state,c,o.item);
       const race=WONDERS[o.item] ? '<small><span>Charter fee</span> · <span>'+def.grant+' capital</span> · <span>'+({open:'Available worldwide.',commissioned:'Under construction',complete:'Already opened'})[campusStatus(view.state,o.item)]+'</span></small>' :
+        CIVIL_WONDERS[o.item] ? '<small><span>Construction deposit</span> · <span>'+def.grant+' capital</span> · <span>'+({open:'Available worldwide.',commissioned:'Under construction',complete:'Completed'})[campusStatus(view.state,o.item)]+'</span></small><small>'+esc(def.siteHint)+'</small>' :
         SCENIC_WORKS[o.item] ? '<small class="scenic-site">'+scenicLandmark(o.item)+'</small><small>'+scenicGate(o.item)+'</small>' : '';
       const timing=(def.era?esc(eraName(def.era))+' · ':'')+(o.turns===null?'':esc(turnsText(o.turns))+' · ')+esc(o.required)+' production';
       return productionCard({item:o.item,icon:illustration(o.item),name:items[o.item]||o.label,description:desc,
-        race,timing,upkeep:o.upkeep,controls:orderButtons(o,mayOrder(),growth),lock});
+        race:race+trainingSummary(o),timing,upkeep:o.upkeep,controls:orderButtons(o,mayOrder(),growth),lock});
     }).join('')+'</div>'});
-  el("production-options").innerHTML=(c.queue?cityQueue(c)+'<p class="work-rules">Changing projects saves invested production in this city. A paused university releases its land and refunds the charter fee.</p>':'')+
+  el("production-options").innerHTML=(c.queue?cityQueue(c)+'<p class="work-rules">Changing projects saves invested production in this city. Pausing a world wonder or university returns its deposit and releases its site.</p>':'')+
     '<p class="work-rules"><span>Buy the remaining work at your current era’s rate.</span> '+purchaseRateMarkup(getEra(view.state,c.seat).id)+'</p>'+html.join('');
 }
 function openProduction(city=cityAt(selectedTile)){
@@ -853,7 +856,7 @@ function drawCombat(){
   if(battle.city){
     const city=cityAt(selectedTile);
     const target=city?.id===battle.city && getBatteryTargets(view.state,view.seat,city.id).find(t=>t.tile===battle.tile);
-    if(!mayOrder() || !target || (battle.shot && (battle.shot.target!==target.id || battle.shot.expectedHp!==target.hp || battle.shot.round!==view.state.round))){
+    if(!mayOrder() || !target || (battle.shot && (battle.shot.target!==target.id || battle.shot.expectedHp!==target.hp || battle.shot.expectedDamage!==target.damage || battle.shot.round!==view.state.round))){
       closeCombat();toast('City battery orders changed. Review the target again.');return false;
     }
     battle.shot=batteryOrder(city,view.state.round,target);
@@ -861,7 +864,8 @@ function drawCombat(){
     const attacker=forecastRow('Attacker',city.name,city.hp,city.hp,city.maxHp,'City battery',faction(city.seat).color);
     const name=target.seat==null ? WILDS[target.type].name : items[target.type];
     const defender=forecastRow('Defender',name,target.hp,target.hpAfter,target.maxHp,target.damage+' incoming damage',target.seat==null?'#c38566':faction(target.seat).color);
-    el('combat-preview').innerHTML='<div class="forecast-grid">'+attacker+defender+'</div><p class="forecast-outcome">This city can fire once per round.</p>';
+    const support=target.supportPenalty?'<ul class="formation-notes"><li>'+esc(translate('War support reduces attack damage by '+target.supportPenalty+'%.'))+'</li></ul>':'';
+    el('combat-preview').innerHTML='<div class="forecast-grid">'+attacker+defender+'</div>'+support+'<p class="forecast-outcome">This city can fire once per round.</p>';
     return true;
   }
   const u=view.state.units.find(u=>sameId(u.id,battle.unit)), forecast=u&&combatPreview(view.state,u.id,battle.tile);
@@ -1075,7 +1079,7 @@ function paint(next){
 }
 let campusNoticeKey='',hiddenCampusNotice='';
 function showCampusOpening(state,seat,key){
-  const recent=[...state.log].reverse().find(e=>e.type==="complete" && WONDERS[e.item] && e.seat===seat && state.round-e.round<=1);
+  const recent=[...state.log].reverse().find(e=>e.type==="complete" && WORLD_WONDERS[e.item] && e.seat===seat && state.round-e.round<=1);
   const id=recent?key+"|"+recent.round+"|"+recent.city+"|"+recent.item:"";
   const old=document.getElementById("campus-opening");
   if(!recent || hiddenCampusNotice===id){old?.remove();campusNoticeKey="";return}
@@ -1084,7 +1088,7 @@ function showCampusOpening(state,seat,key){
   if(!host?.parentNode)return;
   const banner=document.createElement("aside");
   banner.id="campus-opening";banner.className="campus-banner";banner.setAttribute("aria-live","polite");
-  banner.innerHTML='<img alt="" src="./art/'+recent.item+'.webp"><div><small>University opened</small><strong>'+esc(WONDERS[recent.item].name)+'</strong><small>'+esc(WONDERS[recent.item].description)+'</small></div><button type="button" aria-label="Dismiss campus notice">×</button>';
+  banner.innerHTML='<img alt="" src="./art/'+recent.item+'.webp"><div><small>'+(CIVIL_WONDERS[recent.item]?'World wonder completed':'University opened')+'</small><strong>'+esc(WORLD_WONDERS[recent.item].name)+'</strong><small>'+esc(WORLD_WONDERS[recent.item].description)+'</small></div><button type="button" aria-label="'+(CIVIL_WONDERS[recent.item]?'Dismiss world wonder notice':'Dismiss campus notice')+'">×</button>';
   banner.querySelector("button").onclick=()=>{hiddenCampusNotice=id;banner.remove()};
   old?.remove();host.before(banner);campusNoticeKey=id;
 }
@@ -1271,7 +1275,7 @@ function mount(){
       const option=getProductionOptions(view.state,city.id,{replace:true}).find(o=>o.item===value);
       const buy=command==='rush-quote';
       if(!mayOrder() || !option || !(buy?option.buyEnabled:option.enabled))return;
-      if(SCENIC_WORKS[option.item]){startPlacement(draftOrder(city,option,false),city);return;}
+      if(SCENIC_WORKS[option.item] || CIVIL_WONDERS[option.item]){startPlacement(draftOrder(city,option,false),city);return;}
       openProduction();productionDraft=draftOrder(city,option,buy);productionOptions();
       el('production-options').querySelector('[data-work-confirm]')?.focus();
     }else if(command==='building')reviewHousing(city.id,value);

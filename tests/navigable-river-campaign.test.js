@@ -38,8 +38,8 @@ function playToFirstLakeStrike(researchPace=2) {
 test('a newly founded coastal city launches a cutter which sails into a generated lake and attacks a river port',()=>{
  const {s,fresh,trace,report,passage,map}=playToFirstLakeStrike();
  assert.deepEqual([...passage],['sea','river','lake']);
- assert.equal(report?.damage,36);assert.equal(report.retaliation,0);
- assert.equal(report.attacker.hpAfter,85);assert.equal(report.target.hpAfter,64);
+ assert.equal(report?.damage,34); // 36 naval damage with the 5% first-strike penalty.assert.equal(report.retaliation,0);
+ assert.equal(report.attacker.hpAfter,85);assert.equal(report.target.hpAfter,66);
  const rival=s.cities.find(c=>c.seat===1);
  assert.ok(rival.portTile && map.byId[rival.portTile].waterway);
  let replay=fresh();for(const [seat,a] of trace)replay=applyAction(replay,seat,a);
