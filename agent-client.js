@@ -1,3 +1,4 @@
+import {governorCaptureOrder} from './city-capture.js';
 import {chooseBotActionFromView,planCityOrders} from './rules.js';
 import {isCityManagementOrder,MAX_CITY_BATCH} from './city-order-batch.js';
 import {captureRoomOrder, roomSeatTurn} from './room-turn.js';
@@ -119,7 +120,7 @@ export async function playRoomAgent({
     const fallback=retrySingle && retrySingle.revision===room.revision ? retrySingle.action : null;
     retrySingle=null;
     let action;
-    if(++attempts>192)action={type:'end'};
+    if(++attempts>192)action=governorCaptureOrder(room.game,room.you) || {type:'end'};
     else action=fallback || await chooseAction(room.game, {seat:room.you, name, rejected,cityOrderLimit});
     if (!action || typeof action.type !== 'string') throw new Error('The strategy must return one game action.');
     if(action.type==='cityOrders'){
@@ -156,7 +157,10 @@ export async function playRoomAgent({
           retrySingle={revision:room.revision,action:action.orders[0]};
         }
         onEvent({type:'rejected', message:error.message});
-        if (action.type === 'end') throw error;
+        if (action.type === 'end') {
+          if (!room.game.players?.[room.you]?.pendingCapture) throw error;
+          attempts=192;
+        }
       } else if (error.status !== 409 && error.status !== 403) {
         throw error;
       }

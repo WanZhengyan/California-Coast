@@ -3,6 +3,7 @@ import {roomSeatTurn,teamTurnLabels} from './room-turn.js';
 import {getLanguage,translate} from './i18n.js';
 
 const promptNames={
+  capture:['Decide city’s fate','决定城市去留'],
   research:['Choose research','选择科技'],
   civics:['Choose a civic','选择市政'],
   production:['Choose production','选择生产项目'],
@@ -14,8 +15,8 @@ function taskTarget(state,task,lang){
     const unit=state.units.find(u=>u.id===task.id);
     return translate(UNIT_TYPES[unit?.type]?.name || '',lang);
   }
-  if(task.kind==='production'){
-    const city=state.cities.find(c=>c.id===task.id);
+  if(task.kind==='production' || task.kind==='capture'){
+    const city=state.cities.find(c=>c.id===(task.city??task.id));
     if(city) return city.name===getMap(state).byId[city.tile]?.name ? translate(city.name,lang) : city.name;
   }
   return '';

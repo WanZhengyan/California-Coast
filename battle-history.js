@@ -18,7 +18,7 @@ const labels={
   witnessed:['Observed battle','目击交战'], unidentified:['Unidentified attacker','未辨明的攻击者'],
   replay:['Replay on map','在地图上回放'], dismiss:['Dismiss','收起'], close:['Close battle reports','关闭战报'],
   empty:['No battles have been reported.','目前没有战报。'], city:['City','城市'], unit:['Unit','部队'],
-  destroyed:['Defender defeated','守方被击败'], captured:['City captured','城市被占领'], repelled:['Raid repelled','劫掠被击退'],
+  destroyed:['Defender defeated','守方被击败'], occupied:['City occupied','城市被占领'], captured:['City captured','城市被占领'], repelled:['Raid repelled','劫掠被击退'],
   raided:['City raided','城市遭劫掠'], lost:['Attacker defeated','攻方被击败'], held:['No damage','未受伤害']
 };
 const words=(id,locale)=>labels[id][locale==='zh-CN'?1:0];
@@ -45,7 +45,7 @@ export function describeBattle(report,players,region,seat,locale=getLanguage()) 
   if(mode)details.push(translate(mode==='ranged'?'Ranged strike':'Melee strike',locale));
   if(report.retaliation>0 || (mode==='ranged' && report.retaliation===0))
     details.push(zh?'反击造成 '+report.retaliation+' 伤害':report.retaliation+' counterdamage');
-  const outcome=({destroyed:'destroyed',captured:'captured',repelled:'repelled',looted:'raided'})[report.outcome] || (report.targetLost?'destroyed':null);
+  const outcome=({destroyed:'destroyed',occupied:'occupied',captured:'captured',repelled:'repelled',looted:'raided'})[report.outcome] || (report.targetLost?'destroyed':null);
   if(outcome)details.push(words(outcome,locale));
   if(report.attackerLost)details.push(words('lost',locale));
   if(report.loot>0)details.push(zh?'被掠走 '+report.loot+' 资金':report.loot+' capital looted');

@@ -1,3 +1,6 @@
+import {capacityLabel,mountCaptureDecision,parcelCityLabel} from './capture-decision-ui.js';
+import {getCityCapacity} from './city-capacity.js';
+import {cityTerritory} from './city-territory.js';
 import {playerEconomicAccount} from './economic-account.js';
 import {economicHud} from './economic-account-ui.js';
 import {councilBalance} from './council.js';
@@ -170,8 +173,8 @@ function ownCities(){return view.state.cities.filter(c=>c.seat===view.seat)}
 function customCity(city){return Boolean(city && city.name!==mapRegion.byId[city.tile]?.name)}
 function cityNameAttrs(city){return customCity(city)?' translate="no"':''}
 function lobby(){return view.mode==="online"&&view.room?.phase==="lobby"}
-function mayOrder(){return roomSeatTurn(view.state,view.seat)==="active"&&!lobby()&&!view.busy}
-let updateExplorer;
+function mayOrder(){return roomSeatTurn(view.state,view.seat)==="active"&&!lobby()&&!view.busy&&!view.state.players[view.seat]?.pendingCapture}
+let updateExplorer,captureDecision;
 let view,atlas,battleReports,selectedTile,selectedUnit,kind="tile",order="",matchKey="",activeRoster="units",timer,productionCity=null;
 let moveBar,moveDraft=null,freightBar,freightTarget=null;
 let hoverId=null, battle=null, selectedOptions=null, feedbackTimer, previousEvent="";
@@ -206,7 +209,7 @@ function onMapSelect(tileId,unitId,cityPlate=false,pointer="keyboard"){
   if(!view || !mapRegion.byId[tileId])return;
   if (parcelOrder) {
     if (parcelOptions.some(t=>t.id===tileId)) {parcelOrder.site=tileId;drawPlacement();updateMap();}
-    else toast('Choose a highlighted construction tile.');
+    else toast(placementHint(tileId));
     return;
   }
   if(order==='city-fire'){
@@ -287,11 +290,22 @@ function renderSurveyDialog(){
   }
   el("survey-options").innerHTML=html;
 }
+function placementHint(id){
+  const city=view.state.cities.find(c=>c.id===parcelOrder.city), lang=getLanguage();
+  const eligible=parcelOptions.some(s=>s.id===id);
+  if(!eligible && city && visible.has(id)){
+    const parcel=parcelCityLabel(view.state,mapRegion,id,view.seat,lang,city);
+    if(parcel)return parcel;
+  }
+  const hint=eligible?'Select this construction tile.':'Choose a highlighted construction tile.';
+  const name=city ? (customCity(city)?city.name:translate(city.name,lang)) : '';
+  return [name,translate(hint,lang)].filter(Boolean).join(' · ');
+}
 function updateHint(id){
   hoverId=id;
   if(!view)return;
   if(order==='city-fire'){text('map-hint','Choose a highlighted field formation.');return;}
-  if(parcelOrder) {text('map-hint',id && parcelOptions.some(s=>s.id===id) ? 'Select this construction tile.' : 'Choose a highlighted tile on the map.');return;}
+  if(parcelOrder) {text('map-hint',placementHint(id));return;}
   if(id && !explored.has(id)){text("map-hint","Uncharted territory. Move closer to explore.");return}
   const tile=mapRegion.byId[id],u=getUnit();
   const ready=Boolean(u && u.seat===view.seat && mayOrder() && order!=="inspect");
@@ -331,6 +345,8 @@ function updateHint(id){
     const names=identified.features.map(feature=>mapFeatureText(feature,getLanguage()));
     if(names.length)hint+=' · '+names.slice(0,2).join(' · ')+(names.length>2?' · +'+(names.length-2):'');
   }
+  const cityHolding=visible.has(id)&&parcelCityLabel(view.state,mapRegion,id,view.seat,getLanguage());
+  if(cityHolding)hint+=' · '+cityHolding;
   const neutral=tile && wildAt(view.state,tile.id);
   if (neutral) hint+=" · "+WILDS[neutral.type].name;
   text("map-hint",hint);
@@ -363,7 +379,7 @@ function cityQueue(city){
   const q=city.queue;
   if(!q)return '<p class="inspect-caption idle-status"><i></i> This city is ready to produce.</p>';
   const turns=projectTurns(city);
-  const remaining=turns===null?SETTLER_WAITING:q.progress>=q.required?'Awaiting deployment':turnsText(turns)+' left';
+  const remaining=turns===null?SETTLER_WAITING:turns===0?'Awaiting deployment':turnsText(turns)+' left';
   return '<div class="queue-info">'+illustration(q.item)+'<div class="queue-name"><strong><span>Producing</span> · <span>'+esc(items[q.item]||q.item)+'</span></strong><small>'+remaining+'</small>'+(q.site?'<small><span>Construction tile</span> · <span>'+esc(mapRegion.byId[q.site]?.name||q.site)+'</span> · '+esc(q.site)+'</small>':'')+'</div><div class="queue-progress"><i style="width:'+percentage(q.progress,q.required)+'%"></i></div></div>';
 }
 function depositStrip(id){
@@ -430,6 +446,9 @@ function inspect(){
   }else if(activeUnit || primary){
     context.push(city && customCity(city) ? city.name : translate(tile.name,lang));
   }
+  if(Number.isInteger(city?.occupiedBy) && visible.has(tile.id))context.push((lang==='zh-CN'?'占领方 · ':'Occupied by ')+translate(faction(city.occupiedBy).name,lang));
+  const parcel=visible.has(tile.id) && parcelCityLabel(state,mapRegion,tile.id,view.seat,lang);
+  if(parcel)context.push(parcel);
   context.push(translate(surface,lang));
   const otherFeatures=activeCity || activeUnit ? features : features.slice(1);
   context.push(...otherFeatures.map(feature=>mapFeatureText(feature,lang)));
@@ -457,7 +476,7 @@ function inspect(){
       actions+=actionButton("move",moving?"Move unit":"Show moves",moving?o.moves.length+" hexes":u.moves?"Select":"Spent","green",disabled||!o.moves.length,moving);
       if(trainedAs(u,'scout') && state.intel && o.moves.length)actions+=actionButton('scout-routes','Scouting routes','Compare new ground','',disabled);
       if(u.type==="settler"){
-        actions+=actionButton("found",foundingLabel(state,view.seat),o.canFound?"Settle here":"Unavailable","gold",disabled||!o.canFound);
+        actions+=actionButton("found",foundingLabel(state,view.seat),o.canFound?"Settle here":o.foundReason||"Unavailable","gold",disabled||!o.canFound);
         const assessment=survey.get(u.tile);
         explanation=assessment?surveySummary(assessment,true):"Settle at least three hexes from every city, with movement remaining.";
         if(assessment?.nearestCity && !explanation.includes(assessment.nearestCity.name))nearestCity=nearestCityText(assessment);
@@ -504,6 +523,13 @@ function inspect(){
     }else explanation=allied?"Your teammate commands this unit.":"Select a friendly unit to give orders.";
   }else if(activeCity){
     const c=activeCity;
+    if(Number.isInteger(c.occupiedBy) && visible.has(c.tile)){
+      const ownDecision=c.occupiedBy===view.seat && state.players[view.seat]?.pendingCapture?.city===c.id;
+      el('entity-info').innerHTML='<div class="entity-stats">'+stat("Population",c.population)+stat("City HP",c.hp,c.maxHp)+'</div>'+healthBar(c.hp,c.maxHp);
+      el('entity-commands').innerHTML=ownDecision ? actionButton('capture-decision',lang==='zh-CN'?'决定城市去留':'Decide city’s fate',lang==='zh-CN'?'保留或夷平':'Keep or raze','gold',view.busy) :
+        note(lang==='zh-CN'?'占领方正在决定这座城市的去留。':'The occupying civilization is deciding this city’s fate.');
+      return;
+    }
     if(!own) {
       info='<div class="entity-stats">'+stat("Population",c.population)+stat("City HP",c.hp,c.maxHp)+'</div>'+healthBar(c.hp,c.maxHp);
       const atCaptureThreshold=c.hp===1 && visible.has(c.tile) && !sameTeam(state,view.seat,c.seat);
@@ -651,14 +677,17 @@ function updateMap(){
   if(batterySites && !batterySites.length)order='';
   const scenic=SCENIC_WORKS[parcelOrder?.item];
   const workLandmark=scenic && discoveredNaturalWonders(view.state).find(site=>site.id===scenic.landmark)?.tile;
-  atlas.update({workLandmark,campaignLens,frontierHexes:moveDraft?.frontier,reviewPath:moveDraft?.path ?? course?.path,campaignKey:matchKey,borderForecasts:expansionForecasts,workSites:parcelOptions.map(t=>t.id),workSelection:parcelOrder?.site,showResources:canSeeDeposits(view.state,view.seat),cityLabelPicking:!parcelOrder,settlementSites,state:view.state,selectedId:selectedTile,selectedUnitId:u?.id??null,moveTiles:ready && order!=="attack"?selectedOptions?.moves||[]:[],attackTiles:batterySites || (ready?selectedOptions?.attacks||[]:[]),targetId:battle?.tile??null});
+  const outlineCity=parcelOrder || productionCity ? view.state.cities.find(c=>c.id===(parcelOrder?.city || productionCity)) : kind==='city'?cityAt(selectedTile):null;
+  const cityTerritoryHexes=outlineCity?.seat===view.seat ? cityTerritory(view.state,outlineCity) : [];
+  atlas.update({cityTerritoryHexes,workLandmark,campaignLens,frontierHexes:moveDraft?.frontier,reviewPath:moveDraft?.path ?? course?.path,campaignKey:matchKey,borderForecasts:expansionForecasts,workSites:parcelOptions.map(t=>t.id),workSelection:parcelOrder?.site,showResources:canSeeDeposits(view.state,view.seat),cityLabelPicking:!parcelOrder,settlementSites,state:view.state,selectedId:selectedTile,selectedUnitId:u?.id??null,moveTiles:ready && order!=="attack"?selectedOptions?.moves||[]:[],attackTiles:batterySites || (ready?selectedOptions?.attacks||[]:[]),targetId:battle?.tile??null});
   el("inspect-map").setAttribute("aria-pressed",String(order==="inspect"));
   updateHint(hoverId);
 }
 function roster(){
   const unitTab=activeRoster==="units",ownList=unitTab?ownUnits():ownCities();
   el("roster-units").setAttribute("aria-pressed",String(unitTab));el("roster-cities").setAttribute("aria-pressed",String(!unitTab));
-  el("roster").innerHTML=(!unitTab && ownList.length ? directoryButton() : "")+(ownList.map(o=>{
+  const capacity=!unitTab && getCityCapacity(view.state,view.seat);
+  el("roster").innerHTML=(capacity?'<p class="roster-capacity" translate="no">'+esc(capacityLabel(capacity,getLanguage()))+'</p>':'')+(!unitTab && ownList.length ? directoryButton() : "")+(ownList.map(o=>{
     const active=unitTab ? kind==="unit"&&sameId(o.id,selectedUnit) : kind==="city"&&o.tile===selectedTile;
     const label=unitTab ? items[o.type]||o.type : o.name;
     const turns=unitTab?null:projectTurns(o);
@@ -735,7 +764,8 @@ function productionOptions(){
     const o=list.find(o=>o.item===productionDraft.item);
     if (o && (productionDraft.type==='buyProduction' ? o.buyEnabled : o.enabled) &&
         productionDraft.expected===(c.productionRevision||0) &&
-        (!productionDraft.deploymentTile || productionDraft.deploymentTile===o.deployment?.buyTile) && (productionDraft.gold==null || productionDraft.gold===o.gold)) {
+        (!productionDraft.deploymentTile || productionDraft.deploymentTile===o.deployment?.buyTile) && (productionDraft.gold==null || productionDraft.gold===o.gold) &&
+        (productionDraft.required==null || productionDraft.required===o.required) && (productionDraft.grant==null || productionDraft.grant===o.grant)) {
       const needsSite=o.kind==='building' && !cityCenterProject(o.item) && c.queue?.item!==o.item;
       const sites=needsSite?getProjectSites(view.state,c.id,o.item):[];
       if (!productionDraft.site && sites.length) productionDraft.site=sites[0].id;
@@ -759,12 +789,13 @@ function productionOptions(){
       const desc=productDescription(o.item);
       const growth=settlerPopulationReason(c,o.item) ? getPopulationReport(view.state,c.id) : null;
       const lock=settlerPopulationCard(view.state,c,o.item);
-      const race=WONDERS[o.item] ? '<small><span>Charter fee</span> · <span>'+def.grant+' capital</span> · <span>'+({open:'Available worldwide.',commissioned:'Under construction',complete:'Already opened'})[campusStatus(view.state,o.item)]+'</span></small>' :
-        CIVIL_WONDERS[o.item] ? '<small><span>Construction deposit</span> · <span>'+def.grant+' capital</span> · <span>'+({open:'Available worldwide.',commissioned:'Under construction',complete:'Completed'})[campusStatus(view.state,o.item)]+'</span></small><small>'+esc(def.siteHint)+'</small>' :
+      const fee=o.paidGrant ?? o.grant;
+      const race=WONDERS[o.item] ? '<small><span>'+(o.paidGrant!=null?'Charter fee paid':'Charter fee')+'</span> · <span>'+fee+' capital</span> · <span>'+({open:'Available worldwide.',commissioned:'Under construction',complete:'Already opened'})[campusStatus(view.state,o.item)]+'</span></small>' :
+        CIVIL_WONDERS[o.item] ? '<small><span>'+(o.paidGrant!=null?'Construction deposit paid':'Construction deposit')+'</span> · <span>'+fee+' capital</span> · <span>'+({open:'Available worldwide.',commissioned:'Under construction',complete:'Completed'})[campusStatus(view.state,o.item)]+'</span></small><small>'+esc(def.siteHint)+'</small>' :
         SCENIC_WORKS[o.item] ? '<small class="scenic-site">'+scenicLandmark(o.item)+'</small><small>'+scenicGate(o.item)+'</small>' : '';
       const timing=(def.era?esc(eraName(def.era))+' · ':'')+(o.turns===null?'':esc(turnsText(o.turns))+' · ')+esc(o.required)+' production';
       return productionCard({item:o.item,icon:illustration(o.item),name:items[o.item]||o.label,description:desc,
-        race:race+trainingSummary(o),timing,upkeep:o.upkeep,controls:orderButtons(o,mayOrder(),growth),lock});
+        race:race+trainingSummary(o)+(o.empireSurcharge ? '<small><span>Additional city costs</span> · +'+o.empireSurcharge+'%</small>' : ''),timing,upkeep:o.upkeep,controls:orderButtons(o,mayOrder(),growth),lock});
     }).join('')+'</div>'});
   el("production-options").innerHTML=(c.queue?cityQueue(c)+'<p class="work-rules">Changing projects saves invested production in this city. Pausing a world wonder or university returns its deposit and releases its site.</p>':'')+
     '<p class="work-rules"><span>Buy the remaining work at your current era’s rate.</span> '+purchaseRateMarkup(getEra(view.state,c.seat).id)+'</p>'+html.join('');
@@ -923,7 +954,7 @@ function drawCombat(){
   const cityHint=cityAttackHint(forecast,UNIT_TYPES[u.type],cityAt(battle.tile));
   const notes=[...(forecast.roleNotes||[]),...(cityHint?[cityHint]:[])].map(note=>'<li>'+esc(note)+'</li>').join('');
   const modifiers=notes?'<ul class="formation-notes">'+notes+'</ul>':'';
-  const outcome=forecast.defenderType==="wild" && defender.type==="camp" && forecast.defeated?"Clearing the camp adds 12 capital to your treasury.":forecast.capture?"Your unit will capture this city.":forecast.attackerDefeated&&forecast.defeated?"Both units will fall.":forecast.attackerDefeated?"Your unit will fall in this attack.":forecast.defeated?"The defending unit will fall.":forecast.defenderType==="city" && !UNIT_TYPES[u.type].captures?captureOrderHint:"Both sides will hold their positions.";
+  const outcome=forecast.defenderType==="wild" && defender.type==="camp" && forecast.defeated?"Clearing the camp adds 12 capital to your treasury.":forecast.capture?(getLanguage()==="zh-CN"?"你的部队将占领这座城市。随后请选择保留或夷平。":"Your unit will occupy the city. You will then choose whether to keep or raze it."):forecast.attackerDefeated&&forecast.defeated?"Both units will fall.":forecast.attackerDefeated?"Your unit will fall in this attack.":forecast.defeated?"The defending unit will fall.":forecast.defenderType==="city" && !UNIT_TYPES[u.type].captures?captureOrderHint:"Both sides will hold their positions.";
   el("combat-preview").innerHTML='<div class="forecast-grid">'+attack+defend+garrison+'</div>'+modifiers+'<p class="forecast-outcome">'+esc(outcome)+'</p>';
   return true;
 }
@@ -949,6 +980,7 @@ function handleTurnButton(){
   openPendingTask(next.task);
 }
 function openPendingTask(task){
+  if(task?.kind==='capture'){captureDecision.open();return;}
   if(!task || !mayOrder())return;
   if(task.kind==="research" || task.kind==="civics"){
     showAvailableCouncil(task.kind);
@@ -1051,6 +1083,7 @@ let turnResults,spectatorBoard;
 let expansionForecasts = new Map();
 function paint(next){
   if(next.spectating){
+    captureDecision.leave();
     economicHud(el('economy-total'),null,getLanguage());
     paintDiplomacy(next,null);
     view=null;
@@ -1090,7 +1123,9 @@ function paint(next){
   text("mode-name",mode==="solo"?"Solo campaign":"Online · "+room.code);document.querySelector(".multiplayer span").textContent=mode==="online"?"Room "+room.code:"Multiplayer";
   paintCouncilBalances(next,stats);
   text("gold",player.capital);text("gold-rate",(stats.capitalIncome>=0?"+":"")+stats.capitalIncome);
-  text("influence",player.influence);text("influence-rate","+"+stats.influenceIncome);text("unit-count",ownUnits().length);text("city-count",ownCities().length);
+  text("influence",player.influence);text("influence-rate",(stats.influenceIncome>=0?"+":"")+stats.influenceIncome);text("unit-count",ownUnits().length);const capacity=getCityCapacity(state,seat);
+  text("city-count",capacity?capacity.used+' / '+capacity.limit:ownCities().length);
+  if(capacity){const label=capacityLabel(capacity,getLanguage());el("cities-summary").title=label;el("cities-summary").setAttribute("aria-label",label);}
   const finished=state.phase==="finished",myTurn=roomSeatTurn(state,seat)==="active",waiting=lobby();
   const teamStatus=teamTurnLabels(state,seat);
   const contacts=publicContacts(next),activeContact=contacts.find(c=>c.seat===state.turn);
@@ -1114,6 +1149,7 @@ function paint(next){
   updateExplorer?.(key);
   battleReports.update(next,key,mapRegion);
   tutorialCoach?.paint();
+  captureDecision.paint(key);
 }
 let campusNoticeKey='',hiddenCampusNotice='';
 function showCampusOpening(state,seat,key){
@@ -1141,6 +1177,7 @@ function reviewHousing(cityId,item) {
   if(option) startPlacement(draftOrder(city,option,false),city);
 }
 function chooseOrder(key){
+  if(key==='capture-decision'){captureDecision.open();return;}
   if(moveDraft){moveDraft=null;updateMap();}
   if(key==='city-fire'){
     const city=cityAt(selectedTile);
@@ -1187,7 +1224,7 @@ function chooseOrder(key){
   if(key==="choose-production"){openProduction();return}
   if(key==="claim" && mayOrder()){
     const [quote]=getActions(view.state,view.seat,selectedTile);
-    if(quote?.enabled)Game.doAction({type:key,tile:selectedTile,expectedInfluence:quote.cost.influence});
+    if(quote?.enabled)Game.doAction({type:key,tile:selectedTile,city:quote.city,expectedInfluence:quote.cost.influence});
     return;
   }
   const u=getUnit();if(!u||u.seat!==view.seat)return;
@@ -1290,6 +1327,10 @@ function mount(){
     reliefButton.setAttribute('aria-pressed',String(reliefView));
     try {localStorage.setItem(reliefPreference,String(reliefView));} catch {/* Keep the selected view for this session. */}
   };
+  captureDecision=mountCaptureDecision({current:()=>view,submit:Game.doAction,locate:tile=>{
+    endPlacement();closeProduction();closeMapPanel();openMapOnMobile();
+    select(tile,null,true);redraw();atlas.focus(tile);
+  }});
   battleReports=mountBattleReports(atlas);
   turnResults=mountTurnResults(el("watch-cities").closest("section"),task=>{
     if(!task || !mayOrder())return;

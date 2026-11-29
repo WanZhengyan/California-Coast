@@ -1,7 +1,7 @@
 import {sameTeam} from './rules.js';
 
 export function foundingLabel(state,seat) {
-  if (state.opening!=='settlers') return 'Found city';
+  if (state.opening!=='settlers' || state.players?.[seat]?.originalCapitalRazed) return 'Found city';
   if (typeof state.intel?.hasFoundedCapital === 'boolean') return state.intel.hasFoundedCapital ? 'Found city' : 'Found capital';
   // An older server may no longer show the original capital or retain the
   // whole record. Only promise a capital when the complete opening is known.

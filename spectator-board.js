@@ -97,6 +97,9 @@ export function spectatorNotice(state,event,locale) {
     else if(building)title=zh?(complete?'建筑建成':'开始建造'):(complete?'Building completed':'Construction started');
     else title=zh?(complete?'项目完成':'项目启动'):(complete?'Project completed':'Project started');
     detail=location+' · '+translate(product.name,locale);
+  }else if(event.type==='raze' || (event.type==='capture' && event.from!=null)){
+    title=event.type==='raze'?(zh?'城市被夷平':'City razed'):(zh?'占领方保留了城市':'Captured city kept');
+    detail=event.cityName && event.cityName!==region.byId[event.tile]?.name ? event.cityName : location;
   }else if(event.type==='found'){
     title=zh?'建立新城':'City founded';detail=location;
   }else if(event.type==='improve'){
@@ -104,7 +107,7 @@ export function spectatorNotice(state,event,locale) {
     detail=[place,translate(IMPROVEMENTS[event.item]?.name,locale)].filter(Boolean).join(' · ');
   }else {
     const report=event.battleId!=null && state.battles?.find(r=>r.id===event.battleId);
-    title=report?.outcome==='captured' || event.type==='capture' ? (zh?'城市被占领':'City captured') :
+    title=report?.outcome==='occupied'?(zh?'城市被占领':'City occupied'):report?.outcome==='captured' || event.type==='capture' ? (zh?'城市被占领':'City captured') :
       (zh?'交战':'Battle');
     if(report){
       const battle=describeBattle(report,state.players,region,null,locale);
@@ -159,6 +162,10 @@ export function spectatorInspection(state,id,locale) {
   if(faction)entries.push(translate('Controlled by',locale)+(zh?'：':' ')+translate(faction.name,locale));
   else if(owner==null && state.board?.[id]?.owner===null)entries.push(translate(tile.terrain==='ocean'?'Open water':'Unclaimed land',locale));
   const health=piece=>piece.hp+' / '+piece.maxHp+(zh?' 生命':' HP');
+  if(city && Number.isInteger(city.occupiedBy)){
+    const occupier=CIVILIZATIONS[state.players[city.occupiedBy]?.faction];
+    if(occupier)entries.push((zh?'占领方 · ':'Occupied by ')+translate(occupier.name,locale));
+  }
   if(city)entries.push(zh?city.population+' 人口':'Population '+city.population,health(city));
   for(const unit of state.units.filter(u=>u.tile===id))
     entries.push(translate(UNIT_TYPES[unit.type]?.name || unit.type,locale)+' '+health(unit));

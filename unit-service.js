@@ -1,7 +1,7 @@
 import {seatMayOrder} from './team-turns.js';
 
 // Artillery, armor and destroyer refits charge 60% of the production difference
-// at the destination era’s gold rate, rounded to the nearest gold.
+// at fixed service tariffs (Industrial 4, Modern 5), rounded to the nearest gold.
 const specializations={
   cutter:[{to:'frigate',cost:13},{to:'ironclad',cost:15}],
   frigate:[{to:'destroyer',cost:60}],

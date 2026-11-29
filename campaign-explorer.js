@@ -98,7 +98,7 @@ export function explorerRows(view,mode='places'){
         if(!wonder || !project.enabled)continue;
         for(const site of getWonderSites(state,city.id,project.item)){
           const items=offers.get(site.id)||[];
-          const detail=tr(project.label)+' · '+tr(city.name)+' · '+wonder.grant+L(' gold',' 金币')+
+          const detail=tr(project.label)+' · '+tr(city.name)+' · '+project.grant+L(' gold',' 金币')+
             ' · '+project.turns+L(' turns',' 回合')+(site.favored?' · +1 '+tr(wonder.specialty):'');
           items.push(detail);offers.set(site.id,items);
         }

@@ -101,8 +101,15 @@ const stagedTechs=stagedTree({
   frontier:[0,16,32],industrial:[50,80,108,137],modern:[145,196,270,325]
 });
 
-export const TECHS={...stagedTechs,...FUTURE_TECHS};
-const extendedOriginalTechs={...originalTechs,...FUTURE_TECHS};
+// This optional Future branch is available in conquest as well as science games.
+const infrastructure={distributedInfrastructure:{
+  name:'Distributed Infrastructure',era:'future',tier:1,cost:360,requires:['radio','motorization'],
+  description:'Coordinate essential services across regional networks.'
+}};
+const municipalTechs={...stagedTechs,...infrastructure};
+const originalMunicipalTechs={...originalTechs,...infrastructure};
+export const TECHS={...municipalTechs,...FUTURE_TECHS};
+const extendedOriginalTechs={...originalMunicipalTechs,...FUTURE_TECHS};
 
 const stagedCivics=stagedTree({
   ...originalCivics,
@@ -133,7 +140,8 @@ export function councilTree(state,focus) {
   const future=state.futureCouncil===1 || (state.phase!=='finished' && Boolean(state.victoryMode));
   if(focus==='research'){
     const futureScience=future && allowsScience(state);
-    return state.researchPace===2 ? (futureScience ? TECHS : stagedTechs) : (futureScience ? extendedOriginalTechs : originalTechs);
+    if(state.researchPace===2)return futureScience ? TECHS : (future ? municipalTechs : stagedTechs);
+    return futureScience ? extendedOriginalTechs : (future ? originalMunicipalTechs : originalTechs);
   }
   return state.researchPace===2 ? (future ? CIVICS : stagedCivics) : (future ? extendedOriginalCivics : originalCivics);
 }

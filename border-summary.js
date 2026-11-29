@@ -2,7 +2,7 @@ export function borderSummary(report, district, escape) {
   if (!report) return '';
   const turns=report.turns===null ? 'Frontier blocked' : report.turns+' '+(report.turns===1?'turn':'turns');
   const target=district ? '<button type="button" class="border-locate" data-frontier-tile="'+escape(report.tile)+'"><span>Locate next district</span><b>'+escape(district.name)+'</b></button>' :
-    '<p class="panel-note">Explore neutral land within five hexes of this city. It must connect to the city through your territory.</p>';
+    '<p class="panel-note">Explore neutral land within five hexes of this city. It must connect to the center through land belonging to this city.</p>';
   const sources=report.surveying || report.federation ? [
     '<div><span>Residents</span><b>+'+report.residents+'</b></div>',
     report.surveying ? '<div><span>Land Surveying</span><b>+'+report.surveying+'</b></div>' : '',

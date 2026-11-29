@@ -61,7 +61,7 @@ function influenceOrders(view,lang) {
     const distance=city && hexDistance(city.tile,id);
     const detail=city ? L(distance+' '+(distance===1?'hex':'hexes')+' from '+cityName(city)+'.','距'+cityName(city)+' '+distance+' 格。') : '';
     claims.push({key:id,target:parcelName(id),tile:id,cost:order.cost.influence,gold:order.cost.capital,reason:t(order.reason),detail:detail+explainPrice(city,id,'claim'),
-      action:{type:order.type,tile:id,expectedInfluence:order.cost.influence}});
+      action:{type:order.type,tile:id,city:order.city,expectedInfluence:order.cost.influence}});
   }
   const soloOnly = state.practice || state.players.length === 1;
   const landPrice=L(' Outer rings and up to six previous purchases by this city raise the fee.',' 较远地块和本城之前最多六次购地都会提高费用。');
@@ -79,6 +79,7 @@ function influenceOrders(view,lang) {
 }
 
 const sources = {
+  raze:['Razing penalty','夷城惩罚'],
   trait:['Civilization trait','文明特性'],
   settlement:['Settled civilization','文明定居'],territory:['Territory size','领土规模'],development:['Settled land','已定居土地'],
   monuments:['Monuments','纪念碑'],civics:['Civics research','市政学研究'],festivals:['Festivals','节庆'],charters:['City charters','城市特许状'],

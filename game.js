@@ -1,3 +1,4 @@
+import {governorCaptureOrder} from './city-capture.js';
 import {playerEconomicAccount} from './economic-account.js';
 import {economicBreakdown} from './economic-account-ui.js';
 import {unitUpkeep} from './unit-upkeep.js';
@@ -18,7 +19,7 @@ import {buildGuideIndex, guideSearchBox, bindGuideSearch} from './guide-search.j
 import {armyHandbook, handbookRows} from './army-handbook.js';
 import {freightExchange} from './commerce-ledger.js';
 import {ledgerBody} from './resource-ledger.js';
-import {getResourceLedger} from './rules.js';
+import {getConstructionCost,getResourceLedger} from './rules.js';
 import {getLanguage, translate, installLanguage, languageControl, observeCityNames, setLanguage} from './i18n.js';
 import {FUTURE_TECHS,FINAL_SCIENCE_TECH} from './victory-rules.js';
 import {historicalConquestResult,victoryPanel} from './victory-panel.js';
@@ -337,12 +338,12 @@ async function runBots() {
       if (activeSeat !== solo.turn) { activeSeat = solo.turn; orders = 0; }
       try {
         const remaining = 192 - orders;
-        const action = remaining > 0 ? chooseBotAction(solo) : {type:'end'};
+        const action = remaining > 0 ? chooseBotAction(solo) : governorCaptureOrder(solo,solo.turn) || {type:'end'};
         const step = advanceGovernorOrders(solo, solo.turn, action, remaining);
         solo = step.state;
         orders += step.count;
       } catch {
-        solo = applyAction(solo, solo.turn, {type:'end'});
+        solo = applyAction(solo, solo.turn, governorCaptureOrder(solo,solo.turn) || {type:'end'});
       }
       persistSolo();
       emit();
@@ -785,6 +786,13 @@ const oldFactions = ['加州共和国', '太平洋联盟', '山谷联盟', '阿�
 
 function eventText(entry) {
   if (!entry) return '';
+  if(entry.type==='raze' || (entry.type==='capture' && entry.from!=null)){
+    const lang=getLanguage(), map=getMap(getState()), district=map.byId[entry.tile]?.name;
+    const city=entry.cityName && entry.cityName!==district ? entry.cityName : translate(district||entry.tile,lang);
+    const faction=translate(FACTION_NAMES[seatFaction(entry.seat)],lang);
+    return lang==='zh-CN' ? faction+(entry.type==='raze'?'夷平了':'保留了')+city+'。' :
+      faction+(entry.type==='raze'?' razed ':' kept ')+city+'.';
+  }
   const text = formationLogText(entry.text);
   if (!/[\u3400-\u9fff]/.test(text)) return text;
   const faction = FACTION_NAMES[seatFaction(entry.seat)] || 'A faction';
@@ -1029,7 +1037,7 @@ function savedCampaignCard(saved,resumable) {
 const guideSections = {
   start: {label:'First turn', entries:[
     ['Choose your first city site', 'You begin with a settler. Found your capital here or explore first. Each computer starts with 1 city on Easy, 3 on Normal or 5 on Hard. All cities use the same growth and production rules.'],
-    ['Found a city', 'With movement remaining, a settler can found a city on friendly or neutral land at least three hexes from any city. Choose Found capital for your first city or Found city for a later settlement. Nearby open land joins your territory.'],
+    ['Found a city', 'With movement remaining, a settler can found a city on neutral land at least three hexes from any city. Choose Found capital for your first city or Found city for a later settlement. Nearby open land joins your territory.'],
     ['Train your next settler', 'Use your starting settler to found a city and a scout to explore. A new city has 3 housing spaces. A Granary adds 2 more, enough to grow to 5 residents and train or buy a settler. One resident leaves on deployment. If the city falls below 5, training pauses and its progress is saved.'],
     ['Read city markers', 'City markers use the owner’s color. A crown marks the first capital and stays with that city after capture. The green hex beside your city name estimates turns to the next district at its current population. Select the city to see the target and expansion progress. Zoom in when names overlap.'],
     ['Read territory borders', 'At the edge of neutral land, a solid line has a colored band on the owned side. Where two civilizations meet, a dashed line separates their colored bands. Open Layers to see both symbols.'],
@@ -1045,16 +1053,16 @@ const guideSections = {
   ]},
   influence: {label:'Influence', entries:[]},
   city: {label:'City growth', entries:[
-    ['Build beside a natural wonder', 'Find a landmark in the Wonders journal to see its project and the technology or civic it needs. Open a nearby city’s production menu and choose an empty owned tile next to the landmark, within two hexes of the city. The project earns its listed yields each turn.'],
+    ['Build beside a natural wonder', 'Find a landmark in the Wonders journal to see its project and the technology or civic it needs. Open a nearby city’s production menu and choose an empty tile belonging to that city, within two hexes of its center and next to the landmark. The project earns its listed yields each turn.'],
     ['Food and production', 'Each citizen eats two food every turn. Cities store surplus harvest for new citizens. A deficit uses the food reserve first. If it runs out, the city loses one citizen. Its founding household stays. Production advances the city queue.'],
-    ['Grow city borders', 'Each resident adds one border point per turn. Land Surveying adds 1 and County Federation adds 2 in each city. The next parcel needs more points as the city expands or your era advances. Select the city to see its next parcel and growth timer. The parcel must be visible, connected through your territory and within five hexes of the city center.'],
-    ['Improve nearby land', 'A builder has three charges. Work a land tile connected to a friendly city by at most two steps through your territory. Match the improvement to the deposit. Grain needs a farm, citrus an orchard, timber a lumber camp, stone a quarry, and iron a mine.'],
+    ['Grow city borders', 'Each resident adds one border point per turn. Land Surveying adds 1 and County Federation adds 2 in each city. The next parcel needs more points as the city expands or your era advances. Select the city to see its next parcel and growth timer. The parcel must be visible, connected through this city’s own land and within five hexes of its center.'],
+    ['Improve nearby land', 'A builder has three charges. Work a land tile within two connected steps of its own city center. Match the improvement to the deposit. Grain needs a farm, citrus an orchard, timber a lumber camp, stone a quarry, and iron a mine.'],
     ['Use stored goods', 'Each connected, improved deposit adds one good to your stockpile at the end of your turn. Open the Supply ledger to sell two matching goods for five capital or send them to one of your cities. You can make one shipment per turn.'],
     ['Plan housing', 'A new city has room for three citizens. A granary adds two places. Public Works unlocks residential quarters, which add three. A full city keeps one growth reserve and can grow after more housing opens. Choose a housing investment in the citizen panel.'],
     ['Assign citizens', 'Select your city and open Manage citizens. Food, industry and science priorities change which controlled districts are worked. Each citizen works one district or a specialist job in town. The same district cannot support two cities.'],
     ['Choose a construction tile', 'Choose a building in City production, then select one of the outlined map tiles and confirm. Municipal buildings can share the city center. Campuses need their own empty parcel. A harbor reserves a shore berth.'],
     ['Build a world wonder', 'Research Hydrographic Charts to build the California Aqueduct on flat land beside a river or working farm or orchard. Adopt California Expositions to build the Hollywood Bowl on a hill. Only the first city to finish each wonder keeps it. Rivals recover their construction deposits.'],
-    ['Change production or buy', 'The city keeps its invested production when you switch projects. Buy the remaining work for 3 gold per point in the Frontier era, 4 in the Industrial era or 5 in the Modern and Future eras. World wonders, university wonders and scenic works require city production.'],
+    ['Change production or buy', 'Switching projects preserves invested production. Each city after your first adds 10% of the base cost to buildings and wonders, including charter fees and deposits. Units keep their base production cost. Each remaining point costs 4 gold in the Frontier era, 6 in the Industrial era, 8 in the Modern era and 10 in the Future era. Wonders and scenic works require city production.'],
     ['Choose a building', 'Build a Granary for food or a Monument for influence from the start. Research Workshop Engineering for a Workshop, Land Surveying for a Shop or Topographic Mapping for an Academy. Each city can build one of each.'],
     ['Make room for recruits', 'Each tile holds one friendly combat unit and one civilian. Select either miniature or its name in the tile panel. To buy a combat unit, first move the military garrison out of the city center. Buying a combat ship also requires a free combat slot at the harbor. Training takes production and can deploy into an adjacent eligible tile.']
   ]},
@@ -1066,6 +1074,7 @@ const guideSections = {
     ['Support an assault', 'Siege Engineers attack city walls directly, including in garrisoned cities. An adjacent friendly Signal Corps adds 8 damage against rival civilizations.'],
     ['Read the terrain', 'Check the selected unit’s movement allowance. Land units spend one point on coast, lowlands or urban land and two in woodland or foothills. Ships travel on open water. Occupied hexes block movement.'],
     ['Preview an attack', 'Select a military unit and click a highlighted enemy. The combat forecast shows the damage and possible losses. Choose Confirm attack to commit, or return to the map to reconsider. An attack spends the unit’s remaining movement.'],
+    ['Occupied cities', 'After a land unit occupies a city, choose its fate before giving other orders. Keeping it uses one city slot. It retains its founding territory and half its population, rounded down to a minimum of one. Razing removes the city and temporarily reduces gold and influence income.'],
     ['Take a city', 'Attacks hit the city first. Each garrison unit takes 25% of the city’s actual HP loss, rounded to the nearest whole point. Ranged attacks draw no retaliation and leave the city at 1 HP or more. A surviving capture-capable land unit takes the city and defeats every remaining garrison unit. Attacking spends all remaining movement.'],
     advancementGuide,
     ['Repel a raid', 'A lookout near an established city may return to its camp. Intercept it before it reports, or attack the camp before the party leaves two rounds later. A military defender within one hex of the city, or city walls, repels the raid. Raiders leave civilian units alone.'],
@@ -1146,7 +1155,7 @@ function guideTopics(chapter, language, state) {
       if(SCENIC_WORKS[item] || !building.tech || !tree[building.tech] || !(building.yields || item==='workshop' || item==='walls' || item==='modernWalls'))continue;
       const tech=name(tree[building.tech].name);
       const facility=building.building ? name(BUILDINGS[building.building].name) : '';
-      const cost=building.required;
+      const cost=getConstructionCost(state,state?.intel?.seat ?? state?.turn,item)?.required ?? building.required;
       const requirement=language==='zh-CN'
         ? '研究「'+tech+'」'+(facility?'，并在本城建成'+facility:'')+'后可建。需要 '+cost+' 生产力。'
         : 'Research '+tech+(facility?' and build a '+facility+' in this city':'')+' to unlock. Costs '+cost+' production. ';
@@ -1164,8 +1173,9 @@ function civilWonderTopics(state) {
   const source=state || {researchPace:2,victoryMode:'standard',futureCouncil:1};
   return Object.entries(CIVIL_WONDERS).map(([id,work])=>{
     const gate=councilTree(source,work.tech?'research':'civics')[work.tech || work.civic]?.name;
-    const facts=[gate && '<span>'+escapeHTML(gate)+'</span>',work.required+' <span>production</span>',
-      '<span>Construction deposit</span> · '+work.grant+' <span>gold</span>'].filter(Boolean).join(' · ');
+    const quote=getConstructionCost(state,state?.intel?.seat ?? state?.turn,id) ?? work;
+    const facts=[gate && '<span>'+escapeHTML(gate)+'</span>',quote.required+' <span>production</span>',
+      '<span>Construction deposit</span> · '+quote.grant+' <span>gold</span>'].filter(Boolean).join(' · ');
     return {key:'civil-'+id,item:id,title:work.name,inJournal:true,
       body:facts+'<br><span>'+escapeHTML(work.siteHint)+'</span><br><span>'+escapeHTML(work.description)+'</span>'};
   });

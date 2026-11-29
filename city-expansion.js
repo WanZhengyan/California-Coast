@@ -1,3 +1,4 @@
+import {isCityTile} from './city-territory.js';
 import {hexDistance} from './hex-distance.js';
 import {influenceOrderFees,influenceCost} from './influence-cost.js';
 
@@ -30,13 +31,13 @@ export function borderFee(state,seat,city,tile,type) {
 // Older land outside a footprint stays owned, but cannot become an expansion origin.
 export function districtOrigin(state, seat, target, map) {
   const cities = state.cities.filter(city => city.seat === seat && hexDistance(city.tile, target) <= MAX_CITY_RADIUS)
-    .sort((a,b) => hexDistance(a.tile, target) - hexDistance(b.tile, target));
+    .sort((a,b) => hexDistance(a.tile, target) - hexDistance(b.tile, target) || a.tile.localeCompare(b.tile) || a.id.localeCompare(b.id));
   for (const city of cities) {
     const connected = new Set([target]);
     for (const tile of connected) {
       for (const neighbor of map.neighbors(tile)) {
         if (neighbor === city.tile) return city;
-        if (state.board[neighbor]?.owner === seat && hexDistance(city.tile, neighbor) <= MAX_CITY_RADIUS) {
+        if (isCityTile(state,city,neighbor) && map.byId[neighbor]?.terrain!=='ocean' && hexDistance(city.tile, neighbor) <= MAX_CITY_RADIUS) {
           connected.add(neighbor);
         }
       }
@@ -73,7 +74,7 @@ export function borderParcels(state, city, map, visible) {
         if (distance > MAX_CITY_RADIUS) continue;
         const holding = state.board[id];
         if (!holding || !availableLand.has(map.byId[id].terrain)) continue;
-        if (holding.owner === city.seat) next.push(id);
+        if (isCityTile(state,city,id)) next.push(id);
         else if (holding.owner === null && (!visible || visible.has(id)) && !occupied.has(id) && !holding.improvement && !holding.wonder)
           parcels.push({id, distance});
       }
@@ -103,7 +104,7 @@ export function advanceCityBorder(state, city, report) {
     city.borderProgress = balance;
     return null;
   }
-  state.board[report.tile] = {...state.board[report.tile], owner:city.seat};
+  state.board[report.tile] = {...state.board[report.tile], owner:city.seat,cityId:city.id,landOrigin:'natural'};
   city.borderProgress = Math.min(report.required - 1, balance - report.required);
   city.borderClaims = (city.borderClaims || 0) + 1;
   return report.tile;
