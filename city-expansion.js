@@ -1,19 +1,29 @@
 import {hexDistance} from './hex-distance.js';
-import {influenceCost} from './influence-cost.js';
-import {eraFor} from './progression.js';
+import {influenceOrderFees,influenceCost} from './influence-cost.js';
 
 export const MAX_CITY_RADIUS = 5;
 
-// The first two rings have the same survey cost. Each farther ring and each
-// prior paid acquisition by this city (up to four) add two frontier influence.
-export function borderFee(state,seat,city,tile,type) {
+// New cities track purchases directly. For old cities count the paid parcels
+// still documented in the journal, without charging for free natural growth.
+export function paidBorderPurchases(state,city) {
+  if(!city)return 0;
+  return city.borderPurchases ?? (state.log || []).filter(entry=>entry.city===city.id && entry.seat===city.seat &&
+    ['claim','contest','charterBorder'].includes(entry.type)).length;
+}
+
+// Beyond the inner two rings, each additional ring attracts the same surcharge
+// as a previous purchase by this city. Only the first six purchases add to it.
+export function borderPriceDetails(state,seat,city,tile,type) {
   if((type!=='charter' && type!=='claim') || (tile && state.board[tile]?.owner!==null))return null;
-  const player=state.players[seat],rank=Math.min(2,eraFor(player?.technologies,player?.civics).rank);
-  if(state.warSupportRules!==1)return type==='claim'?rank*2:influenceCost(player,6);
+  const fees=influenceOrderFees(state.players[seat]);
   const outer=city && tile?Math.max(0,hexDistance(city.tile,tile)-2):0;
-  const surveys=Math.min(4,city?.borderPurchases || 0);
-  const base=type==='claim'?2:6;
-  return (base+2*(outer+surveys))*(1+rank);
+  const surveys=Math.min(6,paidBorderPurchases(state,city));
+  const distanceFee=fees.surcharge*outer,repeatFee=fees.surcharge*surveys;
+  return {base:fees[type],distanceFee,repeatFee,total:fees[type]+distanceFee+repeatFee};
+}
+
+export function borderFee(state,seat,city,tile,type) {
+  return borderPriceDetails(state,seat,city,tile,type)?.total ?? null;
 }
 
 // Direct claims must connect back to a city inside its five-hex footprint.

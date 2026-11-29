@@ -46,15 +46,31 @@ export function createSpectatorPlayback({show,settle,now=()=>performance.now(),l
   };
 }
 
+// Only rows explicitly stamped by the authority share a scene. Neighboring
+// harvest completions, unit movements and battles retain their own playback.
+export function spectatorScenes(events) {
+  const scenes=[];
+  for(const event of events){
+    if(!galleryActionKind(event))continue;
+    const previous=scenes.at(-1);
+    if(event.cityBatch && previous?.cityBatch===event.cityBatch && event.seat===previous.seat &&
+        event.round===previous.round && ['produce','complete'].includes(event.type) && ['produce','complete'].includes(previous.type)){
+      if(previous.cityEvents)previous.cityEvents.push(event);
+      else scenes[scenes.length-1]={...previous,cityEvents:[previous,event]};
+    }else scenes.push(event);
+  }
+  return scenes;
+}
+
 // A poll can contain several moves. Walk backwards from its public snapshot:
 // for an earlier frame, a unit with a later recorded move is still at its origin.
 export function spectatorFrames(previous,state,events) {
-  const mapEvents=events.filter(galleryActionKind);
-  const frames=[];
+  const mapEvents=events.flatMap(event=>event.cityEvents || [event]).filter(galleryActionKind);
+  const frames=new Map();
   let units=state.units,cities=state.cities,board=state.board;
   for(let i=mapEvents.length-1;i>=0;i--){
     const event=mapEvents[i];
-    frames[i]={event,ms:spectatorActionMs(event),state:{...state,units,cities,board}};
+    frames.set(event,{event,ms:spectatorActionMs(event),state:{...state,units,cities,board}});
     if(!i)break;
     if(event.unit && event.from){
       const unit=units.find(u=>u.id===event.unit) || previous?.units.find(u=>u.id===event.unit);
@@ -70,7 +86,10 @@ export function spectatorFrames(previous,state,events) {
       }
     }
   }
-  return frames;
+  return spectatorScenes(mapEvents).map(event=>{
+    const after=frames.get(event.cityEvents?.at(-1) || event);
+    return {...after,event};
+  });
 }
 
 // Room snapshots contain a rolling public log. Compare overlapping entries
@@ -78,7 +97,7 @@ export function spectatorFrames(previous,state,events) {
 export function newSpectatorEvents(previous,current) {
   // Battle reports and log rows expire independently. An expired report link
   // must not turn a row already on screen into a new action.
-  const key=e=>JSON.stringify([e.round,e.seat,e.type,e.tile,e.from,e.unit,e.city,e.item,e.text,e.path]);
+  const key=e=>JSON.stringify([e.round,e.seat,e.type,e.tile,e.from,e.unit,e.city,e.item,e.text,e.path,e.cityBatch]);
   const oldKeys=previous.map(key), newKeys=current.map(key);
   if(!oldKeys.length)return current;
   let best=0, end=-1;

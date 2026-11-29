@@ -1,4 +1,4 @@
-import {influenceCost} from './influence-cost.js';
+import {canFundInfluenceOrder,checkInfluenceQuote,influenceOrderFees} from './influence-cost.js';
 import {eraFor} from './progression.js';
 import {seatMayOrder} from './team-turns.js';
 import {warOffer} from './war-support.js';
@@ -45,7 +45,6 @@ export function observeContacts(state,seat,visible) {
   return contacts;
 }
 
-const DELEGATION_COST=6;
 function delegationWindow(state,observer,target) {
   const sentRound=state.delegations?.[observer]?.[target];
   if (!Number.isInteger(sentRound) || state.round>sentRound+2) return null;
@@ -53,7 +52,7 @@ function delegationWindow(state,observer,target) {
 }
 
 function delegationOption(state,observer,target,contacts) {
-  const cost=influenceCost(state.players[observer],DELEGATION_COST);
+  const cost=influenceOrderFees(state.players[observer]).delegation;
   let reason='';
   if (!Number.isInteger(target) || !state.players[target] || sameTeam(state,observer,target) || !contacts[target]) reason='Choose a contacted rival.';
   else if (state.phase!=='playing') reason='The campaign has ended.';
@@ -64,12 +63,14 @@ function delegationOption(state,observer,target,contacts) {
   return {enabled:!reason,cost,reason};
 }
 
-export function sendDelegation(state,seat,target,visible) {
+export function sendDelegation(state,seat,target,visible,expectedInfluence) {
   const offer=delegationOption(state,seat,target,observeContacts(state,seat,visible));
   if (!offer.enabled) throw new Error(offer.reason);
+  checkInfluenceQuote(expectedInfluence,offer.cost);
   const own=state.delegations?.[seat];
   state.delegations={...state.delegations,[seat]:{...own,[target]:state.round}};
   state.players[seat].influence-=offer.cost;
+  return offer.cost;
 }
 
 export function diplomacyView(state,observer,visible) {
@@ -101,6 +102,6 @@ export function diplomacyView(state,observer,visible) {
 // disappeared into fog makes a more useful destination than one in plain view.
 export function proposeDelegation(rows,round,influence,difficulty) {
   if (difficulty==='easy' || round<7 || rows.some(row=>row.delegation)) return null;
-  const rival=rows.find(row=>row.delegationOrder?.enabled && influence >= (row.delegationOrder.cost ?? DELEGATION_COST)+9 && !row.knownCities.some(city=>city.visible));
+  const rival=rows.find(row=>row.delegationOrder?.enabled && canFundInfluenceOrder(influence,row.delegationOrder.cost) && !row.knownCities.some(city=>city.visible));
   return rival ? {type:'delegation',target:rival.seat} : null;
 }

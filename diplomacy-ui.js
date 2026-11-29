@@ -169,7 +169,7 @@ export function mountDiplomacy(issueOrder) {
     const send=event.target.closest('[data-send-delegation]');
     if(!send || send.disabled || lastView?.busy) return;
     const record=publicContacts(lastView).find(c=>c.seat===active && c.relation==='rival');
-    if(record?.delegationOrder?.enabled && !record.delegation) issueOrder({type:'delegation',target:record.seat});
+    if(record?.delegationOrder?.enabled && !record.delegation) issueOrder({type:'delegation',target:record.seat,expectedInfluence:record.delegationOrder.cost});
   };
   strip.addEventListener('keydown',event=>{
     const keys=['ArrowRight','ArrowLeft','Home','End'];

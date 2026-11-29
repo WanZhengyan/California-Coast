@@ -1,5 +1,6 @@
 // The same unit definitions drive recruitment, combat, and this comparison.
 import {UNIT_TYPES, TECHS, CIVICS, ERAS} from './rules.js';
+import {SETTLER_MIN_POPULATION} from './population.js';
 import {advancementRoutes} from './unit-service.js';
 import {getSightRadius} from './vision.js';
 
@@ -12,7 +13,7 @@ const notes = {
 export function handbookRows(era) {
   return Object.entries(UNIT_TYPES).filter(([,unit])=>unit.era===era).map(([id,unit])=>{
     const requirements = [];
-    if (id==='settler') requirements.push('City of 3 or more residents');
+    if (id==='settler') requirements.push('City of '+SETTLER_MIN_POPULATION+' or more residents');
     if (unit.tech) requirements.push(TECHS[unit.tech].name);
     if (unit.civic) requirements.push(CIVICS[unit.civic].name);
     if (unit.domain==='sea') requirements.push('Harbor');

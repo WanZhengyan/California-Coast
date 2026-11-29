@@ -1,3 +1,5 @@
+import {playerEconomicAccount} from './economic-account.js';
+import {economicSummary} from './economic-account-ui.js';
 import {borderFee} from './city-expansion.js';
 import {unitUpkeep} from './unit-upkeep.js';
 import {commerceLedger} from './commerce-ledger.js';
@@ -70,7 +72,7 @@ export function ledgerBody(state, seat, accounts, selectedCity, busy, esc, stats
     (roster.length?'<label class="cargo-destination">'+L('Review a unit for retirement','查看可退役的单位')+'<select name="payroll-unit">'+options+'</select></label> '+
       '<button type="button" class="modal-secondary" data-act="review-retirement"'+(busy || !seatMayOrder(state,seat)?' disabled':'')+'>'+L('Review retirement','查看退役详情')+'</button>':'')+
     '</section>':'';
-  return '<section class="budget-guide">'+budget('Treasury',player.capital,stats?.capitalIncome)+ledger+'<p>Use gold to buy eligible city projects, upgrade units or claim a neutral border tile.</p>'+budget('Influence',player.influence,stats?.influenceIncome)+
+  return '<section class="budget-guide">'+budget('Treasury',player.capital,stats?.capitalIncome)+economicSummary(playerEconomicAccount(state,seat,stats),getLanguage())+ledger+'<p>Use gold to buy eligible city projects, upgrade units or claim a neutral border tile.</p>'+budget('Influence',player.influence,stats?.influenceIncome)+
     (border?.tile?'<p>'+esc(city.name)+ ' · '+L('Next border charter: '+border.cost+' influence.','下一块扩张地：'+border.cost+' 点影响力。')+'</p>':
       '<p>'+L('Border charters start at '+borderFee(state,seat,null,null,'charter')+' influence in this era.','本时代城市扩张特许的起价为 '+borderFee(state,seat,null,null,'charter')+' 点影响力。')+'</p>')+
     '<button type="button" class="modal-secondary" data-influence-open>'+L('Spend influence','使用影响力')+'</button></section>'+

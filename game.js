@@ -1,3 +1,5 @@
+import {playerEconomicAccount} from './economic-account.js';
+import {economicBreakdown} from './economic-account-ui.js';
 import {unitUpkeep} from './unit-upkeep.js';
 import {newGazetteer,gazetteerContent,gazetteerAction,bindGazetteer,districtProfiles} from './gazetteer.js';
 import {fieldGuideOrders} from './campaign-field-guide.js';
@@ -26,6 +28,7 @@ import {TUTORIAL_KEY, newTutorial, restoreTutorial, tutorialProgressAfter} from 
 import {newSolo, restoreSolo, soloSlotKey, SOLO_KEY} from './solo-saves.js';
 import {changeRoomSetup,difficultyField,difficultyLabel,newRoomSetup,roomSetupFields,spectatorSeatFields,teamLabel,validRoomTeams} from './room-setup.js';
 import { campaignView, FACTIONS, UNIT_TYPES, BUILDINGS, IMPROVEMENTS, applyAction, chooseBotAction, getStats, getMap } from './rules.js';
+import {advanceGovernorOrders} from './apply-city-order-batch.js';
 
 import {councilTree, ERAS, getEra, getScoreTarget, TARGET_SCORE, MAX_ROUNDS} from './rules.js';
 
@@ -333,8 +336,11 @@ async function runBots() {
       if (mode !== 'solo' || solo.phase !== 'playing' || !solo.players[solo.turn].bot) break;
       if (activeSeat !== solo.turn) { activeSeat = solo.turn; orders = 0; }
       try {
-        const action = ++orders <= 192 ? chooseBotAction(solo) : {type:'end'};
-        solo = applyAction(solo, solo.turn, action);
+        const remaining = 192 - orders;
+        const action = remaining > 0 ? chooseBotAction(solo) : {type:'end'};
+        const step = advanceGovernorOrders(solo, solo.turn, action, remaining);
+        solo = step.state;
+        orders += step.count;
       } catch {
         solo = applyAction(solo, solo.turn, {type:'end'});
       }
@@ -1024,7 +1030,7 @@ const guideSections = {
   start: {label:'First turn', entries:[
     ['Choose your first city site', 'You begin with a settler. Found your capital here or explore first. Each computer starts with 1 city on Easy, 3 on Normal or 5 on Hard. All cities use the same growth and production rules.'],
     ['Found a city', 'With movement remaining, a settler can found a city on friendly or neutral land at least three hexes from any city. Choose Found capital for your first city or Found city for a later settlement. Nearby open land joins your territory.'],
-    ['Train your next settler', 'Your starting settler is free. Use a scout to explore while your capital grows. A city can train or buy another settler at 3 residents. One resident leaves on deployment. If the city falls below 3, it keeps its work until it grows again.'],
+    ['Train your next settler', 'Use your starting settler to found a city and a scout to explore. A new city has 3 housing spaces. A Granary adds 2 more, enough to grow to 5 residents and train or buy a settler. One resident leaves on deployment. If the city falls below 5, training pauses and its progress is saved.'],
     ['Read city markers', 'City markers use the owner’s color. A crown marks the first capital and stays with that city after capture. The green hex beside your city name estimates turns to the next district at its current population. Select the city to see the target and expansion progress. Zoom in when names overlap.'],
     ['Read territory borders', 'At the edge of neutral land, a solid line has a colored band on the owned side. Where two civilizations meet, a dashed line separates their colored bands. Open Layers to see both symbols.'],
     ['Explore the fog', state=>!state || state.researchPace===2
@@ -1229,6 +1235,11 @@ function content() {
         muted(zh?'该单位现已不可用。':'This unit is no longer available.'))+
         actions(button('supplies',zh?'返回金库':'Back to treasury'),allowed?button('confirm-retirement',zh?'确认退役':'Retire this unit','primary'):'')};
   }
+  if(modal==='economy'){
+    const lang=getLanguage(),zh=lang==='zh-CN';
+    return {kicker:zh?'经济':'Economy',title:zh?'经济账目':'Economic account',
+      body:economicBreakdown(spectating()?null:playerEconomicAccount(state,currentSeat()),lang,escapeHTML)};
+  }
   if (modal === 'trade-market') return {kicker:getLanguage()==='zh-CN'?'经济':'Economy',title:getLanguage()==='zh-CN'?'城际货运市场':'Intercity freight exchange',body:freightExchange(state,currentSeat(),pending || playingBots || (mode==='online' && (offline || !!unconfirmedOrder)),escapeHTML)};
   if(modal==='gazetteer')return gazetteerContent(gazetteer,getLanguage(),mode==='home'?null:state);
   if (modal === 'supplies') return {kicker:'Economy',title:'Supply ledger',body:ledgerBody(state,currentSeat(),getResourceLedger(state,currentSeat()),supplyCity,pending || playingBots || (mode==='online' && (offline || !!unconfirmedOrder)),escapeHTML,getStats(state,currentSeat()))};
@@ -1305,6 +1316,7 @@ function content() {
 function drawDialog() {
   if (!modal || !dialog) return;
   const scrolled = dialog.querySelector('.modal-body')?.scrollTop || 0;
+  const openEconomicSections=modal==='economy' ? [...dialog.querySelectorAll('[data-economy-section][open]')].map(el=>el.dataset.economySection) : [];
   const previousPayroll=modal==='supplies' ? dialog.querySelector('.payroll') : null;
   const rosterChoice=previousPayroll?.querySelector('select')?.value;
   const showRoster=previousPayroll?.querySelector('details')?.open;
@@ -1315,6 +1327,10 @@ function drawDialog() {
   const back = setup ? '<a class="setup-home" href="./">Return to website</a>' :
     `<button type="button" class="modal-close" aria-label="Close dialog" data-act="back"${pending && modal==='multiplayer' ? ' disabled' : ''}>×</button>`;
   dialog.innerHTML = `<div class="modal-shell"><div class="modal-head"><div><div class="modal-kicker">${kicker}</div><${heading} class="modal-title" id="game-dialog-title" tabindex="-1">${title}</${heading}></div>${back}</div><div class="modal-body">${body}${modal === 'menu' ? languageControl()+soundtrackControls(soundtrack?.music) : ''}${errorMessage ? `<p class="modal-error" role="alert" tabindex="-1">${escapeHTML(errorMessage)}</p>` : ''}</div></div>`;
+  for(const id of openEconomicSections){
+    const section=dialog.querySelector('[data-economy-section="'+id+'"]');
+    if(section)section.open=true;
+  }
   if(previousPayroll){
     const roster=dialog.querySelector('.payroll select');
     if(roster && Array.from(roster.options).some(option=>option.value===rosterChoice)) roster.value=rosterChoice;
@@ -1463,7 +1479,7 @@ function modalAction(act) {
       enterSoloCampaign(newSolo(selectedMap,selectedSize,selectedRivals,TARGET_SCORE,selectedDifficulty,{victoryMode:selectedMode,civilization:selectedCivilization}));
       toast?.('New campaign started.');
     }
-  } else if (['menu','multiplayer','standings','log','help'].includes(act)) open(act);
+  } else if (['menu','multiplayer','standings','log','help','economy'].includes(act)) open(act);
 }
 
 async function reconnectRoom(code,watching=false) {

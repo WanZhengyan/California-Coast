@@ -7,7 +7,7 @@ import {canAdjustWatchSpeed} from './room-turn.js';
 import {BUILDINGS,getMap,IMPROVEMENTS,UNIT_TYPES} from './rules.js';
 import {SCIENCE_PROJECT} from './victory-rules.js';
 import {WONDERS,CIVIL_WONDERS} from './wonders.js';
-import {createSpectatorPlayback,galleryActionKind,newSpectatorEvents,spectatorActionMs,spectatorFrames} from './spectator-actions.js';
+import {createSpectatorPlayback,galleryActionKind,newSpectatorEvents,spectatorActionMs,spectatorFrames,spectatorScenes} from './spectator-actions.js';
 
 const words={
   speed:['Match speed','对局速度'],speedHelp:['Changes the live pace for everyone watching this room.','调整本对局的实时速度，所有观众同步生效。'],
@@ -51,11 +51,11 @@ export function spectatorFocusTile(state,seat) {
 }
 
 export function spectatorActionTile(state) {
-  const latest=state.log.findLast(event=>galleryActionKind(event));
   if(state.phase==='finished')return spectatorFocusTile(state,state.winners[0]);
+  const scenes=spectatorScenes(state.log),latest=scenes.at(-1);
   if(galleryActionKind(latest)==='highlight' && latest.round===state.round)return latest.tile;
   const active=state.teamPhase?.activeSeats ?? [state.turn];
-  const action=state.log.findLast(event=>event.round===state.round && active.includes(event.seat) && galleryActionKind(event));
+  const action=scenes.findLast(event=>event.round===state.round && active.includes(event.seat));
   return action?.tile || spectatorFocusTile(state,active[0]);
 }
 
@@ -68,6 +68,17 @@ export function spectatorNotice(state,event,locale) {
   const city=state.cities.find(c=>c.id===event.city || c.tile===event.tile);
   const location=city?translate(city.name,locale):place;
   const meta=[zh?'第 '+event.round+' 回合':'Round '+event.round,faction && translate(faction.name,locale)].filter(Boolean).join(' · ');
+  if(event.cityEvents){
+    const orders=event.cityEvents;
+    const details=orders.slice(0,2).map(row=>spectatorNotice(state,row,locale).detail);
+    const extra=orders.length-details.length;
+    if(extra)details.push(zh?'另有 '+extra+' 项，见近期行动':extra+' more in Recent actions');
+    const count=new Set(orders.map(row=>row.city)).size;
+    let title=zh?count+' 座城市更新生产安排':count+' cities updated production';
+    if(orders.every(row=>row.type==='complete'))title=zh?count+' 座城市完成生产':count+' cities finished production';
+    if(orders.every(row=>row.type==='produce'))title=zh?count+' 座城市开始生产':count+' cities started production';
+    return {meta,title,detail:details.join(zh?'；':' • '),tile:event.tile};
+  }
   const unit=UNIT_TYPES[event.item], building=BUILDINGS[event.item];
   const product=unit || building || (event.item===SCIENCE_PROJECT.id && SCIENCE_PROJECT);
   let title,detail;
@@ -109,6 +120,7 @@ export function spectatorNotice(state,event,locale) {
 // Several cities can finish work in one harvest. The server holds the board
 // for the combined dwell. Join the current part of that hold after a late poll.
 export function spectatorBeats(events,remainingMs,speed=1) {
+  events=spectatorScenes(events);
   if(!events.length)return [];
   let remaining=(Number(remainingMs)||0)*speed;
   if(remaining<=0)return [{event:events.at(-1),ms:0}];
@@ -126,6 +138,7 @@ export function spectatorNoticeCurrent(state,event,held=false) {
   if(held)return true;
   if(state.phase==='finished')return false;
   const latest=state.log.findLast(e=>galleryActionKind(e));
+  if(event.cityBatch && latest?.cityBatch===event.cityBatch)return event.round===state.round;
   return event.round===state.round && latest?.round===event.round && latest.type===event.type &&
     latest.seat===event.seat && latest.tile===event.tile && latest.item===event.item &&
     latest.city===event.city && latest.battleId===event.battleId;
@@ -195,6 +208,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   const attention=make('p','watch-inspection');
   const chronicle=make('details','watch-chronicle'), summary=make('summary'), activity=make('strong');
   summary.append(activity);
+  chronicle.ontoggle=()=>{if(last)paintLog();};
   const events=make('ol');
   chronicle.append(summary,events);
   dock.append(notice,actions,attention,chronicle);
@@ -250,7 +264,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     featured=event;featureTile=event.tile;
     updateMap();paintNotice();paintControls();paintTurn();
     if(following && actionTile!==featureTile)focusAction();
-    if(animate){
+    if(animate && !event.cityEvents){
       const battle=event.battleId!=null && state.battles?.find(r=>r.id===event.battleId);
       atlas.playSpectatorAction(event,battle,state.units.find(u=>u.id===event.unit));
     }
@@ -274,7 +288,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     // A newly opened gallery joins the current scene. Its older action history
     // stays available in the chronicle without restarting finished animations.
     const actions=state.log.filter(galleryActionKind);
-    featured=actions.at(-1);
+    featured=spectatorScenes(actions).at(-1);
     const hold=Math.max(room.botDelayMs || 0,room.turnDelayMs || 0)-(performance.now()-receivedAt);
     if(hold<=0 || !actions.length)return;
     const beats=spectatorBeats(actions,hold,speed);
@@ -333,7 +347,8 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   }
   function paintLog(){
     const {state}=last,locale=lang();
-    const recent=state.log.slice(-24).reverse(), combat=state.battles?.at(-1);
+    const recent=chronicle.open ? [...state.log].reverse() : state.log.slice(-24).reverse();
+    const combat=state.battles?.at(-1);
     const key=JSON.stringify([locale,recent,combat?.id]);
     if(key===logKey)return;
     logKey=key;

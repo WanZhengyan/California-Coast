@@ -1,4 +1,5 @@
 import {getActions, getEra, hexDistance, getBorderCharter, getCityExpansions, getInfluenceIncomeSources, getMap} from './rules.js';
+import {borderPriceDetails} from './city-expansion.js';
 import {CIVICS, ERAS} from './progression.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {policyOptions} from './policy.js';
@@ -21,17 +22,25 @@ function influenceOrders(view,lang) {
   const cities = state.cities.filter(city => city.seat === seat);
   const cityName=city=>city.name===map.byId[city.tile]?.name?t(city.name):city.name;
   const expansions = getCityExpansions(state,seat);
+  function explainPrice(city,tile,type) {
+    const price=borderPriceDetails(state,seat,city,tile,type);
+    if(!price || !(price.distanceFee || price.repeatFee))return '';
+    const parts=[L(price.base+' base','基础 '+price.base)];
+    if(price.distanceFee)parts.push(L(price.distanceFee+' for distance','距离 '+price.distanceFee));
+    if(price.repeatFee)parts.push(L(price.repeatFee+' for prior purchases','此前购地 '+price.repeatFee));
+    return L(' Influence: ',' 影响力：')+parts.join(' + ')+L('.','。');
+  }
   const borders = cities.map(city => {
     const q = getBorderCharter(state,seat,city.id,expansions);
     const parcel = q.tile ? parcelName(q.tile) : '';
     const detail = q.tile ? L(`Annex ${parcel} now. Natural growth is due in ${q.turns} turns. Border progress resets from ${q.progress}/${q.required} to 0.`,`立即将「${parcel}」纳入领土。自然扩张还需 ${q.turns} 回合，扩张进度将从 ${q.progress}/${q.required} 归零。`) : '';
-    return {key:String(city.id),target:cityName(city),result:parcel,tile:q.tile,detail,reason:t(q.reason),cost:q.cost,action:{type:'charterBorder',city:city.id,tile:q.tile}};
+    return {key:String(city.id),target:cityName(city),result:parcel,tile:q.tile,detail:detail+(q.tile?explainPrice(city,q.tile,'charter'):''),reason:t(q.reason),cost:q.cost,action:{type:'charterBorder',city:city.id,tile:q.tile,expectedInfluence:q.cost}};
   });
   const missions = (state.intel?.diplomacy || []).filter(row => row.relation === 'rival' && row.delegationOrder).map(row => {
     const civ = CIVILIZATIONS[row.faction];
     const report = row.delegation;
     const detail = report ? L(`Report through round ${report.throughRound} · ${t(ERAS[report.era]?.name)} · ${report.cityCount} cities.`,`报告有效至第 ${report.throughRound} 轮：${t(ERAS[report.era]?.name)}，共 ${report.cityCount} 座城市。`) : '';
-    return {key:String(row.seat),target:L(civ.name,civ.nameZh),detail,reason:t(row.delegationOrder.reason),cost:row.delegationOrder.cost,action:{type:'delegation',target:row.seat}};
+    return {key:String(row.seat),target:L(civ.name,civ.nameZh),detail,reason:t(row.delegationOrder.reason),cost:row.delegationOrder.cost,action:{type:'delegation',target:row.seat,expectedInfluence:row.delegationOrder.cost}};
   });
   const fronts=(state.intel?.diplomacy || []).filter(row=>row.warSupport).map(row=>{
     const offer=row.warSupport,civ=CIVILIZATIONS[row.faction],copy=warSupportCopy(offer,lang);
@@ -51,11 +60,11 @@ function influenceOrders(view,lang) {
     const city=cities.find(c=>c.id===order.city);
     const distance=city && hexDistance(city.tile,id);
     const detail=city ? L(distance+' '+(distance===1?'hex':'hexes')+' from '+cityName(city)+'.','距'+cityName(city)+' '+distance+' 格。') : '';
-    claims.push({key:id,target:parcelName(id),tile:id,cost:order.cost.influence,gold:order.cost.capital,reason:t(order.reason),detail,
-      action:{type:order.type,tile:id}});
+    claims.push({key:id,target:parcelName(id),tile:id,cost:order.cost.influence,gold:order.cost.capital,reason:t(order.reason),detail:detail+explainPrice(city,id,'claim'),
+      action:{type:order.type,tile:id,expectedInfluence:order.cost.influence}});
   }
   const soloOnly = state.practice || state.players.length === 1;
-  const landPrice=state.warSupportRules===1?L(' Outer rings and previous purchases by this city raise the fee.',' 较远地块和本城此前购地都会提高费用。'):'';
+  const landPrice=L(' Outer rings and up to six previous purchases by this city raise the fee.',' 较远地块和本城之前最多六次购地都会提高费用。');
   return [
     {id:'border',title:L('Expand borders now','提前扩张'),description:L('Once per city each round, take its next growth parcel immediately. The frontier extends up to five hexes from the city center.','每座城市每轮可立即取得下一块自然扩张地块。扩张范围最远到市中心外五格。')+landPrice,button:L('Expand now','立即扩张'),
       empty:L('Found your first city to see the district it can annex.','先建立首都，即可看到可以纳入领土的地块。'),options:borders},
