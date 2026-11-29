@@ -573,6 +573,8 @@ Command|指挥
 Close panel|关闭面板
 Claim edge|领地边界
 Shared frontier|文明交界
+Border with neutral land|与中立土地的边界
+Border between civilizations|文明之间的边界
 `);
 
 section(`
@@ -1011,6 +1013,8 @@ Each connected, improved deposit adds one good to your stockpile at the end of y
 Survey for deposits|寻找资源
 Resources are hidden at the start. Choose Survey resources on your settler to spend one movement point and reveal deposits in sight. Founding your first city also unlocks surveying. Deposits you have seen remain marked as your units move on.|开局时资源尚未显现。选择开拓者的「勘探资源」，消耗一点移动力即可看见视野内的资源。建立首都也会自动开启勘探。单位离开后，已发现的资源仍会标在地图上。
 Read city markers|辨认城市标记
+Read territory borders|辨认领土边界
+At the edge of neutral land, a solid line has a colored band on the owned side. Where two civilizations meet, a dashed line separates their colored bands. Open Layers to see both symbols.|领土与中立土地之间用实线分隔，色带在有主的一侧。两个文明接壤时，虚线两侧各有一道代表所属文明的色带。打开「图层」可查看这两种图例。
 City markers use the owner’s color. A crown marks the first capital and stays with that city after capture. The green hex beside your city name estimates turns to the next district at its current population. Select the city to see the target and expansion progress. Zoom in when names overlap.|城市标记使用当前城主的颜色。首都被占领后仍保留王冠。己方城名旁的绿色六边形显示按当前人口估算的扩地回合数。选中城市即可查看候选地和扩地进度。城名拥挤时可放大地图。
 Send out your settler|派出开拓者
 Select the Settler on the map or in your roster. Point at a highlighted hex to preview the route. Click a reachable hex to move. You can also tap a highlighted destination on a touch screen.|在地图或名册中选择开拓者。指向高亮地块可预览路线，点击即可移动；触屏上直接轻点目的地。

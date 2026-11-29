@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spectatorActionTile,spectatorFocusTile,spectatorInspection,spectatorStatus} from '../docs/spectator-board.js';
-import {createGame,applyAction} from '../docs/rules.js';
+import {createGame,applyAction,getMap} from '../docs/rules.js';
 import {galleryGame} from '../lib/room-gallery.js';
 
 const seats=[{name:'Atlas',civilization:'pacific'},{name:'Juniper',civilization:'redwood'}];
@@ -53,4 +53,22 @@ test('spectator inspection identifies the health of a city and both escort and c
   for(const text of ['Population 3','58 / 100 HP','Settler 25 / 60 HP','Militia 89 / 100 HP'])assert.ok(en.includes(text),en);
   for(const text of ['3 人口','58 / 100 生命','25 / 60 生命','89 / 100 生命'])assert.ok(zh.includes(text),zh);
   assert.doesNotMatch(zh,/Settler|Militia/);
+});
+
+test('spectators can read a parcel’s controller, unclaimed land and open water in either language',()=>{
+  const state=galleryGame(createGame(seats,'sd',{seed:523,mapSize:'large'}),[0]);
+  const terrain=getMap(state).tiles;
+  const land=terrain.find(t=>t.terrain==='plains').id, water=terrain.find(t=>t.terrain==='ocean').id;
+  state.board[land].owner=0;
+  assert.match(spectatorInspection(state,land,'en'),/Controlled by Pacific Union/);
+  assert.match(spectatorInspection(state,land,'zh-CN'),/当前控制方：太平洋联盟/);
+  state.board[land].owner=null;
+  assert.match(spectatorInspection(state,land,'en'),/Unclaimed land/);
+  assert.match(spectatorInspection(state,land,'zh-CN'),/中立领土/);
+  assert.match(spectatorInspection(state,water,'en'),/Open water/);
+  assert.match(spectatorInspection(state,water,'zh-CN'),/水域/);
+  state.board[water].owner=1;
+  assert.match(spectatorInspection(state,water,'en'),/Controlled by Redwood Assembly/);
+  delete state.board[land];
+  assert.doesNotMatch(spectatorInspection(state,land,'en'),/Unclaimed land|Controlled by/);
 });

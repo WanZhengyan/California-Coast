@@ -19,8 +19,8 @@ function brush(record=false){
   const calls=[];
   const target={
     calls,
-    save(){stack.push({matrix:[...matrix],fillStyle:this.fillStyle,font:this.font});},
-    restore(){const state=stack.pop();assert.ok(state,'balanced canvas save/restore');matrix=state.matrix;this.fillStyle=state.fillStyle;this.font=state.font;},
+    save(){stack.push({matrix:[...matrix],fillStyle:this.fillStyle,strokeStyle:this.strokeStyle,font:this.font});},
+    restore(){const state=stack.pop();assert.ok(state,'balanced canvas save/restore');matrix=state.matrix;this.fillStyle=state.fillStyle;this.strokeStyle=state.strokeStyle;this.font=state.font;},
     translate(x,y){matrix=multiply(matrix,[1,0,0,1,x,y]);},
     scale(x,y){matrix=multiply(matrix,[x,0,0,y,0,0]);},
     rotate(a){matrix=multiply(matrix,[Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),0,0]);},
@@ -32,6 +32,7 @@ function brush(record=false){
     ellipse(x,y,rx,ry){if(record)path.push({ellipse:point(matrix,x,y),rx:rx*matrix[0],ry:ry*matrix[3]});},
     roundRect(x,y,w,h){if(record)path.push({rect:[...point(matrix,x,y),...point(matrix,x+w,y+h)]});},
     fill(){if(record)calls.push({kind:'fill',ink:this.fillStyle,path:[...path]});},
+    stroke(shape){if(record && shape)calls.push({kind:'stroke',ink:this.strokeStyle});},
     fillRect(x,y,w,h){if(record)calls.push({kind:'rect',ink:this.fillStyle,rect:[...point(matrix,x,y),...point(matrix,x+w,y+h)]});},
     fillText(text,x,y){if(record)calls.push({kind:'text',text,point:point(matrix,x,y),matrix:[...matrix],font:this.font});},
     drawImage(...args){if(record)calls.push({kind:'image',matrix:[...matrix],args});},
@@ -113,6 +114,32 @@ test('actual atlas focus, mouse selection and keyboard navigation agree in relie
     h.emit('keydown',{key:'Enter'});assert.equal(h.selected.at(-1)[0],'4,3');
     h.atlas.focus('3,3');h.flush();
   }
+});
+
+test('the territory layer follows current ownership and sight while preserving the selected hex in either projection',t=>{
+  const h=harness(t);
+  const colors=['#b53466','#168ea9'];
+  const players=colors.map(color=>({color}));
+  const board=Object.fromEntries(h.tiles.map(tile=>[tile.id,{owner:null}]));
+  board['3,3']={owner:0};
+  board['4,3']={owner:1};
+  const painted=()=>h.calls.filter(c=>c.kind==='stroke' && colors.includes(c.ink)).map(c=>c.ink);
+  h.atlas.update({tiles:h.tiles,players,board,selectedId:'3,3'});
+  h.atlas.setTerritories(true);
+  for(const relief of [true,false]){
+    h.atlas.setReliefView(relief);h.flush();
+    assert.deepEqual(new Set(painted()),new Set(colors));
+    const lastBorder=h.calls.findLastIndex(c=>c.kind==='stroke' && colors.includes(c.ink));
+    assert.ok(h.calls.findIndex(c=>c.kind==='stroke' && c.ink==='#ffe197')>lastBorder,'selection stays above the territorial boundary');
+    h.atlas.setTerritories(false);h.flush();
+    assert.deepEqual(painted(),[]);
+    h.atlas.setTerritories(true);
+  }
+  const explored=h.tiles.map(t=>t.id);
+  h.atlas.update({tiles:h.tiles,players,board,intel:{seat:0,explored,visible:explored.filter(id=>id!=='4,3')}});h.flush();
+  assert.deepEqual(new Set(painted()),new Set([colors[0]]),'a remembered rival hex draws no live border');
+  h.atlas.update({tiles:h.tiles,players,board:{...board,'4,3':{owner:0}}});h.flush();
+  assert.deepEqual(new Set(painted()),new Set([colors[0]]),'after a capture even the unrestricted map has only the new owner');
 });
 
 test('actual wheel zoom, drag and view switching preserve the ground the player points at',t=>{

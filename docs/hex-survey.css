@@ -14,7 +14,30 @@
 .map-survey-key i { display: inline-block; width: 17px; height: 5px; }
 .map-survey-key .grid-sample { height: 1px; background: #9fae9f; }
 .map-survey-key .frame-sample { height: 3px; border-block: 1px solid #e0ce9c; }
-.map-survey-key .claim-sample { height: 3px; border-top: 2px solid #98bdb1; border-bottom: 1px solid #596e70; }
+.map-survey-key .claim-sample,
+.map-survey-key .frontier-sample {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 12px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: linear-gradient(to bottom, #efbb62 50%, #697064 50%);
+}
+.map-survey-key .frontier-sample {
+  background: linear-gradient(to bottom, #efbb62 50%, #69b7c7 50%);
+}
+.map-survey-key .claim-sample::after,
+.map-survey-key .frontier-sample::after {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  border-block: 1px solid #223034;
+  background: #fff1cf;
+}
+.map-survey-key .frontier-sample::after {
+  background: repeating-linear-gradient(to right, #fff1cf 0 4px, #223034 4px 7px);
+}
 .map-survey-key .city-symbol, .map-survey-key .capital-symbol {
   width: 17px;
   height: 15px;
@@ -41,20 +64,6 @@
   .map-survey-key button, .layers-menu label { min-height: 36px; }
 }
 
-.map-survey-key .frontier-sample {
-  position: relative;
-  height: 7px;
-  width: 22px;
-  border-block: 1px solid #102126;
-  background: linear-gradient(to bottom, #e3b567 45%, #82b9c6 45%);
-}
-.map-survey-key .frontier-sample::after {
-  content: '';
-  position: absolute;
-  inset: 2px 0 auto;
-  height: 1px;
-  background: repeating-linear-gradient(to right, #ffefca 0 3px, #263237 3px 6px);
-}
 #frontier-readout {
   display: flex;
   flex-wrap: wrap;

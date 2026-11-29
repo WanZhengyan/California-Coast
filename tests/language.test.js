@@ -87,7 +87,8 @@ test('city ownership, district decisions and the map key use distinct terms in b
     'Claim district':'拓展领土','Contest district':'争夺地区',
     '1 border order':'1 次边境指令','1 border order remains this turn.':'本回合还可下达 1 次边境指令。',
     'Capital per turn':'每回合资金收入','Influence per turn':'每回合影响力收入',
-    'Your capital city':'己方首府','Rival capital city':'敌方首府','Map key':'地图图例'
+    'Your capital city':'己方首府','Rival capital city':'敌方首府','Map key':'地图图例',
+    'Border with neutral land':'与中立土地的边界','Border between civilizations':'文明之间的边界'
   };
   for(const [source,chinese] of Object.entries(terms)){
     assert.equal(translate(source,'zh-CN'),chinese);
@@ -107,6 +108,7 @@ test('both editions explain the map toggle, persistent capitals, border orders a
   const chapters=new Map([...file('game.js').matchAll(/\['([^']+)', '([^']+)'\]/g)].map(match=>[match[1],match[2]]));
   const cases=[
     ['Read city markers',/stays with that city after capture/,/占领后仍保留王冠/],
+    ['Read territory borders',/a dashed line separates their colored bands/,/虚线两侧各有一道代表所属文明的色带/],
     ['Plan your turn',/two border orders/,/每回合有两次边境指令/],
     ['Count civic points',/each finished building adds 2/,/每座竣工建筑加 2 分/]
   ];

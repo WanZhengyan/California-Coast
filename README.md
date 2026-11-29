@@ -96,10 +96,13 @@ The gazetteer covers **3 counties, 9 cities and 6 field sites or coastal works**
 
 | When you want to… | Open… |
 | --- | --- |
+| See where neutral land begins | Open **Layers** for the border key. Along a solid border, the colored band lies inside the civilization’s territory. A dashed border has a different civilization on each side. |
 | Find a surveyed deposit or decide where to settle | **Map explorer** for legal choices, then **Map lens** to inspect the surrounding land and its current use. |
 | Understand a town’s food or construction problem | **Compare cities → City view** for harvest forecasts and returns from investments. **Menu → Advisors** compares available actions. |
 | Send supplies to another city | **Supply ledger** to compare charted land routes, check the cargo and cost, and dispatch a wagon. |
 | Give a scout a longer assignment | Select your scout and open **Field expeditions** to commission a study, record observations and file the finished report. |
+
+![The green band lies inside Pasadena’s territory. The grass and woodland across the solid border are unclaimed.](./docs/art/pasadena-territory.jpg)
 
 ## Set up a campaign
 

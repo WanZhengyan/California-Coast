@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {adjacent, idFor} from '../docs/hex-survey.js';
 import {borderChains, frontierEdges, frontierSeatsAt, politicalPaths, inkPolitics} from '../docs/political-borders.js';
-import {translate} from '../docs/i18n.js';
 
 function survey(entries) {
   const board = Object.fromEntries(Object.entries(entries).map(([id, owner]) => [id, {owner}]));
@@ -55,27 +54,54 @@ test('frontier paths join around hex corners and close around an enclave', () =>
   assert.notDeepEqual(open[0][0],open[0].at(-1));
 });
 
-test('shared ribbons only use cells touching the frontier and keep a scale-capped ink', () => {
-  class Path { addPath(){} moveTo(){} lineTo(){} closePath(){} }
+test('claimed-side ribbons and solid or dashed seams remain distinct at atlas and relief zoom levels', () => {
+  class Path {
+    children = [];
+    addPath(path){this.children.push(path);}
+    moveTo(){} lineTo(){} closePath(){}
+  }
   const previous=globalThis.Path2D;
   globalThis.Path2D=Path;
   try {
     const {tiles,board}=survey({'1,2':0,'2,2':0,'3,2':1,'4,2':null});
-    const clipped=[];
-    const paths=politicalPaths(tiles,board,null,(q,r)=>{clipped.push(idFor(q,r));return new Path();});
-    assert.deepEqual(clipped.sort(),['2,2','3,2']);
-    assert.equal(paths.claims.length,1);
-    for (const scale of [.25,1,2]) {
-      const strokes=[],dashes=[];
-      const ctx={save(){},restore(){},clip(){},setLineDash(v){dashes.push(v)},stroke(){strokes.push([this.strokeStyle,this.lineWidth])}};
-      inkPolitics(ctx,paths,scale,i=>['#gold','#blue'][i]);
-      const ink=strokes.find(([color])=>color==='#203036')[1];
-      assert.ok(ink <= 16 && ink*scale <= 9.4);
-      assert.equal(dashes.length,1);
+    const paths=politicalPaths(tiles,board,null,idFor);
+    assert.deepEqual(paths.ribbons.get(0).clip.children,['2,2']);
+    assert.deepEqual(paths.ribbons.get(1).clip.children,['3,2']);
+    assert.ok(paths.claims && paths.contacts);
+    for (const scale of [.25,1,2]) for (const pitch of [.7,1]) {
+      const strokes=[],saved=[];
+      let clip=null,dash=[];
+      const ctx={
+        save(){saved.push([clip,dash]);}, restore(){[clip,dash]=saved.pop();},
+        clip(path){clip=path;}, setLineDash(value){dash=value;},
+        stroke(path){strokes.push({path,clip,dash,ink:this.strokeStyle,width:this.lineWidth});}
+      };
+      inkPolitics(ctx,paths,scale,i=>['#efbb62','#69b7c7'][i],pitch);
+      for (const [seat,ribbon] of paths.ribbons) {
+        const [back,band]=strokes.filter(s=>s.path===ribbon.perimeter);
+        assert.equal(band.clip,ribbon.clip);
+        assert.equal(band.ink,['#efbb62','#69b7c7'][seat]);
+        assert.ok(back.width>band.width);
+        assert.ok(back.width/2<14); // occupied-side ink stays inside one fifth of a hex
+      }
+      const [casing,seam]=strokes.filter(s=>s.path===paths.claims);
+      assert.equal(casing.clip,null);assert.equal(seam.clip,null);
+      assert.deepEqual(seam.dash,[]);
+      assert.notEqual(casing.ink,seam.ink);
+      const band=strokes.find(s=>s.ink==='#69b7c7');
+      assert.ok(band.width>casing.width && casing.width>seam.width);
+      const [middle,dashes]=strokes.filter(s=>s.path===paths.contacts);
+      assert.deepEqual(middle.dash,[]);assert.ok(dashes.dash.length>0);
+      assert.equal(saved.length,0);assert.deepEqual(dash,[]);
     }
+    const hidden=new Set(['1,2','2,2','3,2']);
+    assert.equal(politicalPaths(tiles,board,hidden,idFor).claims,null);
+    const frontier=politicalPaths(tiles,board,new Set(['3,2','4,2']),idFor);
+    assert.equal(frontier.contacts,null);
+    assert.deepEqual([...frontier.ribbons.keys()],[1]);
+    assert.deepEqual(frontier.ribbons.get(1).clip.children,['3,2']);
   } finally {
     if (previous===undefined) delete globalThis.Path2D;
     else globalThis.Path2D=previous;
   }
-  for(const name of ['Claim edge','Shared frontier']) assert.notEqual(translate(name,'zh-CN'),name);
 });
