@@ -28,7 +28,11 @@ export function mapIdentification(state,tile){
   add(cell.naturalWonder,NATURAL_WONDERS[cell.naturalWonder]?.name,'Natural wonder');
   add(cell.fieldStation,FIELD_STATIONS[cell.fieldStation]?.name,'Field station');
   if(state.intel && !state.intel.visible.includes(id))return {surface,features};
-  const addBuilding=item=>add(item,BUILDINGS[item]?.name,buildingKind(item));
+  const addBuilding=item=>{
+    add(item,BUILDINGS[item]?.name,buildingKind(item));
+    const feature=cell.pillaged && features.find(f=>f.item===item);
+    if(feature)feature.pillaged=true;
+  };
   addBuilding(cell.wonder);
   addBuilding(cell.facility);
   for(const item of cell.visibleBuildings || [])addBuilding(item);
@@ -51,7 +55,7 @@ export function mapIdentification(state,tile){
 
 export function mapFeatureText(feature,locale){
   const name=translate(feature.name,locale);
-  if(feature.pillaged)return locale==='zh-CN' ? name+'（已遭劫掠）' : name+' (pillaged)';
+  if(feature.pillaged)return locale==='zh-CN' ? name+'（已遭掠夺）' : name+' (pillaged)';
   if(feature.kind!=='Construction site')return name;
   return locale==='zh-CN' ? name+'（在建）' : name+' (under construction)';
 }

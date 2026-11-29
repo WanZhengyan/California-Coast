@@ -1,3 +1,4 @@
+import {onMapResolutionChange,standardMapResolution} from './map-resolution.js';
 import {paintCitySiteBoundary,updateCitySiteBoundary} from './city-site-boundary.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {paintCampaignLens} from './campaign-lenses.js';
@@ -545,12 +546,13 @@ export function paintAtlasSite(g,tile,site,{pitch=1,color='#aa956e',scale=1}={})
       drawCampus(g,site.item,x,y+2,color);
     }else if(site.kind==='improvement'){
       drawTileImprovement(g,site.item,x,y+2);
-      if(site.pillaged){
+
+    }else if(site.kind==='nature')drawNaturalSite(g,site.item,x,y+2);
+    else if(site.kind==='station')drawSurveyStation(g,site.item,x,y+2);
+    if(site.pillaged){
         line(g,[x-15,y+10,x-8,y+5,x-10,y+2,x-3,y-2],'#553a30',2.4);
         line(g,[x+5,y+13,x+10,y+8,x+15,y+7],'#724634',2);
       }
-    }else if(site.kind==='nature')drawNaturalSite(g,site.item,x,y+2);
-    else if(site.kind==='station')drawSurveyStation(g,site.item,x,y+2);
     if(site.kind==='works')paintConstruction(g,x,y+4);
     else if(site.construction)drawWorkInProgress(g,x+7,y+6);
   });
@@ -1212,7 +1214,7 @@ export function createAtlas(host, options = {}) {
     const rect=host.getBoundingClientRect();boxW=Math.round(rect.width);boxH=Math.round(rect.height);
     if(boxW<2||boxH<2)return;
     base=referenceScale();
-    const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(dpr*boxW);canvas.height=Math.round(dpr*boxH);
+    const dpr=Math.min(standardMapResolution()?1:2,window.devicePixelRatio||1);canvas.width=Math.round(dpr*boxW);canvas.height=Math.round(dpr*boxH);
     if(pendingFocus){
       centerAt(...pendingFocus);pendingFocus=null;
     }else if(fresh)resetCenter();
@@ -1324,6 +1326,7 @@ export function createAtlas(host, options = {}) {
     }
   });
   const observer=new ResizeObserver(()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(measure);});observer.observe(host);
+  const stopResolutionListener=onMapResolutionChange(measure);
   const api={
     update(o={}){
       const region=o.state?getMap(o.state):model.region;
@@ -1503,7 +1506,7 @@ export function createAtlas(host, options = {}) {
     setGrid(show){grid=Boolean(show);schedule();},
     setLabels(show){labels=Boolean(show);schedule();},
     setTerritories(show){territories=Boolean(show);schedule();},
-    destroy(){disposed=true;observer.disconnect();input.abort();cancelAnimationFrame(request);cancelAnimationFrame(tween);cancelAnimationFrame(resizeFrame);canvas.remove();forgetBackground();clearPlate();}
+    destroy(){disposed=true;stopResolutionListener();observer.disconnect();input.abort();cancelAnimationFrame(request);cancelAnimationFrame(tween);cancelAnimationFrame(resizeFrame);canvas.remove();forgetBackground();clearPlate();}
   };
   measure();options.onZoom?.(100);return api;
 }

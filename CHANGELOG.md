@@ -2,10 +2,15 @@
 
 ## v7.4.0 — Barracks, navigation and war support
 
+- The selected resource tile previews its improvement's yields and goods, with separate details for the citizen's job and for deliveries to its city.
+- An army or navy can pillage an enemy installation in wartime. It loses its yields and operating services until its city pays gold or commits production to repairs. Damage and partially completed repairs survive a reload.
+- Settlers and occupiers can exceed city capacity. Each excess city subtracts ten percentage points from empire-wide gross gold, influence, production, science and culture. Food and unit upkeep are unchanged.
+- Municipal Charter unlocks the Theatre Square. Four regional world wonders add the Old Point Loma Lighthouse, Cable Car Powerhouse, Mount Wilson Observatory and Spreckels Organ Pavilion.
+- Late-game turns reuse sight and score calculations. The standard-resolution map setting caps pixel density at 1× on player and spectator maps.
 - The playable map opens onto a bounded landscape surround. Fresh capitals and Settlers start at least five hexes from the chart edge. The tutorial begins in East Los Angeles.
 - Visible city plates show numeric health. At 1 HP a city with armed defenders holds until those defenders fall. A stronger, healthier garrison improves city defense and melee retaliation. Keeping a captured city preserves its developed parcels. Quick recaptures preserve residents and territory. The new owner waits three harvests before city repairs resume at 20 HP per harvest. Field upgrades restore up to 50 HP. Mutual Aid Pacts supplies a city with two stored food when it actually repairs.
 - Every claimed parcel belongs to one city. Construction, border growth, citizen jobs and resource supply use that city's territory.
-- Founding and retaining a conquered city use a city slot. The four era bases are 5, 7, 9 and 11. One technology and one civic in each era can each add a permanent slot.
+- Founding and retaining a conquered city each use a city slot. The four era bases are 5, 7, 9 and 11. One technology and one civic in each era can each add a permanent slot.
 - After a successful siege the attacker chooses whether to keep or raze the city. A first occupation halves its population and can release undeveloped, naturally grown land. Razing restores neutral terrain and reduces gold and influence income for three harvests.
 - Each city after the first adds 10% of base cost to buildings and wonders. Buying remaining production costs 4, 6, 8 or 10 gold per point across the four eras.
 - Completed buildings and improvements fill their map hex in both relief and flat views. Each site has its own silhouette, and its foundation retains the original terrain. Selecting the tile identifies both the site and its terrain.

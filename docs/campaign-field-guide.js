@@ -51,8 +51,8 @@ const chapters = {
   ],
   research: [
     ['Open another city slot', '增加城市名额',
-      'Complete a technology or civic in a later era to reach its base limit. Frontier, Industrial, Modern and Future support 5, 7, 9 and 11 cities. One technology and one civic in each era each grant a permanent extra slot. For example, Land Surveying and Municipal Charter together raise the Frontier limit to seven.',
-      '完成较晚时代的科技或市政，就能获得该时代的基础城市上限。拓荒、工业、现代、未来分别为 5、7、9、11 座。每个时代各有一项科技和一项市政，可以各永久增加一个名额。例如，同时完成土地测绘与市政宪章，拓荒时代的上限便是 7 座。'],
+      'Complete a technology or civic in a later era to reach its base limit. Frontier, Industrial, Modern and Future support 5, 7, 9 and 11 cities. One technology and one civic in each era each grant a permanent extra slot. For example, Land Surveying and Municipal Charter together raise the Frontier limit to seven. You may found and keep more cities. Each extra city cuts production, gold, influence, science and culture across the empire by 10%, up to 100%. Food and upkeep stay at their usual rates.',
+      '完成较晚时代的科技或市政，就能获得该时代的基础城市上限。拓荒、工业、现代、未来分别为 5、7、9、11 座。每个时代各有一项科技和一项市政，可以各永久增加一个名额。例如，同时完成土地测绘与市政宪章，拓荒时代的上限便是 7 座。超额仍可建城或保留占领的城市。每超出一座，全境生产力、金币、影响力、科研和文化减产 10%，最多减至零。粮食与维护费照常结算。'],
     ['Choose a coastal research path', '规划海上科研路线',
       'Coastal Navigation leads to Celestial Navigation, which extends the sight of ships already at sea. Research Steam Power as well to unlock Naval Architecture. A city with a Shipyard can then train Coastal Corvettes.',
       '近海航行通向天文航海术，已出海的舰船也能拓展视野。再研究蒸汽动力即可解锁舰船设计，设有船厂的城市随后可训练近海护卫舰。'],

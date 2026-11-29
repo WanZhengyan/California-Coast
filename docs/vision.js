@@ -1,3 +1,4 @@
+import {buildingWorks} from './operating-buildings.js';
 import {completedCityParcels} from './city-parcels.js';
 import {CIVILIZATIONS,foundedCapital} from './civilizations.js';
 import {VESSELS} from './maritime.js';
@@ -51,7 +52,7 @@ export function getVisibleTiles(state, seat) {
   for (const unit of state.units) if (observes(unit.seat)) reveal(unit.tile,getSightRadius(unit.type,state.players?.[unit.seat]));
   for (const city of state.cities) if (observes(city.seat)) {
     reveal(city.tile,state.players?.[city.seat]?.technologies?.includes('aerialSurvey') ? 3 : fieldSight);
-    if (city.portTile && city.buildings.includes('harbor') && state.players[city.seat]?.technologies?.includes('radar')) reveal(city.portTile,4);
+    if (city.portTile && buildingWorks(city,'harbor') && state.players[city.seat]?.technologies?.includes('radar')) reveal(city.portTile,4);
   }
   for (const [id,holding] of Object.entries(state.board)) if (observes(holding.owner)) visible.add(id);
   return visible;
@@ -148,6 +149,8 @@ function observedEvent(entry,seat,knownSeats) {
   }
   if(['capture','raze'].includes(entry.type) && (entry.from===seat || entry.audience & (1<<seat)))
     return publicShape(entry,['round','seat','type','tile','city','cityName','from','text']);
+  if((entry.audience & (1<<seat)) && ['pillage','buyRepair','repairComplete'].includes(entry.type))
+    return publicShape(entry,['round','seat','type','tile','item','text']);
   if (!(entry.audience & (1<<seat)) || !['move','found'].includes(entry.type)) return null;
   // Enemy orders must not reveal the route from fog, the hidden target's city name,
   // composition, queue, or the seat IDs that also witnessed this event.
@@ -176,7 +179,8 @@ export function projectForSeat(state,seat) {
   const board=Object.fromEntries(Object.entries(state.board).map(([id,cell])=>{
     if (cell.naturalWonder && explored.has(id)) knownLandmarks.add(cell.naturalWonder);
     if(visible.has(id)) {
-      const {resource,...fields}=cell;
+      const {resource,repairWork,...fields}=cell;
+      if(repairWork && seat===cell.owner)fields.repairWork=repairWork;
       if (resource && surveyed) fields.resource=resource;
       return [id,Object.assign(fields,sightedBuildings.get(id))];
     }

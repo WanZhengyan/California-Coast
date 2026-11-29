@@ -1,3 +1,4 @@
+import {buildingWorks} from './operating-buildings.js';
 import {sameTeam} from './teams.js';
 import {waterDistances} from './water-navigation.js';
 
@@ -9,7 +10,7 @@ export function voyageAllowance(unit) {
 
 export function voyageQuote(state,unit,def) {
   if(state.campaignVariety!==1 || def.domain!=='sea' || state.intel && state.intel.seat!==unit.seat)return null;
-  const harbor=state.cities.find(c=>c.seat===unit.seat && c.portTile===unit.tile && c.buildings.includes('harbor'));
+  const harbor=state.cities.find(c=>c.seat===unit.seat && c.portTile===unit.tile && buildingWorks(c,'harbor'));
   if(!harbor && !unit.voyageUnderway && !unit.voyageStores)return null;
   const gold=state.players[unit.seat].capital;
   return {harbor:harbor?.name,price:storesPrice,budget:gold,bonus:sailingBonus,

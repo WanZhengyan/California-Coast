@@ -103,3 +103,17 @@ body:not(.on-title) dialog#production-modal::backdrop {background:transparent;ba
   #production-modal .work-choices {grid-template-columns:1fr}
   #production-modal .work-subject {grid-template-columns:1fr}
 }
+
+.tile-economy {border-top:1px solid #566460;padding-top:.4rem;margin:.4rem 0;color:var(--ink)}
+.tile-economy>div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:.15rem .4rem;padding:.18rem 0;line-height:1.35}
+.tile-economy dt {color:var(--muted);font-size:.82rem}
+.tile-economy dd {margin:0;font-size:.84rem}
+.site-repairs {grid-column:1/-1;min-width:0;margin:.35rem 0;color:var(--ink)}
+.site-repairs h3 {font-size:.9rem;margin:.2rem 0}
+.site-repair {padding:.45rem .5rem;border:1px solid #917a55;border-radius:.3rem;margin:.35rem 0;background:#242d31}
+.site-repair strong,.site-repair small,.site-repair p {display:block;overflow-wrap:anywhere;font-size:.8rem;line-height:1.35}
+.site-repair p,.site-repair small {margin:.22rem 0;color:#d6cbb5}
+.site-repair-buttons {display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem}
+.site-repair-buttons button {flex:1 1 6rem;min-height:34px;border:1px solid #849a8d;border-radius:.3rem;background:#29423c;color:#ecf4ed;padding:.3rem;line-height:1.25}
+.site-repair-buttons button:disabled {opacity:.55}
+@media(max-width:650px){.site-repair-buttons button{min-height:42px}}

@@ -196,6 +196,24 @@ function printingHouse(g){
   block(g,4.7,5.6,4.3,3.1,3.2,['#e7dfc0','#b9bd9f','#f1e7c9']);
   line(g,[[1.6,4.1],[5.4,5.7],[7.8,4.7]],'#978f7b',.5);
 }
+function theatreSquare(g){
+  foundation(g,0,1,19,17);
+  const x=2,y=-3,w=16,d=6;
+  block(g,x,y,w,d,12.2,['#d8ac79','#8f715b','#bba185']);
+  facade(g,x,y,w,d,'front',.5,13.2,1,9.1,'#473a36');
+  const drape=(u,z)=>pt(x,y,u,d/2+.15,z);
+  for(const side of [-1,1]){
+    poly(g,[drape(side*6.4,10.2),drape(side*.25,10.2),drape(side*4.3,6.1),drape(side*5.2,5.5),drape(side*4.3,1.1),drape(side*6.4,1.1)],'#a9494f','#733b42',.42);
+    line(g,[drape(side*5.9,5.7),drape(side*4.4,5.6)],'#e3bb70',.8);
+  }
+  block(g,x,y-12.1,w+1.2,d+.6,1.3,['#c7a469','#8c714f','#e5c482']);
+  deck(g,-3.1,1.5,15.3,4,'#c69b6d','#877457');
+  // The arc of seats in the forecourt faces the curtained stage.
+  for(const [a,b,c,d] of [[-13,1.2,-3,7.0],[-10.4,4.8,-3,8.4],[1.0,7.1,10.8,4.2],[1.0,9.25,11.7,5.8]]){
+    line(g,[[a,b+.6],[c,d+.6]],'#745744',1.55);line(g,[[a,b-.25],[c,d-.25]],'#c99867',1.3);
+  }
+  pennant(g,13,-.5,'#995660',8.6);tree(g,-12,-1,.62);
+}
 function academy(g){
   foundation(g,0,1.5,19,16);
   tree(g,10,-1,.94);tree(g,-10,-2,.82);
@@ -335,7 +353,7 @@ function modernWalls(g){
   line(g,[[-3.8,4.7],[-1.8,2.9],[2.6,1.7],[5.2,3.0]],'#c9ccb6',1.05);
 }
 
-const models=Object.freeze({granary,grainMill,shop,exchange,workshop,foundry,printingHouse,academy,laboratory,neighborhood,barracks,monument,harbor,shipyard,walls,modernWalls,cityCenter});
+const models=Object.freeze({granary,grainMill,shop,exchange,workshop,foundry,printingHouse,theatreSquare,academy,laboratory,neighborhood,barracks,monument,harbor,shipyard,walls,modernWalls,cityCenter});
 export const CITY_BUILDING_IDS=Object.freeze(Object.keys(models).filter(id=>id!=='cityCenter'));
 export function drawCityBuilding(g,id,x,y,factionColor,scale=1){
   if(!Object.hasOwn(models,id))return false;

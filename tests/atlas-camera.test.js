@@ -1,3 +1,4 @@
+import {setStandardMapResolution} from '../docs/map-resolution.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createAtlas} from '../docs/atlas.js';
@@ -45,7 +46,7 @@ function brush(record=false){
   return new Proxy(target,{get(object,key){return key in object?object[key]:()=>{};}});
 }
 
-function harness(t,{width=1100,height=760,reliefView=true,insets={left:140,right:210,top:70,bottom:90},tiles,cameraOptions={}}={}){
+function harness(t,{width=1100,height=760,pixelRatio=1,reliefView=true,insets={left:140,right:210,top:70,bottom:90},tiles,cameraOptions={}}={}){
   const frames=new Map(),events=new Map(),captures=new Set(),selected=[],hovered=[],zooms=[];
   let nextFrame=0,visibleCanvas,removed=false;
   const allTiles=tiles||Array.from({length:49},(_,i)=>({q:i%7,r:Math.floor(i/7),id:`${i%7},${Math.floor(i/7)}`,terrain:'plains',name:'Test district'}));
@@ -65,7 +66,7 @@ function harness(t,{width=1100,height=760,reliefView=true,insets={left:140,right
   });
   const replacements={
     document:{createElement(tag){assert.equal(tag,'canvas');const canvas=canvasFactory(!visibleCanvas);visibleCanvas??=canvas;return canvas;},addEventListener(){}},
-    window:{devicePixelRatio:1,matchMedia:()=>({matches:true})},
+    window:{devicePixelRatio:pixelRatio,matchMedia:()=>({matches:true})},
     ResizeObserver:class {observe(){}disconnect(){}},
     Path2D:class {moveTo(){}lineTo(){}closePath(){}addPath(){}quadraticCurveTo(){}bezierCurveTo(){}},
     OffscreenCanvas:class {constructor(width,height){Object.assign(this,canvasFactory(),{width,height});}},
@@ -99,9 +100,25 @@ function harness(t,{width=1100,height=760,reliefView=true,insets={left:140,right
   const project=(x,y)=>point(matrix(),x,y);
   const underlying=(x,y)=>{const m=matrix();return chartHit((x-m[4])/m[0],(y-m[5])/m[3],id=>allTiles.some(tile=>tile.id===id));};
   const drawOnce=()=>{const batch=[...frames.values()];frames.clear();for(const draw of batch)draw(performance.now());return frames.size>0;};
-  return {atlas,flush,drawOnce,emit,click,matrix,project,underlying,selected,hovered,zooms,tiles:allTiles,
+  return {canvas:visibleCanvas,atlas,flush,drawOnce,emit,click,matrix,project,underlying,selected,hovered,zooms,tiles:allTiles,
     view:chartViewport(width,height,insets),calls:visibleCanvas.context.calls,events,captures,get removed(){return removed;}};
 }
+
+test('the one-times resolution option changes only the backing pixels and preserves the selected camera',t=>{
+  const h=harness(t,{width:1000,height:600,pixelRatio:2});
+  h.flush();
+  const canvas=h.canvas;
+  h.atlas.zoomBy(1.25);h.flush();
+  const previous=h.atlas.cameraView();
+  try{
+    assert.equal(canvas.width,2000);
+    setStandardMapResolution(true);h.flush();
+    assert.deepEqual([canvas.width,canvas.height],[1000,600]);
+    assert.deepEqual(h.atlas.cameraView(),previous);
+  }finally{setStandardMapResolution(false);}
+  h.flush();
+  assert.deepEqual([canvas.width,canvas.height],[2000,1200]);
+});
 
 test('actual atlas focus, mouse selection and keyboard navigation agree in relief and flat views',t=>{
   const h=harness(t);h.atlas.focus('3,3',true);h.flush();

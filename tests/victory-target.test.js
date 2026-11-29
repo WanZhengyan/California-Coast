@@ -104,3 +104,21 @@ test('practice distinguishes achieving the goal from reaching the round cap with
     assert.ok(translate(result.text,'zh-CN').includes('最终积分为 '+score+' 分'));
   }
 });
+
+test('stored scores match the city ledger after a normal order, including slipways and historical final scores',()=>{
+  let game=createGame(['Pacific','Sierra'],'la',{seed:724,mapSize:'large'});
+  game=applyAction(game,0,{type:'found',unit:game.units.find(u=>u.seat===0).id});
+  const city=game.cities[0],map=getMap(game);
+  city.population=4;
+  city.buildings=['granary','academy'];
+  const slip=map.tiles.find(t=>t.terrain==='ocean' && game.board[t.id].owner===null);
+  const developed=map.tiles.find(t=>t.landmark && game.board[t.id].owner===null);
+  Object.assign(game.board[slip.id],{owner:0,landOrigin:'harbor',level:0});
+  Object.assign(game.board[developed.id],{owner:0,level:2,improvement:'mine'});
+  game.legacyFinalScores=[null,91];
+  const scored=applyAction(game,0,{type:'produce',city:city.id,item:'builder'});
+  for(const [seat,player] of scored.players.entries())assert.equal(player.score,getStats(scored,seat).score);
+  assert.equal(scored.players[1].score,91);
+  const neutral={...scored,board:{...scored.board,[slip.id]:{owner:null,level:0},[developed.id]:{owner:null,level:0}}};
+  assert.equal(scored.players[0].score-getStats(neutral,0).score,7);
+});

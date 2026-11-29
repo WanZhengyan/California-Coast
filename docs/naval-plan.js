@@ -1,3 +1,4 @@
+import {buildingWorks} from './operating-buildings.js';
 import {blockedUnitTiles} from './unit-occupancy.js';
 import {waterKind,waterDistances} from './water-navigation.js';
 
@@ -38,7 +39,7 @@ export function flotillaMove(state,unit,moves,map,defs,distance,allied,fisheryOr
   const charted=new Set(state.intel.explored);
   const basin=waterDistances(unit.tile,map.byId,map.neighbors,Infinity,charted);
   const water=[...basin.keys()];
-  const ports=state.cities.filter(c=>c.seat===unit.seat && c.portTile && c.buildings.includes('harbor'));
+  const ports=state.cities.filter(c=>c.seat===unit.seat && c.portTile && buildingWorks(c,'harbor'));
   const course=goals=>sailTo(state,unit,moves,goals,map);
   const occupied=blockedUnitTiles(state,unit,defs);
   if(unit.type==='workboat'){

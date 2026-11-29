@@ -6,7 +6,7 @@ import {getLanguage, translate} from './i18n.js';
 const L=(en,zh)=>getLanguage()==='zh-CN'?zh:en;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const signed=value=>(value>0?'+':'')+value;
-const nameOf=id=>translate((BUILDINGS[id]||UNIT_TYPES[id]|| (id===SCIENCE_PROJECT.id && SCIENCE_PROJECT))?.name || id);
+const nameOf=id=>translate((BUILDINGS[id]||UNIT_TYPES[id]|| (id===SCIENCE_PROJECT.id && SCIENCE_PROJECT))?.name || (id==='repair'?'Site repair':id));
 export function cityReports(state,seat) {
   if(!state || (state.intel && state.intel.seat!==seat))return [];
   const map=getMap(state);
@@ -35,7 +35,7 @@ export function directoryButton() {
 }
 
 function rowMarkup(row) {
-  const name=esc(row.custom?row.name:translate(row.name)), time=n=>L(n+(n===1?' turn':' turns'),n+' 回合');
+  const name=esc(row.custom?row.name:translate(row.name)), time=n=>n==null?L('Awaiting production income','等待恢复生产力'):L(n+(n===1?' turn':' turns'),n+' 回合');
   const tags=[row.deficit && L('Food deficit','粮食短缺'),row.full && L('Housing full','住房已满'),
     row.waitingForResidents && translate(SETTLER_WAITING),row.blocked && L('Deployment blocked','部署受阻'),row.idle && L('Idle production','生产空闲')].filter(Boolean);
   const queue=row.idle?L('No project','尚无项目'):esc(nameOf(row.queue.item))+' · '+row.queue.progress+'/'+row.queue.required+

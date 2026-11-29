@@ -2,6 +2,21 @@
 
 ## v7.4.0 campaign checks
 
+### Pillaging, city output and late-game responsiveness
+
+A San Diego campaign built a Theatre Square, Old Point Loma Lighthouse and Spreckels Organ Pavilion before a rival militia declared war and raided the city. The owner invested four production in a repair. The raider returned and stopped work for a complete owner harvest. After it withdrew, construction resumed from four. The Pavilion kept its unique world reservation throughout and recovered its four culture per harvest. Room replays with human and agent seats checked raid receipts, repair purchases, spectators and reconnects. A separate city switched from armor to repairs and later recovered the same 43.75 production already invested in its armor.
+
+Across eighteen seeded campaigns covering all three regions, governors ordered 366 pillages, 110 production repairs and 204 gold repairs. Repeating every campaign reproduced the same action sequences and final states.
+
+Two saved late-game positions were replayed against commit `b8edbb9` on the same machine. The timed operation issued fifteen governor orders, applied each and produced a private view after each. The benchmark alternated the prior build and the isolated performance changes, starting with four warm-ups and taking eighteen samples per side.
+
+| Position | Previous median | Optimized median |
+| --- | ---: | ---: |
+| San Francisco, round 45, two civilizations and 101 units | 842.5 ms | 273.0 ms |
+| Los Angeles, round 30, eight Hard civilizations, 44 cities and 140 units | 510.1 ms | 191.5 ms |
+
+The comparison checked 66 orders and 132 full private views for equivalence. The integrated build, including new gameplay, measured 232 ms and 183 ms on the same two positions. In the San Francisco replay its governors queued two newly available Theatre Squares. The eight-seat replay produced the same final state. On a high-density browser, the optional 1× control reduced a 2560 × 1600 canvas to 1280 × 800. Player zoom, spectator follow and city labels survived the switch. Frame timing depends on the display and GPU.
+
 ### Map edges and city sieges
 
 The opening check used four seeds, all three regions, four map size inputs, rosters of two through eight and four controller configurations. All 6,720 primary starts were at least five hexes from a boundary. All 1,008 games on the three current setup sizes retained the selected footprint. Separate reload checks on three older maps kept all 2,045 tiles and all existing units and cities in place.

@@ -64,6 +64,7 @@ export function atlasSites(board,cities,byId,fog=null){
     if(!site)sites.set(id,holding('works',q.item,city.seat));
     else site.construction=q.item;
   }
+  for(const [id,site] of sites)if(board[id]?.pillaged && live(id))site.pillaged=true;
   return sites;
 }
 

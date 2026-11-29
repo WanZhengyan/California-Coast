@@ -1,17 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {applyAction,campaignView,createGame,getCityCapacity,getCivicOptions,getMap,getResearchOptions,getSettlementAssessment,getUnitOptions,hexDistance,migrateGame} from '../docs/rules.js';
-import {CITY_CAPACITY_ERAS,CITY_CAPACITY_REASON} from '../docs/city-capacity.js';
+import {CITY_CAPACITY_ERAS} from '../docs/city-capacity.js';
 import {FUTURE_TECH_IDS} from '../docs/victory-rules.js';
 import {galleryGame} from '../lib/room-gallery.js';
-import {translate} from '../docs/i18n.js';
 
 test('city limits derive from era and cumulative individual completed projects in every selectable mode',()=>{
   for(const victoryMode of ['standard','conquest','science']){
     for(const researchPace of [0,2]){
       const s=createGame(['West','East'],'la',{victoryMode,researchPace,seed:781});
       const p=s.players[0];
-      assert.deepEqual(getCityCapacity(s,0),{era:'frontier',base:5,technologyBonus:0,civicBonus:0,limit:5,used:0,remaining:5});
+      assert.deepEqual(getCityCapacity(s,0),{era:'frontier',base:5,technologyBonus:0,civicBonus:0,limit:5,used:0,remaining:5,overBy:0,penaltyPercent:0,outputPercent:100});
       for(const [era,rule] of Object.entries(CITY_CAPACITY_ERAS)){
         const tech=getResearchOptions(s,0).find(o=>o.item===rule.research);
         const civic=getCivicOptions(s,0).find(o=>o.item===rule.civic);
@@ -41,7 +40,7 @@ test('city limits derive from era and cumulative individual completed projects i
   }
 });
 
-test('settlers at the limit get the same preview and authority rejection, then can found after completing a project',()=>{
+test('founding beyond capacity is legal and an earned project immediately restores output',()=>{
   let s=createGame([{bot:true,difficulty:'hard',name:'West'},{name:'East'}],'la',{mapSize:'large',seed:771,researchPace:2});
   assert.equal(getCityCapacity(s,0).used,5);assert.equal(getCityCapacity(s,0).remaining,0);
   const tile=getMap(s).tiles.find(t=>!['ocean','mountains'].includes(t.terrain)
@@ -53,23 +52,22 @@ test('settlers at the limit get the same preview and authority rejection, then c
   s=applyAction(s,0,{type:'research',item:'civics'});
   assert.equal(getCityCapacity(s,0).limit,5,'selected projects do not grant places');
   for(const board of [s,campaignView(s,0)]){
-    assert.equal(getUnitOptions(board,settler.id).canFound,false);
-    assert.equal(getUnitOptions(board,settler.id).foundReason,CITY_CAPACITY_REASON);
-    assert.equal(getSettlementAssessment(board,settler.id,settler.tile).reason,CITY_CAPACITY_REASON);
+    const unit=getUnitOptions(board,settler.id),assessment=getSettlementAssessment(board,settler.id,settler.tile);
+    assert.equal(unit.canFound,true);
+    assert.equal(unit.penaltyPercentAfterFound,10);
+    assert.equal(assessment.canFoundThisTurn,true);
+    assert.equal(assessment.penaltyPercentAfterFound,10);
   }
-  assert.throws(()=>applyAction(s,0,{type:'found',unit:settler.id}),{message:CITY_CAPACITY_REASON});
+  s=applyAction(s,0,{type:'found',unit:settler.id});
+  assert.equal(getCityCapacity(s,0).used,6);assert.equal(getCityCapacity(s,0).penaltyPercent,10);
   s.players[0].science=getResearchOptions(s,0).find(o=>o.item==='civics').cost;
   s=applyAction(s,0,{type:'end'});
   s=applyAction(s,1,{type:'end'});
-  assert.equal(getCityCapacity(s,0).limit,6);
-  assert.equal(getUnitOptions(s,settler.id).canFound,true);
-  s=applyAction(s,0,{type:'found',unit:settler.id});
-  assert.equal(getCityCapacity(s,0).used,6);
+  assert.equal(getCityCapacity(s,0).limit,6);assert.equal(getCityCapacity(s,0).outputPercent,100);
   const archived=JSON.parse(JSON.stringify(s));archived.players[0].technologies=[];
   const resumed=migrateGame(archived);
   assert.deepEqual(resumed.cities.map(c=>c.id),archived.cities.map(c=>c.id));
   assert.deepEqual([getCityCapacity(resumed,0).used,getCityCapacity(resumed,0).limit,getCityCapacity(resumed,0).remaining],[6,5,0]);
-  assert.notEqual(translate(CITY_CAPACITY_REASON,'zh-CN'),CITY_CAPACITY_REASON);
 });
 
 test('the new Future capacity branch opens in conquest and can itself advance the era without ending the match',()=>{

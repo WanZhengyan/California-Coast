@@ -112,5 +112,10 @@ export function discoveredNaturalWonders(view) {
 }
 
 export function neighboringWonders(board,map,tile,known) {
-  return map.neighbors(tile).filter(id=>!known || known(id)).map(id=>board[id]?.naturalWonder).filter(Boolean);
+  const wonders=[];
+  for(const id of map.neighbors(tile)){
+    const wonder=board[id]?.naturalWonder;
+    if(wonder && (!known || known(id)))wonders.push(wonder);
+  }
+  return wonders;
 }

@@ -19,8 +19,14 @@ export function parcelCityLabel(state,map,tile,seat,lang,placing=null) {
   return zh?'所属城市 · '+name:'City territory · '+name;
 }
 
+export function capacityWarning(percent,lang){
+  if(!percent)return '';
+  return lang==='zh-CN'?'全境生产力、金币、影响力、科研和文化总减产 '+percent+'%。':
+    'Total empire-wide penalty of '+percent+'% to production, gold, influence, science and culture.';
+}
+
 export function capacityLabel(capacity,lang) {
-  return capacity?(lang==='zh-CN'?'城市容量':'City capacity')+' · '+capacity.used+' / '+capacity.limit:'';
+  return capacity?(lang==='zh-CN'?'城市容量':'City capacity')+' · '+capacity.used+' / '+capacity.limit+(capacity.penaltyPercent?' · '+capacityWarning(capacity.penaltyPercent,lang):''):'';
 }
 
 export function captureDecisionBody(report,cityName,lang,confirming=false,busy=false) {
@@ -44,7 +50,7 @@ export function captureDecisionBody(report,cityName,lang,confirming=false,busy=f
   const protectedSites=L('Completed buildings, wonders, improvements and harbors stay with the city.','已建成的建筑、奇观、地块改良和港口都随城市保留。');
   const recovery=report.occupationHarvests ? (zh?'保留后从 1 生命开始，前三次所属方收获不回血，第四次起每次最多恢复 '+report.recoveryHp+' 生命。':'If kept, the city starts at 1 HP. It cannot heal for '+report.occupationHarvests+' owner harvests, then repairs up to '+report.recoveryHp+' HP per harvest.') : '';
   const content=confirming?'<p>'+L('The city and its population will be permanently removed.','城市及其人口将永久消失。')+'</p><p>'+penaltyText+'</p>':
-    result+'<p>'+landText+' '+protectedSites+'</p>'+(recovery?'<p>'+recovery+'</p>':'')+'<p class="capture-capacity">'+capText+'</p><p>'+penaltyText+'</p>';
+    result+'<p>'+landText+' '+protectedSites+'</p>'+(recovery?'<p>'+recovery+'</p>':'')+'<p class="capture-capacity">'+capText+(report.penaltyPercentAfterKeep?' · '+capacityWarning(report.penaltyPercentAfterKeep,lang):'')+'</p><p>'+penaltyText+'</p>';
   const buttons=confirming?button('back',L('Go back','返回选择'))+button('confirm',L('Confirm raze','确认夷平'),busy):
     button('keep',L('Keep city','保留城市'),busy||!canKeep)+button('raze',L('Raze city…','夷平城市…'),busy);
   return '<div class="modal-shell"><header class="modal-head"><div><small>'+L('Occupied city','已占领的城市')+'</small><h2 class="modal-title" id="capture-title" tabindex="-1">'+

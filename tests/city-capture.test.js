@@ -121,7 +121,7 @@ test('razing clears only that city’s improvements and holdings, preserving phy
   assert.equal(campaignView(result,2).log.find(e=>e.type==='raze'),undefined);
 });
 
-test('full empires may only raze; independent razes stack and expire on exactly their owner’s harvests',()=>{
+test('full empires may keep with a production penalty or raze; independent razes stack and expire on exactly their owner’s harvests',()=>{
   const {game,target}=stage();
   const capital=game.cities.find(city=>city.seat===0);
   const sites=getMap(game).tiles.filter(t=>game.board[t.id].owner==null && t.terrain==='plains');
@@ -131,9 +131,10 @@ test('full empires may only raze; independent razes stack and expire on exactly 
     game.board[tile]={owner:0,cityId:id,level:0,landOrigin:'founding'};
   }
   let state=invade(game,target);
-  assert.equal(getCaptureDecision(state,0).canKeep,false);
-  assert.throws(()=>decide(state,target,'keep'),/limit/);
-  assert.equal(chooseBotAction(state).item,'raze');
+  const preview=getCaptureDecision(state,0);
+  assert.equal(preview.canKeep,true);assert.equal(preview.penaltyPercentAfterKeep,10);
+  assert.equal(chooseBotAction(state).item,'keep');
+  assert.equal(getCityCapacity(decide(state,target,'keep'),0).penaltyPercent,10);
   state=decide(state,target,'raze');
   const rival=state.cities.find(c=>c.seat===2);
   state=decide(invade(state,rival),rival,'raze');

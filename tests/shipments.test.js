@@ -89,3 +89,16 @@ test('a delivery quotes only the usable production, follows the selected city an
   assert.equal(shipped.players[0].stockpile.stone,0);
   assert.match(markup(shipped,city.id),/Production is full/);
 });
+
+test('Treasury disables material deliveries before clicking when a queued cutter has lost its harbor, and still permits food and sales',async()=>{
+  const {ledgerBody}=await import('../docs/resource-ledger.js');
+  const s=createGame(['West','East'],'la',{seed:81});
+  const game=applyAction(s,0,{type:'found',unit:s.units[0].id}),c=game.cities[0];
+  c.buildings=['harbor'];c.damagedBuildings={harbor:'4,5'};c.queue={item:'cutter',required:12,progress:1};
+  game.players[0].stockpile={stone:2,grain:2};
+  const html=ledgerBody(game,0,getResourceLedger(game,0),c.id,false,String);
+  assert.match(html,/data-act="cargo-stone-city" disabled>Repair needed/);
+  assert.match(html,/Repair [Hh]arbor before sending production/);
+  assert.match(html,/data-act="cargo-grain-city">Send food/);
+  assert.match(html,/data-act="cargo-stone-sell">/);
+});

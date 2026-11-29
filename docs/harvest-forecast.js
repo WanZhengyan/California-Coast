@@ -1,12 +1,14 @@
+import {getCityCapacity} from './city-capacity.js';
+import {capacityOutput,roundHarvest} from './harvest-math.js';
 import {festivalBenefit} from './city-festivals.js';
 
 export function councilFestivalIncome(state,seat,resource) {
   if (resource!=='culture' || state.campaignVariety!==1 || (state.intel && state.intel.seat!==seat)) return [];
-  const bonuses=[];
+  const bonuses=[],percent=getCityCapacity(state,seat)?.outputPercent ?? 100;
   for (const city of state.cities) {
     if (city.seat!==seat) continue;
     const amount=festivalBenefit(state,city)?.culture;
-    if (amount) bonuses.push({amount,turns:city.festivalHarvests});
+    if (amount && percent) bonuses.push({amount:capacityOutput(amount,percent),turns:city.festivalHarvests});
   }
   return bonuses;
 }
@@ -21,14 +23,15 @@ export function incomeHorizon(points,rate,gain=0,construction=0,bonuses=[]) {
   for (let turn=1;turn<=lastChange;turn++) {
     let income=permanent+(turn>construction?gain:0);
     for (const bonus of bonuses) if (turn<=bonus.turns) income+=bonus.amount;
-    remaining-=income;
+    remaining=roundHarvest(remaining-income);
     if (remaining<=0) return turn;
   }
   const finalRate=permanent+gain;
-  return finalRate>0 ? lastChange+Math.ceil(remaining/finalRate) : null;
+  return finalRate>0 ? lastChange+Math.ceil(roundHarvest(remaining)/roundHarvest(finalRate)-1e-10) : null;
 }
 
 export function constructionTurns(state,city,points,rate) {
-  const amount=festivalBenefit(state,city)?.production;
-  return amount ? incomeHorizon(points,rate,0,0,[{amount,turns:city.festivalHarvests}]) : Math.ceil(Math.max(0,points)/Math.max(1,rate));
+  const boost=festivalBenefit(state,city)?.production;
+  const amount=boost ? capacityOutput(boost,getCityCapacity(state,city.seat)?.outputPercent ?? 100) : 0;
+  return incomeHorizon(points,rate,0,0,amount ? [{amount,turns:city.festivalHarvests}] : []);
 }

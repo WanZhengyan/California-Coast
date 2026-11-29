@@ -1,3 +1,4 @@
+import {siteEventText} from './site-orders-ui.js';
 import {governorCaptureOrder} from './city-capture.js';
 import {playerEconomicAccount} from './economic-account.js';
 import {economicBreakdown} from './economic-account-ui.js';
@@ -786,6 +787,7 @@ const oldFactions = ['加州共和国', '太平洋联盟', '山谷联盟', '阿�
 
 function eventText(entry) {
   if (!entry) return '';
+  const siteEvent=siteEventText(getState(),entry,getLanguage());if(siteEvent)return siteEvent;
   if(entry.type==='raze' || (entry.type==='capture' && entry.from!=null)){
     const lang=getLanguage(), map=getMap(getState()), district=map.byId[entry.tile]?.name;
     const city=entry.cityName && entry.cityName!==district ? entry.cityName : translate(district||entry.tile,lang);
@@ -1062,7 +1064,7 @@ const guideSections = {
     ['Plan housing', 'A new city has room for three citizens. A granary adds two places. Public Works unlocks residential quarters, which add three. A full city keeps one growth reserve and can grow after more housing opens. Choose a housing investment in the citizen panel.'],
     ['Assign citizens', 'Select your city and open Manage citizens. Food, industry and science priorities change which controlled districts are worked. Each citizen works one district or a specialist job in town. The same district cannot support two cities.'],
     ['Choose a construction tile', 'Choose a building in City production, then select one of the outlined map tiles and confirm. Municipal buildings can share the city center. Campuses need their own empty parcel. A harbor reserves a shore berth.'],
-    ['Build a world wonder', 'Research Hydrographic Charts to build the California Aqueduct on flat land beside a river or working farm or orchard. Adopt California Expositions to build the Hollywood Bowl on a hill. Only the first city to finish each wonder keeps it. Rivals recover their construction deposits.'],
+    ['Build a world wonder', 'Open the Wonders journal to see which wonders your region offers. Each entry lists its council unlock, eligible land and harvest bonuses. Multiple cities can commission the same wonder. The first city to finish keeps it, and rivals recover their construction deposits.'],
     ['Change production or buy', 'Switching projects preserves invested production. Each city after your first adds 10% of the base cost to buildings and wonders, including charter fees and deposits. Units keep their base production cost. Each remaining point costs 4 gold in the Frontier era, 6 in the Industrial era, 8 in the Modern era and 10 in the Future era. Wonders and scenic works require city production.'],
     ['Choose a building', 'Build a Granary for food or a Monument for influence from the start. Research Workshop Engineering for a Workshop, Land Surveying for a Shop or Topographic Mapping for an Academy. Each city can build one of each.'],
     ['Make room for recruits', 'Each tile holds one friendly combat unit and one civilian. Select either miniature or its name in the tile panel. To buy a combat unit, first move the military garrison out of the city center. Buying a combat ship also requires a free combat slot at the harbor. Training takes production and can deploy into an adjacent eligible tile.']
@@ -1076,6 +1078,8 @@ const guideSections = {
     ['Read the terrain', 'Check the selected unit’s movement allowance. Land units spend one point on coast, lowlands or urban land and two in woodland or foothills. Ships travel on open water. Occupied hexes block movement.'],
     ['Preview an attack', 'Select a military unit and click a highlighted enemy. The combat forecast shows the damage and possible losses. Choose Confirm attack to commit, or return to the map to reconsider. An attack spends the unit’s remaining movement.'],
     ['Occupied cities', 'After occupying a city, choose its fate before giving other orders. Keeping an undisputed city halves its population, rounded down to at least one. Retaking a disputed city preserves its population and land. Every transfer starts at 1 HP and pauses healing for three owner harvests. From the fourth harvest, the city repairs up to 20 HP each harvest.'],
+    ['Read a resource tile', 'Select a surveyed resource on the map. Its improvement preview shows the food, production or gold supplied each harvest, plus the stored resource. A connected improvement supplies the city without a citizen. A citizen assigned to that tile also earns its terrain yields.'],
+    ['Pillage and repair', 'Move a combat unit onto an enemy installation during war to pillage it for gold. This spends its remaining movement and stops the site’s benefits. The owning city can repair the site with production or pay gold immediately. First clear any hostile unit from the site.'],
     ['Take a city', 'Attacks hit the city first. The strongest armed garrison reduces incoming city damage and strengthens melee retaliation. Each garrison unit loses 25% of the city’s actual HP loss. At 1 city HP, attacks target the surviving guard. A capture-capable ground melee unit can occupy the city as it defeats the last guard. Ranged units can clear the guard, and scouts cannot assault cities.'],
     advancementGuide,
     ['Repel a raid', 'A lookout near an established city may return to its camp. Intercept it before it reports, or attack the camp before the party leaves two rounds later. A military defender within one hex of the city, or city walls, repels the raid. Raiders leave civilian units alone.'],
@@ -1150,16 +1154,18 @@ function guideTopics(chapter, language, state) {
     }
   }
   if(chapter==='city') {
-    const tree=councilTree(state || {researchPace:2,victoryMode:'standard',futureCouncil:1},'research');
+    const source=state || {researchPace:2,victoryMode:'standard',futureCouncil:1};
+    const techs=councilTree(source,'research'),civics=councilTree(source,'civics');
     const name=value=>translate(value,language);
     for(const [item,building] of Object.entries(BUILDINGS)) {
-      if(SCENIC_WORKS[item] || !building.tech || !tree[building.tech] || !(building.yields || item==='workshop' || item==='walls' || item==='modernWalls'))continue;
-      const tech=name(tree[building.tech].name);
+      const gate=building.tech?techs[building.tech]:civics[building.civic];
+      if(SCENIC_WORKS[item] || CIVIL_WONDERS[item] || !gate || !(building.yields || item==='workshop' || item==='walls' || item==='modernWalls'))continue;
+      const tech=name(gate.name);
       const facility=building.building ? name(BUILDINGS[building.building].name) : '';
       const cost=getConstructionCost(state,state?.intel?.seat ?? state?.turn,item)?.required ?? building.required;
       const requirement=language==='zh-CN'
-        ? '研究「'+tech+'」'+(facility?'，并在本城建成'+facility:'')+'后可建。需要 '+cost+' 生产力。'
-        : 'Research '+tech+(facility?' and build a '+facility+' in this city':'')+' to unlock. Costs '+cost+' production. ';
+        ? (building.civic?'通过「':'研究「')+tech+'」'+(facility?'，并在本城建成'+facility:'')+'后可建。需要 '+cost+' 生产力。'
+        : (building.civic?'Adopt ':'Research ')+tech+(facility?' and build a '+facility+' in this city':'')+' to unlock. Costs '+cost+' production. ';
       topics.push({key:'building-'+item,title:name(building.name),body:requirement+name(building.description)});
     }
   }
@@ -1172,7 +1178,7 @@ export function gameGuideIndex(state) {
 
 function civilWonderTopics(state) {
   const source=state || {researchPace:2,victoryMode:'standard',futureCouncil:1};
-  return Object.entries(CIVIL_WONDERS).map(([id,work])=>{
+  return Object.entries(CIVIL_WONDERS).filter(([,work])=>!state || !work.region || work.region===(state.mapId || 'la')).map(([id,work])=>{
     const gate=councilTree(source,work.tech?'research':'civics')[work.tech || work.civic]?.name;
     const quote=getConstructionCost(state,state?.intel?.seat ?? state?.turn,id) ?? work;
     const facts=[gate && '<span>'+escapeHTML(gate)+'</span>',quote.required+' <span>production</span>',

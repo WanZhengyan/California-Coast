@@ -1,3 +1,4 @@
+import {buildingWorks} from './operating-buildings.js';
 import {isCityTile} from './city-territory.js';
 import {MAX_CITY_RADIUS} from './city-expansion.js';
 import {hexDistance} from './hex-distance.js';
@@ -60,7 +61,7 @@ export function fisheryPort(state, seat, tile, byId, neighbors, charted, distanc
   const holding = state.board[tile];
   if (!waterKind(byId[tile]) || holding.naturalWonder || holding.improvement || (holding.owner !== null && holding.owner !== seat)) return null;
   if (state.intel?.visibleBerths?.includes(tile) || state.cities.some(city => city.portTile === tile || city.queue?.portTile === tile)) return null;
-  const ports = state.cities.filter(city => city.seat === seat && city.portTile && city.buildings.includes('harbor') &&
+  const ports = state.cities.filter(city => city.seat === seat && city.portTile && buildingWorks(city,'harbor') &&
     distance(city.tile,tile)<=MAX_CITY_RADIUS && (holding.owner==null || isCityTile(state,city,tile)));
   if (!ports.length) return null;
   const reach=waterKind(byId[tile])==='sea' ? 2 : 3;
@@ -72,7 +73,7 @@ export function fisheryPort(state, seat, tile, byId, neighbors, charted, distanc
 // the rest of its turn. The optional manifest also works for older saved crews.
 export function fishingTask(state,unit,byId) {
   if (unit.type!=='workboat' || unit.freight || !waterKind(byId[unit.tile])) return null;
-  const port=state.cities.find(c=>c.seat===unit.seat && c.portTile===unit.tile && c.buildings.includes('harbor'));
+  const port=state.cities.find(c=>c.seat===unit.seat && c.portTile===unit.tile && buildingWorks(c,'harbor'));
   if (unit.fishCargo) return port ? {type:'landCatch',city:port.id} : null;
   if(port)return null;
   const site=state.board[unit.tile];

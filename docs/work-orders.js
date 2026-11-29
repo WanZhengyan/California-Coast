@@ -60,7 +60,7 @@ function workQuote(draft,city,option) {
   const remaining=Math.max(0,option.required-invested);
   const row=(name,value,unit='')=>'<div><dt>'+name+'</dt><dd>'+escape(value)+
     (unit?' <span>'+unit+'</span>':'')+'</dd></div>';
-  const timing=purchase ? 'Immediately' : option.turns===0 && option.kind==='unit' ? 'Awaiting deployment' :
+  const timing=purchase ? 'Immediately' : option.turns===null ? (option.productionRate===0?'Awaiting production income':option.reason) : option.turns===0 && option.kind==='unit' ? 'Awaiting deployment' :
     option.turns+' '+(option.turns===1?'turn':'turns');
   let rows=row('Estimated completion',timing);
   if(option.empireSurcharge)rows+=row('Additional city costs',option.baseRequired+' × '+(100+option.empireSurcharge)+'% → '+option.required,'production');

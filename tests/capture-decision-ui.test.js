@@ -16,9 +16,9 @@ test('capture comparison gives exact territory, population, penalty, slots and a
   assert.match(en,/5 \/ 7 → 6 \/ 7/);
   assert.match(en,/next 3 turns, you lose 4 gold and 3 influence per turn/);
   assert.doesNotMatch(en,/data-disposition="confirm"/);
-  const zh=captureDecisionBody({...report,count:7,canKeep:false},'旧金山','zh-CN');
-  assert.match(zh,/data-disposition="keep" disabled/);
-  assert.match(zh,/已满，无法保留/);
+  const zh=captureDecisionBody({...report,count:7,penaltyPercentAfterKeep:10},'旧金山','zh-CN');
+  assert.doesNotMatch(zh,/data-disposition="keep" disabled/);
+  assert.match(zh,/全境.*科研和文化.*10%/);
   assert.match(zh,/建城时的领土（2 格）/);
   assert.match(captureDecisionBody(report,'城','zh-CN',true),/确认夷平/);
   assert.match(captureDecisionBody(report,'城','zh-CN',true),/返回选择/);

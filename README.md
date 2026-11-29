@@ -41,7 +41,7 @@ Completing your first technology or civic from a later era advances your civiliz
 | Modern | 9 | District Railways | Community Land Trusts |
 | Future | 11 | Distributed Infrastructure | Participatory Budgeting |
 
-For example, an Industrial civilization that completed both Frontier upgrades can have nine cities. At the limit, a Settler must wait to found a city and an occupied city can only be razed. Existing cities remain yours when reopening an older campaign. For old saves with an incomplete border history, uncertain parcels are protected when you keep a city.
+An Industrial civilization with both Frontier capacity upgrades can support nine cities at full output. You can found or keep a tenth city. All ten then earn 90% of their usual gross gold, influence, production, science and culture. An eleventh drops them to 80%. The penalty is linear and stops at zero. Food and unit upkeep keep their normal values. Gaining capacity or losing a city recalculates output immediately. The Settler and occupation panels show the effect before you commit.
 
 After a city falls, choose whether to keep or raze it. On the first occupation, keeping retains half the residents, rounded down, with at least one survivor. Each lost resident can release one undeveloped parcel acquired through natural growth. Founding land, purchased parcels and every developed site stay with the city. Recapturing it during the three-turn recovery delay preserves the remaining population and territory. Razing removes the city and its works, returns its territory to neutral ground and costs 4 gold and 3 influence on each of your next three harvests.
 
@@ -88,6 +88,29 @@ Two world wonders give cities different reasons to compete for a site. The **Cal
 A finished building or improvement fills its hex. Rows of trees mark an orchard, stepped cuts mark a quarry, and the exposed foundation shows the underlying terrain. Select a tile to see both names. If several buildings share the city center, the map shows the latest municipal addition beside city hall. Select the center to see every building there. The map below comes from turn 29 of a Los Angeles campaign. The key shows four sites at a larger scale.
 
 [![Los Angeles campaign map with a visual key to the farm, quarry, workshop and harbor](./docs/art/developed-hexes.webp)](./docs/art/developed-hexes.webp)
+
+## Improving, pillaging and repairing a tile
+
+Select a resource hex before committing a Builder charge. The tile inspector names the matching improvement, its benefit and the good the site can supply to its city. Citizen work and goods deliveries are listed separately. For example, one campaign showed that an orchard would add 3 food and one stored Citrus each harvest. The same tile offered 1 production and 2 science if a citizen took the job. A damaged orchard stops contributing its improvement and goods until it is repaired.
+
+During a war, move an armed unit onto a rival's developed parcel and choose **Pillage site**. The unit spends its remaining movement and receives the quoted gold once. The asset stays on the tile, with its yields and services suspended. A pillaged harbor loses its launch services and a pillaged wonder remains reserved. Clear hostile units to unlock repairs. The owning city can invest production over time or buy back the remaining work immediately at the current era's gold rate.
+
+[See a real printing house repair in San Mateo. It takes 19 production in one turn or 190 gold immediately.](./docs/art/site-repair.webp)
+
+On a high-density screen, open **Layers → Standard map resolution (1×)** to draw fewer pixels during pans and zooms. The spectator map has the same control next to its zoom tools. This setting is saved on the device.
+
+## Theatres and regional wonders
+
+**Municipal Charter** unlocks a Theatre Square in each city. Its single-city cost is 18 production and it earns 2 culture per harvest. It can be purchased with gold. A working Theatre Square also lets its city compete to build the Spreckels Organ Pavilion.
+
+| World wonder | Region | Unlock | Single-city production | Base gold deposit | Income each harvest |
+| --- | --- | --- | ---: | ---: | --- |
+| Old Point Loma Lighthouse | San Diego | Coastal Navigation | 22 | 5 | +3 gold, +1 science |
+| Cable Car Powerhouse | San Francisco Bay | Steam Power | 32 | 8 | +3 production, +2 gold |
+| Mount Wilson Observatory | Los Angeles | Radio Networks | 40 | 10 | +5 science |
+| Spreckels Organ Pavilion | San Diego | Public Broadcasting and a local Theatre Square | 38 | 9 | +4 culture |
+
+Reserve a highlighted parcel in the commissioning city. Each wonder can be completed once per campaign. A rival can interrupt its benefits by raiding the finished site. Repairing it restores its original benefits.
 
 ## Build beside a natural wonder
 

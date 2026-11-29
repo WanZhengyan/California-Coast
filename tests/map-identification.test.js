@@ -20,7 +20,7 @@ test('a city center identifies its co-located buildings, its harbor and its deta
   assert.deepEqual(names(harbor),['harbor','shipyard']);
   assert.deepEqual(names(workshop),['workshop']);
   assert.deepEqual(names(campus),['stanford']);
-  assert.equal(mapFeatureText(reading(orchard).features[0],'zh-CN'),'果园（已遭劫掠）');
+  assert.equal(mapFeatureText(reading(orchard).features[0],'zh-CN'),'果园（已遭掠夺）');
   assert.equal(mapFeatureText(reading(works).features[0],'en'),'Academy (under construction)');
   assert.match(mapFeatureText(reading(works).features[0],'zh-CN'),/在建/);
   for(const locale of ['en','zh-CN']){

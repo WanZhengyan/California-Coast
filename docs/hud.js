@@ -1,5 +1,10 @@
+import {onMapResolutionChange,setStandardMapResolution,standardMapResolution} from './map-resolution.js';
+import {tileEconomyRows,tileEconomyMarkup,siteItemNames,offlineInstallationRows} from './tile-economy-ui.js';
+import {cityRepairs,repairChoices,repairOrderFromControl} from './site-orders-ui.js';
+import {landCityId} from './city-territory.js';
+import {getPillageOffer} from './rules.js';
 import {citySiegeReadout} from './city-siege-ui.js';
-import {capacityLabel,mountCaptureDecision,parcelCityLabel} from './capture-decision-ui.js';
+import {capacityLabel,capacityWarning,mountCaptureDecision,parcelCityLabel} from './capture-decision-ui.js';
 import {getCityCapacity} from './city-capacity.js';
 import {cityTerritory} from './city-territory.js';
 import {playerEconomicAccount} from './economic-account.js';
@@ -54,7 +59,7 @@ import {mountCouncilGraph} from './council-graph.js';
 import {councilOverview,initialCouncilView,navigateCouncilButtons,renderCouncilBrowser} from './research-catalog.js';
 import {POLICIES} from './policy.js';
 import {getSightRadius} from './vision.js';
-import {RESOURCES, canSeeDeposits, canSurvey, connectedDeposit} from './resources.js';
+import {RESOURCES, canSeeDeposits, canSurvey} from './resources.js';
 import {mountCityProfile} from './city-profile.js';
 import {openCityHall,paintCityHall} from './city-hall.js';
 import {populationSummary,openCitizenLedger,paintCitizenLedger} from "./city-planning.js";
@@ -77,11 +82,11 @@ import {createAtlas} from "./atlas.js";
 import {mountSpectatorBoard} from "./spectator-board.js";
 import {drawUnitPortrait} from "./unit-art.js";
 import {Game} from "./game.js";
-import {FACTIONS,getMap,getCivicOptions,getEra,ERAS,MAX_ROUNDS,getRouteDetail,getSettlementAssessment,getResearchOptions,combatPreview,getActions,getStats,cityProjectTurns,getCityYield,getProductionOptions,getUnitOptions,getWorkingCity,UNIT_TYPES,BUILDINGS,IMPROVEMENTS} from "./rules.js";
+import {FACTIONS,getMap,getCivicOptions,getEra,ERAS,MAX_ROUNDS,getRouteDetail,getSettlementAssessment,getResearchOptions,combatPreview,getActions,getStats,cityProjectTurns,getCityYield,getProductionOptions,getUnitOptions,UNIT_TYPES,BUILDINGS,IMPROVEMENTS} from "./rules.js";
 
 const el=id=>document.getElementById(id);
 const names=FACTIONS.map(f=>f.name);
-const items=Object.fromEntries(Object.entries({...UNIT_TYPES,...BUILDINGS,...IMPROVEMENTS,[SCIENCE_PROJECT.id]:SCIENCE_PROJECT}).map(([key,v])=>[key,v.name]));
+const items=Object.fromEntries(Object.entries({...UNIT_TYPES,...BUILDINGS,...IMPROVEMENTS,repair:{name:'Site repair'},[SCIENCE_PROJECT.id]:SCIENCE_PROJECT}).map(([key,v])=>[key,v.name]));
 const unitRole={settler:"Civilian unit",builder:"Engineering unit",melee:"Melee unit",ranged:"Ranged unit"};
 const isSeaUnit=item=>UNIT_TYPES[item]?.domain==="sea";
 const portBuildings=new Set(["harbor","shipyard"]);
@@ -92,7 +97,7 @@ const councilViews={};
 const routeOrigins={};
 const councilCatalog={
   buildings:Object.fromEntries(Object.entries(BUILDINGS).filter(([id])=>!WONDERS[id] && !CIVIL_WONDERS[id] && !SCENIC_WORKS[id])),
-  units:UNIT_TYPES,universities:WONDERS,civilWonders:CIVIL_WONDERS,policies:POLICIES,projects:{}
+  units:UNIT_TYPES,universities:WONDERS,policies:POLICIES,projects:{}
 };
 let mapRegion,councilKind="research",lastCouncilMarkup="",lastProjectsMarkup="";
 const itemDesc={builder:"Builds farms and mines in your territory. Three charges.",melee:"Fights adjacent enemies and captures weakened cities.",ranged:"Strikes enemies up to two hexes away.",granary:"Adds 2 food per turn to help this city grow.",workshop:"Adds 2 production per turn in this city.",monument:"Adds 3 influence per turn.",walls:"Increases this city’s defenses."};
@@ -254,8 +259,10 @@ function nearestCityText(test){
 function surveySummary(test,here){
   if(!test)return "";
   if(test.status==="invalid")return test.reason;
-  if(test.status==="now")return here?"You can found a city here this turn.":"Move here and found a city this turn.";
-  return here?"End your turn to restore movement, then found a city here.":"Move here and found a city next turn.";
+  const message=test.status==="now" ? (here?"You can found a city here this turn.":"Move here and found a city this turn.") :
+    (here?"End your turn to restore movement, then found a city here.":"Move here and found a city next turn.");
+  const warning=capacityWarning(test.penaltyPercentAfterFound,getLanguage());
+  return warning ? translate(message)+' '+warning : message;
 }
 function updateSurvey(){
   const u=kind==="unit"?getUnit():null;
@@ -380,8 +387,14 @@ function cityQueue(city){
   const q=city.queue;
   if(!q)return '<p class="inspect-caption idle-status"><i></i> This city is ready to produce.</p>';
   const turns=projectTurns(city);
-  const remaining=turns===null?SETTLER_WAITING:turns===0?'Awaiting deployment':turnsText(turns)+' left';
+  const remaining=turns===null?queueWaitReason(city):turns===0?'Awaiting deployment':turnsText(turns)+' left';
   return '<div class="queue-info">'+illustration(q.item)+'<div class="queue-name"><strong><span>Producing</span> · <span>'+esc(items[q.item]||q.item)+'</span></strong><small>'+remaining+'</small>'+(q.site?'<small><span>Construction tile</span> · <span>'+esc(mapRegion.byId[q.site]?.name||q.site)+'</span> · '+esc(q.site)+'</small>':'')+'</div><div class="queue-progress"><i style="width:'+percentage(q.progress,q.required)+'%"></i></div></div>';
+}
+function submitRepair(button){
+  if(!mayOrder())return;
+  const action=repairOrderFromControl(view.state,view.seat,button.dataset);
+  if(action)Game.doAction(action);
+  else {toast(translate('The repair price changed. Review the new quote.'));paint(view);}
 }
 function depositStrip(id){
   return RESOURCES[id] ? '<div class="deposit-strip">'+illustration(id)+'<small>Resource</small><strong>'+esc(RESOURCES[id].name)+'</strong></div>' : '';
@@ -477,7 +490,7 @@ function inspect(){
       actions+=actionButton("move",moving?"Move unit":"Show moves",moving?o.moves.length+" hexes":u.moves?"Select":"Spent","green",disabled||!o.moves.length,moving);
       if(trainedAs(u,'scout') && state.intel && o.moves.length)actions+=actionButton('scout-routes','Scouting routes','Compare new ground','',disabled);
       if(u.type==="settler"){
-        actions+=actionButton("found",foundingLabel(state,view.seat),o.canFound?"Settle here":o.foundReason||"Unavailable","gold",disabled||!o.canFound);
+        actions+=actionButton("found",foundingLabel(state,view.seat),o.canFound && o.penaltyPercentAfterFound ? (getLanguage()==='zh-CN'?'全境产出':'Empire output')+' −'+o.penaltyPercentAfterFound+'%' : o.canFound?'Settle here':'Unavailable',"gold",disabled||!o.canFound);
         const assessment=survey.get(u.tile);
         explanation=assessment?surveySummary(assessment,true):"Settle at least three hexes from every city, with movement remaining.";
         if(assessment?.nearestCity && !explanation.includes(assessment.nearestCity.name))nearestCity=nearestCityText(assessment);
@@ -500,6 +513,12 @@ function inspect(){
         actions+=actionButton("attack","Preview attack",o.attacks.length+' '+(o.attacks.length===1?'target':'targets'),"red",disabled||!o.attacks.length,order==="attack");
         const definition=UNIT_TYPES[u.type];
         explanation=definition.description||itemDesc[u.type]||("Attack range · "+definition.range+" hexes.");
+      }
+      const raid=getPillageOffer(state,u.id);
+      if(raid){
+        const names=siteItemNames(raid.items,lang);
+        const cost=lang==='zh-CN'?names+' · +'+raid.gold+' 金币，耗尽移动力':names+' · +'+raid.gold+' gold, uses all movement';
+        actions+=actionButton('pillage',lang==='zh-CN'?'掠夺地块':'Pillage site',raid.enabled?cost:translate(raid.reason,lang),'red',disabled || !raid.enabled);
       }
       actions+=skipUnitButton(u,disabled);
       const journal=notebookReport(state,u,mapRegion,hexDistance);
@@ -617,10 +636,14 @@ function inspect(){
     actions+=actionButton('atlas-fieldnotes',zh?'阅读地区档案':'Read district field notes',zh?'地理数据与历史资料':'Geography and history');
   }
   info+=depositStrip(depositId);
-  if(deposit){
-    const site=state.board[tile.id], supplier=getWorkingCity(state,tile.id);
-    const status=connectedDeposit(site) && supplier ? 'Supplying city' : 'Build to harvest';
-    info+='<div class="site-detail"><span>'+status+'</span><strong'+(supplier && connectedDeposit(site)?cityNameAttrs(supplier):'')+'>'+esc(supplier && connectedDeposit(site)?supplier.name:items[deposit.improvement])+'</strong></div>';
+  info+=tileEconomyMarkup(tileEconomyRows(state,tile.id,view.seat,lang));
+  if(holding?.pillaged && visible.has(tile.id)){
+    if(!deposit || !holding.improvement)info+=note(lang==='zh-CN'?'此地已遭掠夺，设施暂停运作，直到修复。':'Pillaged installations are out of service until repaired.');
+    if(holding.owner===view.seat){
+      info+=tileEconomyMarkup(offlineInstallationRows(state,tile.id,view.seat,lang));
+      const city=state.cities.find(c=>c.id===landCityId(state,tile.id));
+      actions+=repairChoices(city,cityRepairs(state,city).filter(o=>o.tile===tile.id),lang,mayOrder());
+    }
   }
   if(order==="attack")explanation="Select an enemy outlined in red to review the combat forecast.";
   el("entity-info").innerHTML=info;
@@ -692,13 +715,14 @@ function roster(){
     const active=unitTab ? kind==="unit"&&sameId(o.id,selectedUnit) : kind==="city"&&o.tile===selectedTile;
     const label=unitTab ? items[o.type]||o.type : o.name;
     const turns=unitTab?null:projectTurns(o);
-    const subtitle=unitTab?o.moves+' / '+o.maxMoves+' movement':o.queue?(items[o.queue.item]||o.queue.item)+' · '+(turns===null?SETTLER_WAITING:turns?turnsText(turns):'Awaiting deployment'):'Awaiting production';
+    const subtitle=unitTab?o.moves+' / '+o.maxMoves+' movement':o.queue?(items[o.queue.item]||o.queue.item)+' · '+(turns===null?queueWaitReason(o):turns?turnsText(turns):'Awaiting deployment'):'Awaiting production';
     const skipped=unitTab && o.skippedRound===view.state.round ? ' · <span>Skipped this turn</span>' : '';
     return '<button class="roster-unit" aria-pressed="'+active+'" data-roster-id="'+esc(o.id)+'"><span class="roster-symbol">'+icon(unitTab?o.type:'city')+'</span><span><b'+(unitTab?'':cityNameAttrs(o))+'>'+esc(label)+'</b><small><span>'+esc(subtitle)+'</span>'+skipped+'</small></span></button>';
   }).join('')||'<div class="roster-empty">'+(unitTab?'You have no units in the field.':'You have no cities.')+'</div>');
   el("next-unit").disabled=!mayOrder()||!readyUnits().length;
 }
 function redraw(){inspect();updateMap();roster()}
+function queueWaitReason(city){return settlerPopulationReason(city) ? SETTLER_WAITING : 'Awaiting production income';}
 function projectTurns(city){
   if(!city.queue || settlerPopulationReason(city))return null;
   const remaining=Math.max(0,city.queue.required-city.queue.progress);
@@ -715,7 +739,7 @@ function paintProjects(){
   }
   const markup=settler ? '<div class="expedition-orders"><p>Choose a site for your first city. Surveying or founding can reveal local resources.</p><button type="button" data-founding-unit="'+esc(settler.id)+'">Locate settler</button></div>' : (cities.length?directoryButton():'')+cities.map(city=>{
     const turns=projectTurns(city);
-    const status=!city.queue?"Choose production":turns===null?SETTLER_WAITING:turns===0?"Awaiting deployment":items[city.queue.item]||city.queue.item;
+    const status=!city.queue?"Choose production":turns===null?queueWaitReason(city):turns===0?"Awaiting deployment":items[city.queue.item]||city.queue.item;
     return '<button class="watch-city" type="button" data-watch="'+esc(city.id)+'">'+illustration(city.queue?.item)+'<strong'+cityNameAttrs(city)+'>'+esc(city.name)+'</strong><span>'+esc(status)+'</span>'+(turns>0?'<small>'+esc(turnsText(turns))+'</small>':'')+'</button>';
   }).join("");
   if(markup!==lastProjectsMarkup){el("watch-cities").innerHTML=markup;lastProjectsMarkup=markup}
@@ -794,11 +818,11 @@ function productionOptions(){
       const race=WONDERS[o.item] ? '<small><span>'+(o.paidGrant!=null?'Charter fee paid':'Charter fee')+'</span> · <span>'+fee+' capital</span> · <span>'+({open:'Available worldwide.',commissioned:'Under construction',complete:'Already opened'})[campusStatus(view.state,o.item)]+'</span></small>' :
         CIVIL_WONDERS[o.item] ? '<small><span>'+(o.paidGrant!=null?'Construction deposit paid':'Construction deposit')+'</span> · <span>'+fee+' capital</span> · <span>'+({open:'Available worldwide.',commissioned:'Under construction',complete:'Completed'})[campusStatus(view.state,o.item)]+'</span></small><small>'+esc(def.siteHint)+'</small>' :
         SCENIC_WORKS[o.item] ? '<small class="scenic-site">'+scenicLandmark(o.item)+'</small><small>'+scenicGate(o.item)+'</small>' : '';
-      const timing=(def.era?esc(eraName(def.era))+' · ':'')+(o.turns===null?'':esc(turnsText(o.turns))+' · ')+esc(o.required)+' production';
+      const timing=(def.era?esc(eraName(def.era))+' · ':'')+(o.turns===null?(o.productionRate===0?'Awaiting production income · ':''):esc(turnsText(o.turns))+' · ')+esc(o.required)+' production';
       return productionCard({item:o.item,icon:illustration(o.item),name:items[o.item]||o.label,description:desc,
         race:race+trainingSummary(o)+(o.empireSurcharge ? '<small><span>Additional city costs</span> · +'+o.empireSurcharge+'%</small>' : ''),timing,upkeep:o.upkeep,controls:orderButtons(o,mayOrder(),growth),lock});
     }).join('')+'</div>'});
-  el("production-options").innerHTML=(c.queue?cityQueue(c)+'<p class="work-rules">Changing projects saves invested production in this city. Pausing a world wonder or university returns its deposit and releases its site.</p>':'')+
+  el("production-options").innerHTML=repairChoices(c,cityRepairs(view.state,c),getLanguage(),mayOrder())+(c.queue?cityQueue(c)+'<p class="work-rules">Changing projects saves invested production in this city. Pausing a world wonder or university returns its deposit and releases its site.</p>':'')+
     '<p class="work-rules"><span>Buy the remaining work at your current era’s rate.</span> '+purchaseRateMarkup(getEra(view.state,c.seat).id)+'</p>'+html.join('');
 }
 function openProduction(city=cityAt(selectedTile)){
@@ -858,7 +882,8 @@ function paintResearch(){
     const route=renderCouncilPath(c,goal,allowed);
     const investments=investmentPanel(state,seat,c,goal,allowed);
     const scenic=discoveredNaturalWonders(state).map(site=>SCENIC_WORKS[scenicProjectFor(state,site.id)]).filter(Boolean);
-    const catalog=goal?'':renderCouncilBrowser(c,prefs,{...councilCatalog,scenic},allowed);
+    const civilWonders=Object.values(CIVIL_WONDERS).filter(work=>!work.region || work.region===(state.mapId || 'la'));
+    const catalog=goal?'':renderCouncilBrowser(c,prefs,{...councilCatalog,scenic,civilWonders},allowed);
     const picker=goal?route:'<details class="route-picker"><summary translate="no">'+(getLanguage()==='zh-CN'?'规划路线':'Plan a route')+'</summary>'+route+'</details>';
     const tools='<div class="council-support">'+(goal?'':picker)+investments+'<div data-policy-anchor></div></div>';
     const markup=councilOverview(c,allowed)+(goal?route:'')+tools+catalog;
@@ -1181,6 +1206,11 @@ function reviewHousing(cityId,item) {
   if(option) startPlacement(draftOrder(city,option,false),city);
 }
 function chooseOrder(key){
+  if(key==='pillage'){
+    const unit=getUnit();const offer=unit?.seat===view.seat && mayOrder() && getPillageOffer(view.state,unit.id);
+    if(offer?.enabled)Game.doAction({type:'pillage',unit:unit.id,tile:offer.tile});
+    return;
+  }
   if(key==='capture-decision'){captureDecision.open();return;}
   if(moveDraft){moveDraft=null;updateMap();}
   if(key==='city-fire'){
@@ -1463,6 +1493,10 @@ function mount(){
     showTile:locateDistrict
   });
   document.querySelector('.map-workspace')?.append(parcelBar);
+  const resolutionControl=el('standard-map-resolution');
+  resolutionControl.checked=standardMapResolution();
+  resolutionControl.onchange=()=>setStandardMapResolution(resolutionControl.checked);
+  onMapResolutionChange(enabled=>{resolutionControl.checked=enabled;});
   el("map-labels").onchange=e=>atlas.setLabels(e.currentTarget.checked);
   el("territory-lines").onchange=e=>atlas.setTerritories(e.currentTarget.checked);
   document.addEventListener("click",e=>{if(!e.target.closest(".layers-wrap"))toggleLayers(false)});
@@ -1472,7 +1506,7 @@ function mount(){
     if(!target || !city || expansionForecasts.get(city.id)?.tile!==target || !visible.has(target))return;
     select(target);redraw();openMapOnMobile();atlas.focus(target,true);
   };
-  el("entity-commands").onclick=e=>{const b=e.target.closest("[data-order]");if(b&&!b.disabled)chooseOrder(b.dataset.order)};
+  el("entity-commands").onclick=e=>{const repair=e.target.closest('[data-repair-order]');if(repair){submitRepair(repair);return;}const b=e.target.closest("[data-order]");if(b&&!b.disabled)chooseOrder(b.dataset.order)};
   el("entity-tabs").onclick=e=>{
     const key=e.target.closest("[data-entity]")?.dataset.entity;
     if(!key)return;
@@ -1594,6 +1628,7 @@ function mount(){
   el("production-options").onclick=e=>{
     const b=e.target.closest("button");
     if(!b||b.disabled||!productionCity)return;
+    if(b.dataset.repairOrder){submitRepair(b);return;}
     if(b.hasAttribute('data-work-population')){
       const id=productionCity;closeProduction();cityProfile?.open(id,'growth');return;
     }

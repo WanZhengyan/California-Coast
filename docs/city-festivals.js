@@ -1,3 +1,4 @@
+import {buildingWorks} from './operating-buildings.js';
 import {seatMayOrder} from './team-turns.js';
 
 export const FESTIVALS={
@@ -29,7 +30,7 @@ export function openFestival(state,seat,city,id) {
 
 export function festivalBenefit(state,city) {
   const festival=state.campaignVariety===1 && city.festivalHarvests>0 && FESTIVALS[city.festival];
-  if (!festival || !city.buildings.includes('hollywoodBowl')) return festival;
+  if (!festival || !buildingWorks(city,'hollywoodBowl')) return festival;
   return {...festival,culture:(festival.culture || 0)+3,influence:(festival.influence || 0)+2};
 }
 
