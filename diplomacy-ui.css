@@ -39,7 +39,10 @@
 .delegate-send:disabled{color:#afb8ae;border-color:#4e5b56;background:#34403d}.delegate-send:focus-visible{outline:2px solid #fff0bb;outline-offset:2px}.delegate-reason{display:block;margin-top:5px;color:#bfc6ba;font:400 11px/1.4 system-ui}
 
 .delegate-seal{position:relative}
-.delegate-seal[data-relation=self]::after{content:"";position:absolute;bottom:3px;right:3px;width:7px;height:7px;border:1px solid #152524;border-radius:50%;background:#f1dfab}
+.delegate-self-tag{position:absolute;right:0;bottom:0;min-width:15px;padding:0 2px;border:1px solid #27352e;border-radius:3px;background:#e2ce97;color:#202d27;font:700 9px/12px system-ui;text-align:center}
+.delegate-strength{display:flex;align-items:center;margin:9px 0 6px;padding-top:7px;border-top:1px solid #4f605b}
+.delegate-strength .delegate-stat{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%}
+.delegate-strength dt{font-weight:650;color:#e2d6b5}.delegate-strength dd{font-size:19px;color:#f5dfab}
 .delegate-unmet{flex:none;display:grid;place-items:center;width:23px;height:23px;margin:0 3px;border:1px dashed #9ea99b;border-radius:50%;color:#ccd2c5;font:600 13px/1 system-ui;cursor:help}
 .delegate-section p+.delegate-uses{margin-top:5px}
-@media(max-width:820px),(max-height:510px){.delegate-seal{width:40px;height:40px}.map-workspace .civilization-dossier{top:calc(var(--top) + env(safe-area-inset-top) + 109px)}}
+@media(max-width:820px),(max-height:510px){.delegate-seal{width:44px;height:44px}.map-workspace .civilization-dossier{top:calc(var(--top) + env(safe-area-inset-top) + 109px)}}

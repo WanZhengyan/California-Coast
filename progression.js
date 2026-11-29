@@ -1,10 +1,11 @@
-import {ROCKETRY} from './victory-rules.js';
+import {ROCKETRY,FUTURE_TECHS,allowsScience} from './victory-rules.js';
 import {appliedScience} from './applied-science.js';
 // Research projects share stable IDs with saved campaigns and room commands.
 export const ERAS = {
   frontier: {id: 'frontier', name: 'Frontier', rank: 0},
   industrial: {id: 'industrial', name: 'Industrial', rank: 1},
-  modern: {id: 'modern', name: 'Modern', rank: 2}
+  modern: {id: 'modern', name: 'Modern', rank: 2},
+  future: {id: 'future', name: 'Future', rank: 3}
 };
 
 const originalTechs = {
@@ -38,6 +39,7 @@ export function eraFor(known = [], adopted = []) {
 }
 
 import {REGIONAL_CIVICS} from './civic-agenda.js';
+import {FUTURE_CIVICS,LEGACY_FUTURE_CIVICS} from './future-civics.js';
 
 const originalCivics = {
   ...REGIONAL_CIVICS,
@@ -72,7 +74,7 @@ function stagedTree(definitions,requirements,prices) {
   return tree;
 }
 
-export const TECHS=stagedTree({
+const stagedTechs=stagedTree({
   ...originalTechs,
   militaryEngineering:{name:'Military Engineering',era:'frontier',requires:['tactics'],cost:12,
     description:'Unlocks Barracks and Crossbow Companies. Barracks train combat units 25% faster.'},
@@ -99,7 +101,10 @@ export const TECHS=stagedTree({
   frontier:[0,16,32],industrial:[50,80,108,137],modern:[145,196,270,325]
 });
 
-export const CIVICS=stagedTree({
+export const TECHS={...stagedTechs,...FUTURE_TECHS};
+const extendedOriginalTechs={...originalTechs,...FUTURE_TECHS};
+
+const stagedCivics=stagedTree({
   ...originalCivics,
   marketCharters:{name:'Market Charters',era:'frontier',requires:['landRegistry'],cost:11,
     description:'Each city with a Shop earns 2 additional gold per turn.'},
@@ -121,9 +126,16 @@ export const CIVICS=stagedTree({
   frontier:[0,10,21],industrial:[28,45,65,78],modern:[82,115,150,190]
 });
 
+export const CIVICS={...stagedCivics,...FUTURE_CIVICS};
+const extendedOriginalCivics={...originalCivics,...LEGACY_FUTURE_CIVICS};
+
 export function councilTree(state,focus) {
-  if(focus==='research')return state.researchPace===2 ? TECHS : originalTechs;
-  return state.researchPace===2 ? CIVICS : originalCivics;
+  const future=state.futureCouncil===1 || (state.phase!=='finished' && Boolean(state.victoryMode));
+  if(focus==='research'){
+    const futureScience=future && allowsScience(state);
+    return state.researchPace===2 ? (futureScience ? TECHS : stagedTechs) : (futureScience ? extendedOriginalTechs : originalTechs);
+  }
+  return state.researchPace===2 ? (future ? CIVICS : stagedCivics) : (future ? extendedOriginalCivics : originalCivics);
 }
 
 export const ERA_UNITS = {

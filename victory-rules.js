@@ -7,12 +7,27 @@ export const allowsConquest=state=>!state.practice && state.victoryMode!=='scien
 
 export const SCIENCE_PROJECT=Object.freeze({
   id:'orbitalSurvey',name:'Orbital Survey',era:'modern',tech:'rocketry',required:60,
-  description:'Launch a satellite to survey California from orbit. Completing this city project wins a science victory.',
+  description:'Finish this previously funded survey to gain 60 science.',
 });
 export const ROCKETRY=Object.freeze({
   name:'Rocketry',era:'modern',requires:['radio','motorization'],cost:30,
-  description:'Unlocks the Orbital Survey city project for a science victory.',
+  description:'Opens the five Future Era discoveries that lead to a science victory.',
 });
+
+export const FUTURE_TECHS=Object.freeze({
+  orbitalSystems:{name:'Orbital Systems',era:'future',tier:1,cost:360,requires:['rocketry'],
+    description:'Build the orbital networks needed for Quantum Computing.'},
+  quantumComputing:{name:'Quantum Computing',era:'future',tier:2,cost:460,requires:['orbitalSystems'],
+    description:'Model plasma confinement to open Fusion Power.'},
+  fusionPower:{name:'Fusion Power',era:'future',tier:3,cost:580,requires:['quantumComputing'],
+    description:'Develop the energy supply needed for Planetary Engineering.'},
+  planetaryEngineering:{name:'Planetary Engineering',era:'future',tier:4,cost:720,requires:['fusionPower'],
+    description:'Prepare planetary habitats for Interstellar Navigation.'},
+  interstellarNavigation:{name:'Interstellar Navigation',era:'future',tier:5,cost:880,requires:['planetaryEngineering'],
+    description:'Complete the fifth future discovery to win a science victory for your side.'},
+});
+export const FUTURE_TECH_IDS=Object.freeze(Object.keys(FUTURE_TECHS));
+export const FINAL_SCIENCE_TECH=FUTURE_TECH_IDS.at(-1);
 
 // Technology and city queues belong to individual civilizations, including in
 // an alliance. Private views report only the receiver’s progress.
@@ -30,9 +45,14 @@ export function scienceProgress(state,seat) {
     }
   }
   const complete=state.victoryReason==='science' && state.winners?.includes(seat);
-  return {hasRocketry:known.includes('rocketry'),
+  const historicalLaunch=complete && state.scienceVictoryMethod!=='future';
+  const future=FUTURE_TECH_IDS.map(id=>({id,cost:FUTURE_TECHS[id].cost,complete:known.includes(id)}));
+  const next=future.find(project=>!project.complete);
+  return {future,completedFuture:future.filter(project=>project.complete).length,futureRequired:future.length,
+    nextFuture:next?.id ?? null,scienceNeeded:next ? Math.max(0,next.cost-(state.players[seat].science || 0)) : 0,
+    hasRocketry:known.includes('rocketry'),
     prerequisites:ROCKETRY.requires.map(id=>({id,complete:known.includes(id)})),
     cityName:complete ? null : best?.cityName ?? null,paused:!complete && Boolean(best?.paused),
-    production:complete ? SCIENCE_PROJECT.required : best?.production ?? 0,
+    production:historicalLaunch ? SCIENCE_PROJECT.required : best?.production ?? 0,
     required:SCIENCE_PROJECT.required,complete:Boolean(complete)};
 }

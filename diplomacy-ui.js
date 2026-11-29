@@ -1,7 +1,9 @@
 import {displayMapOnMobile} from './map-workspace.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {warSupportCopy,warSupportRulesText} from './war-support-ui.js';
-import {ERAS,getEra,getMap} from './rules.js';
+import {currentAttackStrength} from './attack-mode.js';
+import {unitLayer} from './unit-occupancy.js';
+import {ERAS,UNIT_TYPES,getEra,getMap} from './rules.js';
 import {getLanguage,translate} from './i18n.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,7 +13,13 @@ const relation=(row,lang)=>({
   self:local(lang,'Your civilization','你的文明'),ally:local(lang,'Ally','盟友'),rival:local(lang,'Rival','对手')
 })[row.relation];
 
+function hasCivilization({state,seat,spectating}) {
+  return !spectating && Number.isInteger(seat) && Boolean(state?.players?.[seat]) &&
+    (state.intel?.seat==null || state.intel.seat===seat);
+}
+
 export function publicContacts(view) {
+  if (!hasCivilization(view)) return [];
   const {state,seat}=view;
   const source=state.intel?.diplomacy;
   if(Array.isArray(source)) return source.filter(row=>CIVILIZATIONS[row.faction]).slice().sort((a,b)=>
@@ -28,8 +36,11 @@ function delegatePortrait(civ,hero=false) {
 export function ribbonMarkup(rows,lang,active=null,unmet=false) {
   const portraits=rows.map(row=>{
     const war=row.warSupport?.active;
-    const name=civName(row,lang),label=name+' · '+(war?local(lang,'At war · Support ','交战中 · 支持度 ')+row.warSupport.support:relation(row,lang));
-    return '<button type="button" class="delegate-seal"'+(war?' data-war':'')+' data-relation="'+row.relation+'" data-contact="'+row.seat+'" title="'+esc(label)+'" aria-label="'+esc(label)+'" aria-haspopup="dialog" aria-expanded="'+(row.seat===active)+'" aria-controls="civilization-dossier">'+delegatePortrait(CIVILIZATIONS[row.faction])+'</button>';
+    const self=row.relation==='self';
+    const suffix=self?local(lang,' · View territory and forces',' · 查看领土与军力'):'';
+    const name=civName(row,lang),label=name+' · '+(war?local(lang,'At war · Support ','交战中 · 支持度 ')+row.warSupport.support:relation(row,lang))+suffix;
+    return '<button type="button" class="delegate-seal"'+(war?' data-war':'')+' data-relation="'+row.relation+'" data-contact="'+row.seat+'" title="'+esc(label)+'" aria-label="'+esc(label)+'" aria-haspopup="dialog" aria-expanded="'+(row.seat===active)+'" aria-controls="civilization-dossier">'+delegatePortrait(CIVILIZATIONS[row.faction])+
+      (self?'<span class="delegate-self-tag" aria-hidden="true">'+local(lang,'You','我方')+'</span>':'')+'</button>';
   }).join('');
   const hint=local(lang,'Unmet civilization · explore to establish contact','未知文明 · 探索地图以建立接触');
   return portraits+(unmet?'<span class="delegate-unmet" role="img" aria-label="'+hint+'" title="'+hint+'">?</span>':'');
@@ -42,9 +53,28 @@ function group(title,body) {
   return '<section class="delegate-section"><h3>'+esc(title)+'</h3>'+body+'</section>';
 }
 
+function forcesMarkup(state,seat,lang) {
+  const L=(en,zh)=>local(lang,en,zh);
+  let combat=0,civilian=0,strength=0;
+  for (const u of state.units || []) {
+    if (u.seat!==seat) continue;
+    if (unitLayer(u.type,UNIT_TYPES)==='combat') {
+      combat++;
+      strength+=currentAttackStrength(u,UNIT_TYPES[u.type]);
+    } else civilian++;
+  }
+  return group(L('Field roster','部队概况'),'<dl class="delegate-stats">'+
+    stat(L('Deployed units','已部署单位'),combat+civilian)+stat(L('Combat units','作战单位'),combat)+
+    stat(L('Civilian units','非作战单位'),civilian)+'</dl><dl class="delegate-strength">'+
+    stat(L('Military strength','军事力量'),strength)+'</dl><p>'+
+    L('Each combat unit contributes its base attack × (0.75 + 0.25 × remaining HP fraction), rounded per unit. Scouts and warships count. Terrain and combat bonuses apply in battle.',
+      '每支作战单位按「基础攻击力 ×（0.75 + 0.25 × 剩余生命比例）」四舍五入后计入总军力。侦察兵和战舰均计入；地形和战斗加成在交战时另算。')+'</p>');
+}
+
 export function dossierMarkup(view,row,stats,lang) {
   const L=(en,zh)=>local(lang,en,zh);
   const civ=CIVILIZATIONS[row.faction],own=row.relation==='self';
+  if (!hasCivilization(view) || (own && row.seat!==view.seat)) return '';
   const label=civName(row,lang),player=view.state.players[view.seat];
   const leader=row.name && !['You',civ.name,label].includes(row.name)?'<p class="delegate-player">'+esc(row.name)+'</p>':'';
   const close=L('Close civilization dossier','关闭文明档案');
@@ -55,8 +85,9 @@ export function dossierMarkup(view,row,stats,lang) {
     const era=translate(getEra(view.state,view.seat).name,lang);
     html+=group(L('Civilization record','文明概况'),'<dl class="delegate-stats">'+
       stat(L('Era','时代'),era)+stat(L('Cities','城市'),stats.cities)+stat(L('Population','人口'),stats.population)+
-      stat(L('Gold','金币'),player.capital,income(stats.capitalIncome))+stat(L('Influence','影响力'),player.influence,income(stats.influenceIncome))+
-      stat(L('Units','单位'),stats.units)+'</dl>');
+      stat(L('Controlled hexes','控制地块'),stats.territories)+stat(L('Gold','金币'),player.capital,income(stats.capitalIncome))+
+      stat(L('Influence','影响力'),player.influence,income(stats.influenceIncome))+'</dl>');
+    html+=forcesMarkup(view.state,view.seat,lang);
     const warUses=view.state.warSupportRules===1?L(' You can also mobilize or rally support against a contacted rival.',' 还可以对已接触的对手动员或争取战争支持度。'):'';
     html+=group(L('Spending influence','影响力用途'),
       '<p>'+L('Spend influence to expand a city, change policy or send a delegation to a rival. Open Influence to see available targets and prices for your era.',
@@ -171,6 +202,7 @@ export function paintDiplomacy(view,stats) {
   if(lastView && (lastView.session!==view.session || lastView.mode!==view.mode || lastView.seat!==view.seat)) active=null;
   lastView=view;lastStats=stats;
   const rows=publicContacts(view),lang=getLanguage();
+  if (!rows.length && sheetKey) {sheet.replaceChildren();sheetKey='';}
   tray.hidden=!rows.length;
   tray.setAttribute('aria-label',local(lang,'Civilizations','文明'));
   tray.querySelector('.delegate-label').textContent=local(lang,'Diplomacy','外交');

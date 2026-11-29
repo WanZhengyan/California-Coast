@@ -1,3 +1,4 @@
+import {getResearchOptions} from './rules.js';
 import {TECHS} from './progression.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {modeDetails,modeLabels,traitLine} from './campaign-choices.js';
@@ -21,7 +22,7 @@ export function victoryPanel(state,seat,escape) {
   if(finished){
     const names=state.teams ? [...new Set(winners.map(i=>state.teams[i]))].map(teamLabel)
       : winners.map(i=>CIVILIZATIONS[state.players[i].faction].name);
-    const cause={science:'The winning side completed the Orbital Survey.',conquest:'Every civilization outside the winning team was eliminated.',domination:'The winning side controls every original capital.',survival:'The winning side is the last surviving side.'};
+    const cause={science:state.scienceVictoryMethod==='future'?'The winning side completed Interstellar Navigation.':'The winning side completed the Orbital Survey.',conquest:'Every civilization outside the winning team was eliminated.',domination:'The winning side controls every original capital.',survival:'The winning side is the last surviving side.'};
     html+='<section class="victory-result"><h3>'+(winners.includes(seat)?'Victory':'Campaign ended')+'</h3><p>'+
       names.map(text).join(' · ')+'</p><p>'+cause[state.victoryReason]+'</p></section>';
   }else{
@@ -44,14 +45,24 @@ export function victoryPanel(state,seat,escape) {
   if(allowsScience(state)){
     const p=scienceProgress(state,seat);
     if(p){
-      html+='<h3 class="journal-heading">Science victory</h3><ul class="victory-metrics">'+
-        p.prerequisites.map(t=>metric(TECHS[t.id].name,text(t.complete?'Complete':'Pending'))).join('')+
-        metric('Rocketry',text(p.hasRocketry?'Complete':'Pending'))+
-        metric('Orbital Survey',p.production+' / '+p.required)+'</ul>';
-      if(!finished){
-        if(!p.hasRocketry)html+='<button type="button" class="modal-secondary" data-act="plan-rocketry">Plan Rocketry</button>';
-        html+=p.cityName?'<p class="modal-muted">'+text(p.paused?'Paused project':'Launch city')+' · <span translate="no">'+escape(p.cityName)+'</span></p>':
-          '<p class="modal-muted">'+(p.hasRocketry?'Open City production and choose Orbital Survey.':'Research Radio Networks and Motorization to unlock Rocketry.')+'</p>';
+      const historical=finished && state.futureCouncil!==1 && state.scienceVictoryMethod!=='future';
+      html+='<h3 class="journal-heading">Science victory</h3><ul class="victory-metrics">';
+      if(historical){
+        html+=metric('Rocketry',text(p.hasRocketry?'Complete':'Pending'))+metric('Orbital Survey',p.production+' / '+p.required)+'</ul>';
+      } else {
+        html+=metric('Future discoveries',p.completedFuture+' / '+p.futureRequired)+
+          metric('Rocketry',text(p.hasRocketry?'Complete':'Pending'))+
+          p.future.map(project=>metric(TECHS[project.id].name,project.complete ? text('Complete') : project.cost+' '+text('science'))).join('')+'</ul>';
+        if(!finished){
+          if(p.hasRocketry && p.nextFuture){
+            const next=getResearchOptions(state,seat).find(option=>option.item===p.nextFuture);
+            html+='<p class="modal-muted">'+text('Next discovery')+' · '+text(next.label)+'</p><ul class="victory-metrics">'+
+              metric('Science still needed',next.remaining)+metric('Estimated turns at current income',next.turns ?? '—')+'</ul>';
+          }else if(!p.hasRocketry)html+='<p class="modal-muted">Research Radio Networks and Motorization to unlock Rocketry.</p>';
+          html+='<button type="button" class="modal-secondary" data-act="plan-future">Plan the science victory route</button>';
+          if(p.cityName)html+='<p class="modal-muted">'+text('Legacy Orbital Survey')+' · <span translate="no">'+escape(p.cityName)+'</span> · '+
+            p.production+' / '+p.required+' · '+text('Completing the survey grants 60 science.')+'</p>';
+        }
       }
     }
   }

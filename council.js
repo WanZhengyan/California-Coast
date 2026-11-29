@@ -1,5 +1,19 @@
 import {getCivicOptions, getStats} from './rules.js';
 
+// Projected online games carry their own seat’s authoritative harvest forecast.
+export function councilBalance(view, stats, resource, lang) {
+  const {state,seat}=view;
+  if(view.spectating || !Number.isInteger(seat) || !state?.players[seat] || (state.intel && state.intel.seat!==seat))return null;
+  const balance=state.players[seat][resource] ?? 0;
+  const rate=state.intel?.councilIncome?.[resource] ?? stats[resource+'Income'];
+  const signed=(rate>=0?'+':'')+rate;
+  const science=resource==='science', zh=lang==='zh-CN';
+  const label=zh?(science?'科研点':'文化'):(science?'Science':'Culture');
+  const council=zh?(science?'科技树':'市政树'):(science?'technology tree':'civics tree');
+  return {balance,rate,signed,summary:zh ? label+' '+balance+'，每回合 '+signed+'。打开'+council+'。' :
+    label+' '+balance+', '+signed+' per turn. Open '+council+'.'};
+}
+
 // The compact panel also serves hosts that embed the older game shell.
 export function paintCompactCivics(view, order) {
   if (document.getElementById('civics-card')) return;

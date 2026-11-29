@@ -1,3 +1,4 @@
+import {councilBalance} from './council.js';
 import {TERRAIN_LABELS as terrain} from './maps.js';
 import {trainedAs} from './unit-service.js';
 import {unitLayer} from './unit-occupancy.js';
@@ -83,7 +84,7 @@ const councilViews={};
 const routeOrigins={};
 const councilCatalog={
   buildings:Object.fromEntries(Object.entries(BUILDINGS).filter(([id])=>!WONDERS[id] && !CIVIL_WONDERS[id] && !SCENIC_WORKS[id])),
-  units:UNIT_TYPES,universities:WONDERS,civilWonders:CIVIL_WONDERS,policies:POLICIES,projects:{[SCIENCE_PROJECT.id]:SCIENCE_PROJECT}
+  units:UNIT_TYPES,universities:WONDERS,civilWonders:CIVIL_WONDERS,policies:POLICIES,projects:{}
 };
 let mapRegion,councilKind="research",lastCouncilMarkup="",lastProjectsMarkup="";
 const itemDesc={builder:"Builds farms and mines in your territory. Three charges.",melee:"Fights adjacent enemies and captures weakened cities.",ranged:"Strikes enemies up to two hexes away.",granary:"Adds 2 food per turn to help this city grow.",workshop:"Adds 2 production per turn in this city.",monument:"Adds 3 influence per turn.",walls:"Increases this city’s defenses."};
@@ -549,6 +550,8 @@ function inspect(){
       const cost=[territory.cost.capital && (territory.cost.capital+" gold"),territory.cost.influence && (territory.cost.influence+" influence"),"1 border order"].filter(Boolean).join(" · ");
       actions=actionButton(territory.type,territory.label,cost,"gold",!mayOrder()||!territory.enabled);
       explanation=territory.reason || (state.actionsLeft===1 ? "1 border order remains this turn." : state.actionsLeft+" border orders remain this turn.");
+    }else if(holding?.owner!=null && holding.owner!==view.seat){
+      explanation='This land is controlled by another civilization. Border orders require unclaimed land.';
     }else explanation=tile.waterway?"Ships spend one movement per water hex.":tile.terrain==="ocean"?"Land units cannot cross open water.":holding?.owner===view.seat?"Select a city to manage production or send a builder to improve nearby land.":"Select a unit to give orders or a city to set production.";
   }
   const neutral=!activeUnit && !activeCity && wildAt(state,tile.id);
@@ -766,10 +769,23 @@ const councilTypes={
   research:{heading:"Technology",resource:"science",income:"scienceIncome",options:getResearchOptions,choose:"Choose research",done:"All research complete",action:"research"},
   civics:{heading:"Civics",resource:"culture",income:"cultureIncome",options:getCivicOptions,choose:"Choose a civic",done:"All civics complete",action:"civic"}
 };
+function paintCouncilBalances(next,stats){
+  for(const [track,{resource}] of Object.entries(councilTypes)){
+    const chip=el(track+'-total');
+    const account=councilBalance(next,stats,resource,getLanguage());
+    if(!chip || !account)continue;
+    const {balance,signed,summary}=account;
+    text(resource+'-balance',balance);
+    text(resource+'-rate',signed);
+    chip.title=summary;
+    chip.setAttribute('aria-label',summary);
+  }
+}
 function councilState(id,player,stats){
   const config=councilTypes[id],options=config.options(view.state,view.seat);
   const active=options.find(o=>o.active),completed=options.filter(o=>o.completed).length;
-  return {...config,options,active,completed,balance:player[config.resource]||0,rate:stats[config.income]||0};
+  return {...config,options,active,completed,balance:player[config.resource]||0,
+    rate:view.state.intel?.councilIncome?.[config.resource] ?? stats[config.income] ?? 0};
 }
 function paintResearch(){
   const {state,seat}=view,player=state.players[seat],stats=getStats(state,seat);
@@ -1016,6 +1032,7 @@ let turnResults,spectatorBoard;
 let expansionForecasts = new Map();
 function paint(next){
   if(next.spectating){
+    paintDiplomacy(next,null);
     view=null;
     spectatorBoard.paint(next);
     return;
@@ -1051,6 +1068,7 @@ function paint(next){
   text("faction-name",f.name);document.querySelector(".faction-icon").style.color=f.color;
   el("change-region").hidden=mode!=="solo";
   text("mode-name",mode==="solo"?"Solo campaign":"Online · "+room.code);document.querySelector(".multiplayer span").textContent=mode==="online"?"Room "+room.code:"Multiplayer";
+  paintCouncilBalances(next,stats);
   text("gold",player.capital);text("gold-rate",(stats.capitalIncome>=0?"+":"")+stats.capitalIncome);
   text("influence",player.influence);text("influence-rate","+"+stats.influenceIncome);text("unit-count",ownUnits().length);text("city-count",ownCities().length);
   const finished=state.phase==="finished",myTurn=roomSeatTurn(state,seat)==="active",waiting=lobby();
@@ -1147,7 +1165,7 @@ function chooseOrder(key){
   }
   if(key==="supplies"){Game.open("supplies");return}
   if(key==="choose-production"){openProduction();return}
-  if(["claim","contest"].includes(key)&&mayOrder()){
+  if(key==="claim" && mayOrder()){
     Game.doAction({type:key,tile:selectedTile});
     return;
   }
@@ -1410,6 +1428,7 @@ function mount(){
   };
   for(const id of Object.keys(councilTypes)){
     el(id+"-card").onclick=()=>openCouncil(id);
+    el(id+"-total")?.addEventListener("click",()=>openCouncil(id));
     el("switch-"+id).onclick=()=>openCouncil(id);
   }
   el("watch-cities").onclick=e=>{
@@ -1496,7 +1515,7 @@ function mount(){
     if(!view || !getResearchOptions(view.state,view.seat).some(o=>o.item===item))return;
     delete routeOrigins.research;openCouncil('research');showCouncilGoal(item);
   });
-  document.addEventListener('civitas-language',()=>{if(!view)return;if(el('production-modal').open)productionOptions();paintTurnButton(el('end-turn'),view);roster();inspect();if(el('research-modal').open)paintResearch();else paintProjects()});
+  document.addEventListener('civitas-language',()=>{if(!view)return;paintCouncilBalances(view,getStats(view.state,view.seat));if(el('production-modal').open)productionOptions();paintTurnButton(el('end-turn'),view);roster();inspect();if(el('research-modal').open)paintResearch();else paintProjects()});
   el("close-combat").onclick=closeCombat;el("cancel-combat").onclick=closeCombat;
   el("combat-modal").addEventListener("close",()=>{battle=null;updateMap()});
   el("combat-modal").onclick=e=>{if(e.target===el("combat-modal"))closeCombat()};

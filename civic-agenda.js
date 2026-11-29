@@ -1,3 +1,5 @@
+import {FUTURE_CIVICS} from './future-civics.js';
+
 // Prerequisites are stable project IDs, also used by saved council orders.
 export const REGIONAL_CIVICS = {
   irrigationDistricts: {
@@ -27,5 +29,6 @@ export const REGIONAL_CIVICS = {
 };
 
 export function extraHousing(player) {
-  return (player?.civics?.includes('housingTrust') ? 2 : 0) + (player?.civics?.includes('publicSanitation') ? 1 : 0);
+  return (player?.civics?.includes('housingTrust') ? 2 : 0) + (player?.civics?.includes('publicSanitation') ? 1 : 0)
+    + (player?.civics?.includes('housingGuarantees') ? FUTURE_CIVICS.housingGuarantees.housing : 0);
 }

@@ -9,7 +9,7 @@ import {placeFieldStations,visitFieldStation,nearestKnownStation,volunteerStatio
 import {battleSupport,fundWar,openHostilities,proposeWarSupport,supportedDamage} from './war-support.js';
 import {observeContacts,sendDelegation,proposeDelegation} from './diplomacy.js';
 import {councilProjectCost} from './council-costs.js';
-import {allowsConquest,allowsScience,SCIENCE_PROJECT,validVictoryMode} from './victory-rules.js';
+import {allowsConquest,allowsScience,SCIENCE_PROJECT,FUTURE_TECH_IDS,FINAL_SCIENCE_TECH,validVictoryMode} from './victory-rules.js';
 import {endFestivalHarvest,festivalBenefit,openFestival,proposeFestival} from './city-festivals.js';
 import {charterBenefit,grantCharter,proposeCharter} from './city-charters.js';
 import {advanceCityBorder, borderFee, planCityBorders, districtOrigin, MAX_CITY_RADIUS} from './city-expansion.js';
@@ -33,6 +33,7 @@ import {getVision, getVisibleTiles, projectForSeat, rememberVision, sightFrom} f
 import {RESOURCES, populateDeposits, canSeeDeposits, canSurvey, SPECIAL_IMPROVEMENTS, serviceCity, connectedDeposit, resourceAccounts, bankHarvest, shipGoods, planShipment} from './resources.js';
 export {RESOURCES, canSeeDeposits, canSurvey};
 import { assignWorkforce, CITY_FOCUS } from "./workforce.js";
+import {FUTURE_CIVICS} from './future-civics.js';
 import {councilAgenda,proposePolicy} from './assembly-plan.js';
 import {ratifyPolicy} from "./policy.js";
 import {extraHousing} from "./civic-agenda.js";
@@ -64,7 +65,7 @@ export {CAMPAIGN_MAPS, validMapId, validMapSize} from './maps.js';
 import {prepareBattle} from './battle-reports.js';
 import {TRAINING_XP,chooseDrill,drillAttack,drillDefense,recordExperience,attackTrainingNote,defenseTrainingNote,counterTrainingNote} from './combat-training.js';
 import {fieldPosition,holdGround} from './field-position.js';
-import {attackMode,garrisonImpact} from './attack-mode.js';
+import {attackMode,currentAttackStrength,garrisonImpact} from './attack-mode.js';
 import {barbarianRound,seedCamps,wildAt,wildForecast,resolveWildAttack} from "./barbarians.js";
 
 export const MAX_ROUNDS = 30;
@@ -255,7 +256,8 @@ export const BORDER_CHARTER_COST = 6;
 export function getBorderCharter(state, seat, cityId, expansions) {
   const city = cityOrNull(state, cityId);
   const owned = city && city.seat === seat && (!state.intel || state.intel.seat === seat);
-  const report = owned ? (expansions || getCityExpansions(state, seat)).get(cityId) : null;
+  const nomination = owned ? (expansions || getCityExpansions(state, seat)).get(cityId) : null;
+  const report = nomination?.tile && state.board[nomination.tile]?.owner!==null ? {...nomination,tile:null,turns:null} : nomination;
   const cost=borderFee(state,seat,owned?city:null,report?.tile,'charter');
   let reason = '';
   if (!owned) reason = 'Choose one of your cities.';
@@ -375,6 +377,12 @@ function addResearch(state) {
 export function migrateGame(state) {
   if (state?.intel) return state;
   let migrated=restoreCityDefenses(modernizeFormations(migrateCore(state),UNIT_TYPES));
+  if (migrated?.phase==='playing' && validVictoryMode(migrated.victoryMode) && migrated.futureCouncil!==1) {
+    migrated={...migrated,futureCouncil:1,players:migrated.players.map(player=>{
+      if(!player.research || Object.hasOwn(councilTree(migrated,'research'),player.research))return player;
+      return {...player,research:null};
+    })};
+  }
   if (migrated?.opening==='settlers' && migrated.resourceVersion!==1 && Number.isInteger(migrated.seed)) {
     migrated={...migrated,board:{...migrated.board},players:migrated.players.map((p,seat)=>({
       ...p,surveyEnabled:p.surveyEnabled ?? migrated.cities.some(city=>city.seat===seat)
@@ -449,7 +457,7 @@ export function createGame(players = [{name:"You"}, ...Array.from({length:3},()=
   const waterPlan=waterways ? planWaterways(base,seed) : null;
   const map=waterwayChart(base,waterPlan);
   const starts = selectStarts(map, players.length, seed, map.neighbors, hexDistance);
-  const next = {seed, mapId, formationVersion:1, ...(warSupportRules && campaignVariety && {warSupportRules:1}), ...(influencePlanning && campaignVariety ? {influencePlanning:1} : {}), ...(campaignVariety ? {campaignVariety:1} : {}), ...(campaignVariety && fieldCommandRevision===1 ? {fieldCommandRevision} : {}), ...(waterPlan ? {waterways:waterPlan} : {}), ...([1,2].includes(researchPace) ? {researchPace} : {}), ...(civilizationTraits ? {civilizationTraits:1} : {}), ...(legacyVictory ? {} : {victoryMode}), ...(mapSize!=='standard' ? {mapSize} : {}), ...(practice ? {practice:true} : {}),
+  const next = {seed, mapId, formationVersion:1, ...(warSupportRules && campaignVariety && {warSupportRules:1}), ...(influencePlanning && campaignVariety ? {influencePlanning:1} : {}), ...(campaignVariety ? {campaignVariety:1} : {}), ...(campaignVariety && fieldCommandRevision===1 ? {fieldCommandRevision} : {}), ...(waterPlan ? {waterways:waterPlan} : {}), ...([1,2].includes(researchPace) ? {researchPace} : {}), ...(civilizationTraits ? {civilizationTraits:1} : {}), ...(legacyVictory ? {} : {victoryMode,futureCouncil:1}), ...(mapSize!=='standard' ? {mapSize} : {}), ...(practice ? {practice:true} : {}),
     ...(teams ? {teams:[...teams]} : {}), ...(difficulty!=='normal' ? {difficulty} : {}),
     ...(drawInitiative===true ? {firstSeat} : {}), ...(!legacyVictory || scoreTarget===TARGET_SCORE ? {} : {scoreTarget}), mapShape:REGIONAL_SHAPE, naturalWonderVersion:2, opening:'settlers', rulesVersion:3, nextId:1, cities:[], units:[], round:1,turn:firstSeat,actionsLeft:ACTIONS_PER_TURN,phase:'playing',winners:[],
     board:Object.fromEntries(map.tiles.map(tile=>[tile.id,{owner:null,level:0,improvement:null}])),
@@ -646,6 +654,12 @@ export function getCityYield(state,cityId) {
   result.capital+=bonus.capital || 0;
   result.influence+=bonus.influence || 0;
   if (state.campaignVariety===1 && city.atlasCopies) result.influence+=city.atlasCopies;
+  if (adopted(state,city.seat,'climateCompacts')) result.food+=FUTURE_CIVICS.climateCompacts.food;
+  if (adopted(state,city.seat,'circularProcurement')) result.production+=FUTURE_CIVICS.circularProcurement.production;
+  if (adopted(state,city.seat,'participatoryBudgeting')) {
+    result.capital+=FUTURE_CIVICS.participatoryBudgeting.capital;
+    result.influence+=FUTURE_CIVICS.participatoryBudgeting.influence;
+  }
   if (has('californiaAqueduct')) result.food+=Math.min(farms,3);
   if (farms && adopted(state,city.seat,'irrigationDistricts')) result.food += 2;
   if (has('harbor') && adopted(state,city.seat,'harborCommission')) result.capital += 3;
@@ -683,7 +697,7 @@ function calculateStats(state,seat,includeSources=false) {
   let territories=0,developments=0,landmarks=0,improvements=0,productive=0,fisheries=0;
   for (const tile of getMap(state).tiles) {
     const holding = state.board[tile.id];
-    if (holding.owner !== seat) continue;
+    if (holding?.owner !== seat) continue;
     territories++; developments+=holding.level;
     if (tile.landmark) landmarks++;
     if (holding.improvement) improvements++;
@@ -744,6 +758,14 @@ function calculateStats(state,seat,includeSources=false) {
   }
   if (knows(state,seat,'electricity')) stats.scienceIncome+=2*cities.filter(c=>c.buildings.includes('workshop')).length;
   if (adopted(state,seat,'landRegistry')) stats.capitalIncome+=count;
+  if (adopted(state,seat,'knowledgeCommons')) {
+    stats.scienceIncome+=FUTURE_CIVICS.knowledgeCommons.science*count;
+    stats.cultureIncome+=FUTURE_CIVICS.knowledgeCommons.culture*count;
+  }
+  if (adopted(state,seat,'participatoryBudgeting')) {
+    stats.capitalIncome+=FUTURE_CIVICS.participatoryBudgeting.capital*count;
+    sources.participatoryBudgeting=FUTURE_CIVICS.participatoryBudgeting.influence*count;
+  }
   if (adopted(state,seat,'publicLibraries')) stats.cultureIncome+=2*monuments;
   if (adopted(state,seat,'marketCharters')) stats.capitalIncome+=2*cities.filter(c=>c.buildings.includes('shop')).length;
   if (adopted(state,seat,'researchEndowments')) stats.scienceIncome+=3*cities.reduce((sum,c)=>sum+c.buildings.filter(id=>WONDERS[id]).length,0);
@@ -773,9 +795,9 @@ function territoryOrder(state,seat,tile) {
   if (tile.terrain==='ocean' || wildAt(state,tile.id)) return null;
   const {owner}=state.board[tile.id];
   if (state.board[tile.id].facility || state.board[tile.id].wonder || state.board[tile.id].naturalWonder || state.cities.some(c=>c.queue?.site===tile.id)) return null;
-  if (owner===seat || sameTeam(state,owner,seat)) return null;
+  if (owner!==null) return null;
   if (state.cities.some(c=>c.tile===tile.id) || state.units.some(u=>u.tile===tile.id && u.seat!==seat)) return null;
-  return owner===null ? {type:'claim',label:'Claim district'} : {type:'contest',label:'Contest district'};
+  return {type:'claim',label:'Claim district'};
 }
 export function getActions(state,seat,id,visible) {
   state=actingPerspective(state,seat);
@@ -1068,7 +1090,7 @@ const buildingOrderReasons = {
 
 // Workshops and walls ordered before they had prerequisites keep their invested work.
 function cityProjectUnlocked(state,city,item,definition,era) {
-  if ((item==='workshop' || item==='walls') &&
+  if ((item==='workshop' || item==='walls' || item===SCIENCE_PROJECT.id) &&
       (city.queue?.item===item || parkedProduction(city,item)>0)) return true;
   return productionUnlocked(state,city.seat,definition,era) && !missingProductionBuilding(city,definition);
 }
@@ -1094,7 +1116,7 @@ export function getProductionOptions(state,cityId,{replace=false}={}) {
   const hasCoast=city.buildings.includes('harbor') || berth || findPortSite(
     state,city,map.byId,map.neighbors,explored,true);
   const available=Object.entries(PRODUCTS).filter(([item,def])=>
-    (item!==SCIENCE_PROJECT.id || allowsScience(state)) && cityProjectUnlocked(state,city,item,def,era) &&
+    (item!==SCIENCE_PROJECT.id || (allowsScience(state) && (city.queue?.item===item || parkedProduction(city,item)>0))) && cityProjectUnlocked(state,city,item,def,era) &&
     (!SCENIC_WORKS[item] || scenery.has(def.landmark)) &&
     (hasCoast || !(Object.hasOwn(PORT_BUILDINGS,item) || def.domain==='sea')));
   const deployments=new Map();
@@ -1145,7 +1167,8 @@ function councilOptions(state, seat, track) {
   if (!player) return [];
   const known = player[track.known] || [];
   const bank = player[track.bank] || 0;
-  const income = getStats(state, seat)[track.income];
+  const income = state.intel?.seat===seat && state.intel.councilIncome
+    ? state.intel.councilIncome[track.bank] : getStats(state,seat)[track.income];
   const bonuses=councilFestivalIncome(state,seat,track.bank);
   const tree=councilTree(state,track.focus);
   return Object.entries(tree).filter(([item])=>item!=='rocketry' || allowsScience(state)).map(([item, project]) => {
@@ -1189,7 +1212,7 @@ export function unitNeedsOrders(state, seat, unit) {
 // Review the same visible choices on the map and on the room authority.
 export function getPendingTurnTasks(state, seat) {
   if (!state?.players[seat] || state.players[seat].eliminated || !seatMayOrder(state, seat)) return [];
-  const view = state.intel ? state : campaignView(state, seat);
+  const view = state.intel ? state : campaignView(state, seat, {includeCouncilIncome:false});
   const player = view.players[seat];
   const cities = view.cities.filter(city => city.seat === seat);
   const tasks = [];
@@ -1220,6 +1243,10 @@ function finishProject(state, seat, track) {
   player[track.known] = [...player[track.known], item];
   player[track.focus] = null;
   record(state, seat, track.event, FACTIONS[state.players[seat].faction].name+' '+track.verb+' '+tree[item].name+'.', null, {item});
+  if(track===SCIENCE && item===FINAL_SCIENCE_TECH && allowsScience(state) && FUTURE_TECH_IDS.every(id=>player.technologies.includes(id))){
+    state.scienceVictoryMethod='future';
+    finish(state,membersOfTeam(state,seat),'science');
+  }
 }
 function selectProject(state, seat, item, track) {
   const option = councilOptions(state, seat, track).find(project => project.item === item);
@@ -1291,8 +1318,8 @@ function completeCityProject(state,city,purchased=false) {
   if(city.queue.item===SCIENCE_PROJECT.id) {
     city.queue=null;
     advanceProduction(city);
-    record(state,city.seat,'complete',city.name+' completed Orbital Survey.',city.tile,{item:SCIENCE_PROJECT.id,city:city.id});
-    finish(state,membersOfTeam(state,city.seat),'science');
+    state.players[city.seat].science+=SCIENCE_PROJECT.required;
+    record(state,city.seat,'complete',city.name+' completed Orbital Survey.',city.tile,{item:SCIENCE_PROJECT.id,city:city.id,science:SCIENCE_PROJECT.required});
     return;
   }
   const queue=city.queue,map=getMap(state);
@@ -1405,6 +1432,7 @@ function settleSeatEconomy(state,seat) {
   player.science += income.scienceIncome;
   player.culture += income.cultureIncome;
   finishProject(state, seat, SCIENCE);
+  if(state.phase==='finished'){refreshScores(state);return;}
   finishProject(state, seat, CULTURE);
   refreshScores(state);
   record(state,seat,'end',FACTIONS[state.players[seat].faction].name+' ended its turn.');
@@ -1470,7 +1498,7 @@ function endTurn(state,seat) {
 }
 // Compute spotter-assisted forecasts on the authority without disclosing rival
 // research or a city's private construction queue to the attacking client.
-export function campaignView(state, seat) {
+export function campaignView(state, seat, {includeCouncilIncome=true}={}) {
   if(!state || state.intel?.seat===seat) return state;
   state=actingPerspective(restoreCityDefenses(state),seat);
   const view=projectForSeat(state,seat), forecasts={}, unavailableSites=[], portSites={}, workSites={}, districtChoices=[];
@@ -1505,6 +1533,10 @@ export function campaignView(state, seat) {
       }
     }
   }
+  if(includeCouncilIncome){
+    const {scienceIncome,cultureIncome}=getStats(state,seat);
+    view.intel.councilIncome={science:scienceIncome,culture:cultureIncome};
+  }
   return {...view,intel:{...view.intel,turnReadiness:true,borderCharters:true,forecasts,unavailableSites,portSites,harborSites:harborChoices,workSites,districtChoices}};
 }
 
@@ -1534,7 +1566,7 @@ function calculateCombatPreview(state,unitId,target) {
   const walls = !!town?.buildings.includes('walls');
   const terrain = getMap(state).byId[target].terrain;
   const terrainDefense = terrain === 'hills' || terrain === 'forest' ? 4 : 0;
-  const strength = Math.round(UNIT_TYPES[unit.type].strength * (0.75 + 0.25 * unit.hp / unit.maxHp));
+  const strength = currentAttackStrength(unit,UNIT_TYPES[unit.type]);
   const attackBonus = (knows(state, unit.seat, 'tactics') ? 7 : 0)
     + (UNIT_TYPES[unit.type].range > 1 && knows(state, unit.seat, 'ballistics') ? 5 : 0);
   const role=matchup(unit,defender,town,state,hexDistance,UNIT_TYPES);
@@ -1898,14 +1930,13 @@ function resolveOrder(source,seat,action) {
     }
     next.board[tile.id]={...prior,owner:seat};
     next.actionsLeft-=BORDER_ORDER_COST;
-    const verb=order.type==='contest' ? 'took control of' : 'claimed';
-    record(next,seat,order.type,FACTIONS[state.players[seat].faction].name+' '+verb+' '+tile.name+'.',tile.id,{city:order.city,influence:order.cost.influence});
+    record(next,seat,'claim',FACTIONS[state.players[seat].faction].name+' claimed '+tile.name+'.',tile.id,{city:order.city,influence:order.cost.influence});
   }
   refreshScores(next);
   return next;
 }
-function pursuingOrbitalResearch(state,seat) {
-  return state.campaignVariety===1 && state.victoryMode==='science' && !knows(state,seat,'rocketry');
+function pursuingScienceVictory(state,seat) {
+  return state.campaignVariety===1 && state.victoryMode==='science' && !knows(state,seat,FINAL_SCIENCE_TECH);
 }
 
 // Keep the last buildable plot for a known scenic work when another site is available.
@@ -1975,7 +2006,6 @@ function botProject(state,city,difficulty) {
     .filter(p=>p.basin.available.length).sort((a,b)=>b.basin.score-a.basin.score);
   let preferredBerth=surveyedPorts[0]?.id;
   // A locked launch project must leave the production list open for university proposals.
-  if (allowsScience(state) && !pursuingOrbitalResearch(state,city.seat) && !cities.some(c=>c.queue?.item===SCIENCE_PROJECT.id)) choices.push(SCIENCE_PROJECT.id);
   const rivals=state.units.filter(unit=>!sameTeam(state,city.seat,unit.seat));
   const hostileCities=state.cities.filter(other=>!sameTeam(state,city.seat,other.seat));
   // A bombardment needs one healthy ground formation to occupy the city.
@@ -2061,7 +2091,7 @@ function botProject(state,city,difficulty) {
     choices.push(...Object.keys(CIVIL_WONDERS),...Object.keys(SCENIC_WORKS));
     if (forecast.surplus<=1 && !forecast.housingLimited) choices.push('grainMill');
     if (state.players[city.seat].capital<3*BUILDINGS.shop.required) choices.push('exchange','shop');
-    if (pursuingOrbitalResearch(state,city.seat)) {
+    if (pursuingScienceVictory(state,city.seat)) {
       choices.push('laboratory','academy');
       if (knows(state,city.seat,'metallurgy') && !city.buildings.includes('foundry')) {
         choices.push(city.buildings.includes('workshop') ? 'foundry' : 'workshop');
@@ -2301,28 +2331,14 @@ function botDistrict(state,difficulty) {
   if (!state.actionsLeft) return null;
   let choice=null,best=-Infinity,bestIndex=Infinity;
   const explored=new Set(state.intel.explored);
-  const visible=new Set(state.intel.visible);
-  const activeCharter=Object.values(state.wonderRegistry||{}).includes('commissioned');
   for (const id of state.intel.visible) {
     const tile=map.byId[id];
     const [order]=getActions(state,state.turn,tile.id);
     if (!order?.enabled) continue;
-    if(order.type==='contest' && difficulty==='easy') continue;
-    const parcel=state.board[id];
-    // Both ordinary buildings and universities can reserve an unimproved plot.
-    // Their location is private, so treat all plausible rival sites alike.
-    if(order.type==='contest' && (state.researchPace>=1 || activeCharter) && !parcel.improvement && !parcel.resource &&
-      !['ocean','mountains'].includes(tile.terrain)){
-      const unknown=sightFrom(state,id).some(other=>!visible.has(other));
-      if(unknown || state.cities.some(city=>city.seat===parcel.owner && hexDistance(city.tile,id)<=2))continue;
-    }
     const frontier=map.neighbors(tile.id).filter(id=>explored.has(id) && terrainCost[map.byId[id].terrain] && state.board[id].owner===null).length;
     const variety=((tile.q*67+tile.r*31+state.round*19+state.turn*11+state.actionsLeft*7)%29)/29;
-    let value=2+Number(Boolean(tile.landmark))*3+frontier*0.1+(order.type==='contest'?1.5:0);
-    if(difficulty==='hard'){
-      value+=Number(Boolean(state.board[id].resource))*2;
-      if(order.type==='contest')value+=2+state.board[id].level;
-    }
+    let value=2+Number(Boolean(tile.landmark))*3+frontier*0.1;
+    if(difficulty==='hard')value+=Number(Boolean(state.board[id].resource))*2;
     const rating=value+variety,index=tile.r*map.columns+tile.q;
     if (rating>best || (rating===best && index<bestIndex)) {
       best=rating;bestIndex=index;choice={type:order.type,tile:tile.id};
@@ -2375,10 +2391,10 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
   const rally=proposeWarSupport(view.intel.diplomacy || []);
   if(rally)return rally;
   const technologyTree=councilTree(state,'research');
-  if (!player.research && player.technologies.length < Object.keys(technologyTree).length) {
+  if (!player.research && Object.keys(technologyTree).some(id=>!player.technologies.includes(id))) {
     const threatened = state.cities.some(city => city.seat === seat && state.units.some(
       unit => !sameTeam(state,seat,unit.seat) && UNIT_TYPES[unit.type].range > 0 && hexDistance(unit.tile, city.tile) <= 2));
-    const modernRival=state.victoryMode!=='science' && (view.intel.diplomacy || []).some(row=>row.delegation?.era==='modern');
+    const modernRival=state.victoryMode!=='science' && (view.intel.diplomacy || []).some(row=>['modern','future'].includes(row.delegation?.era));
     const project=nextTechnology(state,seat,threatened || modernRival,technologyTree);
     if (project) return {type: 'research', item: project};
   }
@@ -2455,15 +2471,6 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
       state.units.some(other=>!sameTeam(state,seat,other.seat) && UNIT_TYPES[other.type].strength && hexDistance(other.tile,unit.tile)<=2));
     if (guard) return {type:'fortify',unit:guard.id};
   }
-  // A fully trained unit waits in its city when no legal deployment space
-  // remains. Bank that work if this government can launch from the same city.
-  if (state.researchPace>=1 && allowsScience(state) && player.technologies.includes('rocketry')) {
-    const cities=state.cities.filter(city=>city.seat===seat);
-    const stalled=cities.find(city=>city.queue && Object.hasOwn(UNIT_TYPES,city.queue.item) && city.queue.progress>=city.queue.required);
-    if(stalled && !cities.some(city=>city.queue?.item===SCIENCE_PROJECT.id)) {
-      return {type:'switchProduction',city:stalled.id,item:SCIENCE_PROJECT.id,expected:revisionOf(stalled)};
-    }
-  }
   const policy=proposePolicy(state,seat,getPopulationReport);
   if (policy) return policy;
   const shipment=planShipment(state,seat);
@@ -2472,7 +2479,7 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
   if(wagon)return wagon;
   for (const city of state.cities) if (city.seat===seat && city.focusRound!==state.round) {
     const food=getPopulationReport(state,city.id);
-    const focusResearch=player.research && pursuingOrbitalResearch(state,seat);
+    const focusResearch=player.research && pursuingScienceVictory(state,seat);
     const formingSettler=city.queue?.item==='settler' && city.population<=SETTLER_MIN_POPULATION;
     const focus=food.surplus<0 || formingSettler ? 'food' : food.housingLimited && !focusResearch ? 'industry' :
       (city.population>=3 && player.research ? 'science' : 'balanced');

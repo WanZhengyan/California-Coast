@@ -3,9 +3,9 @@ import {victoryModes} from './victory-rules.js';
 
 export const modeLabels={standard:'Standard victory',conquest:'Conquest victory',science:'Science victory'};
 export const modeDetails={
-  standard:'Eliminate every opposing civilization or launch the Orbital Survey.',
+  standard:'Eliminate every opposing civilization or complete all five Future Era technologies.',
   conquest:'Eliminate every civilization outside your team.',
-  science:'Research Rocketry, then complete the Orbital Survey in one city.'
+  science:'Research Rocketry, then complete five Future Era technologies. Interstellar Navigation wins the game.'
 };
 export const validCivilization=value=>value==='random'||CIVILIZATIONS.some(c=>c.id===value);
 

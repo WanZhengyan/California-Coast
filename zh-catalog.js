@@ -373,6 +373,33 @@ A civilization survives while it has a city or a settler.|只要还有城市或�
 Pending|未完成
 Launch city|发射城市
 Paused project|暂停的发射项目
+Future|未来
+Future Era|未来时代
+Orbital Systems|轨道系统
+Quantum Computing|量子计算
+Fusion Power|聚变能源
+Planetary Engineering|行星工程
+Interstellar Navigation|星际导航
+Finish this previously funded survey to gain 60 science.|完成此前已投入生产力的轨道勘测计划，可获得 60 科研点。
+Opens the five Future Era discoveries that lead to a science victory.|解锁通往科技胜利的五项未来科技。
+Build the orbital networks needed for Quantum Computing.|构建轨道网络，为研究量子计算打下基础。
+Model plasma confinement to open Fusion Power.|模拟等离子体约束，为研究聚变能源打下基础。
+Develop the energy supply needed for Planetary Engineering.|开发行星工程所需的能源。
+Prepare planetary habitats for Interstellar Navigation.|建造行星栖居地，为研究星际导航打下基础。
+Complete the fifth future discovery to win a science victory for your side.|完成第五项未来科技，为己方赢得科技胜利。
+Eliminate every opposing civilization or complete all five Future Era technologies.|淘汰所有敌方文明，或完成全部五项未来科技。
+Research Rocketry, then complete five Future Era technologies. Interstellar Navigation wins the game.|研究火箭技术后，依次完成五项未来科技。完成星际导航即可获胜。
+In practice, neutral camps remain on the map. Complete all five Future Era technologies to win.|练习模式保留中立营地。完成全部五项未来科技即可获胜。
+After Rocketry, research these five technologies in order. Completing Interstellar Navigation wins for your entire side.|研究火箭技术后，按顺序研究以下五项科技。完成星际导航即可为整个阵营赢得胜利。
+The winning side completed Interstellar Navigation.|获胜方完成了星际导航研究。
+Future discoveries|已完成的未来科技
+Next discovery|下一项研究
+Science still needed|尚需科研点
+Estimated turns at current income|按当前收入预计所需回合
+Plan the science victory route|规划科技胜利路线
+Legacy Orbital Survey|原有轨道勘测计划
+Completing the survey grants 60 science.|完成勘测可获得 60 科研点。
+The city keeps its invested production when you switch projects. Buy the remaining work for 3 gold per point in the Frontier era, 4 in the Industrial era or 5 in the Modern and Future eras. World wonders, university wonders and scenic works require city production.|切换项目时，城市会保留已投入的生产力。金币购买剩余工作量时，每点生产力在拓荒时代需 3 金币，工业时代需 4 金币，现代和未来时代需 5 金币。世界奇观、大学奇观和自然景观工程须由城市生产完成。
 Plan Rocketry|规划火箭技术路线
 Follow Steam Power with Industrial Metallurgy and Electrical Engineering to unlock Radio Networks. The other branch of Rocketry runs through District Railways and Motorization.|研究蒸汽动力后，依次研究工业冶金和电气工程，即可解锁无线电网络。通向火箭技术的另一条分支需要先研究地区铁路与机械化。
 Land Registry leads to County Federation, which gives each city 2 more border points per turn. Teachers Colleges and Public Libraries follow. A different branch leads to Park Conservancies.|郡县联邦的前置市政是土地登记，完成后每座城市每回合多获得 2 点扩地进度。之后可推进师范学院和公共图书馆。另一条路线通向公园保护区。
@@ -415,6 +442,18 @@ Each resident adds one border point per turn. Land Surveying adds 1 and County F
 The city incorporated a district.|城市将一块土地纳入领土。
 Production changed. Review the current city order.|生产项目已变化，请重新查看城市的当前指令。
 This city has no project to switch.|该城市没有可更换的生产项目。
+Plan future civics|规划未来市政
+Five Future civics spend culture in sequence. Their benefits accumulate in every city, from food and housing to production, research and public revenue. Adopting the final civic keeps the campaign in play.|按顺序投入文化可通过五项未来市政。每座城市都能累积获得粮食、住房、生产力、科研和财政收益。通过最后一项市政后，对局仍会继续。
+Climate Adaptation Compacts|气候适应协定
+Each city gains 2 food per harvest from shared water reserves and climate planning.|通过共享储水设施和气候规划，每座城市每次收获额外获得 2 点食物。
+Housing Guarantees|住房保障
+Every city gains 2 housing spaces, including cities founded after adoption.|每座城市增加 2 个住房名额，通过此项市政后新建的城市也享有同等保障。
+Circular Procurement|循环采购
+Reusing construction materials gives each city 3 extra production per harvest.|通过循环利用建材，每座城市每次收获额外获得 3 点生产力。
+Open Knowledge Commons|开放知识共享
+Open research and public collections earn 2 science and 2 culture per city each harvest.|通过开放研究成果和公共馆藏，每座城市每次收获额外获得 2 点科技和 2 点文化。
+Participatory Budgeting|参与式预算
+Residents direct local spending. Each city earns 3 extra gold and 2 influence per harvest.|居民共同决定地方支出，每座城市每次收获额外获得 3 枚金币和 2 点影响力。
 World wonder|世界奇观
 World wonders|世界奇观
 World wonder completed|世界奇观建成
@@ -1030,7 +1069,6 @@ Captured original capital|已易主的初始首府
 Controlled by|当前控制方
 Original capital of|建都阵营
 Claim district|拓展领土
-Contest district|争夺地区
 The campaign has ended.|战役已结束。
 Wait for your turn.|请等待你的回合。
 You have used both civic actions this turn.|本回合的两次边境指令均已用尽。
@@ -1429,7 +1467,8 @@ No field upgrade is available.|当前没有可用的战场升级。
 Choose your map|选择地图
 Open Change map for Los Angeles, San Francisco or San Diego. Each region has a separate solo save. For multiplayer, the host chooses the map when creating the room.|选择「切换地图」可前往洛杉矶、旧金山或圣迭戈。每个地区的单人进度独立保存。多人联机时由房主在建房时选择地图。
 Open Technology and Civics beside the map. Choose a project in each council. Once you found your first city, your faction earns science and culture separately every turn.|打开地图旁的「科技」和「市政」，分别选择一项议程。建立首都后，你的文明每回合分别积累科研点和文化。
-Each turn you have two border orders. Choose a visible tile next to your land and within five hexes of one of your city centers. The tile panel shows the price to claim neutral land or contest an unguarded rival tile.|每回合有两次边境指令。选择紧邻己方领土、距任一己方市中心不超过五格的可见地块。地块面板会显示认领中立土地或争夺无人守卫的敌方地块所需的费用。
+Each turn you have two border orders. Choose an unclaimed tile in sight, next to your land and within five hexes of one of your city centers. Its panel shows the price in gold and influence.|每回合有两次边境指令。选择紧邻己方领土、距任一己方市中心不超过五格的可见无主地块。地块面板会列出所需的金币和影响力。
+This land is controlled by another civilization. Border orders require unclaimed land.|这块土地已由其他文明控制。边境指令只适用于无主地块。
 Check the selected unit’s movement allowance. Land units spend one point on coast, lowlands or urban land and two in woodland or foothills. Ships travel on open water. Occupied hexes block movement.|先查看所选单位的移动力。陆地单位进入海岸、低地或城区耗一点，进入林地或丘陵耗两点。船只在水面航行。已被其他单位占据的地块无法通行。
 Each tile holds one friendly combat unit and one civilian. Select either miniature or its name in the tile panel. To buy a combat unit, first move the military garrison out of the city center. Buying a combat ship also requires a free combat slot at the harbor. Training takes production and can deploy into an adjacent eligible tile.|每格可同时驻扎一支友方战斗单位和一支平民单位。点击模型，或在地块面板中选择名称，即可分别指挥。用金币购买战斗单位前，须先将驻军移出市中心。购买战舰还需留出港口的战斗单位位置。训练消耗城市生产力，可以部署到相邻的可用地块。
 Upgrade in the field|战场升级
