@@ -79,11 +79,12 @@ test('a saved partial phase preserves Ready, each budget and personal recovery e
   let s=opening();
   for(const seat of [0,2])s=applyAction(s,seat,{type:'found',unit:s.units.find(u=>u.seat===seat).id});
   s=applyAction(s,2,{type:'claim',tile:campaignView(s,2).intel.districtChoices[0]});
+  s.cities.forEach(c=>c.hp=40);
   s=applyAction(s,0,{type:'end'});const paid=s.players[0].capital;
+  assert.deepEqual(s.cities.map(c=>c.hp),[60,40]);
   s=JSON.parse(JSON.stringify(s));
   assert.equal(campaignView(s,0).actionsLeft,0);assert.equal(campaignView(s,2).actionsLeft,1);
-  s.cities.forEach(c=>c.hp=40);
   s=applyAction(s,2,{type:'end'});assert.equal(s.players[0].capital,paid);
-  assert.deepEqual(s.cities.map(c=>c.hp),[40,40]);
-  s=applyAction(s,1,{type:'end'});assert.deepEqual(s.cities.map(c=>c.hp),[46,46]);
+  assert.deepEqual(s.cities.map(c=>c.hp),[60,60]);
+  s=applyAction(s,1,{type:'end'});assert.deepEqual(s.cities.map(c=>c.hp),[60,60]);
 });

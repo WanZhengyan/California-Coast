@@ -35,6 +35,24 @@ test('the authority accepts only the selected valid promotion and rejects stale 
   assert.equal(next.players[0].capital,state.players[0].capital-10);
 });
 
+test('refitting restores at most fifty actual HP once and caps it at the new maximum',()=>{
+  for(const hp of [1,37,96,100]){
+    const {state,unit}=fixture();
+    unit.hp=hp;
+    state.players[0].technologies=['tactics','ballistics'];
+    const action={type:'upgrade',unit:unit.id,item:'riflemen'};
+    const plan=getUpgradePlans(state,unit.id,0).find(p=>p.to===action.item);
+    const expected=Math.min(hp+50,plan.outcome.maxHp);
+    assert.equal(plan.outcome.hp,expected);
+    assert.ok(advancementPanel([plan]).includes('+'+(expected-hp)));
+    const next=applyAction(state,0,action);
+    const upgraded=next.units.find(piece=>piece.id===unit.id);
+    assert.deepEqual([upgraded.hp,upgraded.moves],[expected,0]);
+    assert.throws(()=>applyAction(next,0,action));
+    assert.equal(unit.hp,hp);
+  }
+});
+
 test('infantry can specialize through a civic, while recon scouts retain their field role',()=>{
   const {state,unit}=fixture();
   const pike=()=>getUpgradePlans(state,unit.id,0).find(p=>p.to==='pikes');
@@ -72,7 +90,7 @@ test('wounded veteran health forecast exactly matches authoritative refit and pr
   home.portTile=unit.tile;home.buildings=['harbor','shipyard'];
   state.players[0].capital=24;state.players[0].technologies=['industry','steam','hydrography'];
   const plan=getUpgradePlans(state,unit.id,0).find(p=>p.to==='frigate');
-  assert.equal(plan.outcome.hp,53);assert.equal(plan.outcome.maxHp,130);assert.equal(plan.outcome.maxMoves,4);
+  assert.equal(plan.outcome.hp,93);assert.equal(plan.outcome.maxHp,130);assert.equal(plan.outcome.maxMoves,4);
   const upgraded=applyAction(state,0,{type:'upgrade',unit:unit.id,item:'frigate'}).units.find(u=>u.id===unit.id);
   for(const key of ['hp','maxHp','moves','maxMoves'])assert.equal(upgraded[key],plan.outcome[key]);
 });
@@ -138,7 +156,7 @@ test('wounded-unit panel reports the timing, actual next HP, rest order and safe
 import {translate} from '../docs/i18n.js';
 import {advancementGuide,recoveryGuide} from '../docs/unit-service-copy.js';
 test('both languages cover the actual service orders, rules, blockers and locations',()=>{
- for(const term of [...advancementGuide,...recoveryGuide,'Own shipyard waters','Next recovery','Rest this turn','The unit is resting until its next turn.']){
+ for(const term of [...advancementGuide,...recoveryGuide,'HP restored on upgrade','Own shipyard waters','Next recovery','Rest this turn','The unit is resting until its next turn.']){
    assert.match(translate(term,'zh-CN'),/[\u4e00-\u9fff]/,term);
    assert.equal(translate(term,'en'),term);
  }

@@ -1,3 +1,4 @@
+import {historicalOpening} from './historical-geography.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,getMap,campaignView,applyAction,getActions,getUnitOptions,getSettlementAssessment,getWonderSites,getPortSite,getCityYield,getCitizenWorkforce,getStats,migrateGame} from '../docs/rules.js';
@@ -94,7 +95,7 @@ test('only worked neighboring districts earn the bonus and room and authority yi
 });
 
 test('settlement survey previews only discovered natural-wonder districts and matches the city actually founded',()=>{
-  const raw=createGame(undefined,'la',{seed:51}),view=campaignView(raw,0);
+  const raw=historicalOpening('topanga-neighbors'),view=campaignView(raw,0);
   const settler=view.units.find(unit=>unit.seat===0 && unit.type==='settler');
   const assessment=getSettlementAssessment(view,settler.id,settler.tile);
   assert.deepEqual(assessment.naturalWonderProspects,[{

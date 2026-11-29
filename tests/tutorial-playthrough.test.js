@@ -42,7 +42,7 @@ test('unplayed legacy tutorials gain the Easy governor, while learner orders and
   assert.equal(fresh.game.players[1].bot,true);
   assert.equal(fresh.game.difficulty,'easy');
   assert.equal(fresh.game.cities.filter(city=>city.seat===1).length,1);
-  assert.equal(fresh.game.units[0].tile,legacy.units[0].tile);
+  assert.equal(fresh.game.units[0].tile,newTutorial().game.units[0].tile);
   for(const type of ['found','skipUnit']){
     const played=applyAction(legacy,0,{type,unit:legacy.units[0].id});
     const restored=restoreTutorial({...stored,game:played});
@@ -52,7 +52,7 @@ test('unplayed legacy tutorials gain the Easy governor, while learner orders and
   }
 });
 
-test('the guided Pasadena opening saves for the quoted district and trains and moves a scout through regular orders',()=>{
+test('the guided East Los Angeles opening saves for the quoted district and trains and moves a scout through regular orders',()=>{
   const {lesson,play,view,reload,remember}=campaign();
   assert.equal(lesson().step,'found');
   play({type:'found',unit:lesson().unit.id});

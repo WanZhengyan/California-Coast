@@ -4,8 +4,8 @@ import {applyAction, BUILDINGS, campaignView, createGame, getCityYield, getPopul
   chooseBotAction, getMap, getProductionOptions, getProjectSites, getResearchOptions, getStats, migrateGame} from '../docs/rules.js';
 import {revisionOf} from '../docs/works.js';
 
-function opening(mapId='la') {
-  let state=createGame([{name:'West'},{name:'East'}],mapId,{seed:624101,mapSize:'large'});
+function opening(mapId='la',seed=624101) {
+  let state=createGame([{name:'West'},{name:'East'}],mapId,{seed,mapSize:'large'});
   state=applyAction(state,0,{type:'found',unit:state.units[0].id});
   return state;
 }
@@ -142,7 +142,8 @@ test('an existing city can finish or resume historic workshop and wall investmen
 });
 
 test('a protected science governor commissions the local workshop before its foundry',()=>{
-  let state=opening();
+  // Westwood provides industrial sites without a competing coastal opening.
+  let state=opening('la',624102);
   state.round=2;
   state.victoryMode='science';
   Object.assign(state.players[0],{technologies:['industry','mechanics','steam','metallurgy'],

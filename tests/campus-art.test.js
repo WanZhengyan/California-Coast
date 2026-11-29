@@ -28,7 +28,7 @@ test('each built university has unique map architecture, regional artwork and tr
 
 test('the atlas replaces a landmark only for seats that can see the completed campus',()=>{
   const state=createGame([{name:'West'},{name:'East'}],'la',{seed:275});
-  const map=getMap(state), rose=map.byId['15,3'];
+  const map=getMap(state), rose=map.tiles.find(tile=>tile.landmark==='rosebowl');
   const placeFor=seat=>getAtlasPlace(rose,campaignView(state,seat).board[rose.id]);
   const original={name:'Rose Bowl',landmark:'rosebowl'};
   state.units.find(u=>u.seat===0).tile=rose.id;

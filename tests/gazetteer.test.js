@@ -97,9 +97,11 @@ import {scoutApproaches} from '../docs/gazetteer.js';
 import {cities} from '../docs/gazetteer-data.js';
 test('scout approach planner uses engine routes for the current player and rechecks map focus',()=>{
   const raw=createGame(undefined,'la',{seed:1}),source=raw.units.find(u=>u.seat===0);
-  Object.assign(source,{type:'scout',tile:'4,6',moves:4,maxMoves:4});
+  const map=getMap(raw),target=map.tiles.find(tile=>tile.name==='Santa Monica');
+  const from=map.neighbors(target.id).find(id=>['urban','coast','plains'].includes(map.byId[id].terrain));
+  Object.assign(source,{type:'scout',tile:from,moves:4,maxMoves:4});
   const campaign=campaignView(raw,0),place=cities.find(p=>p.id==='santa-monica');
-  assert.equal(getMap(campaign).byId['4,7'].name,'Santa Monica');
+  assert.equal(getMap(campaign).byId[target.id].name,'Santa Monica');
   const [scout]=scoutApproaches(place,campaign);assert.equal(scout.distance,1);assert.equal(scout.cost,1);
   const v=newGazetteer();gazetteerAction(v,'plan-santa-monica',campaign);
   assert.match(gazetteerContent(v,'zh-CN',campaign).body,/1 移动力/);

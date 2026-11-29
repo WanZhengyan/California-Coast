@@ -189,14 +189,14 @@ export function projectForSeat(state,seat) {
   const players=state.players.map((player,index)=>index===seat ? player :
     publicShape(player,['name','bot','faction','color','eliminated',...(state.phase==='finished'?['score']:[])]));
   const cities=state.cities.filter(c=>c.seat===seat || visible.has(c.tile)).map(c=>c.seat===seat ? c :
-    {...publicShape(c,['id','name','seat','tile','hp','maxHp','population','originalSeat','occupiedBy']),buildings:[]});
+    {...publicShape(c,['id','name','seat','tile','hp','maxHp','population','originalSeat','occupiedBy','occupationHarvests']),buildings:[]});
   const units=state.units.filter(u=>u.seat===seat || visible.has(u.tile)).map(u=>u.seat===seat ? u :
     publicShape(u,['id','seat','type','tile','hp','maxHp','maxMoves','fortified','drill']));
   // A founder remembers their first capital even after losing sight of it.
   // Campaigns predating the settler opening began with a capital for every seat.
   const hasFoundedCapital=foundedCapital(state,seat);
   const diplomacy=diplomacyView(state,seat,visible),knownSeats=new Set(diplomacy.map(record=>record.seat));
-  const view={...publicShape(state,['rulesVersion','campaignVariety','warSupportRules','influencePlanning','fieldCommandRevision','researchPace','civilizationTraits','opening','mapId','mapShape','mapSize','scoreTarget','victoryMode','futureCouncil','scienceVictoryMethod','practice','difficulty','firstSeat','naturalWonderVersion','round','turn','phase','victoryReason','winners','wonderRegistry']),
+  const view={...publicShape(state,['rulesVersion','campaignVariety','warSupportRules','influencePlanning','fieldCommandRevision','researchPace','civilizationTraits','opening','mapId','mapShape','mapSize','openingFootprint','scoreTarget','victoryMode','futureCouncil','scienceVictoryMethod','practice','difficulty','firstSeat','naturalWonderVersion','round','turn','phase','victoryReason','winners','wonderRegistry']),
     ...(state.teams ? {teams:[...state.teams]} : {}),
     ...(state.teamPhase ? {teamPhase:publicTeamPhase(state,seat)} : {}),
     actionsLeft:state.turn===seat?state.actionsLeft:0, board,players,cities,units,

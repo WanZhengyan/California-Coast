@@ -67,7 +67,7 @@ import {createGame,migrateGame} from '../docs/rules.js';
 test('new saves persist exact physical river/lake water, historical games and static charts retain their dry districts',()=>{
   for(const region of regions)for(const size of sizes){
     const settings={mapSize:size,seed:13};
-    const state=createGame(['You','Rival'],region,settings),map=getMap(state),base=getMap(region,size);
+    const state=createGame(['You','Rival'],region,settings),map=getMap(state),base=getMap(region,map.mapSize);
     const old=createGame(['You','Rival'],region,{...settings,waterways:false});
     assert.equal(old.waterways,undefined);assert.equal(getMap(migrateGame(JSON.parse(JSON.stringify(old)))),base);
     assert.deepEqual(map.waterways,createGame(['You','Rival'],region,settings).waterways);

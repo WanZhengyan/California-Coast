@@ -4,6 +4,28 @@ import {cityTerritory,naturalCityParcel,releaseReservedBerth} from './city-terri
 import {hexDistance} from './hex-distance.js';
 import {updateCampusRegistry} from './wonders.js';
 
+export const OCCUPATION_HARVESTS=3;
+export const CITY_REPAIR_HP=20;
+
+export function cityRecoveryStatus(city){
+  if(!city)return null;
+  const blockedHarvests=Math.max(0,city.occupationHarvests || 0);
+  return {blockedHarvests,healingPerHarvest:CITY_REPAIR_HP,nextHealingHarvest:blockedHarvests+1};
+}
+
+// Cities repair on their own harvest. Allied turns, round changes, repeated
+// requests and the occupation decision itself never advance the clock.
+export function repairCityAtHarvest(city,mutualAid){
+  if(city.occupiedBy!=null)return;
+  if(city.occupationHarvests>0){
+    city.occupationHarvests--;
+    return;
+  }
+  if(city.hp>=city.maxHp)return;
+  city.hp=Math.min(city.maxHp,city.hp+CITY_REPAIR_HP);
+  if(mutualAid)city.food=(city.food || 0)+2;
+}
+
 export const RAZE_PENALTY=Object.freeze({gold:4,influence:3,turns:3});
 
 export function getRazePenalty(state,seat){
@@ -27,22 +49,48 @@ function captureLand(state,city,map){
   const held=new Set(cityTerritory(state,city));
   held.add(city.tile);
   const founding=new Set([city.tile,...city.foundingTiles || []]);
-  const candidates=[...held].filter(id=>!founding.has(id) && naturalCityParcel(state,city,id));
-  const built=id=>{
-    const h=state.board[id];
-    return Number(Boolean(h.facility || h.wonder || h.improvement || city.portTile===id || Object.values(city.buildingSites || {}).includes(id)));
-  };
-  candidates.sort((a,b)=>built(a)-built(b) || hexDistance(city.tile,b)-hexDistance(city.tile,a) || a.localeCompare(b));
-  const lost=[],residents=city.population-Math.max(1,Math.floor(city.population/2));
-  let original=connected(city.tile,held,map);
-  for(const id of candidates){
-    if(lost.length>=residents)break;
-    held.delete(id);
-    const reach=connected(city.tile,held,map);
-    if(reach.size<original.size-Number(original.has(id))){held.add(id);continue;}
-    original=reach;lost.push(id);
+  const foundingTiles=[...founding].filter(id=>held.has(id)).length;
+  const heldTiles=held.size,disputed=city.occupationHarvests>0;
+  const keptPopulation=disputed ? city.population : Math.max(1,Math.floor(city.population/2));
+  const residentsLost=city.population-keptPopulation;
+  const lost=[];
+  if(residentsLost){
+    // A city's completed works, their sites, and the land that connects them
+    // transfer intact. Only empty parcels added by natural growth may go.
+    const protectedTiles=new Set([...founding,...Object.values(city.buildingSites || {}),city.portTile]);
+    const candidates=[...held].filter(id=>{
+      const h=state.board[id];
+      return !protectedTiles.has(id) && naturalCityParcel(state,city,id) &&
+        !(h.facility || h.wonder || h.improvement || h.naturalWonder || h.fieldStation || h.portCity);
+    }).sort((a,b)=>hexDistance(city.tile,b)-hexDistance(city.tile,a) || a.localeCompare(b));
+    let original=connected(city.tile,held,map);
+    for(const id of candidates){
+      if(lost.length>=residentsLost)break;
+      held.delete(id);
+      const reach=connected(city.tile,held,map);
+      if(reach.size<original.size-Number(original.has(id))){held.add(id);continue;}
+      original=reach;
+      lost.push(id);
+    }
   }
-  return {held,lost};
+  return {held,lost,forecast:{population:city.population,keptPopulation,foundingTiles,
+    heldTiles,retainedTiles:held.size,disputed}};
+}
+
+// An unfinished occupation saved by an older client may still include a
+// demolition forecast for built land. Upgrade that private preview once.
+export function restoreCaptureForecasts(state,mapFor){
+  if(state?.phase!=='playing' || state.intel ||
+    !state.players.some(p=>p.pendingCapture && p.pendingCapture.disputed===undefined))return state;
+  const map=mapFor(state);
+  const players=state.players.map(player=>{
+    const pending=player.pendingCapture;
+    if(!pending || pending.disputed!==undefined)return player;
+    const city=state.cities.find(c=>c.id===pending.city);
+    if(!city)return player;
+    return {...player,pendingCapture:{...pending,...captureLand(state,city,map).forecast}};
+  });
+  return {...state,players};
 }
 
 // The siege has already destroyed the garrison. Ownership and elimination are
@@ -53,9 +101,7 @@ export function occupyCity(state,city,seat,map){
   city.queue=null;delete city.parkedProduction;delete city.parkedBaseRequired;city.productionRevision=(city.productionRevision||0)+1;
   city.occupiedBy=seat;
   updateCampusRegistry(state);
-  const {held,lost}=captureLand(state,city,map);
-  const foundingTiles=[...new Set([city.tile,...city.foundingTiles || []])].filter(id=>held.has(id)).length;
-  state.players[seat].pendingCapture={city:city.id,from:city.seat,population:city.population,foundingTiles,heldTiles:held.size+lost.length,retainedTiles:held.size};
+  state.players[seat].pendingCapture={city:city.id,from:city.seat,...captureLand(state,city,map).forecast};
 }
 
 export function getCaptureDecision(state,seat){
@@ -65,7 +111,8 @@ export function getCaptureDecision(state,seat){
   const city=state.cities.find(c=>c.id===pending.city);
   const capacity=getCityCapacity(state,seat);
   if(!city || !capacity)return null;
-  return {...pending,cityName:city.name,tile:city.tile,keptPopulation:Math.max(1,Math.floor(pending.population/2)),
+  return {...pending,keptPopulation:pending.keptPopulation ?? Math.max(1,Math.floor(pending.population/2)),
+    disputed:pending.disputed===true,cityName:city.name,tile:city.tile,occupationHarvests:OCCUPATION_HARVESTS,recoveryHp:CITY_REPAIR_HP,
     canKeep:capacity.remaining>0,limit:capacity.limit,count:capacity.used,penalty:RAZE_PENALTY};
 }
 
@@ -88,26 +135,15 @@ export function resolveCityCapture(state,seat,action,map,record){
   if(!decision || decision.city!==action.city || !['keep','raze'].includes(action.item))throw new Error('Choose how to resolve the occupied city.');
   const keep=action.item==='keep';
   if(keep && !decision.canKeep)throw new Error('Your city limit is full. Raze this city or increase capacity before capturing another.');
-  const city=state.cities.find(c=>c.id===decision.city),{held,lost}=captureLand(state,city,map);
-  const retained=[...held],released=keep ? lost : retained.concat(lost);
-  const releaseSet=new Set(released),removed=new Set();
-  for(const id of released){
-    const h=state.board[id];
-    if(h?.facilityCity===city.id)removed.add(h.facility);
-    if(h?.wonderCity===city.id)removed.add(h.wonder);
-    clearParcel(state,id);
-  }
+  const city=state.cities.find(c=>c.id===decision.city),{held,lost,forecast}=captureLand(state,city,map);
+  for(const id of keep ? lost : [...held,...lost])clearParcel(state,id);
   delete city.occupiedBy;
   if(keep){
-    for(const id of retained)state.board[id]={...state.board[id],owner:seat,cityId:city.id};
-    city.seat=seat;city.population=decision.keptPopulation;city.borderProgress=0;
+    for(const id of held)state.board[id]={...state.board[id],owner:seat,cityId:city.id};
+    city.seat=seat;city.hp=1;city.occupationHarvests=OCCUPATION_HARVESTS;
+    city.population=forecast.keptPopulation;city.borderProgress=0;
     city.food=Math.min(city.food || 0,6+city.population*2);
     for(const key of ['festival','festivalHarvests','festivalRecovery'])delete city[key];
-    if(releaseSet.has(city.portTile)){removed.add('harbor');removed.add('shipyard');delete city.portTile;}
-    for(const [item,id] of Object.entries(city.buildingSites||{}))if(releaseSet.has(id))removed.add(item);
-    city.buildings=city.buildings.filter(item=>!removed.has(item));
-    if(city.campusHonors)city.campusHonors=city.campusHonors.filter(item=>!removed.has(item));
-    if(city.buildingSites)city.buildingSites=Object.fromEntries(Object.entries(city.buildingSites).filter(([item])=>!removed.has(item)));
   }else{
     if(city.originalSeat!=null)state.players[city.originalSeat].originalCapitalRazed=true;
     state.cities=state.cities.filter(c=>c.id!==city.id);

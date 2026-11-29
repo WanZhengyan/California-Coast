@@ -17,8 +17,8 @@ test('focus is an owner order and affects the actual research budget; foreign or
   let s=createGame([{name:'A'},{name:'B'}],'la',{seed:1258});
   if(!s.cities.length)s=applyAction(s,0,{type:'found',unit:s.units.find(u=>u.seat===0).id});
   const c=s.cities.find(c=>c.seat===0);
-  for (const n of neighbors(c.tile)) s.board[n]={...s.board[n],owner:null};
-  const tileId=neighbors(c.tile).find(id=>['urban','plains','coast','hills','forest'].includes(getMap(s).byId[id].terrain));
+  const tileId=getCitizenWorkforce(s,c.id).eligibleTiles.find(tile=>tile.id!==c.tile).id;
+  for (const n of neighbors(c.tile,s)) s.board[n]={...s.board[n],owner:null};
   s.board[tileId]={...s.board[tileId],owner:0};
   assert.equal(getCitizenWorkforce(s,c.id).eligibleTiles.some(t=>t.id===tileId),true);
   const industry=applyAction(s,0,{type:'focus',city:c.id,item:'industry'});

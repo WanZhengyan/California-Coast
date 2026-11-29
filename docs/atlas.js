@@ -17,6 +17,7 @@ import {drawCampus} from './campus-art.js';
 import {WONDERS,CIVIL_WONDERS} from './wonders.js';
 import {translate} from './i18n.js';
 import {renderReliefAtlas, RELIEF_PITCH} from './terrain-relief.js';
+import {surroundExtent,perimeterTiles,surroundSurvey,exteriorPath,createSurroundPlate} from './chart-surround.js';
 import {cameraProject,cameraUnproject,centeredCamera,zoomedCamera,pannedCamera,mapFitZoom} from './map-camera.js';
 /* Illustrated, pointy-top, odd-row-offset California campaign maps. */
 const places = {
@@ -371,6 +372,12 @@ function ridgeSilhouette(g,x,y,s,rng) {
   line(g,[peak+2,-h+1,peak+5,-h*.58,peak+4,-h*.31,peak+9,-1],'#b3ab80',.8);
   g.restore();
 }
+const printScales={downtown:1.97,griffith:1.76,hollywood:1.52,pier:1.73,westwood:1.66,studios:1.69,airport:1.65,rosebowl:1.73};
+function printedLandmark(g,tile) {
+  const [x,y]=pos(tile.q,tile.r);
+  g.save();g.shadowColor='#434c4060';g.shadowBlur=2.8;
+  drawLandmark(g,tile.landmark,x,y+2,printScales[tile.landmark]||1.55);g.restore();
+}
 function renderAtlas(tiles,map,landmarkTiles,drawHistoricRiver=true,clearedTiles) {
   const survey=map.terrainAtlas || tiles;
   const layout=atlasRasterLayout(survey);
@@ -438,11 +445,7 @@ function renderAtlas(tiles,map,landmarkTiles,drawHistoricRiver=true,clearedTiles
   }
   for(const t of landmarkTiles){
     if(clearedTiles?.has(t.id))continue;
-    const [x,y]=pos(t.q,t.r),scales={downtown:1.97,griffith:1.76,hollywood:1.52,pier:1.73,westwood:1.66,studios:1.69,airport:1.65,rosebowl:1.73};
-    scene.push({y:y+4,run:()=>{
-      g.save();g.shadowColor='#434c4060';g.shadowBlur=2.8;
-      drawLandmark(g,t.landmark,x,y+2,scales[t.landmark]||1.55);g.restore();
-    }});
+    scene.push({y:pos(t.q,t.r)[1]+4,run:()=>printedLandmark(g,t)});
   }
   scene.sort((a,b)=>a.y-b.y);for(const item of scene)item.run();
   const boats=illustratedCoast?[[.8,7,1.1],[3,11,1.15],[1,10,.73],[4,9,.9]]:tiles.filter(t=>t.terrain==='ocean'&&!t.waterway&&(t.q*73+t.r*37)%31===0).map(t=>[t.q,t.r,.82]);
@@ -865,39 +868,45 @@ function overlayUnitBoxes(model,scale) {
   return boxes;
 }
 
-function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxes,sitesInView) {
-  const {board={}}=model;
-  const piece=(tile,paint)=>upright(g,...pos(tile.q,tile.r),model.pitch,paint);
-  const pitch=model.pitch||1;
-  const getFaction=owner=>factionColor(model,owner);
+function inkBoardTerritory(g,tiles,model,scale,territories) {
+  const pitch=model.pitch||1,getFaction=owner=>factionColor(model,owner);
   if(territories){
     for(const t of tiles){
       if(model.fog && !model.fog.visible.has(t.id))continue;
-      const holding=board[t.id];if(holding?.owner==null)continue;
-      g.save();g.globalAlpha=pitch<1?.18:.20;g.fillStyle=getFaction(holding.owner);g.fill(hexPath(t.q,t.r));g.restore();
-      if(holding.level>0 && !t.landmark && !model.clearedTiles.has(t.id)){
-        const [x,y]=pos(t.q,t.r);
-        piece(t,()=>{town(g,x+1,y+5,5.5,5.3,5+holding.level*2,2,true);
-        if(holding.level>1)town(g,x-5,y+8,4,4,5,3,true);});
-      }
+      const owner=model.board[t.id]?.owner;if(owner==null)continue;
+      g.save();g.globalAlpha=pitch<1?.18:.20;g.fillStyle=getFaction(owner);g.fill(hexPath(t.q,t.r));g.restore();
     }
     inkPolitics(g,model.politics,scale,getFaction,pitch);
   }
   paintCitySiteBoundary(g,model.citySiteBoundary,scale,pitch);
-  if(model.showResources)for(const tile of tiles){
-    const resource=board[tile.id]?.resource;
-    if(resource && !model.clearedTiles.has(tile.id))piece(tile,()=>drawResource(g,...pos(tile.q,tile.r),resource));
+}
+
+function paintBoardPieces(g,tiles,model,scale,territories,sitesInView){
+  const pitch=model.pitch||1,piece=(tile,paint)=>upright(g,...pos(tile.q,tile.r),pitch,paint);
+  for(const tile of tiles){
+    if(model.clearedTiles.has(tile.id))continue;
+    const holding=model.board[tile.id];
+    if(!holding)continue;
+    const [x,y]=pos(tile.q,tile.r);
+    if(territories && holding.owner!=null && holding.level>0 && !tile.landmark && (!model.fog || model.fog.visible.has(tile.id))){
+      piece(tile,()=>{
+        town(g,x+1,y+5,5.5,5.3,5+holding.level*2,2,true);
+        if(holding.level>1)town(g,x-5,y+8,4,4,5,3,true);
+      });
+    }
+    if(model.showResources && holding.resource)piece(tile,()=>drawResource(g,x,y,holding.resource));
   }
   for(const {tile,site} of sitesInView)
-    paintAtlasSite(g,tile,site,{pitch,scale,color:site.owner==null?'#a49778':getFaction(site.owner)});
+    paintAtlasSite(g,tile,site,{pitch,scale,color:site.owner==null?'#a49778':factionColor(model,site.owner)});
   drawBarbarians(g,model,pos);
-  tacticalLayer(g,model,scale);projectedRoute(g,model,scale);settlementMarkers(g,model,scale);
-  const lookup=model.byId;
-  for(const city of model.cities || [])if(city.originalSeat!=null){
-    const t=lookup.get(city.tile);if(!t || (model.fog && !model.fog.visible.has(city.tile)))continue;
-    const [x,y]=pos(t.q,t.r);piece(t,()=>flag(g,x+22,y+8,getFaction(city.seat)));
+  for(const city of model.cities)if(city.originalSeat!=null){
+    const tile=model.byId.get(city.tile);if(!tile || (model.fog && !model.fog.visible.has(city.tile)))continue;
+    const [x,y]=pos(tile.q,tile.r);piece(tile,()=>flag(g,x+22,y+8,factionColor(model,city.seat)));
   }
-  if(!labels)return;
+}
+
+function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes){
+  const {board}=model,pitch=model.pitch||1,getFaction=owner=>factionColor(model,owner);
   // Wide ocean lettering uses two lines, like a small-scale nautical chart.
   const region=model.region||getMap('la');
   const [oq,or,topLine,bottomLine]=region.oceanLabel;
@@ -1011,6 +1020,18 @@ export function createAtlas(host, options = {}) {
   model.pitch=pitch();
   let labels=true,territories=true,grid=true,fresh=true,pendingFocus=null,gesture=null,didDrag=false,disposed=false;
   let frame=chartFrame(tiles), mesh=chartMesh(tiles), extent=chartExtent(tiles);
+  let scenicBounds=surroundExtent(extent),rim=perimeterTiles(tiles),outside=exteriorPath(scenicBounds,frame);
+  let scenicPlate=null,scenicKey=null;
+  function clearPlate(){scenicPlate?.close?.();scenicPlate=null;scenicKey=null;}
+  function scenicSurveyChanged(){
+    const patches=surroundSurvey(rim,model.fog?.explored);
+    const key=patches.map(({id,terrain})=>id+'='+ (terrain||'?')).join('|');
+    if(key!==scenicKey){
+      scenicPlate?.close?.();scenicPlate=null;scenicKey=key;return patches;
+    }
+    return null;
+  }
+  let scenicPatches=scenicSurveyChanged();
   let landmarkTiles=tiles.filter(tile=>tile.landmark);
   let cityMarks=[],cityCamera=null;
   function forgetBackground(){background?.buffer.close?.();background=null;reliefWindow=null;}
@@ -1044,11 +1065,7 @@ export function createAtlas(host, options = {}) {
     request=0;if(disposed||boxW<2||boxH<2)return;ensureBackground();
     const dpi=canvas.width/boxW,s=base*zoom,sy=s*pitch();
     ctx.setTransform(dpi,0,0,dpi,0,0);
-    if(reliefView){
-      const surround=ctx.createLinearGradient(0,0,0,boxH);
-      surround.addColorStop(0,'#182c36');surround.addColorStop(1,'#0d202a');
-      ctx.fillStyle=surround;ctx.fillRect(0,0,boxW,boxH);
-    }else paintChartMargin(ctx,boxW,boxH);
+    paintChartMargin(ctx,boxW,boxH,reliefView);
     const project=(x,y)=>cameraProject(camera(),x,y);
     const unitBoxes=overlayUnitBoxes(model,s);
     ctx.font=cityFont(s);
@@ -1059,11 +1076,6 @@ export function createAtlas(host, options = {}) {
     const cityBoxes=cityMarks.flatMap(({x,y,radius,box})=>[[x-radius,y-radius,x+radius,y+radius],...(box?[box]:[])])
       .map(([a,b,c,d])=>[...toWorld(a,b),...toWorld(c,d)]);
     ctx.save();ctx.translate(boxW/2,boxH/2);ctx.scale(s,sy);ctx.translate(-cx,-cy);
-    // The side wall is geographic-coordinate-only: it never discloses terrain.
-    if(reliefView){
-      ctx.save();ctx.translate(0,10);ctx.lineJoin='round';ctx.strokeStyle='#0d171c';ctx.lineWidth=12/s;ctx.stroke(frame);
-      ctx.strokeStyle='#526466';ctx.lineWidth=3/s;ctx.stroke(frame);ctx.restore();
-    }
     ctx.save();ctx.clip(frame);
     const {buffer,margin,resolution}=background;
     const originX=background.left??-margin,originY=background.top??-margin;
@@ -1110,26 +1122,57 @@ export function createAtlas(host, options = {}) {
     paintCampaignLens(ctx,model.campaignLens,model,hexPath,{
       left:cx-boxW/(2*s),right:cx+boxW/(2*s),top:cy-boxH/(2*sy),bottom:cy+boxH/(2*sy)
     },s);
-    renderOverlay(ctx,model.fog ? model.fog.knownTiles : tiles,model,s,labels,territories,unitBoxes,cityBoxes,sitesInView);
+    const surveyed=model.fog?.knownTiles || tiles;
+    inkBoardTerritory(ctx,surveyed,model,s,territories);
+    if(model.fog)ctx.restore();
+    ctx.restore(); // Playable ground ends at its surveyed boundary.
+
+    // Only paint the apron outside the original boundary. It has no grid,
+    // holdings or hit targets. The relief cache itself contains only surveyed
+    // terrain, so a projecting mountain can safely rise beyond the rim.
+    const halfW=boxW/(2*s),halfH=boxH/(2*sy);
+    const atEdge=cx-halfW<extent.left || cx+halfW>extent.right || cy-halfH<extent.top || cy+halfH>extent.bottom ||
+      scenicPatches.some(({point:[x,y]})=>Math.abs(x-cx)<halfW+W && Math.abs(y-cy)<halfH+H);
+    if(atEdge){
+      ctx.save();ctx.clip(outside,'evenodd');
+      if(!scenicPlate)scenicPlate=createSurroundPlate(scenicPatches,scenicBounds,id=>model.byId.has(id));
+      ctx.drawImage(scenicPlate,scenicBounds.left,scenicBounds.top,scenicBounds.width,scenicBounds.height);
+      ctx.lineWidth=.9/s;ctx.strokeStyle='#60756c70';
+      ctx.strokeRect(scenicBounds.left,scenicBounds.top,scenicBounds.width,scenicBounds.height);
+      ctx.restore();
+    }
+    inkChartFrame(ctx,frame,s);
+    if(atEdge){
+      ctx.save();ctx.clip(outside,'evenodd');
+      if(reliefView){
+        ctx.drawImage(buffer,originX,originY,buffer.width/resolution,buffer.height/resolution);
+      }else for(const tile of rim){
+        if((!model.fog || model.fog.explored.has(tile.id)) && tile.landmark && !model.clearedTiles.has(tile.id))printedLandmark(ctx,tile);
+      }
+      ctx.restore();
+    }
+    if(model.fog){ctx.save();ctx.clip(model.fog.pieces,'evenodd');}
+    paintBoardPieces(ctx,surveyed,model,s,territories,sitesInView);
+    ctx.save();ctx.clip(frame);
+    if(model.fog)ctx.clip(model.fog.window);
+    tacticalLayer(ctx,model,s);projectedRoute(ctx,model,s);settlementMarkers(ctx,model,s);
+    if(labels)paintChartLabels(ctx,surveyed,model,s,territories,unitBoxes,cityBoxes);
     if(model.fog){
-      // Previously explored land stays readable, while live figures still
-      // depend on sight. A narrow rim separates the survey from unknown mist.
       ctx.fillStyle=reliefView?'#19324480':'#24333c9c';ctx.fill(model.fog.memory);
       if(reliefView){
         ctx.save();ctx.strokeStyle='#b4c4bd3b';ctx.lineWidth=1.2/s;ctx.stroke(model.fog.window);ctx.restore();
       }
     }
+    ctx.restore();
     if(paintUnits(ctx,model,s,performance.now()))schedule();
     if(model.fog)ctx.restore();
     paintHexFocus(ctx,model,s);
     paintWorkSurvey(ctx,model,s,hexPath,pos);
-    ctx.restore();
-    inkChartFrame(ctx,frame,s);
     // The pin must be in sight; its linked nameplate may extend beyond the
     // explored terrain or the coast without disclosing neighbouring tiles.
     ctx.save();ctx.setTransform(dpi,0,0,dpi,0,0);
     paintCityLabels(ctx,cityMarks,s,seat=>factionColor(model,seat));ctx.restore();
-    ctx.save();ctx.clip(frame);
+    ctx.save();if(model.fog)ctx.clip(model.fog.pieces,'evenodd');
     if(replay && paintBattleReport(ctx,replay,s,performance.now(),pitch()))schedule();
     ctx.restore();
     ctx.restore();
@@ -1147,7 +1190,7 @@ export function createAtlas(host, options = {}) {
     // Retain a small strip of the survey at the furthest manual pan.
     const view=clearView(),s=base*zoom;
     const shiftX=(boxW/2-view.x)/s,shiftY=(boxH/2-view.y)/(s*pitch());
-    const padX=.18*view.width/s,padY=.18*view.height/(s*pitch());
+    const padX=Math.min(W*.55,.12*view.width/s),padY=Math.min(H*.65,.12*view.height/(s*pitch()));
     cx=Math.max(extent.left+shiftX-padX,Math.min(extent.right+shiftX+padX,cx));
     cy=Math.max(extent.top+shiftY-padY,Math.min(extent.bottom+shiftY+padY,cy));
   }
@@ -1186,7 +1229,10 @@ export function createAtlas(host, options = {}) {
   function toWorld(x,y){return cameraUnproject(camera(),x,y);}
   function hitUnitAt(x,y){
     const [wx,wy]=toWorld(x,y);
-    if(!chartHit(wx,wy,id=>model.byId.has(id)))return null;
+    if(model.fog){
+      const id=chartHit(wx,wy,id=>model.byId.has(id));
+      if(id && !model.fog.explored.has(id))return null;
+    }
     return model.hitUnits.findLast(u=>Math.abs(wx-u.bx)<=9*u.badgeScale && wy>=u.by-8*u.badgeScale/pitch() && wy<=u.by+12*u.badgeScale/pitch()) ||
       model.hitUnits.findLast(u=>Math.abs(wx-u.x)<=u.width && wy>u.y-u.height && wy<u.y+5);
   }
@@ -1194,13 +1240,14 @@ export function createAtlas(host, options = {}) {
     return chartHit(...toWorld(x,y),id=>model.byId.has(id));
   }
   function pointerTarget(x,y) {
-    const unit=hitUnitAt(x,y);
-    if(unit)return {id:unit.tile,unit};
-    const tile=hit(x,y);
+    const unit=hitUnitAt(x,y), tile=hit(x,y);
     const current=cityCamera && cityCamera.s===base*zoom && cityCamera.cx===cx && cityCamera.cy===cy &&
       cityCamera.boxW===boxW && cityCamera.boxH===boxH && cityCamera.pitch===pitch();
-    const city=current && cityLabelAt(cityMarks,x,y,tile,model);
-    return {id:city||tile,city:Boolean(city)};
+    // Nameplates and HP plates paint above the armies. An available order
+    // underneath a different city's plate still passes through cityLabelAt.
+    const city=current && cityLabelAt(cityMarks,x,y,unit?.tile || tile,model);
+    if(city)return {id:city,city:true};
+    return unit ? {id:unit.tile,unit} : {id:tile,city:false};
   }
   function overviewZoom(){return mapFitZoom(clearView(),extent,base,pitch());}
   function clampZoom(target){return Math.max(Math.min(.75,overviewZoom()),Math.min(3,target));}
@@ -1293,6 +1340,7 @@ export function createAtlas(host, options = {}) {
         tiles=nextTiles;model.byId=new Map(tiles.map(t=>[t.id,t]));
         if(!sameSurvey){
           extent=chartExtent(tiles);frame=chartFrame(tiles);mesh=chartMesh(tiles);forgetBackground();
+          scenicBounds=surroundExtent(extent);outside=exteriorPath(scenicBounds,frame);clearPlate();
           model.motions=[];model.haveState=false;model.units=[];model.hitUnits=[];model.previewPath=[];model.hoverId=null;
           pendingFocus=null;returnCamera=null;replay=null;cityCamera=null;
           base=referenceScale();zoom=1;resetCenter();options.onZoom?.(100);
@@ -1305,12 +1353,15 @@ export function createAtlas(host, options = {}) {
         const explored=new Set(state.intel.explored), visible=new Set(state.intel.visible);
         const window=new Path2D(),memory=new Path2D(),knownTiles=tiles.filter(t=>explored.has(t.id));
         for(const t of knownTiles){window.addPath(hexPath(t.q,t.r));if(!visible.has(t.id)) memory.addPath(hexPath(t.q,t.r));}
-        model.intel=state.intel;model.fog={explored,visible,window,memory,knownTiles,extent:chartExtent(knownTiles)};
+        model.intel=state.intel;const pieces=exteriorPath(scenicBounds,frame);pieces.addPath(window);
+        model.fog={explored,visible,window,memory,knownTiles,extent:chartExtent(knownTiles),pieces};
       } else if(!state.intel && (o.state || state.board || Object.hasOwn(state,'intel'))){model.fog=null;model.intel=null;}
       if(reliefView){
         const key=(model.fog?.knownTiles||tiles).map(t=>t.id+':'+t.terrain+':'+(t.waterway||'')).join('|');
         if(key!==reliefKey){reliefKey=key;forgetBackground();}
       }
+      if(tilesChanged)rim=perimeterTiles(tiles);
+      if(tilesChanged || priorFog!==model.fog)scenicPatches=scenicSurveyChanged() || scenicPatches;
       if(tilesChanged || priorFog!==model.fog)model.waterCaptions=waterCaptions(model.fog?.knownTiles || tiles);
       const boardChanged=state.board && state.board!==model.board;
       if(tilesChanged || boardChanged || priorFog!==model.fog){
@@ -1452,7 +1503,7 @@ export function createAtlas(host, options = {}) {
     setGrid(show){grid=Boolean(show);schedule();},
     setLabels(show){labels=Boolean(show);schedule();},
     setTerritories(show){territories=Boolean(show);schedule();},
-    destroy(){disposed=true;observer.disconnect();input.abort();cancelAnimationFrame(request);cancelAnimationFrame(tween);cancelAnimationFrame(resizeFrame);canvas.remove();forgetBackground();}
+    destroy(){disposed=true;observer.disconnect();input.abort();cancelAnimationFrame(request);cancelAnimationFrame(tween);cancelAnimationFrame(resizeFrame);canvas.remove();forgetBackground();clearPlate();}
   };
   measure();options.onZoom?.(100);return api;
 }

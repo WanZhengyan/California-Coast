@@ -10,8 +10,8 @@ test('seeded starts vary, have food and neighbors, and stay separated on all thr
       const homes=game.units.filter(u=>u.type==='settler').map(u=>u.tile);
       seen.add(homes[0]);
       for(const id of homes){
-        assert.ok(['urban','coast','plains'].includes(getMap(mapId).byId[id].terrain));
-        assert.ok(neighbors(id,mapId).filter(n=>['urban','coast','plains'].includes(getMap(mapId).byId[n].terrain)).length>=2);
+        assert.ok(['urban','coast','plains'].includes(getMap(game).byId[id].terrain));
+        assert.ok(neighbors(id,game).filter(n=>['urban','coast','plains'].includes(getMap(game).byId[n].terrain)).length>=2);
         assert.ok(homes.every(other=>other===id||hexDistance(id,other)>=5));
       }
     }
@@ -163,9 +163,10 @@ test('four hard governors receive twenty legal cities even on crowded archived c
   }
 });
 
-test('the old Los Angeles footprint is retained when twenty spaced towns fit around the reserved capitals',()=>{
+test('an archived Los Angeles lobby keeps its save slot when safe founding sites require the larger chart',()=>{
   const s=createGame(Array.from({length:4},()=>({bot:true})),'la',{seed:0,mapSize:'standard',difficulty:'hard'});
   assert.equal(s.mapSize ?? 'standard','standard');
+  assert.equal(getMap(s).mapSize,'large');
   assert.equal(s.cities.length,20);
   assert.ok(s.cities.every(city=>s.cities.every(other=>city===other || hexDistance(city.tile,other.tile)>=3)));
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyAction,campaignView,createGame,getUnitOptions,getSettlementAssessment,hexDistance} from '../docs/rules.js';
+import {applyAction,campaignView,createGame,getCityYield,getUnitOptions,getSettlementAssessment,hexDistance} from '../docs/rules.js';
 import {SETTLER_MIN_POPULATION} from '../docs/population.js';
 import {cityReports,compareCities} from '../docs/city-directory.js';
 
@@ -37,8 +37,13 @@ test('city comparisons use the same food, housing, production and time as a play
   assert.deepEqual(compareCities(rows,'idle','needs').map(r=>r.id),[capital.id]);
   assert.equal(compareCities(rows,'deficit','needs').length,0);
   const row=rows.find(r=>r.id===second.id);
-  assert.equal(row.turns,3);
-  assert.equal(row.production,5);
-  act({type:'end'});
-  assert.equal(s.cities.find(c=>c.id===second.id).queue.progress,row.production);
+  assert.equal(row.production,getCityYield(s,second.id).production);
+  assert.ok(row.turns>=2 && row.turns<12);
+  for(let harvest=1;harvest<=row.turns;harvest++){
+    act({type:'end'});
+    const queue=s.cities.find(c=>c.id===second.id).queue;
+    if(harvest===1)assert.equal(queue.progress,row.production);
+    assert.equal(Boolean(queue),harvest<row.turns);
+  }
+  assert.ok(s.units.some(u=>u.type==='ranged' && u.seat===0));
 });

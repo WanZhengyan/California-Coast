@@ -68,7 +68,7 @@ test('aqueduct sites need a charted river or a working friendly farm; the placem
 });
 
 test('riverbank siting also works without a farm and the survey cannot use hidden water in a player view',()=>{
-  const state=neighborhood(11),city=state.cities[0],id='californiaAqueduct';
+  const state=neighborhood(8),city=state.cities[0],id='californiaAqueduct';
   state.players[0].technologies.push('hydrography');
   const sites=getProjectSites(state,city.id,id),map=getMap(state);
   assert.ok(sites.length>0);

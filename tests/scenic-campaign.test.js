@@ -1,15 +1,15 @@
+import {historicalOpening} from './historical-geography.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  UNIT_TYPES, applyAction, campaignView, createGame, getMap, getProductionOptions,
+  UNIT_TYPES, applyAction, campaignView, getMap, getProductionOptions,
   getProjectSites, getScenicWorkStatus
 } from '../docs/rules.js';
 import {restoreSolo} from '../docs/solo-saves.js';
 
 test('a San Diego opening unlocks a scenic project through play and transfers it correctly on conquest', () => {
   const work = 'missionGorgeTrail';
-  const players = [{name:'West', civilization:'republic'}, {name:'East', civilization:'pacific'}];
-  let state = createGame(players, 'sd', {seed:9, mapSize:'large'});
+  let state = historicalOpening('mission-gorge');
   const pioneer = state.units.find(unit => unit.seat === 0 && unit.type === 'settler');
   state = applyAction(state, 0, {type:'found', unit:pioneer.id});
   const city = state.cities.find(town => town.seat === 0);

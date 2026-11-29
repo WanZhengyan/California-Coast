@@ -1017,7 +1017,8 @@ function campaignPicker(disabled=false) {
 }
 
 function campaignSummary(map,size) {
-  return `<span>${escapeHTML(map.name)}</span> · <span>${sizeName(size)}</span> · ${map.tiles.length} <span>playable hexes</span>`;
+  const adjusted=map.mapSize!==(size || 'standard') ? ' · <span>Playing on</span> <span>'+sizeName(map.mapSize)+'</span>' : '';
+  return `<span>${escapeHTML(map.name)}</span> · <span>${sizeName(size)}</span>${adjusted} · ${map.tiles.length} <span>playable hexes</span>`;
 }
 
 function soloSettingsSummary(rivals,victory,difficulty,legacyTarget) {
@@ -1074,8 +1075,8 @@ const guideSections = {
     ['Support an assault', 'Siege Engineers attack city walls directly, including in garrisoned cities. An adjacent friendly Signal Corps adds 8 damage against rival civilizations.'],
     ['Read the terrain', 'Check the selected unit’s movement allowance. Land units spend one point on coast, lowlands or urban land and two in woodland or foothills. Ships travel on open water. Occupied hexes block movement.'],
     ['Preview an attack', 'Select a military unit and click a highlighted enemy. The combat forecast shows the damage and possible losses. Choose Confirm attack to commit, or return to the map to reconsider. An attack spends the unit’s remaining movement.'],
-    ['Occupied cities', 'After a land unit occupies a city, choose its fate before giving other orders. Keeping it uses one city slot. It retains its founding territory and half its population, rounded down to a minimum of one. Razing removes the city and temporarily reduces gold and influence income.'],
-    ['Take a city', 'Attacks hit the city first. Each garrison unit takes 25% of the city’s actual HP loss, rounded to the nearest whole point. Ranged attacks draw no retaliation and leave the city at 1 HP or more. A surviving capture-capable land unit takes the city and defeats every remaining garrison unit. Attacking spends all remaining movement.'],
+    ['Occupied cities', 'After occupying a city, choose its fate before giving other orders. Keeping an undisputed city halves its population, rounded down to at least one. Retaking a disputed city preserves its population and land. Every transfer starts at 1 HP and pauses healing for three owner harvests. From the fourth harvest, the city repairs up to 20 HP each harvest.'],
+    ['Take a city', 'Attacks hit the city first. The strongest armed garrison reduces incoming city damage and strengthens melee retaliation. Each garrison unit loses 25% of the city’s actual HP loss. At 1 city HP, attacks target the surviving guard. A capture-capable ground melee unit can occupy the city as it defeats the last guard. Ranged units can clear the guard, and scouts cannot assault cities.'],
     advancementGuide,
     ['Repel a raid', 'A lookout near an established city may return to its camp. Intercept it before it reports, or attack the camp before the party leaves two rounds later. A military defender within one hex of the city, or city walls, repels the raid. Raiders leave civilian units alone.'],
     ['Clear a camp', 'Watch for tan tents with a red pennant. A lookout marks an active camp nearby. Select a military unit and preview the attack. Ranged units weaken a camp; a surviving close-combat unit can clear it and earn 12 capital.'],
@@ -1309,7 +1310,7 @@ function content() {
         '</section>'};
   }
   if (modal === 'restart-tutorial') return {kicker:'New player tutorial',title:'Restart the tutorial?',
-    body:desc('Restarting replaces your tutorial progress. You will start in Pasadena with one Easy computer rival.')+
+    body:desc('Restarting replaces your tutorial progress. You will start in East Los Angeles with one Easy computer rival.')+
       actions(button('back','Return to map'),button('confirm-tutorial','Restart tutorial','primary'))};
   if (modal === 'restart') return {kicker:'Solo campaign', title:'Replace saved campaign?',
     body:savedCampaignCard(campaignSave(selectedMap,selectedSize),false)+

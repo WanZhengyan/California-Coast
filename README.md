@@ -2,7 +2,7 @@
 
 A turn-based strategy game for one to eight players, set in Los Angeles, San Francisco Bay and San Diego. Start with a settler, found a capital, and explore the coast one hex at a time. A harbor can open a route into the interior. A well-placed university can bring your next discovery several turns closer.
 
-**[Play the Pasadena tutorial](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=tutorial)** · [Start a solo campaign](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) · [Play with friends](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host)
+**[Play the Los Angeles tutorial](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=tutorial)** · [Start a solo campaign](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) · [Play with friends](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host)
 
 [Game homepage](https://wanzhengyan.github.io/Civilization-CA/) · [v7.4.0 release notes](./CHANGELOG.md) · [简体中文](./README.zh-CN.md)
 
@@ -16,7 +16,7 @@ This project has no affiliation with, sponsorship from, or endorsement by Firaxi
 
 ## Your first campaign
 
-In a new tutorial, your settler starts in Pasadena. One Easy computer rival already has a city elsewhere on the Los Angeles map. Found your capital, choose a technology and a civic, and start your first project. When you end your turn, the rival plays automatically. The tutorial has its own save, so you can return to it or keep exploring after the last lesson. If you already played the older solo tutorial, choose **Game menu → Restart tutorial** to start over with the rival.
+In a new tutorial, your settler starts in East Los Angeles, five hexes inside the playable map. Every civilization starts at least five hexes from the nearest map edge, including the edges of irregular regions. One Easy computer rival already has a city elsewhere on the Los Angeles map. Found your capital, choose a technology and a civic, and start your first project. When you end your turn, the rival plays automatically. The tutorial has its own save, so you can return to it or keep exploring after the last lesson. If you already played the older solo tutorial, choose **Game menu → Restart tutorial** to start over with the rival.
 
 Three decisions will get you through the opening.
 
@@ -43,7 +43,7 @@ Completing your first technology or civic from a later era advances your civiliz
 
 For example, an Industrial civilization that completed both Frontier upgrades can have nine cities. At the limit, a Settler must wait to found a city and an occupied city can only be razed. Existing cities remain yours when reopening an older campaign. For old saves with an incomplete border history, uncertain parcels are protected when you keep a city.
 
-After a city falls, choose its fate before your next order. Keeping it retains half the residents, rounded down, with at least one survivor. Each lost resident can cost one parcel acquired by natural growth. The city keeps its founding land and paid acquisitions. Razing removes the city and its works and returns its territory to neutral ground. Each razed city costs 4 gold and 3 influence on each of your next three harvests.
+After a city falls, choose whether to keep or raze it. On the first occupation, keeping retains half the residents, rounded down, with at least one survivor. Each lost resident can release one undeveloped parcel acquired through natural growth. Founding land, purchased parcels and every developed site stay with the city. Recapturing it during the three-turn recovery delay preserves the remaining population and territory. Razing removes the city and its works, returns its territory to neutral ground and costs 4 gold and 3 influence on each of your next three harvests.
 
 [See the occupied-city decision for San Mateo, where keeping the city retains 5 of its 11 residents.](./docs/art/occupied-city.webp)
 
@@ -151,7 +151,9 @@ Open the treasury to see gross income, unit maintenance and net income. A Militi
 
 One friendly combat unit and one civilian can share a hex. For example, select either a Settler or its Militia escort on the same tile to give that unit orders. When a combat unit occupies the city center, you can still train another one. At completion it deploys to a legal neighboring tile or waits until one opens. Move the garrison out before using gold to buy a combat unit there. Warships also need a free combat slot at the harbor.
 
-In a siege, the city is the primary target. Each garrison unit takes 25% of the city's actual HP loss, rounded to the nearest point. Bombarding a city from 24 HP to 1 deals 6 damage to each garrison unit. A surviving capture-capable ground unit can take the city and remove its remaining defenders.
+A city plate shows current and maximum HP. While the city has more than 1 HP, attacks hit its defenses first. The strongest armed garrison adds to both city defense and melee retaliation in proportion to its current health. Each unit inside takes 25% of the HP actually lost by the city, rounded to the nearest point.
+
+At 1 HP, attacks hit the remaining armed defenders directly. A surviving ground unit with the ability to capture cities can enter as it defeats the last defender. Ranged fire can clear a garrison. Send a capture-capable unit to occupy the city afterward. The city starts at 1 HP and skips the next three harvests of its new owner. Starting with the fourth, a damaged city heals 20 HP per harvest, up to its maximum. A field upgrade also restores up to 50 HP to the upgraded unit.
 
 ## Explore California
 
@@ -167,6 +169,8 @@ The gazetteer covers **3 counties, 9 cities and 6 field sites or coastal works**
 | Understand a town’s food or construction problem | **Compare cities → City view** for harvest forecasts and returns from investments. **Menu → Advisors** compares available actions. |
 | Send supplies to another city | **Supply ledger** to compare charted land routes, check the cargo and cost, and dispatch a wagon. |
 | Give a scout a longer assignment | Select your scout and open **Field expeditions** to commission a study, record observations and file the finished report. |
+
+At the edge of the playable map, the hex outlines end and the landscape continues into a narrow rectangular surround. Pieces and buildings on the last row remain fully visible. Near Ocean Beach, the fine rim marks the limit of movement while the Pacific continues beyond it. [View the shoreline in a San Francisco Bay campaign.](./docs/art/map-edge.webp)
 
 ![The green band lies inside Pasadena’s territory. The grass and woodland across the solid border are unclaimed.](./docs/art/pasadena-territory.jpg)
 

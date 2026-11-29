@@ -64,11 +64,10 @@ test('a bombardment wounds each garrison by a quarter of actual city damage and 
   state=applyAction(state,0,{type:'resolveCapture',city:city.id,item:'keep'});
   const [saved,second]=journal(state,1);
   assert.deepEqual(saved,first);assert.equal(second.id,first.id+1);
-  assert.equal(second.outcome,'occupied');assert.equal(second.targetLost,false);assert.deepEqual(second.garrisonLost,[{seat:1,type:'melee'}]);
-  assert.match(describeBattle(second,state.players,getMap(state),1,'en').details,/Garrison .*18 → 0 HP · defeated/);
-  assert.match(describeBattle(second,state.players,getMap(state),1,'zh-CN').details,/驻军 .*18 → 0 生命 · 阵亡/);
+  assert.equal(second.outcome,'occupied');assert.equal(second.targetLost,true);
+  assert.equal(second.siegeStage,'garrison');assert.equal(second.cityName,'Sunset Harbor');
   assert.equal(second.attacker.tile,'10,7');assert.equal(second.target.seat,1);
-  assert.equal(second.target.kind,'city');assert.equal(second.target.name,'Sunset Harbor');
+  assert.equal(second.target.kind,'unit');assert.equal(second.target.hpBefore,18);
   assert.equal(second.target.hpAfter,0);assert.equal(state.cities[0].seat,0);
   assert.deepEqual(state.units.filter(u=>u.tile===city.tile).map(u=>u.id),['two']);
   assert.deepEqual(journal(state,2),[]);
@@ -79,11 +78,12 @@ test('a garrison cannot let scouts or ranged units bypass city targeting restric
   game.cities=[city];game.units=[piece('scout',0,'scout','9,6'),piece('shot',0,'ranged','10,7'),piece('guard',1,'melee',city.tile)];
   assert.throws(()=>attack(game,'scout',city.tile),/range/);
   city.hp=1;
-  assert.throws(()=>attack(game,'shot',city.tile),/range/);
+  const shot=attack(game,'shot',city.tile);
+  assert.equal(shot.cities[0].seat,1);assert.ok(shot.units.find(u=>u.id==='guard').hp<UNIT_TYPES.melee.maxHp);
   game.units[0]=piece('wounded',0,'melee','9,6',1);
   const failed=attack(game,'wounded',city.tile);
   assert.equal(failed.cities[0].seat,1);assert.equal(failed.cities[0].hp,1);
-  assert.equal(failed.units.find(u=>u.id==='guard').hp,UNIT_TYPES.melee.maxHp);assert.ok(!failed.units.some(u=>u.id==='wounded'));
+  assert.ok(failed.units.find(u=>u.id==='guard').hp<UNIT_TYPES.melee.maxHp);assert.ok(!failed.units.some(u=>u.id==='wounded'));
 });
 
 test('battle journals bound the history and continue numbering across a saved campaign',()=>{

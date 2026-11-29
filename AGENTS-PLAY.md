@@ -52,6 +52,8 @@ if (cityOrderLimit >= 2 && cities.length >= 2) {
 }
 ```
 
+Read the attack forecast before committing a siege order. Above 1 HP an armed garrison strengthens city defense and melee retaliation. At 1 HP finish the armed garrison and occupy with a capture-capable land unit. A ranged attack can clear the last defender. A contested city restarts at 1 HP and skips the next three owner harvests.
+
 After a successful siege, check `view.players[seat].pendingCapture`. Resolve it before sending another order. The action is `{type:'resolveCapture', city:pending.city, item:'keep'}` or the same action with `item:'raze'`. Resuming a room restores the outstanding choice. Keeping uses a city slot, and razing remains available at the limit. Read prices and eligible sites from the acting city's current production options before ordering work.
 
 Each group contains one order per city in the same playing seat. Eligible orders include ordinary production and recruitment, switching ordinary queues, buying economic buildings, citizen focus, charters and festivals. Harbors, shipyards, wonder projects, instant unit purchases and orders for deployed units use a single action. The server validates the entire group, including shared funds and any competing construction sites. A rejected group commits zero orders. The included governor can retry the first city individually. A custom strategy receives the rejection in its next call and can submit a revised plan. If it returns a group on an older server, the runner submits the first eligible city order and asks the strategy again after the next view. A game action such as `{type:'end'}` ends the seat's turn. The runner handles team turns, polling, transition delays and order receipts.

@@ -107,7 +107,7 @@ test('a city protects both slots, collateral damage reaches both and capture rem
   assert.equal(hit.defenderId,city.id);
   const damaged=attack(state,'attacker',city.tile);
   for (const u of damaged.units.filter(u=>u.seat===1)) assert.equal(u.hp,u.maxHp-Math.round(hit.damage/4));
-  city.hp=1;
+  city.hp=1;state.units.find(u=>u.id==='escort').hp=10;
   const fallen=attack(state,'attacker',city.tile);
   assert.deepEqual(fallen.units.filter(u=>u.tile===city.tile).map(u=>u.id),['attacker']);
   assert.equal(fallen.cities.find(c=>c.id===city.id).occupiedBy,0);

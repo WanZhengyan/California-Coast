@@ -86,10 +86,11 @@ test('allies cannot fight, contest, order or occupy each other’s assets, and c
   assert.deepEqual(guardNotice.garrisonHits.map(g=>[g.seat,g.hpAfter]),[[0,attacked.units.find(u=>u.id===guard).hp]]);
   assert.equal(attacked.cities.find(c=>c.id===city.id).seat,1);
   assert.equal(attacked.phase,'playing');
-  const doomed=structuredClone(state);doomed.cities.find(c=>c.id===city.id).hp=1;
+  const doomed=structuredClone(state);doomed.cities.find(c=>c.id===city.id).hp=1;doomed.units.find(u=>u.id===guard).hp=10;
   const captured=applyAction(doomed,2,{type:'attack',unit:enemy,tile:city.tile});
   assert.deepEqual(captured.units.filter(u=>u.tile===city.tile).map(u=>u.id),[enemy]);
-  assert.deepEqual(campaignView(captured,0).intel.battles.at(-1).garrisonLost,[{seat:0,type:'melee'}]);
+  const report=campaignView(captured,0).intel.battles.at(-1);
+  assert.equal(report.target.seat,0);assert.equal(report.targetLost,true);assert.equal(report.citySeat,1);
 });
 
 function awardScore(state,seat,points) {

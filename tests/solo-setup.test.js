@@ -264,7 +264,7 @@ test('the tutorial uses one independent slot across a deep link, reload, restart
 
   let resumed=await openPage(page.location.href,storage);
   assert.equal(resumed.view.tutorialId,id);
-  assert.equal(resumed.view.state.cities[0].name,'Pasadena');
+  assert.equal(resumed.view.state.cities[0].name,'East Los Angeles district · NW');
   assert.equal(resumed.view.tutorialProgress.collapsed,true);
   resumed.Game.open('menu');
   resumed.click('restart-tutorial');
@@ -322,7 +322,7 @@ test('reopening a tutorial saved during the Easy turn finishes that turn once an
 });
 
 test('a solo governor assigns five city queues together and resumes on the human turn',async t=>{
-  let state=createGame([{name:'Player'},{name:'Governor',bot:true}],'la',{mapSize:'large',difficulty:'hard',seed:86322});
+  let state=createGame([{name:'Player'},{name:'Governor',bot:true}],'la',{mapSize:'large',difficulty:'hard',seed:0});
   state=applyAction(state,0,{type:'found',unit:state.units.find(unit=>unit.seat===0).id});
   state=applyAction(state,0,{type:'end'});
   const storage=new Map([[SOLO_KEY,JSON.stringify(state)]]);

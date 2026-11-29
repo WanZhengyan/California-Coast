@@ -35,11 +35,20 @@ test('county projects use worked land, residents, campuses and each city’s tru
   assert.equal(getCityYield(s,city.id).food,stalled);
 });
 
-test('mutual aid doubles damaged city recovery without crossing maximum health',()=>{
-  let s=fresh(); s.players[0].culture=100; s.cities[0].hp-=17;
+test('mutual aid delivers stored food on both full and partial repairs, without increasing the 20 HP rate',()=>{
+  let s=fresh();s.players[0].culture=100;
   s=choose(choose(s,'charter'),'mutualAid');
-  s=round(s);assert.equal(s.cities[0].hp,s.cities[0].maxHp-5);
-  s=round(s);assert.equal(s.cities[0].hp,s.cities[0].maxHp);
+  s.cities[0].hp-=27;
+  for(const remaining of [7,0,0]){
+    const control=structuredClone(s);
+    control.players[0].civics=control.players[0].civics.filter(id=>id!=='mutualAid');
+    const needsRepair=s.cities[0].hp<s.cities[0].maxHp;
+    const without=round(control);
+    s=round(s);
+    assert.equal(s.cities[0].hp,s.cities[0].maxHp-remaining);
+    assert.equal(s.cities[0].hp,without.cities[0].hp);
+    assert.equal(s.cities[0].food,without.cities[0].food+(needsRepair?2:0));
+  }
 });
 
 import {policyOptions} from '../docs/policy.js';

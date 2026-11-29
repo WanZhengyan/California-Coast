@@ -1,13 +1,14 @@
+import {historicalOpening} from './historical-geography.js';
 import {advisorReport} from "../docs/advisors.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyAction,campaignView,createGame,getFreightManifest,getRouteDetail,getMap,getUnitOptions} from '../docs/rules.js';
+import {applyAction,campaignView,getFreightManifest,getRouteDetail,getMap,getUnitOptions} from '../docs/rules.js';
 import {SETTLER_MIN_POPULATION} from '../docs/population.js';
 import {freightPanel} from '../docs/harbor-ledger-ui.js';
 import {freightCourse} from '../docs/freight-course.js';
 
 function twoPorts() {
-  let s=createGame([{name:'Coast',civilization:'valley'},{name:'Valley',civilization:'republic'}],'la',{seed:17,mapSize:'large',victoryMode:'conquest'});
+  let s=historicalOpening('coastal-freight');
   s.campaignVariety=1;
   const unit=type=>s.units.find(u=>u.seat===0 && u.type===type);
   const city=()=>s.cities.filter(c=>c.seat===0);

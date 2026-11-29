@@ -28,7 +28,7 @@ test('training follows research and mobilized new units retain their actual serv
   assert.equal(option(s,'armor').enabled,true);
 });
 
-test('an authorized field upgrade spends treasury and movement and carries fractional wounds',()=>{
+test('an authorized field upgrade spends treasury and movement and restores fifty HP',()=>{
   const old=fresh();
   const original=old.units.find(u=>u.seat===0 && u.type==='melee');
   original.hp=55;
@@ -40,7 +40,7 @@ test('an authorized field upgrade spends treasury and movement and carries fract
   const upgraded=next.units.find(u=>u.id===original.id);
   assert.equal(upgraded.type,'riflemen');
   assert.equal(upgraded.tile,original.tile);
-  assert.equal(upgraded.hp,60);
+  assert.equal(upgraded.hp,105);
   assert.equal(upgraded.moves,0);
   assert.equal(next.players[0].capital,30-offer.cost);
   assert.equal(original.type,'melee');

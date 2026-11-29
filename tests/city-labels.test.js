@@ -38,9 +38,10 @@ test('neither the actual seat projection nor the planner exposes a city in remem
   const founded=applyAction(game,0,{type:'found',unit:first.id});
   const enemyView=campaignView(founded,1),mine=campaignView(founded,0);
   assert.ok(!enemyView.cities.some(c=>c.tile===first.tile));
-  assert.equal(plan(mine.cities,{visible:new Set(mine.intel.visible)}).length,1);
+  const campaignMap=new Map(getMap(founded).tiles.map(tile=>[tile.id,tile]));
+  assert.equal(plan(mine.cities,{byId:campaignMap,visible:new Set(mine.intel.visible),project:()=>[400,300]}).length,1);
   enemyView.intel.explored.push(first.tile);
-  assert.deepEqual(plan(founded.cities,{visible:new Set(enemyView.intel.visible)}),[]);
+  assert.deepEqual(plan(founded.cities,{byId:campaignMap,visible:new Set(enemyView.intel.visible),project:()=>[400,300]}),[]);
 });
 
 test('geographic city names translate, a player rename is preserved, and long names fit without changing the save',()=>{
@@ -96,4 +97,34 @@ test('the whole painted name selects its city after pan or zoom, and legal order
     }
     assert.equal(cityLabelAt(marks,right+1,bottom+1,'8,6',model),null);
   }
+});
+
+test('full, injured and breached cities retain separate health bars and readable counts within the visible viewport',()=>{
+  const examples=[['6,4',100,0],['10,7',60,0],['12,10',1,3]];
+  const cities=examples.map(([tile,hp,n])=>({...city(tile),hp,maxHp:100,occupationHarvests:n}));
+  const view=chartViewport(700,490), marks=plan(cities,{project:(x,y)=>[x*.55,y*.5],view});
+  const brush=new Proxy({numbers:[],fills:[]},{get(o,key){
+    if(key in o)return o[key];
+    if(key==='measureText')return txt=>({width:6*txt.length});
+    if(key==='fillText')return (txt,x,y)=>o.numbers.push([txt,x,y]);
+    if(key==='fillRect')return (...rect)=>o.fills.push([o.fillStyle,...rect]);
+    return ()=>{};
+  }});
+  paintCityLabels(brush,marks,1,()=>'#fff');
+  assert.deepEqual(brush.numbers.filter(([text])=>text.includes('/')).map(([text])=>text).sort(),['1/100','100/100','60/100']);
+  assert.ok(brush.numbers.some(([text])=>text==='3'));
+  for(const [color,width] of [['#8ed9a6',20],['#ffd46e',10],['#ff8b77',2]]){
+    assert.ok(brush.fills.some(([ink,x,y,w,h])=>ink===color && w>=width && h>=5));
+  }
+  for(const {box} of marks)assert.ok(box && box[0]>=0 && box[2]<=view.width && box[3]<=view.height);
+});
+
+test('a dense army still leaves a tappable HP number on a breached city at the map edge',()=>{
+  const town={...city('8,5'),hp:1,maxHp:185,occupationHarvests:3};
+  const [mark]=plan([town],{selectedTile:town.tile,project:()=>[5,7],view:chartViewport(250,160),unitBoxes:[[0,0,250,160]]});
+  assert.ok(!mark.box && mark.hpBox);
+  const [l,t,r,b]=mark.hpBox;
+  assert.ok(l>=0 && t>=0 && r<=250 && b<=160);
+  const model={cityTiles:new Set([town.tile]),attackTiles:[town.tile],moveTiles:[]};
+  assert.equal(cityLabelAt([mark],(l+r)/2,(t+b)/2,null,model),town.tile);
 });

@@ -717,7 +717,7 @@ test('room authority persists specialized upgrades and recovery, rejecting forei
   const opening=await seats.start();
   const state=createClassicGame(['Host','Guest']);
   const unit=state.units.find(u=>u.seat===0 && u.type==='melee');
-  unit.hp=60;unit.tile=state.cities[0].tile;
+  unit.hp=28;unit.tile=state.cities[0].tile;
   state.players[0].technologies=['tactics','ballistics'];
   state.players[0].capital=30;
   fixture.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(state),seats.code);
@@ -725,7 +725,7 @@ test('room authority persists specialized upgrades and recovery, rejecting forei
   await seats.act(seats.host,opening.revision,{type:'upgrade',unit:unit.id,item:'armor'},422);
   const upgrade=(await seats.act(seats.host,opening.revision,{type:'upgrade',unit:unit.id,item:'riflemen'})).room;
   const veteran=upgrade.game.units.find(u=>u.id===unit.id);
-  assert.equal(veteran.hp,66);assert.equal(upgrade.game.players[0].capital,20);
+  assert.equal(veteran.hp,78);assert.equal(upgrade.game.players[0].capital,20);
   await seats.act(seats.host,upgrade.revision,{type:'recover',unit:unit.id},422);
   const guestTurn=(await seats.act(seats.host,upgrade.revision,{type:'end'})).room;
   const turn=(await seats.act(seats.guest,guestTurn.revision,{type:'end'})).room;

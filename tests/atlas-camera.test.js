@@ -364,3 +364,22 @@ test('both live atlases replace an occupied parcel, suppress its resource pin an
     assert.notEqual(raster(),built);assert.equal(pin(),1);assert.equal(foundation(),false);
   }
 });
+
+test('a shield protruding beyond the playable rim selects its known unit while empty scenery has no target',t=>{
+  const h=harness(t),id='3,0',unit={id:'rim-guard',type:'melee',seat:0,tile:id,hp:57,maxHp:100};
+  h.atlas.update({tiles:h.tiles,units:[unit],selectedUnitId:unit.id,players:[{color:'#ea3889'}]});
+  h.atlas.focus(id,true);
+  for(const relief of [true,false]){
+    h.atlas.setReliefView(relief);h.flush();
+    const badge=h.calls.find(c=>c.kind==='text'&&c.text==='M');
+    const p=[badge.point[0]+4*badge.matrix[0],badge.point[1]-6*badge.matrix[3]];
+    assert.equal(h.underlying(...p),null,'the upper right of the shield lies beyond this map');
+    h.click(...p);assert.deepEqual(h.selected.at(-1).slice(0,2),[id,unit.id]);
+    const before=h.selected.length;
+    h.click(...h.project(...pos(3,-1)));assert.equal(h.selected.length,before,'scenery cannot issue a tile order');
+    h.flush();
+  }
+  const unknown={seat:1,visible:[],explored:[id]};
+  h.atlas.update({tiles:h.tiles,units:[unit],intel:unknown});h.flush();
+  assert.ok(!h.calls.some(c=>c.kind==='text'&&c.text==='M'),'a previously seen edge conceals the current unit');
+});

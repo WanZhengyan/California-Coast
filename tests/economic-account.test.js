@@ -63,7 +63,7 @@ test('a capture transfers completed city assets and destroys the garrison stock 
   target.hp=1;target.buildings=['academy'];target.population=3;
   const near=map.neighbors(target.tile).find(id=>!['ocean','mountains'].includes(map.byId[id].terrain));
   const attacker=game.units.find(u=>u.seat===0 && u.type==='melee');attacker.tile=near;
-  const guard=game.units.find(u=>u.seat===1 && u.type==='melee');guard.tile=target.tile;game.units=[attacker,guard];
+  const guard=game.units.find(u=>u.seat===1 && u.type==='melee');guard.tile=target.tile;guard.hp=10;game.units=[attacker,guard];
   const own=account(game),their=account(game,1);
   game=applyAction(game,0,{type:'attack',unit:attacker.id,tile:target.tile});
   game=applyAction(game,0,{type:'resolveCapture',city:target.id,item:'keep'});

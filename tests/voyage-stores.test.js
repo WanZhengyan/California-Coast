@@ -1,10 +1,11 @@
+import {historicalOpening} from './historical-geography.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyAction,campaignView,createGame,getRouteDetail,getUnitOptions,hexDistance,UNIT_TYPES} from '../docs/rules.js';
+import {applyAction,campaignView,getRouteDetail,getUnitOptions,hexDistance,UNIT_TYPES} from '../docs/rules.js';
 import {voyageAllowance,voyageQuote} from '../docs/voyage-stores.js';
 
 function launched() {
-  let s=createGame(['Coast','Valley'],'la',{seed:17,mapSize:'large',victoryMode:'conquest'});
+  let s=historicalOpening('voyage-stores');
   s.campaignVariety=1;
   while(!s.units.some(u=>u.seat===0 && u.type==='cutter') || s.turn!==0){
     assert.ok(s.round<16);

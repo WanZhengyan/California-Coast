@@ -8,7 +8,7 @@ function market() {
   const s=createGame(['A','B'],'la',{seed:71});
   const city={id:'portland',seat:0,name:'Citrus Town',tile:'9,6',food:0,population:1,hp:100,maxHp:100,buildings:[],
     queue:{item:'workshop',required:13,progress:2}};
-  const tile=neighbors(city.tile).find(id=>getMap(s).byId[id].terrain==='urban');
+  const tile=neighbors(city.tile,s).find(id=>getMap(s).byId[id].terrain==='urban');
   s.cities=[city]; s.units=[]; s.turn=0;
   s.board[city.tile]={owner:0,level:1};
   s.board[tile]={owner:0,level:0,resource:'citrus',improvement:'orchard'};
@@ -50,7 +50,7 @@ test('a real settler founds, commissions a builder, and harvests a nearby survey
   };
   s=applyAction(s,0,{type:'found',unit:s.units[0].id});
   const city=s.cities[0];
-  const site=neighbors(city.tile).find(id=>s.board[id].resource && s.board[id].owner===0);
+  const site=neighbors(city.tile,s).find(id=>s.board[id].resource && s.board[id].owner===0);
   assert.ok(site);
   s=applyAction(s,0,{type:'produce',city:city.id,item:'builder'});
   for(let i=0;i<8&&!s.units.some(u=>u.type==='builder'&&u.seat===0);i++)advance();

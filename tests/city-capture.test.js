@@ -13,6 +13,8 @@ function campaign(){
   let game=createGame(['Coast','Valley','Sierra'],'la',{seed:39,mapSize:'large',victoryMode:'science'});
   for(let seat=0;seat<3;seat++){
     const settler=game.units.find(u=>u.seat===seat && u.type==='settler');
+    // This parcel fixture uses the fixed Valley Gate shoreline and inland access road.
+    if(seat===1)settler.tile='5,12';
     game=applyAction(game,seat,{type:'found',unit:settler.id});
     game=applyAction(game,seat,{type:'end'});
   }
@@ -215,7 +217,7 @@ test('an older external policy attempting end first recovers its occupied city o
   assert.deepEqual(attempts,[{type:'end'},{type:'resolveCapture',city:target.id,item:'keep'}]);
 });
 
-test('world and scenic completions remain unique after raze or loss of developed land on keep, while unfinished charters reopen',()=>{
+test('world and scenic completions transfer intact on keep, remain unique after raze, and unfinished charters reopen',()=>{
   for(const choice of ['keep','raze']){
     const {game,target}=stage();
     for(const [id,cell] of Object.entries(game.board)){
@@ -245,13 +247,14 @@ test('world and scenic completions remain unique after raze or loss of developed
     assert.equal(campusStatus(state,'stanford'),'open');
     assert.equal(getScenicWorkStatus(state,'topangaTrail'),'complete');
     for(const [item,id] of projects){
-      assert.equal(state.board[id].owner,null);
-      assert.equal(state.board[id].facility,undefined);
-      assert.equal(state.board[id].wonder,undefined);
-      assert.ok(!state.cities.some(c=>c.buildings.includes(item) || c.campusHonors?.includes(item) || c.buildingSites?.[item]));
+      const parcel=state.board[id],retained=choice==='keep';
+      assert.equal(parcel.owner,retained ? 0 : null);
+      assert.equal(parcel.facility,retained ? game.board[id].facility : undefined);
+      assert.equal(parcel.wonder,retained ? game.board[id].wonder : undefined);
+      assert.equal(state.cities.some(c=>c.buildings.includes(item) || c.campusHonors?.includes(item) || c.buildingSites?.[item]),retained);
     }
     const capturedCity=state.cities.find(c=>c.id===target.id);
-    if(capturedCity)assert.equal(universityYield(capturedCity,'culture'),0);
+    if(capturedCity)assert.equal(universityYield(capturedCity,'culture'),universityYield(target,'culture'));
     const unseen=campaignView(state,2);
     assert.equal(campusStatus(unseen,'ucla'),'complete');
     assert.equal(unseen.scenicRegistry?.topangaTrail,undefined);
@@ -261,5 +264,83 @@ test('world and scenic completions remain unique after raze or loss of developed
     const discovered=campaignView(state,2);
     assert.equal(discovered.scenicRegistry.topangaTrail,'complete');
     assert.equal(discovered.completedScenicWorks,undefined);
+  }
+});
+
+test('every completed site survives even when the city has no empty natural parcels left to release',()=>{
+  const {game,target}=stage();
+  for(const [id,item] of [['6,10','berkeley'],['7,10','hollywoodBowl'],['8,10','tamLookout']]){
+    target.buildings.push(item);target.buildingSites[item]=id;
+    if(item==='berkeley'){game.board[id].wonder=item;game.board[id].wonderCity=target.id;}
+    else {game.board[id].facility=item;game.board[id].facilityCity=target.id;}
+  }
+  target.campusHonors=['berkeley'];
+  const occupied=invade(game,target),preview=getCaptureDecision(occupied,0);
+  assert.equal(preview.keptPopulation,2);assert.equal(preview.disputed,false);
+  assert.equal(preview.retainedTiles,preview.heldTiles);
+  // A pending save from the old release predicted demolition of built plots.
+  const old=JSON.parse(JSON.stringify(occupied)),previous=old.players[0].pendingCapture;
+  delete previous.keptPopulation;delete previous.disputed;previous.retainedTiles-=3;
+  assert.deepEqual(getCaptureDecision(campaignView(old,0),0),preview);
+  const kept=decide(migrateGame(old),target,'keep'),city=kept.cities.find(c=>c.id===target.id);
+  assert.deepEqual(city.buildings,target.buildings);assert.deepEqual(city.buildingSites,target.buildingSites);
+  assert.deepEqual(city.campusHonors,['berkeley']);assert.equal(city.portTile,target.portTile);
+  for(const id of cityTerritory(game,target)){
+    assert.equal(kept.board[id].owner,0);
+    assert.equal(kept.board[id].facility,game.board[id].facility);
+    assert.equal(kept.board[id].wonder,game.board[id].wonder);
+    assert.equal(kept.board[id].improvement,game.board[id].improvement);
+  }
+});
+
+test('immediate repeated opposing transfers keep the protected population, land and garrison recovery clock after reload',()=>{
+  const {game,target}=stage();
+  // The defender retains another original settler and can fight to reclaim its town.
+  game.units.push({id:'refugee',seat:1,tile:'4,13',type:'settler',maxHp:55,hp:55,moves:2,maxMoves:2});
+  let state=decide(invade(game,target),target,'keep');
+  const city=()=>state.cities.find(c=>c.id===target.id);
+  assert.equal(city().hp,1);assert.equal(city().occupationHarvests,3);
+  for(const seat of [1,0]){
+    while(state.turn!==seat)state=applyAction(state,state.turn,{type:'end'});
+    state=migrateGame(JSON.parse(JSON.stringify(state)));
+    const before=city().population,tilesBefore=cityTerritory(state,city()).sort(),prior=city().seat;
+    assert(city().occupationHarvests>0);assert.equal(city().hp,1);
+    // Leave the city undefended to exercise the actual 1-HP breach on retake.
+    state.units=state.units.filter(u=>u.tile!==city().tile);
+    const map=getMap(state),from=map.neighbors(city().tile).find(id=>!['mountains','ocean'].includes(map.byId[id].terrain) && !state.units.some(u=>u.tile===id));
+    const id='retake-'+seat;state.units.push({id,tile:from,seat,type:'melee',hp:100,maxHp:100,moves:2,maxMoves:2});
+    state=applyAction(state,seat,{type:'attack',unit:id,tile:city().tile});
+    const quote=getCaptureDecision(state,seat);
+    assert.equal(quote.disputed,true);assert.equal(quote.keptPopulation,before);assert.equal(quote.retainedTiles,quote.heldTiles);
+    assert.equal(city().seat,prior);assert.deepEqual(getCaptureDecision(campaignView(state,seat),seat),quote);
+    state=applyAction(state,seat,{type:'resolveCapture',city:target.id,item:'keep'});
+    assert.equal(city().seat,seat);assert.equal(city().hp,1);assert.equal(city().population,before);
+    assert.equal(city().occupationHarvests,3);assert.deepEqual(cityTerritory(state,city()).sort(),tilesBefore);
+  }
+});
+
+test('three owner harvests leave a kept city on 1 HP even when fortifications complete, then natural repairs resume',()=>{
+  const {game,target}=stage();
+  game.players[0].civics.push('mutualAid');game.players[0].technologies.push('tactics','motorization');
+  let state=decide(invade(game,target),target,'keep');
+  const city=()=>state.cities.find(c=>c.id===target.id);
+  const oldMax=city().maxHp;
+  state.players[0].capital=100000;
+  const walls=getProductionOptions(state,target.id).find(o=>o.item==='walls');
+  state=applyAction(state,0,{type:'buyProduction',city:target.id,item:'walls',gold:walls.gold,expected:city().productionRevision || 0});
+  assert.equal(city().maxHp,oldMax+50);assert.equal(city().hp,1);
+  for(const [index,expectedHp] of [1,1,1,21,41].entries()){
+    while(state.turn!==0){
+      const before=city().occupationHarvests;state=applyAction(state,state.turn,{type:'end'});
+      assert.equal(city().occupationHarvests,before);
+    }
+    const control=structuredClone(state);control.players[0].civics=control.players[0].civics.filter(c=>c!=='mutualAid');
+    const without=applyAction(control,0,{type:'end'}).cities.find(c=>c.id===target.id);
+    state=applyAction(state,0,{type:'end'});
+    assert.equal(city().hp,expectedHp);assert.equal(city().occupationHarvests,Math.max(0,2-index));
+    assert.equal(city().food,without.food+(index>=3?2:0));
+    const publicCity=galleryGame(state,[]).cities.find(c=>c.id===target.id);
+    assert.equal(publicCity.occupationHarvests,city().occupationHarvests);
+    if(index===1)state=migrateGame(JSON.parse(JSON.stringify(state)));
   }
 });

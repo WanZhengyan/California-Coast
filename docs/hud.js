@@ -1,3 +1,4 @@
+import {citySiegeReadout} from './city-siege-ui.js';
 import {capacityLabel,mountCaptureDecision,parcelCityLabel} from './capture-decision-ui.js';
 import {getCityCapacity} from './city-capacity.js';
 import {cityTerritory} from './city-territory.js';
@@ -66,7 +67,7 @@ import {roomSeatTurn,teamTurnLabels} from './room-turn.js';
 import {sameTeam,teamLabel} from './teams.js';
 import {cityKind,foundingLabel} from './district-command.js';
 import {CIVIL_WONDERS,WONDERS,WORLD_WONDERS, campusStatus} from './wonders.js';
-import {captureOrderHint,cityAttackHint,forecastCounterLabel,siegeQuote} from './attack-mode.js';
+import {cityAttackHint,forecastCounterLabel,siegeQuote} from './attack-mode.js';
 import {militaryTraining,trainingPanel} from './combat-training.js';
 import {fieldPosition,fieldPositionPanel} from './field-position.js';
 import {advancementPanel,recoveryPanel,retainedTraining} from './unit-service-ui.js';
@@ -523,20 +524,20 @@ function inspect(){
     }else explanation=allied?"Your teammate commands this unit.":"Select a friendly unit to give orders.";
   }else if(activeCity){
     const c=activeCity;
+    const siegeNotes=citySiegeReadout(state,c,lang).map(note).join('');
     if(Number.isInteger(c.occupiedBy) && visible.has(c.tile)){
       const ownDecision=c.occupiedBy===view.seat && state.players[view.seat]?.pendingCapture?.city===c.id;
-      el('entity-info').innerHTML='<div class="entity-stats">'+stat("Population",c.population)+stat("City HP",c.hp,c.maxHp)+'</div>'+healthBar(c.hp,c.maxHp);
+      el('entity-info').innerHTML='<div class="entity-stats">'+stat("Population",c.population)+stat("City HP",c.hp,c.maxHp)+'</div>'+healthBar(c.hp,c.maxHp)+siegeNotes;
       el('entity-commands').innerHTML=ownDecision ? actionButton('capture-decision',lang==='zh-CN'?'决定城市去留':'Decide city’s fate',lang==='zh-CN'?'保留或夷平':'Keep or raze','gold',view.busy) :
-        note(lang==='zh-CN'?'占领方正在决定这座城市的去留。':'The occupying civilization is deciding this city’s fate.');
+        '';
       return;
     }
     if(!own) {
-      info='<div class="entity-stats">'+stat("Population",c.population)+stat("City HP",c.hp,c.maxHp)+'</div>'+healthBar(c.hp,c.maxHp);
-      const atCaptureThreshold=c.hp===1 && visible.has(c.tile) && !sameTeam(state,view.seat,c.seat);
-      el("entity-info").innerHTML=info;el("entity-commands").innerHTML=note(atCaptureThreshold?captureOrderHint:"Only the city owner can inspect its economy.");return;
+      info='<div class="entity-stats">'+stat("Population",c.population)+stat("City HP",c.hp,c.maxHp)+'</div>'+healthBar(c.hp,c.maxHp)+siegeNotes;
+      el("entity-info").innerHTML=info;el("entity-commands").innerHTML=note("Only the city owner can inspect its economy.");return;
     }
     const y=getCityYield(state,c.id);
-    info='<div class="entity-stats">'+stat("Population",c.population)+stat("Production","+"+y.production)+stat("City HP",c.hp,c.maxHp)+'</div>'+healthBar(c.hp,c.maxHp);
+    info='<div class="entity-stats">'+stat("Population",c.population)+stat("Production","+"+y.production)+stat("City HP",c.hp,c.maxHp)+'</div>'+healthBar(c.hp,c.maxHp)+siegeNotes;
     const buildings=(c.buildings||[]).map(id=>'<span>'+illustration(id)+'<span>'+esc(items[id]||id)+'</span></span>');
     if(buildings.length)info+='<div class="built-gallery">'+buildings.join('')+'</div>';
     const expansion=expansionForecasts.get(c.id);
@@ -926,7 +927,7 @@ function drawCombat(){
       closeCombat();toast('City battery orders changed. Review the target again.');return false;
     }
     battle.shot=batteryOrder(city,view.state.round,target);
-    text('combat-where',mapRegion.byId[target.tile].name);
+    el('combat-where').translate=false;text('combat-where',translate(mapRegion.byId[target.tile].name));
     const attacker=forecastRow('Attacker',city.name,city.hp,city.hp,city.maxHp,'City battery',faction(city.seat).color);
     const name=target.seat==null ? WILDS[target.type].name : items[target.type];
     const defender=forecastRow('Defender',name,target.hp,target.hpAfter,target.maxHp,target.damage+' incoming damage',target.seat==null?'#c38566':faction(target.seat).color);
@@ -944,15 +945,18 @@ function drawCombat(){
   battle.siegeQuote=quote;
   const defender=forecast.defenderType==="wild"?wildAt(view.state,battle.tile):forecast.defenderType==="city"?view.state.cities.find(c=>sameId(c.id,forecast.defenderId)):view.state.units.find(u=>sameId(u.id,forecast.defenderId));
   if(!defender){closeCombat();return false}
-  text("combat-where",mapRegion.byId[battle.tile].name);
+  const siegeTarget=forecast.siegeCity && cityAt(battle.tile);
+  const heading=siegeTarget ? (customCity(siegeTarget)?siegeTarget.name:translate(siegeTarget.name))+' · '+translate('City HP')+' '+siegeTarget.hp+' / '+siegeTarget.maxHp : translate(mapRegion.byId[battle.tile].name);
+  el('combat-where').translate=false;text("combat-where",heading);
   const enemy=forecast.defenderType==="wild"?WILDS[defender.type].name:defender.type?items[defender.type]:defender.name;
   const attack=forecastRow("Attacker",items[u.type],forecast.attackerHpBefore,forecast.attackerHpAfter,u.maxHp,forecastCounterLabel(forecast),faction(u.seat).color);
-  const defend=forecastRow("Defender",enemy,forecast.defenderHpBefore,forecast.defenderHpAfterHit??forecast.defenderHpAfter,defender.maxHp,forecast.damage+" incoming damage",forecast.defenderType==="wild"?"#c38566":faction(defender.seat).color);
+  const defend=forecastRow(forecast.siegeStage==='garrison'?'Garrison':'Defender',enemy,forecast.defenderHpBefore,forecast.defenderHpAfterHit??forecast.defenderHpAfter,defender.maxHp,forecast.damage+" incoming damage",forecast.defenderType==="wild"?"#c38566":faction(defender.seat).color);
   const garrison=(forecast.cityGarrison || []).filter(g=>Number.isFinite(g.hpAfter)).map(g=>
     forecastRow('Garrison',items[g.type],g.hpBefore,g.hpAfter,g.maxHp,(g.hpBefore-g.hpAfter)+' incoming damage',faction(g.seat).color)
   ).join('');
   const cityHint=cityAttackHint(forecast,UNIT_TYPES[u.type],cityAt(battle.tile));
-  const notes=[...(forecast.roleNotes||[]),...(cityHint?[cityHint]:[])].map(note=>'<li>'+esc(note)+'</li>').join('');
+  const guardBonus=forecast.siegeStage==='city' && forecast.garrisonType ? (getLanguage()==='zh-CN'?'驻军防御 · 减伤 '+forecast.garrisonDefense+'，近战反击 +'+forecast.garrisonRetaliation+'。':'Garrison defense · '+forecast.garrisonDefense+' damage blocked, +'+forecast.garrisonRetaliation+' melee counterdamage.'):'';
+  const notes=[...(forecast.roleNotes||[]),guardBonus,cityHint].filter(Boolean).map(note=>'<li>'+esc(translate(note))+'</li>').join('');
   const modifiers=notes?'<ul class="formation-notes">'+notes+'</ul>':'';
   const outcome=forecast.defenderType==="wild" && defender.type==="camp" && forecast.defeated?"Clearing the camp adds 12 capital to your treasury.":forecast.capture?(getLanguage()==="zh-CN"?"你的部队将占领这座城市。随后请选择保留或夷平。":"Your unit will occupy the city. You will then choose whether to keep or raze it."):forecast.attackerDefeated&&forecast.defeated?"Both units will fall.":forecast.attackerDefeated?"Your unit will fall in this attack.":forecast.defeated?"The defending unit will fall.":forecast.defenderType==="city" && !UNIT_TYPES[u.type].captures?captureOrderHint:"Both sides will hold their positions.";
   el("combat-preview").innerHTML='<div class="forecast-grid">'+attack+defend+garrison+'</div>'+modifiers+'<p class="forecast-outcome">'+esc(outcome)+'</p>';

@@ -6,9 +6,9 @@ import {prepareBattle} from './battle-reports.js';
 
 export const FORTIFICATIONS={
   walls:{name:'City walls',tech:'tactics',era:'frontier',required:14,health:50,
-    description:'Built in the city center. Adds 50 city health, reduces incoming damage by 7 and strengthens retaliation.'},
+    description:'Built in the city center. Adds 50 maximum city health, reduces incoming damage by 7 and strengthens retaliation.'},
   modernWalls:{name:'Modern fortifications',tech:'motorization',era:'modern',building:'walls',required:38,health:35,
-    description:'Upgrades the city center. Adds 35 city health and one battery shot per round for up to 32 damage against visible field forces within two hexes.'}
+    description:'Upgrades the city center. Adds 35 maximum city health and one battery shot per round for up to 32 damage against visible field forces within two hexes.'}
 };
 export const cityCenterProject=item=>Object.hasOwn(FORTIFICATIONS,item);
 

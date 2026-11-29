@@ -1,10 +1,11 @@
+import {historicalOpening} from './historical-geography.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,applyAction,campaignView,getStats,getCityYield,getMap,hexDistance,UNIT_TYPES} from '../docs/rules.js';
 import {notebookReport,expeditionScout} from '../docs/regional-atlas.js';
 
 test('a coastal scout returns three distinct regional observations to its founding city',()=>{
-  let game=createGame([{name:'Field team'}],'la',{seed:17,mapSize:'large',practice:true});
+  let game=historicalOpening('field-atlas');
   const order=action=>{game=applyAction(game,0,action)};
   const end=()=>order({type:'end'});
   order({type:'found',unit:game.units[0].id});

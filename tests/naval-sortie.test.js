@@ -1,12 +1,13 @@
+import {historicalOpening} from './historical-geography.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyAction,campaignView,chooseBotActionFromView,createGame,getMap,getUnitOptions,hexDistance,UNIT_TYPES} from '../docs/rules.js';
+import {applyAction,campaignView,chooseBotActionFromView,getMap,getUnitOptions,hexDistance,UNIT_TYPES} from '../docs/rules.js';
 import {navalStoresOrder} from '../docs/voyage-stores.js';
 
 // Two founding settlers. The rival settles across a crooked channel. A scout
 // spots that city before the cutter charts the channel and returns to port.
 function bayOpening(){
-  let state=createGame([{name:'Coast',civilization:'pacific'},{name:'Bank',civilization:'republic'}],'sf',{seed:5,mapSize:'large',victoryMode:'conquest'});
+  let state=historicalOpening('bay-sortie');
   state.fieldCommandRevision=1;
   const order=a=>{state=applyAction(state,state.turn,a);};
   const end=()=>order({type:'end'});

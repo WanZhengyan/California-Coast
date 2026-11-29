@@ -1,10 +1,11 @@
+import {historicalOpening} from './historical-geography.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,applyAction,campaignView,chooseBotAction,getMap,getProjectSites,getUnitOptions,UNIT_TYPES} from '../docs/rules.js';
 import {waterDistances} from '../docs/water-navigation.js';
 
 function playToFirstLakeStrike(researchPace=2) {
- const fresh=()=>createGame([{name:'Fleet',civilization:'valley'},{name:'Bank',civilization:'republic'}],'la',{seed:17,mapSize:'large',victoryMode:'conquest',researchPace});
+ const fresh=()=>historicalOpening('river-strike-'+researchPace);
  let s=fresh();
  const map=getMap(s),destination=s.units[1].tile;
  const lakeside=map.neighbors(destination).find(id=>map.byId[id].waterway);

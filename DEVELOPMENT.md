@@ -2,6 +2,12 @@
 
 ## v7.4.0 campaign checks
 
+### Map edges and city sieges
+
+The opening check used four seeds, all three regions, four map size inputs, rosters of two through eight and four controller configurations. All 6,720 primary starts were at least five hexes from a boundary. All 1,008 games on the three current setup sizes retained the selected footprint. Separate reload checks on three older maps kept all 2,045 tiles and all existing units and cities in place.
+
+In a recorded San Mateo siege, an armored garrison took three collateral damage as the city fell from 14 HP to 1. A melee finisher could occupy immediately. In a second replay, ranged fire cleared the last defender and a ground assault occupied the city. The city then changed hands twice more. Its six remaining residents, twelve buildings and fifteen retained parcels survived both retakes. Reconnecting to an authenticated room preserved the contested city. Its first four owner harvests yielded 1, 1, 1 and 21 HP. A field upgrade took wounded Rangers from 42 to 92 HP and wounded Cavalry from 59 to 109 HP.
+
 ### City territories, occupation and empire costs
 
 Two neighboring cities used separate paths for construction, resident jobs and resource supply. A grain parcel adjacent to the second city still supplied its registered city two steps away. When a connecting parcel belonged to the neighbor, the supply route broke. Keep and raze were checked using mid-siege saves from Los Angeles and San Francisco. The original city's land and its neighbor's holdings were compared before and after each decision.

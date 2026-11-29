@@ -1,3 +1,4 @@
+import {historicalOpening} from './historical-geography.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,applyAction,campaignView,getUnitOptions} from '../docs/rules.js';
@@ -6,7 +7,7 @@ import {previewMove,sameMove} from '../docs/move-review.js';
 import {translate} from '../docs/i18n.js';
 
 function opening(mapId,seed) {
-  let game=createGame([{name:'Surveyor'}],mapId,{seed,mapSize:'large',practice:true});
+  let game=mapId==='la' && seed===17 ? historicalOpening('canal-scout') : createGame([{name:'Surveyor'}],mapId,{seed,mapSize:'large',practice:true});
   game=applyAction(game,0,{type:'found',unit:game.units[0].id});
   game=applyAction(game,0,{type:'produce',city:game.cities[0].id,item:'scout'});
   while(!game.units.some(u=>u.type==='scout') && game.round<12)game=applyAction(game,0,{type:'end'});

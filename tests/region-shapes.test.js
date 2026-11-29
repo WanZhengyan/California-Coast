@@ -44,7 +44,7 @@ test('new saves, rooms, movement, founding and city work share the same chart ma
     const state=createGame(['Host','Guest'],id,{seed:1602}),map=getMap(state);
     const omitted=getMap({mapId:id}).tiles.find(t=>!map.byId[t.id]).id;
     const unit=state.units[0];
-    assert.deepEqual(map.tiles.map(t=>t.id),getMap(id).tiles.map(t=>t.id));
+    assert.deepEqual(map.tiles.map(t=>t.id),getMap(id,map.mapSize).tiles.map(t=>t.id));
     assert.deepEqual(Object.keys(state.board),map.tiles.map(t=>t.id));
     for(const seat of [0,1]){
       const view=campaignView(state,seat);

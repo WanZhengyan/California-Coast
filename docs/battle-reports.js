@@ -15,6 +15,7 @@ export function prepareBattle(state, attacker, target, result, details = {}) {
   const source = combatant(details.attackerKind ?? (attacker.seat == null ? 'wild' : 'unit'), attacker, result.attackerHpAfter);
   const victim = combatant(result.defenderType, target, result.defenderHpAfterHit);
   const outcome = details.outcome ?? (result.capture ? 'captured' : result.defeated ? 'destroyed' : 'hit');
+  const siege=details.siegeStage ? {siegeStage:details.siegeStage,cityName:details.cityName,citySeat:details.citySeat} : {};
   const witnesses = [];
   for (let seat = 0; seat < state.players.length; seat++) {
     const visible = getVisibleTiles(state, seat);
@@ -26,7 +27,7 @@ export function prepareBattle(state, attacker, target, result, details = {}) {
     if (Array.isArray(state.spectatorReports)) {
       const id=(state.spectatorReports.at(-1)?.id || 0)+1;
       state.spectatorReports=[...state.spectatorReports.slice(1-historyLimit),{id,round:state.round,
-        attacker:source,target:victim,outcome,damage:result.damage,retaliation:result.retaliation,
+        attacker:source,target:victim,outcome,...siege,damage:result.damage,retaliation:result.retaliation,
         attackerLost:Boolean(result.attackerDefeated),targetLost:Boolean(result.defeated)}];
     }
     const journals = [...(state.battleReports || [])];
@@ -40,7 +41,7 @@ export function prepareBattle(state, attacker, target, result, details = {}) {
       const previous = journals[seat] || [];
       const report = {
         id:(previous.at(-1)?.id ?? 0) + 1, round:state.round,
-        attacker:observedAttacker, target:victim,
+        attacker:observedAttacker, target:victim,...siege,
         damage:result.damage, retaliation:sawOrigin ? result.retaliation : null, outcome,
         attackerLost:sawOrigin && Boolean(result.attackerDefeated), targetLost:Boolean(result.defeated)
       };

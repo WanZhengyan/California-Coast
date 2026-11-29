@@ -2,9 +2,11 @@
 
 ## v7.4.0 — Barracks, navigation and war support
 
+- The playable map opens onto a bounded landscape surround. Fresh capitals and Settlers start at least five hexes from the chart edge. The tutorial begins in East Los Angeles.
+- Visible city plates show numeric health. At 1 HP a city with armed defenders holds until those defenders fall. A stronger, healthier garrison improves city defense and melee retaliation. Keeping a captured city preserves its developed parcels. Quick recaptures preserve residents and territory. The new owner waits three harvests before city repairs resume at 20 HP per harvest. Field upgrades restore up to 50 HP. Mutual Aid Pacts supplies a city with two stored food when it actually repairs.
 - Every claimed parcel belongs to one city. Construction, border growth, citizen jobs and resource supply use that city's territory.
 - Founding and retaining a conquered city use a city slot. The four era bases are 5, 7, 9 and 11. One technology and one civic in each era can each add a permanent slot.
-- After a successful siege the attacker chooses whether to keep or raze the city. Keeping halves its population and can release naturally grown land. Razing restores neutral terrain and reduces gold and influence income for three harvests.
+- After a successful siege the attacker chooses whether to keep or raze the city. A first occupation halves its population and can release undeveloped, naturally grown land. Razing restores neutral terrain and reduces gold and influence income for three harvests.
 - Each city after the first adds 10% of base cost to buildings and wonders. Buying remaining production costs 4, 6, 8 or 10 gold per point across the four eras.
 - Completed buildings and improvements fill their map hex in both relief and flat views. Each site has its own silhouette, and its foundation retains the original terrain. Selecting the tile identifies both the site and its terrain.
 - Settlers require five residents to train or buy. The production card shows the requirement before either action. Deployment uses one resident. Older orders retain their progress while the city grows.
