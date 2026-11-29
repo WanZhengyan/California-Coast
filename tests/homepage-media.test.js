@@ -64,8 +64,16 @@ test('each project introduction connects play, its player guide and the other la
 });
 
 test('the public game name and design credits agree on the homepage and project pages', () => {
-  assert.match(readmes[0], /^# California Coast$/m);
-  assert.match(readmes[1], /^# 加州海岸/m);
+  // The banner is the heading on GitHub. Its alt text names the project in each language.
+  const banner = './media/california-coast-banner.webp';
+  const headingNames = ['California Coast', '加州海岸（California Coast）'];
+  for (const [language, readme] of readmes.entries()) {
+    const firstBlock = readme.split('\n\n')[0];
+    const screenshot = './docs/art/developed-hexes' + (language ? '-zh' : '') + '.webp';
+    assert.ok(readme.includes('](' + screenshot + ')](' + screenshot + ')'), 'Missing full-size campaign preview');
+    assert.equal(firstBlock, '# ![' + headingNames[language] + '](' + banner + ')');
+  }
+  assert.ok(existsSync(new URL(isPages ? banner : 'california-coast-banner.webp', guideDir)));
   const title = homepage.match(/<title\b[^>]*>[\s\S]*?<\/title>/)[0];
   assert.ok(title.includes('California Coast') && attribute(title, 'data-zh').includes('加州海岸'));
   assert.equal(attribute(homepage.match(/<meta property="og:site_name"[^>]+>/)[0], 'content'), 'California Coast');
@@ -117,7 +125,6 @@ test('each homepage screen opens its full capture and matches the player guide i
         const map = './docs/' + url.slice(2).split('?')[0];
         const detail = map.replace('turn-orders', 'turn-orders-detail');
         assert.ok(playerGuides[language].includes('](' + detail + ')](' + map + ')'));
-        assert.ok(readmes[language].includes(map), 'Missing opening map in ' + readmeNames[language]);
         assert.ok(existsSync(new URL(url.replace('turn-orders', 'turn-orders-detail'), site)));
       }
     }

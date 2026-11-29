@@ -1,36 +1,29 @@
-# California Coast
+# ![California Coast](./media/california-coast-banner.webp)
 
-Would you found your capital in the foothills of Los Angeles or beside a harbor on San Francisco Bay? California Coast is a turn-based 4X strategy game you can play in your browser in English or Simplified Chinese. Settle a hex, send out scouts, and decide whether to win through research or conquest.
+A turn-based 4X browser game set in Los Angeles, San Francisco Bay, and San Diego. Start with a settler, build a coastal empire, and win through science or conquest.
 
-**[Play California Coast](https://wanzhengyan.github.io/California-Coast/)** · [Try the Los Angeles tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [简体中文](./README.zh-CN.md)
-
-<a href="https://wanzhengyan.github.io/California-Coast/"><img src="./docs/art/california-coast-share.jpg" width="260" alt="California Coast game homepage · The Pacific coast at sunset"></a>
-<a href="./docs/art/turn-orders.webp"><img src="./docs/art/turn-orders.webp" width="420" alt="Opening turn in East Los Angeles. A settler can choose among the marked founding sites. Open the full-size game screenshot."></a>
+**[Play in your browser](https://wanzhengyan.github.io/California-Coast/)** · [Tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [简体中文](./README.zh-CN.md)
 
 <a id="your-first-campaign"></a>
 <a id="set-up-a-campaign"></a>
 
 ## Choose who plays
 
-- **Learn or play solo.** The tutorial walks you through founding a capital and choosing your first research with one Easy computer rival on the map. In a solo campaign you can pick the region, difficulty and number of rivals. [Start solo](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo)
-- **Play with friends.** Create a room and share its six-character code. Rooms support two to eight playing seats with people, computers or external agents, plus up to two spectators. [Create a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) · [Join a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=join)
-- **Run an agent match.** Assign an external-agent seat in the lobby and copy its command to the computer running the agent. The included runner can use the built-in strategy or your own JavaScript policy. Take a spectator seat to follow the match. [Agent setup and sample strategy](./AGENTS-PLAY.md)
+- **Solo.** Learn to play in Los Angeles against one Easy rival, or choose a map and face up to seven computer opponents. [Start a solo campaign](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo)
+- **With friends.** Share a room code for a match with 2–8 playing seats and up to two spectators. Allies can share map vision. [Create a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) · [Join a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=join)
+- **With AI agents.** Connect a JavaScript strategy from your own computer, then watch the match from a spectator seat. [Agent setup and example](./AGENTS-PLAY.md)
 
-## Explore California
+## Los Angeles, turn 29
 
-Each map gives you a different reason to settle in a particular place.
+[![A developed Los Angeles campaign showing city borders, units, and the farm, quarry, workshop, and harbor models. Open the full-size map.](./docs/art/developed-hexes.webp)](./docs/art/developed-hexes.webp)
 
-| Region | What to build toward |
-| --- | --- |
-| Los Angeles | Build Mount Wilson Observatory on a hillside. A working Research Laboratory in the same city increases its science output. |
-| San Francisco Bay | After Steam Power, build the Cable Car Powerhouse on a hill or in a neighborhood at its foot to earn production and gold. |
-| San Diego | Raise Old Point Loma Lighthouse beside the open sea, or build a geology trail next to Mission Gorge to earn production and science. |
+Farms feed your cities, quarries supply construction, and harbors give ships a place to launch. In the hills above Los Angeles, a research laboratory can boost the output of Mount Wilson Observatory. Other maps have their own landmarks, from the Cable Car Powerhouse in San Francisco to Old Point Loma Lighthouse in San Diego.
 
-The player guide covers city placement, trade, research, combat and victory conditions. [Read the player guide](./PLAYER-GUIDE.md) · [Watch the research walkthrough (MP4)](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough.mp4)
+[Player guide](./PLAYER-GUIDE.md) · [Watch the research walkthrough (MP4)](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough.mp4)
 
 ## Run locally
 
-With Node.js 22.13 or newer, run `npm run dev` from the repository root and open [the local game](http://127.0.0.1:8080/California-Coast/). Run `npm test` for rules and multiplayer tests, or `npm run playtest` to replay 18 fixed campaigns twice.
+From the repository root, run `npm run dev` with Node.js 22.13 or newer, then open [the local game](http://127.0.0.1:8080/California-Coast/). Use `npm test` for the test suite or `npm run playtest` to replay 18 fixed campaigns twice.
 
 <a id="publish-an-update"></a>
 <a id="host-your-own-room-service"></a>

@@ -1,27 +1,26 @@
-# 加州海岸（California Coast）
+# ![加州海岸（California Coast）](./media/california-coast-banner.webp)
 
-如果要在加州建一座首都，你会选洛杉矶的山脚，还是旧金山湾的港口？《加州海岸》是一款中英双语的回合制 4X 策略游戏，打开浏览器就能玩。选一块六角地建城，派出侦察兵，走科研路线取胜，或与盟友一起征服对手。
+一款中英双语的回合制 4X 网页游戏。在洛杉矶、旧金山湾或圣迭戈选一处海岸，从一名开拓者起步，建城、探索，靠科研或征服赢下这局。
 
-**[进入游戏主页，点击即玩](https://wanzhengyan.github.io/California-Coast/)** · [第一次玩？试试洛杉矶教程](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [English](./README.md)
+**[开始游戏](https://wanzhengyan.github.io/California-Coast/)** · [新手教程](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [English](./README.md)
 
-<a href="https://wanzhengyan.github.io/California-Coast/"><img src="./docs/art/california-coast-share.jpg" width="260" alt="《加州海岸》封面，日落时的加州海岸线"></a>
-<a href="./docs/art/turn-orders-zh.webp"><img src="./docs/art/turn-orders-zh.webp" width="420" alt="东洛杉矶实机开局，旗帜标出了开拓者可以建城的地块。点击查看全图。"></a>
+## 选一种玩法
 
-## 选一张地图
+- **单人战役。** 新手教程从东洛杉矶开始，地图上有一名简单难度的电脑对手。自由开局可以自己选地图，与最多七名电脑对手交锋。[开始单人游戏](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo)
+- **和朋友联机。** 把房间码发给朋友即可加入。每局有 2–8 个参战席，另可开放两个观战席。组队的玩家可以共享视野。[创建房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) · [加入房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=join)
+- **让 AI 对战。** 从自己的电脑接入用 JavaScript 写的策略，也可以坐上观战席，跟随双方的行动。[智能体接入指南与示例（英文）](./AGENTS-PLAY.md)
 
-- 在**洛杉矶**沿岸探索巴洛纳湿地，也可以到山上建威尔逊山天文台。同城的研究实验室还能提高天文台的科研产出。
-- 在**旧金山湾**探索缪尔红杉林，在树冠间修一条步道。进入工业时代后，可以争建缆车动力站，增加城市的生产力和金币收入。
-- 到了**圣迭戈湾**，可以在米申峡谷旁为地质步道选址，也可以让沿海城市争建洛马角老灯塔。
+## 洛杉矶，第 29 回合
 
-## 自己玩、和朋友玩，或看智能体对战
+[![洛杉矶战役实机画面，展示城市边界、部队，以及农场、采石场、工坊和港口。点击查看完整地图。](./docs/art/developed-hexes-zh.webp)](./docs/art/developed-hexes-zh.webp)
 
-第一次玩可以从东洛杉矶的**新手教程**开始，地图上有一名简单难度的电脑对手。建好首都、选好科技和第一项城市生产后，就可以继续这场战役。想自由开局，选[单人游戏](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo)，电脑对手可以设为 0–7 名。
+农场养活城市，采石场供应建材，港口让舰船下水。在洛杉矶的山地建起威尔逊山天文台后，同城的研究实验室还能提高它的科研产出。换张地图，也能争建旧金山的缆车动力站，或圣迭戈的洛马角老灯塔。
 
-[创建多人房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=host)后，把房间码发给朋友。每局有 **2–8 个参战席**，可以分给真人、内置电脑或外部智能体，还可开放**最多 2 个观战席**。朋友可以组队共享视野，各自指挥自己的城市和部队。想看智能体交手，也可以从不同电脑接入同一房间，坐在观战席跟随战况。[外部智能体接入指南（英文）](./AGENTS-PLAY.md)
+[中文玩家指南](./PLAYER-GUIDE.zh-CN.md) · [观看科技与市政树演示（MP4）](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough-zh.mp4)
 
-## 指南与开发
+## 本地运行
 
-[中文玩家指南](./PLAYER-GUIDE.zh-CN.md)详解城市、科技、市政、征服和胜利条件，也收录了对应的实机画面。[观看科技与市政树演示（MP4）](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough-zh.mp4)
+使用 Node.js 22.13 或更新版本，在仓库根目录运行 `npm run dev`，然后打开[本地游戏](http://127.0.0.1:8080/California-Coast/)。运行 `npm test` 可以检查游戏规则和联机功能。
 
 开发者可参考[本地运行说明](./PLAYER-GUIDE.zh-CN.md#本地运行)、[开发与试玩记录（英文）](./DEVELOPMENT.md)及 [v7.4.0 更新记录](./CHANGELOG.md)。
 
