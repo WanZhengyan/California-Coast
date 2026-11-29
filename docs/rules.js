@@ -293,7 +293,7 @@ function isProductive(terrain) {
 export const UNIT_TYPES = {
   settler: {name:"Settler", description:"Founds a new city at least three hexes from another city. Train or buy at " + SETTLER_MIN_POPULATION + " or more residents. One resident leaves when the settler deploys.", era:"frontier", maxHp:60, moves:2, range:0, strength:0, required:14},
   scout: {name:"Scout", era:"frontier", role:"Recon unit", moves:3, maxHp:65, range:1, strength:22, required:7, captures:false,
-    description:"Explores with three movement points and leads field expeditions. Scouts can skirmish but cannot occupy cities, upgrade or choose combat drills."},
+    description:"Scouts have 3 movement points and can lead field expeditions or attack units outside cities. They cannot attack cities, upgrade or choose combat drills."},
   builder: {name:"Builder", era:"frontier", maxHp:60, moves:2, range:0, strength:0, required:9},
   melee: {name:"Militia", era:"frontier", captures:true, upgrade:"riflemen", upgradeCost:10, maxHp:100, moves:2, range:1, strength:42, required:10},
   ranged: {name:"Rangers", era:"frontier", captures:false, upgrade:"artillery", upgradeCost:38, maxHp:80, moves:2, range:2, strength:35, required:12},
@@ -977,7 +977,9 @@ function findRoutes(state,unit,seen=orderSight(state,unit)) {
   }
   return {costs,parents};
 }
-function active(state,unit) { return unit && seatMayOrder(state,unit.seat) && unit.moves>0; }
+function active(state,unit) {
+  return unit && seatMayOrder(state,unit.seat) && unit.moves>0 && !state.players[unit.seat]?.pendingCapture;
+}
 export function getMovePath(state,unitId,target) {
   const unit=unitOrNull(state,unitId);
   if (!active(state,unit) || target===unit.tile) return [];
@@ -1130,19 +1132,50 @@ export function getCityGarrison(state,city) {
   const bonus=Math.round(power*.3);
   return {unit:guard,defense:bonus,retaliation:bonus};
 }
+// A ground formation may reach the far bank with two movement points.
+// All other attacks use the formation's printed hex range.
+function attackRangeBlocker(unit,tile,range,crossings){
+  if(hexDistance(unit.tile,tile)<=range)return '';
+  if(crossings?.some(bridge=>bridge.to===tile))
+    return unit.moves>=2?'':'This bridge attack needs 2 movement points.';
+  return 'The city is outside this unit’s attack range.';
+}
+function siegeCrossings(state,unit){
+  return UNIT_TYPES[unit.type].captures ? getMap(state).bridgesByTile?.[unit.tile] : undefined;
+}
+function siegeBlocker(state,unit,city){
+  if(city.occupiedBy!=null)return 'This city is awaiting an occupation decision.';
+  const def=UNIT_TYPES[unit.type];
+  if(!def.range)return 'This unit has no attack.';
+  if(unit.type==='scout')return 'Scouts can fight in the field but cannot attack cities.';
+  if(!def.captures && city.hp<=1 && !getCityGarrison(state,city))
+    return 'The city is at 1 HP with no armed garrison. Use a ground melee unit to occupy it.';
+  return '';
+}
+export function getCityAttackBlocker(state,unitId,cityId){
+  const unit=unitOrNull(state,unitId);
+  if(!unit || (state.intel && state.intel.seat!==unit.seat))return 'Choose one of your units.';
+  if(state.phase!=='playing')return 'The campaign has ended.';
+  if(!seatMayOrder(state,unit.seat))return 'Wait for your turn.';
+  if(state.players[unit.seat]?.pendingCapture)return 'Decide whether to keep or raze the occupied city first.';
+  if(!(unit.moves>0))return 'This unit has spent its movement for the turn.';
+  const city=cityOrNull(state,cityId),sight=orderSight(state,unit);
+  if(!city || (sight && !sight.has(city.tile)))return 'Bring the city into sight with a friendly unit or city.';
+  if(sameTeam(state,unit.seat,city.seat))return 'This city belongs to your team.';
+  return siegeBlocker(state,unit,city) || attackRangeBlocker(unit,city.tile,UNIT_TYPES[unit.type].range,siegeCrossings(state,unit));
+}
 function attackTargets(state,unit,sight) {
   const range=UNIT_TYPES[unit.type].range;
   if (!range) return [];
-  // A land melee unit can contest a defended end of a bridge with a full crossing order.
   if(sight===undefined)sight=orderSight(state,unit);
-  const crossings=UNIT_TYPES[unit.type].captures && unit.moves>=2 && getMap(state).bridgesByTile?.[unit.tile];
-  const inRange=tile=>(!sight || sight.has(tile)) && (hexDistance(unit.tile,tile)<=range || crossings && crossings.some(bridge=>bridge.to===tile));
+  const crossings=siegeCrossings(state,unit);
+  const inRange=tile=>(!sight || sight.has(tile)) && !attackRangeBlocker(unit,tile,range,crossings);
   const hostileTowns=state.cities.filter(c=>!sameTeam(state,c.seat,unit.seat));
   const cityTiles=new Set(hostileTowns.map(c=>c.tile));
   const occupied=state.units.filter(u=>!cityTiles.has(u.tile) && !sameTeam(state,u.seat,unit.seat) && inRange(u.tile)).map(u=>u.tile);
-  const cities=hostileTowns.filter(c=>c.occupiedBy==null && inRange(c.tile) && (UNIT_TYPES[unit.type].captures || c.hp>1 || getCityGarrison(state,c))).map(c=>c.tile);
+  const cities=hostileTowns.filter(c=>inRange(c.tile) && !siegeBlocker(state,unit,c)).map(c=>c.tile);
   const wilds=[...(state.barbarians?.camps||[]),...(state.barbarians?.parties||[])].filter(t=>!cityTiles.has(t.tile) && inRange(t.tile) && (t.type!=="camp" || unit.type!=="scout" && (t.hp>1 || UNIT_TYPES[unit.type].captures)));
-  return [...new Set([...occupied,...(unit.type==='scout'?[]:cities),...wilds.map(p=>p.tile)])];
+  return [...new Set([...occupied,...cities,...wilds.map(p=>p.tile)])];
 }
 export function getUpgradePlans(state,unitId,seat) {
   const unit=unitOrNull(state,unitId);
@@ -1751,7 +1784,7 @@ export function getBatteryTargets(state,seat,cityId) {
 }
 
 export function combatPreview(state, unitId, target) {
-  if(state.intel) return state.intel.forecasts?.[unitId]?.[target] ?? null;
+  if(state.intel) return state.players[state.intel.seat]?.pendingCapture ? null : state.intel.forecasts?.[unitId]?.[target] ?? null;
   return calculateCombatPreview(state,unitId,target);
 }
 

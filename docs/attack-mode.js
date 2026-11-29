@@ -32,6 +32,17 @@ export function garrisonImpact(unit,cityDamage,captured) {
 
 export const captureOrderHint='Finish the capture with a ground unit such as Militia.';
 
+export function combatOutcome(forecast,defender,attackerDefinition) {
+  if(forecast.defenderType==='wild' && defender.type==='camp' && forecast.defeated)
+    return 'Clearing the camp adds 12 capital to your treasury.';
+  if(forecast.capture)return 'Your unit will occupy the city. You will then choose whether to keep or raze it.';
+  if(forecast.attackerDefeated && forecast.defeated)return 'Both units will fall.';
+  if(forecast.attackerDefeated)return 'Your unit will fall in this attack.';
+  if(forecast.defeated)return 'The defending unit will fall.';
+  if(forecast.defenderType==='city' && !attackerDefinition.captures)return captureOrderHint;
+  return 'Both sides will hold their positions.';
+}
+
 export function cityAttackHint(forecast,definition,city) {
   if(!city)return '';
   if(forecast.siegeStage==='garrison'){

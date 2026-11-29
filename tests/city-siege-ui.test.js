@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {citySiegeReadout} from '../docs/city-siege-ui.js';
-import {cityAttackHint} from '../docs/attack-mode.js';
+import {cityAttackHint,combatOutcome} from '../docs/attack-mode.js';
 import {captureDecisionBody} from '../docs/capture-decision-ui.js';
 import {translate} from '../docs/i18n.js';
 
@@ -34,4 +34,16 @@ test('the disposition preview describes protection on recapture and the new thre
     const html=captureDecisionBody(report,'Coast',lang);
     assert.match(html,a);assert.match(html,b);
   }
+});
+
+test('a city bombardment always renders a translated outcome for archers and ships',()=>{
+  const f={defenderType:'city',capture:false,defeated:false,attackerDefeated:false};
+  for(const unit of [{range:2,captures:false},{range:1,domain:'sea',captures:false}]){
+    const message=combatOutcome(f,city,unit);
+    assert.match(message,/ground unit/);
+    assert.match(translate(message,'zh-CN'),/[一-龥]/);
+  }
+  assert.match(combatOutcome(f,city,{captures:true}),/hold/);
+  const capture=combatOutcome({...f,capture:true},city,{captures:true});
+  assert.match(translate(capture,'zh-CN'),/占领/);
 });

@@ -128,3 +128,15 @@ test('a dense army still leaves a tappable HP number on a breached city at the m
   const model={cityTiles:new Set([town.tile]),attackTiles:[town.tile],moveTiles:[]};
   assert.equal(cityLabelAt([mark],(l+r)/2,(t+b)/2,null,model),town.tile);
 });
+
+test('overview pins, compact health meters and the topmost overlapping plate select the city that was painted',()=>{
+  const first={city:city('8,7'),x:80,y:100,radius:6,health:'25/100'};
+  const second={city:city('10,7'),x:160,y:100,radius:3.5,health:'1/100'};
+  const model={cityTiles:new Set([first.city.tile,second.city.tile]),moveTiles:[],attackTiles:[]};
+  assert.equal(cityLabelAt([first],80,100,null,model),first.city.tile);
+  assert.equal(cityLabelAt([first],88,110,null,model),first.city.tile);
+  assert.equal(cityLabelAt([first],91,110,null,model),null);
+  assert.equal(cityLabelAt([first],80,100,null,{...model,fog:{visible:new Set()}}),null);
+  const shared=[72,94,109,114];
+  assert.equal(cityLabelAt([{...first,box:shared},{...second,hpBox:shared}],80,100,null,model),second.city.tile);
+});

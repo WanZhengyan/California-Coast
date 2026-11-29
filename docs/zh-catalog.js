@@ -1344,7 +1344,7 @@ Generates 4 science per turn for research. Requires an Academy.|每回合提供 
 Crossbows against infantry · +8 damage|弩兵攻击步兵 · 伤害 +8
 Corvette against a warship · +10 damage|护卫舰攻击军舰 · 伤害 +10
 Anti-armor fire · +20 damage|反装甲射击 · 伤害 +20
-Explores with three movement points and leads field expeditions. Scouts can skirmish but cannot occupy cities, upgrade or choose combat drills.|侦察兵有 3 点移动力，可带队进行野外考察和小规模战斗，无法占领城市、升级兵种或接受战斗训练。
+Scouts have 3 movement points and can lead field expeditions or attack units outside cities. They cannot attack cities, upgrade or choose combat drills.|侦察兵有 3 点移动力，可以带队进行野外考察，也可以攻击城外单位。侦察兵无法攻城、升级兵种或接受战斗训练。
 Rifle Company|步枪连
 Field Artillery|野战炮兵
 Armored Column|装甲纵队
@@ -1993,4 +1993,18 @@ A wagon depot needs a local Shop, 18 gold and an unassigned depot charter.|本�
 Grading needs Public Works, the quoted gold and an ungraded corridor.|请先通过「公共工程」，选择尚未整修的商路，并备足整修所需的金币。
 Choose a charted corridor and cancel any previous food line.|请选择已探明的商路。如果已有粮食救济线，请先取消。
 There is no standing food line to cancel.|目前没有可取消的常设粮食救济线。
+`);
+
+section(`
+Your unit will occupy the city. You will then choose whether to keep or raze it.|你的部队将占领这座城市。随后请选择保留或夷平。
+Preview city attack|预览攻城
+Choose a highlighted enemy target.|请选择红色高亮的敌方目标。
+Bring the city into sight with a friendly unit or city.|请让己方单位或城市取得这座城市的视野。
+This city belongs to your team.|这座城市属于己方阵营。
+This city is awaiting an occupation decision.|占领方正在决定是否保留这座城市。
+This unit has no attack.|该单位没有攻击能力。
+Scouts can fight in the field but cannot attack cities.|侦察兵可以在野外作战，但无法攻城。
+This bridge attack needs 2 movement points.|跨桥攻击需要 2 点移动力。
+The city is outside this unit’s attack range.|这座城市超出了该单位的攻击范围。
+The city is at 1 HP with no armed garrison. Use a ground melee unit to occupy it.|这座城市只剩 1 点生命，且没有作战驻军。请用可占城的地面近战单位进入城市。
 `);

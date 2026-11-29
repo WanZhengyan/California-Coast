@@ -9,10 +9,16 @@ export function boxesOverlap(a,b,gap=0) {
 
 export function cityLabelAt(marks,x,y,underlying,model) {
   if(model.cityLabelPicking===false)return null;
-  const mark=marks.find(mark=>{const box=mark.box || mark.hpBox;return box && x>=box[0] && x<=box[2] && y>=box[1] && y<=box[3];});
+  const contains=box=>box && x>=box[0] && x<=box[2] && y>=box[1] && y<=box[3];
+  // The last plate was painted on top. A crowded overview may expose only
+  // the city pin and the small health meter directly underneath it.
+  const plate=marks.findLast(mark=>contains(mark.box || mark.hpBox));
+  const mark=plate || marks.findLast(m=>
+    (Math.abs(x-m.x)<=m.radius+1 && Math.abs(y-m.y)<=m.radius+1) ||
+    (m.health && !m.box && !m.hpBox && Math.abs(x-m.x)<=10 && y>=m.y+m.radius+1 && y<=m.y+m.radius+6));
   const tile=mark?.city.tile;
-  if(!model.cityTiles.has(tile) || (model.fog && !model.fog.visible.has(tile)))return null;
-  if(model.attackTiles.includes(tile))return tile;
+  if(!mark || !model.cityTiles.has(tile) || (model.fog && !model.fog.visible.has(tile)))return null;
+  if(!plate || model.attackTiles.includes(tile))return tile;
   return model.moveTiles.includes(underlying) || model.attackTiles.includes(underlying) ? null : tile;
 }
 

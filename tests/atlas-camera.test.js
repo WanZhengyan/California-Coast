@@ -441,3 +441,27 @@ test('a shoreline locality gives a displayed resource badge room in both project
     assert.deepEqual(label().point,plain.point);
   }
 });
+
+test('a city pin and its highlighted hex stay targetable through garrisons and nearby figures',t=>{
+  const h=harness(t),tile='3,3',neighbor='4,4';
+  const city={id:'port',seat:1,tile,name:'Occupied port',hp:100,maxHp:120,buildings:[]};
+  const guard={id:'garrison',seat:1,type:'melee',tile,hp:65,maxHp:100};
+  const other={...guard,id:'nearby',tile:neighbor};
+  const west={...guard,id:'work-crew',type:'builder',tile:'3,4'};
+  const state={cities:[city],units:[guard,other,west],players:[{},{}],attackTiles:[tile]};
+  h.atlas.update(state);h.atlas.focus(tile,true);
+  const [x,y]=pos(3,3);
+  for(const relief of [true,false]){
+    h.atlas.setReliefView(relief);h.flush();
+    const pin=h.project(x,y),edge=h.project(x+19,y+22);
+    assert.equal(h.underlying(...edge),tile);
+    h.click(...pin);assert.deepEqual(h.selected.at(-1).slice(0,3),[tile,undefined,true],'painted pin targets its city');
+    h.click(...edge);assert.deepEqual(h.selected.at(-1).slice(0,3),[tile,undefined,true],'city interior takes precedence over an adjacent figure');
+    const badge=h.calls.find(call=>call.kind==='text' && call.text==='B');
+    if(relief)assert.equal(h.underlying(...badge.point),tile,'the adjacent shield projects onto the city');
+    h.click(...badge.point);assert.deepEqual(h.selected.at(-1).slice(0,2),[west.tile,west.id]);
+    h.atlas.update({attackTiles:[],cityLabelPicking:false});h.flush();
+    h.click(...edge);assert.equal(h.selected.at(-1)[1],other.id,'that point also intersects the neighboring miniature');
+    h.atlas.update({attackTiles:[tile],cityLabelPicking:true});h.flush();
+  }
+});

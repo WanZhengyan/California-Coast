@@ -2,6 +2,7 @@
 
 ## v7.4.0 — Barracks, navigation and war support
 
+- Ranged and naval units can open the city combat forecast again. A city can be targeted from its hex, emblem, health bar or the attacker’s orders. A blocked siege keeps the attacker selected and explains why the order is unavailable.
 - Ocean and bay names now sit within charted water. The map leaves a name off when the available space would cut through its lettering.
 - The selected resource tile previews its improvement's yields and goods, with separate details for the citizen's job and for deliveries to its city.
 - An army or navy can pillage an enemy installation in wartime. It loses its yields and operating services until its city pays gold or commits production to repairs. Damage and partially completed repairs survive a reload.
