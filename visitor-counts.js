@@ -1,3 +1,4 @@
+import {configuredApiOrigin} from './api-origin.js';
 // IndexedDB serializes read/write transactions on the same store, including
 // two tabs that first visit together. The random ID stays on this origin.
 export function browserVisitorId(factory) {
@@ -57,7 +58,7 @@ const words = {
 };
 
 function installVisitorCounts(element) {
-  const origin = document.querySelector('meta[name="civitas-api-origin"]')?.content.trim() || location.origin;
+  const origin = configuredApiOrigin() || location.origin;
   const endpoint = new URL("/api/visits", origin).href;
   let identity;
   try { identity = browserVisitorId(window.indexedDB); }

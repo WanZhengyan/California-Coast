@@ -1,3 +1,4 @@
+import {configuredApiOrigin} from './api-origin.js';
 import {cityCenterProject} from './fortifications.js';
 import {siteEventText} from './site-orders-ui.js';
 import {governorCaptureOrder} from './city-capture.js';
@@ -186,8 +187,8 @@ function updateSetupRegion() {
   const map = choosingMap ? getMap(room?.mapId || selectedMap,room?.mapSize || selectedSize) : null;
   const art = './art/' + (regionArtwork[map?.id] || 'california-coast') + '.webp';
   if (picture.getAttribute('src') !== art) picture.setAttribute('src',art);
-  document.getElementById('setup-region-label').textContent = translate(map ? 'Campaign map' : 'California campaigns');
-  document.getElementById('setup-region-name').textContent = translate(map?.name || (modal==='about'?'Pacific coast':'California coast'));
+  document.getElementById('setup-region-label').textContent = translate('Campaign map');
+  document.getElementById('setup-region-name').textContent = translate(map?.name || 'Pacific coast');
   for (const [id,value] of [['setup-region-coordinates',map?.coordinates],['setup-region-summary',map?.description]]) {
     const field = document.getElementById(id);
     field.textContent = translate(value || '');
@@ -367,7 +368,7 @@ async function requestRoom({ op, code, revision, auth, ...payload }) {
   try {
     const query = isGet ? '?' + new URLSearchParams({code,lobby:'unified', ...(revision !== undefined && {revision}),
       ...(document.hidden && spectating() && {background:1})}) : '';
-    const externalOrigin = document.querySelector?.('meta[name="civitas-api-origin"]')?.content.trim();
+    const externalOrigin = configuredApiOrigin();
     const endpoint = externalOrigin ? new URL('/api/room' + query, externalOrigin).href : '/api/room' + query;
     const response = await fetch(endpoint, {
       method: isGet ? 'GET' : 'POST', cache: 'no-store', signal: controller.signal,
@@ -915,7 +916,7 @@ function seatReadiness(seat) {
 function agentInvitations(players,code,readyCheck) {
   const agents=players.filter(p=>p.controller==='agent');
   if(!agents.length)return '';
-  const origin=document.querySelector?.('meta[name="civitas-api-origin"]')?.content.trim() || location.origin;
+  const origin=configuredApiOrigin() || location.origin;
   const server=origin==='https://angel-basin-civilization.gifteddream3.chatgpt.site'?'':" --server '"+new URL(origin).origin.replaceAll("'","'\\''")+"'";
   const commands=agents.map((_,i)=>{
     const command='node scripts/room-agent.mjs '+code+' --name Agent-'+String.fromCharCode(65+i)+server;
@@ -1332,7 +1333,7 @@ function content() {
     const archived=campaignSave(selectedMap,'standard');
     const classic=archived?'<section class="solo-classic-save"><h3>Classic campaign</h3>'+
       muted(campaignSummary(getMap(archived),'standard'))+actions(button('load-classic','Resume classic map'))+'</section>':'';
-    return {kicker:'California campaigns', title:'Solo game setup',
+    return {kicker:translate('California Coast'), title:'Solo game setup',
       body:savedCampaignCard(saved,true)+classic+'<section class="solo-new-setup"><h3>New campaign settings</h3>'+
         rivalPicker(selectedRivals)+(selectedRivals ? difficultyField(selectedDifficulty) : '')+modePicker('soloVictoryMode',selectedMode,selectedRivals===0)+civilizationPicker('soloCivilization',selectedCivilization)+compareCivilizations()+sizePicker(selectedMap,selectedSize)+
         mapPicker(selectedMap,false,selectedSize)+actions(button('start-configured',saved?'Start new campaign':'Start campaign','primary'))+
@@ -1347,7 +1348,7 @@ function content() {
       muted(soloSettingsSummary(selectedRivals,selectedMode,selectedDifficulty)+' · <span>'+civilizationName(selectedCivilization)+'</span>')+'</section>'+
       desc('Starting over replaces the solo save for this region and size.')+
       actions(button('campaign-atlas','Edit settings'),button('restart','Replace and start','primary'))};
-  return {kicker:'Command center', title:'Game menu', body:actions(
+  return {kicker:translate('California Coast'), title:'Game menu', body:actions(
     button('multiplayer', room ? 'Multiplayer room' : 'Play with friends', 'primary'),button('standings',state?.victoryMode?'Victory progress':'Faction standings'),button('log','Event log'),
     state?.phase==='playing' ? button('advisors',getLanguage()==='zh-CN'?'顾问团':'Advisors') : '',
     button('help','Field guide'), button('about',getLanguage()==='zh-CN'?'关于':'About'), button('gazetteer',getLanguage()==='zh-CN'?'加州地名志':'California gazetteer'), button('supplies','Supply ledger'), mode==='solo' && tutorial ? button('restart-tutorial','Restart tutorial') : '', button('title-screen','Return to website'), mode === 'solo' ? button('campaign-atlas','Solo game setup') : button('to-solo','Return to solo'))};

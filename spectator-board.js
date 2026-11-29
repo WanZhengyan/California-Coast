@@ -200,6 +200,9 @@ function button(cls,text,act) {
 export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   const header=make('header','watch-header'), identity=make('div','watch-heading');
   const kicker=make('p','watch-kicker'), title=make('h1'), turn=make('span','watch-round');
+  const brand=make('span','watch-brand'), land=make('span'), coast=make('i','brand-coast'), context=make('span');
+  brand.append(land,coast);
+  kicker.append(brand,context);
   identity.append(kicker,title);
   title.setAttribute('aria-live','polite');
   const language=button('watch-button','',()=>setLanguage(getLanguage()==='en'?'zh-CN':'en'));
@@ -337,7 +340,9 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     const {room,roomStatus}=last,locale=lang(),state=displayed(),event=playback.current?.event;
     const active=event && Number.isInteger(event.seat) ? {...state,phase:'playing',round:event.round,turn:event.seat,teamPhase:null} : state;
     const status=spectatorStatus(active,room,locale);
-    write(kicker,copy('watching',locale)+' · '+translate(getMap(state).shortName,locale)+' · '+copy('room',locale)+' '+room.code);
+    write(land,locale==='zh-CN'?'加州':'California ');
+    write(coast,translate('Coast',locale));
+    write(context,copy('watching',locale)+' · '+translate(getMap(state).shortName,locale)+' · '+copy('room',locale)+' '+room.code);
     write(title,status.heading);
     const phase=roomStatus ? copy('online',locale) : !featureTile && state.phase!=='finished' && performance.now()<holdUntil ? copy('handoff',locale) : '';
     write(turn,[locale==='zh-CN'?'第 '+active.round+' 回合':'Round '+active.round,phase].filter(Boolean).join(' · '));
