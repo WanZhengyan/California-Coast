@@ -6,7 +6,26 @@ import {trainingTranslations} from './combat-training.js';
 import {positionTranslations} from './field-position.js';
 import {serviceTranslations} from './unit-service-copy.js';
 export const catalog = new Map();
+for(let number=1;number<=8;number++){
+  section(`
+Play in seat ${number}|加入 ${number} 号参战席
+Watch from seat ${number}|加入 ${number} 号观战席
+Switch to player seat ${number}|换至 ${number} 号参战席
+Switch to spectator seat ${number}|换至 ${number} 号观战席
+Playing in seat ${number}|当前在 ${number} 号参战席
+Watching from seat ${number}|当前在 ${number} 号观战席
+`);
+}
 section(`
+Choose your seat|选择你的席位
+Change your seat|更换席位
+Hosting from the lobby|你正在大厅主持房间
+In the lobby|你正在大厅等候
+No other seats are open.|目前没有其他空闲席位。
+Open human seats|待入座的玩家席
+Agents to connect|待接入的智能体
+Players not ready|已入座但未准备
+The game starts automatically eight seconds after everyone is ready.|全员就绪后，游戏将在 8 秒后自动开始。
 Take player seat|在此参战
 That player seat is unavailable.|这个参战席位已不可用。
 That spectator seat is unavailable.|这个观战席位已不可用。
