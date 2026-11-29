@@ -1,6 +1,7 @@
 import {formationLogText} from './unit-service-copy.js';
 import {createAtlas} from './atlas.js';
 import {describeBattle} from './battle-history.js';
+import {mapIdentification,mapFeatureText} from './map-identification.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {getLanguage,setLanguage,translate} from './i18n.js';
 import {canAdjustWatchSpeed} from './room-turn.js';
@@ -149,11 +150,14 @@ export function spectatorInspection(state,id,locale) {
   const tile=getMap(state).byId[id];
   if(!tile)return '';
   const city=state.cities.find(c=>c.tile===id), zh=locale==='zh-CN';
-  const entries=[translate(city?.name || tile.name,locale),id];
-  const owner=state.board?.[id]?.owner;
+  const identity=mapIdentification(state,tile);
+  if(!identity)return '';
+  const title=city && city.name!==tile.name ? city.name : translate(tile.name,locale);
+  const entries=[title,id,translate(identity.surface,locale),...identity.features.map(feature=>mapFeatureText(feature,locale))];
+  const owner=state.board?.[id]?.visibleBuildingSeat ?? state.board?.[id]?.owner ?? state.cities.find(c=>c.portTile===id)?.seat;
   const faction=CIVILIZATIONS[state.players[owner]?.faction];
   if(faction)entries.push(translate('Controlled by',locale)+(zh?'：':' ')+translate(faction.name,locale));
-  else if(owner===null)entries.push(translate(tile.terrain==='ocean'?'Open water':'Unclaimed land',locale));
+  else if(owner==null && state.board?.[id]?.owner===null)entries.push(translate(tile.terrain==='ocean'?'Open water':'Unclaimed land',locale));
   const health=piece=>piece.hp+' / '+piece.maxHp+(zh?' 生命':' HP');
   if(city)entries.push(zh?city.population+' 人口':'Population '+city.population,health(city));
   for(const unit of state.units.filter(u=>u.tile===id))

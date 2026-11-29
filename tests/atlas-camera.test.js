@@ -337,3 +337,30 @@ test('each stacked miniature has its own clickable shield in both projections an
   h.atlas.update({...state,intel:{seat:1,visible:known.filter(id=>id!==tile),explored:known}});h.flush();
   assert.ok(!h.calls.some(c=>c.kind==='text' && ['M','B'].includes(c.text)),'a remembered tile reveals neither formation');
 });
+
+test('both live atlases replace an occupied parcel, suppress its resource pin and reuse the raster while the footprint is unchanged',t=>{
+  const h=harness(t),id='3,3',tile=h.tiles.find(t=>t.id===id);
+  const fog={seat:0,visible:[id],explored:[id]};
+  const pin=()=>h.calls.filter(c=>c.kind==='fill' && c.ink==='#173137').length;
+  const raster=()=>h.calls.find(c=>c.kind==='image').args[0];
+  const foundation=()=>h.calls.some(c=>c.kind==='rect' && c.ink==='#b7ad76');
+  const terrain={owner:0,level:2,resource:'grain'};
+  for(const relief of [true,false]){
+    h.atlas.setReliefView(relief);
+    const state={tiles:h.tiles,board:{[id]:terrain},cities:[],units:[],players:[],intel:fog,showResources:true};
+    h.atlas.update(state);h.atlas.focus(tile.id,true);h.flush();
+    const empty=raster();
+    assert.equal(pin(),1);
+    assert.equal(foundation(),false);
+    const developed={...state,board:{[id]:{...terrain,improvement:'farm'}}};
+    h.atlas.update(developed);h.flush();
+    const built=raster();
+    assert.notEqual(built,empty);assert.equal(pin(),0);assert.equal(foundation(),true);
+    h.atlas.update({...developed,board:{[id]:{...terrain,improvement:'orchard'}}});h.flush();
+    assert.equal(raster(),built);assert.equal(pin(),0);
+    h.atlas.update({selectedId:id});h.flush();
+    assert.equal(raster(),built);
+    h.atlas.update({...developed,intel:{seat:0,visible:[],explored:[id]},board:{[id]:{owner:null,resource:'grain'}}});h.flush();
+    assert.notEqual(raster(),built);assert.equal(pin(),1);assert.equal(foundation(),false);
+  }
+});

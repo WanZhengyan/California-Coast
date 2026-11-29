@@ -2,6 +2,7 @@
 
 ## v7.4.0 — Barracks, navigation and war support
 
+- Completed buildings and improvements fill their map hex in both relief and flat views. Each site has its own silhouette, and its foundation retains the original terrain. Selecting the tile identifies both the site and its terrain.
 - Settlers require five residents to train or buy. The production card shows the requirement before either action. Deployment uses one resident. Older orders retain their progress while the city grows.
 - Select **Assets** beside gold to compare current civilization asset value with gross economic output per turn. The account itemizes cities, infrastructure, formations, stored goods and recurring yields.
 - Computer and external-agent seats can assign ordinary work to up to eight cities together. Simultaneous city completions share a spectator highlight. Unit moves, attacks and city batteries remain separate.

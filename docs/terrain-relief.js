@@ -1,3 +1,4 @@
+import {clipUnoccupiedScenery} from './site-foundations.js';
 import {W,H,dX,dY,pos,adjacent,idFor,chartExtent} from './hex-survey.js';
 
 // This is an orthographic, lit terrain mesh painted into a cached atlas.  Keep
@@ -347,7 +348,7 @@ export function reliefRasterLayout(tiles){
   return {left,top,width,height,margin,resolution};
 }
 
-export function renderReliefAtlas(tiles,map,landmarkTiles=[],paintLandmark){
+export function renderReliefAtlas(tiles,map,landmarkTiles=[],paintLandmark,clearedTiles){
   // Passing explored tiles is intentional. Hidden terrain is never consulted,
   // and the cropped raster keeps the opening sharp even on the Epic map.
   const source=tiles.length?tiles:[{q:0,r:0,id:'0,0',terrain:'ocean'}];
@@ -355,14 +356,14 @@ export function renderReliefAtlas(tiles,map,landmarkTiles=[],paintLandmark){
   const buffer=typeof OffscreenCanvas==='function'?new OffscreenCanvas(Math.ceil(width*resolution),Math.ceil(height*resolution)):document.createElement('canvas');
   buffer.width=Math.ceil(width*resolution);buffer.height=Math.ceil(height*resolution);
   const g=buffer.getContext('2d');g.scale(resolution,resolution);g.translate(-left,-top);
-  const known=new Map(tiles.map(tile=>[tile.id,tile])),landmarks=new Map(landmarkTiles.filter(t=>known.has(t.id)).map(t=>[t.id,t]));
+  const known=new Map(tiles.map(tile=>[tile.id,tile])),landmarks=new Map(landmarkTiles.filter(t=>known.has(t.id)&&!clearedTiles?.has(t.id)).map(t=>[t.id,t]));
   const ordered=[...tiles].sort((a,b)=>a.r-b.r||a.q-b.q);
+  const exposed=clearedTiles?.size?ordered.filter(tile=>!clearedTiles.has(tile.id)):ordered;
   // Water details are behind every elevated land face. Sorting mesh faces
   // globally prevents a southern flat tile from cutting off a taller ridge.
   for(const tile of ordered)if(tile.terrain==='ocean'||tile.waterway){
     const water=tile.waterway?[49,132,145]:regionStyle(map.id).colors.ocean||COLORS.ocean;
     flat(g,hexPoints(tile),color(water,.97+hash(tile.q,tile.r,8)*.04));
-    seaDetails(g,tile,known);
   }
   // Opaque soil underneath every triangle prevents antialiased mesh seams
   // from appearing as a dense triangular grid on otherwise level ground.
@@ -371,12 +372,14 @@ export function renderReliefAtlas(tiles,map,landmarkTiles=[],paintLandmark){
     const base=regionStyle(map.id).colors[tile.terrain]||COLORS[tile.terrain]||COLORS.plains;
     flat(g,hexPoints(tile),color(base,flatLight));
   }
-  const faces=ordered.flatMap(tile=>groundFaces(tile,map.id));
+  g.save();clipUnoccupiedScenery(g,known,clearedTiles,left,top,width,height);
+  for(const tile of exposed)if(tile.terrain==='ocean'||tile.waterway)seaDetails(g,tile,known);
+  const faces=exposed.flatMap(tile=>groundFaces(tile,map.id));
   faces.sort((a,b)=>a.depth-b.depth);
   for(const face of faces)facet(g,face.points,face.material,face.boost,face.softness);
-  for(const tile of ordered)groundMarks(g,tile);
-  coastBanks(g,ordered,known);roads(g,map,known);
-  const scene=ordered.flatMap(tile=>reliefScenery(tile,map.id,landmarks.has(tile.id)));
+  for(const tile of exposed)groundMarks(g,tile);
+  coastBanks(g,exposed,known);roads(g,map,known);
+  const scene=exposed.flatMap(tile=>reliefScenery(tile,map.id,landmarks.has(tile.id)));
   for(const tile of landmarks.values())if(paintLandmark){
     const [x,y]=pos(tile.q,tile.r);scene.push({x,y,z:0,height:20,width:14,kind:'landmark',tile,depth:reliefDepth([x,y,10])});
   }
@@ -389,6 +392,7 @@ export function renderReliefAtlas(tiles,map,landmarkTiles=[],paintLandmark){
     const {x,y}=p;g.save();g.translate(x,y);g.scale(1,1/RELIEF_PITCH);g.translate(-x,-y);
     paintLandmark(g,p.tile,x,y);g.restore();
   }
+  g.restore();
   if(typeof buffer.transferToImageBitmap==='function')return {buffer:buffer.transferToImageBitmap(),margin,resolution,left,top};
   return {buffer,margin,resolution,left,top};
 }

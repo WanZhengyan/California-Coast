@@ -64,6 +64,12 @@ A direct claim also takes 4 gold and one border order. Natural expansion remains
 
 Two world wonders give cities different reasons to compete for a site. The **California Aqueduct** adds 2 housing and up to 3 food from working farms and orchards. Build the **Hollywood Bowl** on a hill for 3 culture per turn. While that city holds a festival, it earns another 3 culture and 2 influence per turn. Each wonder can be completed once per campaign.
 
+## Reading buildings on the map
+
+A finished building or improvement fills its hex. Rows of trees mark an orchard, stepped cuts mark a quarry, and the exposed foundation shows the underlying terrain. Select a tile to see both names. If several buildings share the city center, the map shows the latest municipal addition beside city hall. Select the center to see every building there. The map below comes from turn 29 of a Los Angeles campaign. The key shows four sites at a larger scale.
+
+[![Los Angeles campaign map with a visual key to the farm, quarry, workshop and harbor](./docs/art/developed-hexes.webp)](./docs/art/developed-hexes.webp)
+
 ## Build beside a natural wonder
 
 Scout the coast of Los Angeles for the **Ballona Wetlands**. A citizen working land next to the marsh earns 1 extra food and 1 extra science each harvest. Adopt **Irrigation Districts** and a city near the wetlands can build a boardwalk for another 2 food and 2 culture per turn. All three regions have three discoverable landscapes, each with its own project.
