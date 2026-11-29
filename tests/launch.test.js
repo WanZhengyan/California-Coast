@@ -5,7 +5,7 @@ import {newSolo,restoreSolo,soloSlotKey} from '../docs/solo-saves.js';
 import {CAMPAIGN_SIZES} from '../docs/maps.js';
 import {getMap} from '../docs/rules.js';
 
-const home='https://wanzhengyan.github.io/Civilization-CA/';
+const home='https://wanzhengyan.github.io/California-Coast/';
 test('reading the title never starts solo or connects to an earlier private room',()=>{
   assert.deepEqual(launchDestination(home,false,{}),{screen:'home'});
   assert.deepEqual(launchDestination(home,true,{ABC123:'saved-seat'}),{screen:'home'});

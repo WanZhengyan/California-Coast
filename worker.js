@@ -7,7 +7,7 @@ export default {
     const path = new URL(request.url).pathname;
     if (path === "/api/visits") return handleVisitsHTTP(request, env.DB, env.PROJECT_ORIGIN);
     if (path !== "/api/room") {
-      return new Response("Civilization CA · room service", {status:404});
+      return new Response("California Coast · room service", {status:404});
     }
     return handleRoomHTTP(request, env.DB, env.PROJECT_ORIGIN, task => ctx.waitUntil(task));
   }

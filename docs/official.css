@@ -33,9 +33,8 @@ section[id] { scroll-margin-top: 1.5rem; }
   display: flex; align-items: center; gap: clamp(1rem, 3vw, 3.5rem);
 }
 .wordmark, .foot-brand { font: 500 1.55rem/1 var(--serif); letter-spacing: -.05em; }
-.wordmark { display: inline-flex; gap: .32rem; align-items: center; white-space: nowrap; text-decoration: none; margin-right: auto; }
-.wordmark img { margin-right: .43rem; }
-.wordmark span, .foot-brand i { color: var(--gold); font-style: normal; }
+.wordmark { display: inline-flex; gap: .75rem; align-items: center; white-space: nowrap; text-decoration: none; margin-right: auto; }
+.wordmark i, .foot-brand i { color: var(--gold); font-style: normal; }
 .mast nav { display: flex; align-items: center; gap: clamp(.9rem, 2.2vw, 2.3rem); }
 .mast nav a { padding-block: .55rem; text-decoration: none; font-size: .94rem; }
 .mast nav a:hover { text-decoration: underline; }
@@ -113,6 +112,7 @@ h2 { font-size: clamp(2.35rem, 4.25vw, 4.1rem); letter-spacing: -.047em; }
 .foot-credit p, .foot-notice p { color: #d2d6cc; font-size: .94rem; line-height: 1.65; }
 .foot-credit p { margin-top: .45rem; }
 .foot-notice { flex: 1 1 32rem; max-width: 76ch; }
+.foot-notice h2 { margin: 0 0 .45rem; color: #f0ebdd; font-size: 1rem; }
 .foot-notice nav { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; margin-top: .8rem; }
 .foot a { font-size: .94rem; }
 

@@ -132,11 +132,11 @@ const memory=new WeakMap();
 const attributes=['aria-label','placeholder','title','alt'];
 const blocked='[translate="no"],script,style,textarea,code';
 let observer;
-function applyValue(node,key,raw,setter) {
+function applyValue(node,key,raw,setter,zhOverride) {
   const values=memory.get(node) || {};
   const previous=values[key];
   const english=previous && raw===previous.output ? previous.source : raw;
-  const output=translate(english);
+  const output=language==='zh-CN' && zhOverride!=null ? zhOverride : translate(english);
   if (raw!==output) setter(output);
   if (output!==english || previous) {
     values[key]={source:english,output};
@@ -154,7 +154,7 @@ function translateTree(node){
   if(!node || !node.isConnected) return;
   if(node.nodeType===3){
     if(node.parentElement?.closest(blocked)) return;
-    applyValue(node,'text',node.data,v=>{node.data=v;});
+    applyValue(node,'text',node.data,v=>{node.data=v;},node.parentElement?.dataset?.zh);
     return;
   }
   if(node.nodeType!==1 || node.closest(blocked) || node.namespaceURI==='http://www.w3.org/2000/svg') return;

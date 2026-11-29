@@ -7,7 +7,7 @@ import {parseArgs} from 'node:util';
 import {playRoomAgent} from '../docs/agent-client.js';
 
 const usage = [
-  'Join a Civilization CA room and play one external-agent seat.',
+  'Join a California Coast room and play one external-agent seat.',
   'Usage: node scripts/room-agent.mjs ROOMCODE --name NAME [options]',
   '',
   '  --strategy FILE   JavaScript module exporting chooseAction(view, context).',

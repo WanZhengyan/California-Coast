@@ -97,7 +97,7 @@ async function openPage(address,storage,entryState=null) {
 }
 
 test('an occupied slot resumes its original campaign, confirms only a replacement, and preserves other slots',async()=>{
-  const base='https://example.test/Civilization-CA/game.html';
+  const base='https://example.test/California-Coast/game.html';
   const storage=new Map();
   // Unmodified 6.1.0 engine, seed 417005, three seats, six full rounds of end orders.
   const fixture=readFileSync(new URL('./fixtures/solo-6.1-la-round-7.json.gz',import.meta.url));
@@ -181,7 +181,7 @@ test('an occupied slot resumes its original campaign, confirms only a replacemen
 });
 
 test('a player can search the official field guide, open a topic, and return to the official home',async()=>{
-  const page=await openPage('https://example.test/Civilization-CA/game.html?setup=guide',new Map());
+  const page=await openPage('https://example.test/California-Coast/game.html?setup=guide',new Map());
   const input=page.dialog.querySelector('#guide-query'),results=page.dialog.querySelector('#guide-results');
   input.value='影响力';
   input.dispatchEvent(new Event('input'));
@@ -190,11 +190,11 @@ test('a player can search the official field guide, open a topic, and return to 
   assert.match(page.dialog.innerHTML,/aria-selected="true" data-act="guide-influence"/);
   assert.equal(page.dialog.querySelector('[data-guide-target="topic-0"]').scrolled,true);
   page.click('back');
-  assert.equal(page.location.pathname,'/Civilization-CA/');
+  assert.equal(page.location.pathname,'/California-Coast/');
 });
 
 test('the guide and standings use the chosen target and a practice finish reports the score earned',async()=>{
-  const link='https://example.test/Civilization-CA/game.html#campaign';
+  const link='https://example.test/California-Coast/game.html#campaign';
   const active=createGame([{name:'You'},{bot:true},{bot:true}],'la',{legacyVictory:true,scoreTarget:150});
   delete active.victoryMode;
   const page=await openPage(link,new Map([[SOLO_KEY,JSON.stringify(active)]]));
@@ -220,7 +220,7 @@ test('team standings keep other seats’ scores private during play and explain 
   const game=createGame([{name:'West'},{bot:true},{name:'友军'},{bot:true}],'la',{seed:417005,teams:[0,1,0,1]});
   delete game.victoryMode;
   game.players.forEach((p,i)=>{p.score=[75,65,55,65][i];});
-  const link='https://example.test/Civilization-CA/game.html#campaign';
+  const link='https://example.test/California-Coast/game.html#campaign';
   const saved=()=>new Map([[SOLO_KEY,JSON.stringify(game)]]);
   const active=await openPage(link,saved());
   active.Game.open('standings');
@@ -239,7 +239,7 @@ test('team standings keep other seats’ scores private during play and explain 
 });
 
 test('the tutorial uses one independent slot across a deep link, reload, restart and return to ordinary solo play',async()=>{
-  const base='https://example.test/Civilization-CA/game.html';
+  const base='https://example.test/California-Coast/game.html';
   const existing=newSolo('la','large',0);
   const regionalKey=soloSlotKey('la','large');
   const ordinary=JSON.stringify(existing);
@@ -283,7 +283,7 @@ test('the tutorial uses one independent slot across a deep link, reload, restart
   resumed.Game.open('menu');
   resumed.click('title-screen');
   assert.equal(resumed.location.hash,'');
-  assert.equal(resumed.location.pathname,'/Civilization-CA/');
+  assert.equal(resumed.location.pathname,'/California-Coast/');
   resumed=await openPage(base+'?setup=tutorial',storage);
   assert.equal(resumed.view.tutorialId,restartedId);
   resumed.Game.open('campaign-atlas');
@@ -305,7 +305,7 @@ test('reopening a tutorial saved during the Easy turn finishes that turn once an
   slot.progress={collapsed:true};
   const storage=new Map([[TUTORIAL_KEY,JSON.stringify(slot)]]);
   t.mock.timers.enable({apis:['setTimeout']});
-  const page=await openPage('https://example.test/Civilization-CA/game.html#tutorial',storage);
+  const page=await openPage('https://example.test/California-Coast/game.html#tutorial',storage);
   assert.equal(page.view.busy,true);
   for(let orders=0;page.view.busy && orders<192;orders++){
     t.mock.timers.tick(80);
@@ -327,7 +327,7 @@ test('a solo governor assigns five city queues together and resumes on the human
   state=applyAction(state,0,{type:'end'});
   const storage=new Map([[SOLO_KEY,JSON.stringify(state)]]);
   t.mock.timers.enable({apis:['setTimeout']});
-  const page=await openPage('https://example.test/Civilization-CA/game.html#campaign',storage);
+  const page=await openPage('https://example.test/California-Coast/game.html#campaign',storage);
   let groupedCityCount=0;
   for(let tick=0;page.view.busy && tick<32;tick++){
     t.mock.timers.tick(80);
@@ -349,7 +349,7 @@ test('a solo governor assigns five city queues together and resumes on the human
 });
 
 test('two tabs running different regions can each reload their own latest solo turn',async()=>{
-  const base='https://example.test/Civilization-CA/game.html',storage=new Map();
+  const base='https://example.test/California-Coast/game.html',storage=new Map();
   const la=await openPage(base+'?setup=solo&region=la',storage);
   la.select('rivals',0);la.click('start-configured');
   assert.equal(storage.has(soloSlotKey('la','large')),false,'one active map uses one full storage record');
@@ -372,7 +372,7 @@ test('two tabs running different regions can each reload their own latest solo t
 });
 
 test('a missing map-slot allocation cannot prevent updates to an existing active save',async()=>{
-  const base='https://example.test/Civilization-CA/game.html',storage=new Map();
+  const base='https://example.test/California-Coast/game.html',storage=new Map();
   const page=await openPage(base+'?setup=solo&region=sd',storage);
   page.select('rivals',0);page.click('start-configured');
   storage.set(SOLO_KEY+'.multiple-maps','1');
@@ -386,7 +386,7 @@ test('a missing map-slot allocation cannot prevent updates to an existing active
 });
 
 test('official setup remains on its region after refresh and browser Back from a new campaign', async()=>{
-  const base='https://example.test/Civilization-CA/game.html';
+  const base='https://example.test/California-Coast/game.html';
   const storage=new Map();
   const page=await openPage(base+'?setup=solo&region=sf',storage);
   assert.equal(page.dialog.presentation,'page');
@@ -408,7 +408,7 @@ test('official setup remains on its region after refresh and browser Back from a
   assert.equal(game.dialog.presentation,'overlay');
 });
 test('About opens from a saved campaign or directly and credits leave the campaign in place',async()=>{
-  const base='https://example.test/Civilization-CA/game.html';
+  const base='https://example.test/California-Coast/game.html';
   const saved=JSON.stringify(newSolo('sd','standard',1));
   const storage=new Map([[SOLO_KEY,saved]]);
   const page=await openPage(base+'#campaign',storage);
@@ -416,6 +416,7 @@ test('About opens from a saved campaign or directly and credits leave the campai
   page.click('about');
   assert.equal(page.dialog.presentation,'overlay');
   assert.match(page.dialog.innerHTML,/<h2[^>]*>About<\/h2>/);
+  assert.match(page.dialog.innerHTML,/<div class="modal-kicker">California Coast<\/div>/);
   assert.match(page.dialog.innerHTML,/Andrej Karpathy’s USACiv/);
   assert.match(page.dialog.innerHTML,/Created with ChatGPT/);
   assert.match(page.dialog.innerHTML,/href="\.\/asset-credits\.html#en" target="_blank" rel="noopener"/);
@@ -431,7 +432,7 @@ test('About opens from a saved campaign or directly and credits leave the campai
 });
 
 test('the same setup links work on extensionless Sites routes and plain GitHub pages',async()=>{
-  for (const path of ['/game','/Civilization-CA/game.html']) {
+  for (const path of ['/game','/California-Coast/game.html']) {
     const url='https://example.test'+path;
     const store=new Map();
     const entry=await openPage(url,store);
@@ -467,7 +468,7 @@ test('an observer watches four remote agents ready up and the board opens after 
     return fixture.fetch(url,options);
   });
   t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
-  const url='https://example.test/Civilization-CA/game.html';
+  const url='https://example.test/California-Coast/game.html';
   const tabData=new Map();
   const previousSession=globalThis.sessionStorage;
   globalThis.sessionStorage={getItem:key=>tabData.get(key)??null,setItem:(key,v)=>tabData.set(key,v),removeItem:key=>tabData.delete(key)};
@@ -483,6 +484,11 @@ test('an observer watches four remote agents ready up and the board opens after 
   const code=page.location.searchParams.get('room');
   assert.deepEqual(sent[0].spectatorSeats,[true,true]);
   assert.equal(sent[0].hostRole,'organizer');
+  page.click('show-link');
+  assert.ok(page.dialog.innerHTML.includes('data-invite-link readonly value="'+url+'?room='+code+'"'));
+  page.click('copy-watch');
+  await until(()=>page.dialog.innerHTML.includes('data-invite-link readonly value="'+url+'?room='+code+'&amp;watch=1"'),'spectator link uses the current campaign path');
+  page.click('show-link');
   const firstLobby=page.dialog.innerHTML;
   assert.match(firstLobby,/data-act="start" disabled aria-describedby="lobby-start-status"/);
   assert.match(firstLobby,/<span>Agents to connect<\/span> · 4/);
@@ -564,7 +570,7 @@ test('a computer-only lobby waits for its host to open a spectator seat, take it
   const fixture=roomFixture(t);
   t.mock.method(globalThis,'fetch',(url,options)=>fixture.fetch(url,options));
   t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
-  const page=await openPage('https://example.test/Civilization-CA/game.html?setup=host',new Map());
+  const page=await openPage('https://example.test/California-Coast/game.html?setup=host',new Map());
   const available=(action)=>page.dialog.innerHTML.includes('data-act="'+action+'"') && !page.dialog.innerHTML.includes('data-act="'+action+'" disabled');
   page.select('seat-kind-0','bot');
   page.select('seat-kind-1','bot');
@@ -617,7 +623,7 @@ test('a visiting spectator can watch a computer-only lobby but cannot start its 
   const host=await fixture.call('POST',{op:'create',hostRole:'organizer',name:'Host',
     seats:[{kind:'bot',team:0},{kind:'bot',team:1}],spectatorSeats:[true,true]},null,201);
   const code=host.room.code;
-  const guest=await openPage('https://example.test/Civilization-CA/game.html?room='+code,new Map());
+  const guest=await openPage('https://example.test/California-Coast/game.html?room='+code,new Map());
   guest.submit({name:'Viewer',code});
   await until(()=>guest.dialog.innerHTML.includes('data-act="seat-spectator-0"') && !guest.dialog.innerHTML.includes('data-act="seat-spectator-0" disabled'),'visitor can take an open spectator seat');
   guest.click('seat-spectator-0');
@@ -641,7 +647,7 @@ test('the playing host controls only their own readiness and can cancel the lobb
     return fixture.fetch(url,options);
   });
   t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
-  const page=await openPage('https://example.test/Civilization-CA/game.html?setup=host',new Map());
+  const page=await openPage('https://example.test/California-Coast/game.html?setup=host',new Map());
   page.select('roomSeatCount','3');
   page.select('seat-kind-2','bot');
   page.toggle('spectatorSeat-0',true);
@@ -681,7 +687,7 @@ test('the playing host controls only their own readiness and can cancel the lobb
   assert.equal(page.dialog.open,false);
   assert.equal(page.view.room.watchSpeed,undefined);
   await page.Game.setWatchSpeed(2);
-  const viewer=await openPage('https://example.test/Civilization-CA/game.html?room='+code+'&watch=1',new Map());
+  const viewer=await openPage('https://example.test/California-Coast/game.html?room='+code+'&watch=1',new Map());
   viewer.submit({name:'Audience',code});
   await until(()=>viewer.view?.spectating && !viewer.view.busy,'spectator can watch the mixed human campaign');
   assert.equal(viewer.view.room.watchSpeed,undefined);
@@ -697,7 +703,7 @@ test('the same room member can switch player and spectator seats before launch a
   t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
   const host=await fixture.call('POST',{op:'create',hostRole:'organizer',name:'Host',
     seats:[{kind:'human',team:0},{kind:'agent',team:1},{kind:'human',team:2}],spectatorSeats:[true,false]},null,201);
-  const code=host.room.code, storage=new Map(), url='https://example.test/Civilization-CA/game.html?room='+code;
+  const code=host.room.code, storage=new Map(), url='https://example.test/California-Coast/game.html?room='+code;
   const page=await openPage(url,storage);
   assert.doesNotMatch(page.dialog.innerHTML,/data-act="tab-watch"|name="joinCivilization"/);
   page.submit({name:'Guest',code});
@@ -743,7 +749,7 @@ test('opening an old lobby preserves the host seat and lets a new guest choose a
   t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
   const host=await fixture.call('POST',{op:'create',name:'Host',seats:[{kind:'human',team:0},{kind:'human',team:1}]},null,201);
   const code=host.room.code, storage=new Map();
-  const page=await openPage('https://example.test/Civilization-CA/game.html?room='+code,storage);
+  const page=await openPage('https://example.test/California-Coast/game.html?room='+code,storage);
   page.submit({name:'Guest',code});
   await until(()=>page.dialog.innerHTML.includes('data-act="seat-player-1"') && !page.dialog.innerHTML.includes('data-act="seat-player-1" disabled'),'guest can choose the vacant seat in the upgraded room');
   assert.doesNotMatch(page.dialog.innerHTML,/data-act="seat-player-0"|data-act="seat-visitor"|data-act="ready-up"|data-act="start"/);
@@ -768,7 +774,7 @@ test('a visitor can take the next slot in an upgraded flexible lobby without req
   const code=host.room.code;
   const {room}=await fixture.call('POST',{op:'ready',code,ready:true,revision:host.room.revision},host.token);
   assert.equal(room.you,0);
-  const guest=await openPage('https://example.test/Civilization-CA/game.html?room='+code,new Map());
+  const guest=await openPage('https://example.test/California-Coast/game.html?room='+code,new Map());
   guest.submit({name:'Second player',code});
   await until(()=>guest.dialog.innerHTML.includes('data-act="seat-player-1"') && !guest.dialog.innerHTML.includes('data-act="seat-player-1" disabled'),'show optional second seat');
   assert.match(guest.dialog.innerHTML,/<span>Players ready<\/span> · 1 \/ 2/);
@@ -794,7 +800,7 @@ test('a spectator can change and receive the room-wide speed through the normal 
   const watch=(await fixture.call('POST',{code,op:'chooseSeat',role:'spectator',seat:0,revision:host.room.revision},host.token)).room;
   const ready=(await fixture.call('POST',{code,op:'ready',ready:true,revision:watch.revision},host.token)).room;
   await fixture.call('POST',{code,op:'start',revision:ready.revision},host.token);
-  const guest=await openPage('https://example.test/Civilization-CA/game.html?room='+code+'&watch=1',new Map());
+  const guest=await openPage('https://example.test/California-Coast/game.html?room='+code+'&watch=1',new Map());
   guest.submit({code,name:'Second viewer'});
   await until(()=>guest.view?.room?.watchSpeed===1 && !guest.view.busy,'ordinary speed is shown on first joining');
   const before=writes.length;
@@ -833,7 +839,7 @@ test('a neutral guest sees only the live lobby until seated and loses the board 
   const unseated=(await fixture.call('POST',{code,op:'chooseSeat',role:'visitor',revision:started.revision},host.token)).room;
   assert.equal(unseated.game,null,'organizing a live game does not grant the public map');
   const storage=new Map();
-  const guest=await openPage('https://example.test/Civilization-CA/game.html?room='+code,storage);
+  const guest=await openPage('https://example.test/California-Coast/game.html?room='+code,storage);
   guest.submit({code,name:'Visiting viewer'});
   await until(()=>guest.dialog.innerHTML.includes('data-act="seat-spectator-0"'),'visitor may choose a gallery in a running room');
   assert.equal(guest.view,undefined);

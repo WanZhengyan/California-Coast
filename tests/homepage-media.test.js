@@ -40,6 +40,20 @@ test('the homepage, campaign setup and README guides identify the same release',
   assert.ok(notes.match(/^## .+$/m)[0].startsWith('## ' + release + ' '));
 });
 
+test('the public game name and design credits agree on the homepage and project pages', () => {
+  assert.match(readmes[0], /^# California Coast$/m);
+  assert.match(readmes[1], /^# 加州海岸/m);
+  const title = homepage.match(/<title\b[^>]*>[\s\S]*?<\/title>/)[0];
+  assert.ok(title.includes('California Coast') && attribute(title, 'data-zh').includes('加州海岸'));
+  assert.equal(attribute(homepage.match(/<meta property="og:site_name"[^>]+>/)[0], 'content'), 'California Coast');
+  const footer = homepage.match(/<footer\b[\s\S]*?<\/footer>/)[0];
+  for (const notice of [footer, ...readmes]) {
+    for (const credit of ['USACiv', 'Andrej Karpathy', 'Firaxis Games', '2K', 'Take-Two Interactive Software, Inc.', 'Sid Meier’s Civilization', 'ChatGPT']) {
+      assert.ok(notice.includes(credit), 'Missing project credit: ' + credit);
+    }
+  }
+});
+
 test('showcase media, including social previews and both languages, use release-neutral links', () => {
   const references = homepage.matchAll(/(?:href|src|content|poster)="([^"]+\.(?:webp|mp4|jpe?g|png)(?:\?[^"]*)?)"/gi);
   for (const [, url] of references) assert.doesNotMatch(url, /(?:^|[\/_.?=-])v?\d+\.\d+|[\/_-]v\d+/i, url);

@@ -25,9 +25,9 @@ test('both multiplayer entry routes load the same content-addressed room modules
     const [path,revision]=url.split('?asset=');
     const hash=createHash('sha256').update(readFileSync(new URL(path,shell))).digest('hex').slice(0,12);
     assert.equal(revision,hash,path+' changed; run node scripts/publish-pages.mjs --refresh-room-assets');
-    for(const route of ['/Civilization-CA/game.html','/game']){
+    for(const route of ['/California-Coast/game.html','/game']){
       const entry=new URL(route,'https://example.test');
-      const expected=route.endsWith('.html')?'/Civilization-CA/':'/';
+      const expected=route.endsWith('.html')?'/California-Coast/':'/';
       assert.equal(new URL(url,entry).pathname,expected+path.slice(2));
     }
   }

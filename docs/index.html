@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <link rel="canonical" href="https://wanzhengyan.github.io/Civilization-CA/">
+  <link rel="canonical" href="https://wanzhengyan.github.io/California-Coast/">
   <script>
     const entry = new URL(location.href);
     if (entry.hash === "#campaign" || entry.hash === "#tutorial" || entry.searchParams.has("room") || entry.searchParams.has("setup") || entry.searchParams.get("play") === "1") {
@@ -14,16 +14,17 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#15262b">
-  <meta name="description" content="Explore three California regions, discover natural wonders and choose where to build trails, boardwalks and research stations. Play solo or with friends.">
+  <meta name="description" content="Play California Coast, a turn-based strategy game set in Los Angeles, San Francisco Bay and San Diego. Found cities, explore the coast and play solo or with friends.">
   <meta name="civitas-api-origin" content="https://angel-basin-civilization.gifteddream3.chatgpt.site">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Civilization CA | Turn-Based Strategy on the California Coast">
+  <meta property="og:site_name" content="California Coast">
+  <meta property="og:title" content="California Coast | A turn-based strategy game">
   <meta property="og:description" content="Choose a home for your first city, explore California’s natural wonders and decide what your cities will research and build. Play solo or with friends.">
-  <meta property="og:url" content="https://wanzhengyan.github.io/Civilization-CA/">
-  <meta property="og:image" content="https://wanzhengyan.github.io/Civilization-CA/art/turn-orders.webp">
+  <meta property="og:url" content="https://wanzhengyan.github.io/California-Coast/">
+  <meta property="og:image" content="https://wanzhengyan.github.io/California-Coast/art/turn-orders.webp">
   <meta property="og:image:alt" content="A settler choosing a capital site in East Los Angeles.">
   <meta name="twitter:card" content="summary_large_image">
-  <title data-zh="Civilization CA｜加州海岸回合制策略游戏">Civilization CA | Turn-Based Strategy on the California Coast</title>
+  <title data-zh="加州海岸｜回合制策略游戏">California Coast | A turn-based strategy game</title>
   <link rel="icon" href="./favicon.svg">
   <link rel="preload" as="image" href="./art/california-coast.webp">
   <link rel="stylesheet" href="./official.css">
@@ -35,12 +36,12 @@
   <a class="skip" href="#main" data-zh="跳至正文">Skip to content</a>
   <header class="mast">
     <div class="mast-inner">
-      <a class="wordmark" href="./"><img src="./favicon.svg" width="32" height="36" alt="">Civilization <span>CA</span></a>
+      <a class="wordmark" href="./"><img src="./favicon.svg" width="32" height="36" alt=""><span><span data-zh="加州">California </span><i data-zh="海岸">Coast</i></span></a>
       <nav aria-label="Main menu" data-zh-label="主导航">
         <a href="#first-turns" data-zh="玩法">Gameplay</a>
         <a href="#regions" data-zh="选地图">Maps</a>
-        <a href="./game.html?setup=guide&amp;ui=1f873235915e" data-zh="游戏指南">Field guide</a>
-        <a class="version-link" href="https://github.com/WanZhengyan/Civilization-CA/blob/main/CHANGELOG.md" aria-label="Release notes for v7.4.0" data-zh-label="查看 v7.4.0 版本更新">v7.4.0</a>
+        <a href="./game.html?setup=guide&amp;ui=8ac6c5e9ef9e" data-zh="游戏指南">Field guide</a>
+        <a class="version-link" href="https://github.com/WanZhengyan/California-Coast/blob/main/CHANGELOG.md" aria-label="Release notes for v7.4.0" data-zh-label="查看 v7.4.0 版本更新">v7.4.0</a>
       </nav>
       <div class="language" role="group" aria-label="Language" data-zh-label="语言">
         <button type="button" data-language="en" lang="en" aria-pressed="true">EN</button>
@@ -57,15 +58,15 @@
         <h1 id="hero-title"><span data-zh="你的第一座城，">Where will you</span><br><em data-zh="建在哪里？">found your capital?</em></h1>
         <p class="intro" data-zh="在加州海岸建城，派侦察兵翻过山岭，扩大领土，争取比对手先进入下一个时代。">Found a city on the California coast. Send a scout beyond the hills, expand your borders and race your rivals into the next era.</p>
         <nav class="hero-actions" aria-label="Play options" data-zh-label="游戏模式">
-          <a class="button primary tutorial-choice" href="./game.html?setup=tutorial&amp;ui=1f873235915e"><span data-zh="新手教程">Play the tutorial</span><small data-zh="1 名简单对手">1 Easy rival</small></a>
-          <a class="button glass" href="./game.html?setup=solo&amp;ui=1f873235915e" data-zh="单人游戏">Play solo</a>
-          <a class="button glass host-choice" href="./game.html?setup=host&amp;ui=1f873235915e"><span data-zh="多人游戏">Multiplayer</span><small data-zh="创建房间">Create a room</small></a>
+          <a class="button primary tutorial-choice" href="./game.html?setup=tutorial&amp;ui=8ac6c5e9ef9e"><span data-zh="新手教程">Play the tutorial</span><small data-zh="1 名简单对手">1 Easy rival</small></a>
+          <a class="button glass" href="./game.html?setup=solo&amp;ui=8ac6c5e9ef9e" data-zh="单人游戏">Play solo</a>
+          <a class="button glass host-choice" href="./game.html?setup=host&amp;ui=8ac6c5e9ef9e"><span data-zh="多人游戏">Multiplayer</span><small data-zh="创建房间">Create a room</small></a>
         </nav>
         <nav class="return-actions" aria-label="Resume play" data-zh-label="返回上次战局" hidden>
           <a id="continue-campaign" href="./game.html#campaign" data-zh="继续单人战役" hidden>Continue campaign</a>
           <a id="rejoin-room" data-zh="返回上次房间" hidden>Rejoin room</a>
         </nav>
-        <p class="join-shortcut"><span data-zh="已有房间码？">Have a room code?</span> <a href="./game.html?setup=join&amp;ui=1f873235915e" data-zh="加入房间">Join a room</a></p>
+        <p class="join-shortcut"><span data-zh="已有房间码？">Have a room code?</span> <a href="./game.html?setup=join&amp;ui=8ac6c5e9ef9e" data-zh="加入房间">Join a room</a></p>
       </div>
     </section>
 
@@ -134,7 +135,7 @@
       <article id="screen-technology" class="screen-view" data-screen="technology">
         <figure class="game-figure">
           <a href="./art/technology-tree.webp" data-zh-href="./art/technology-tree-zh.webp" aria-label="View the full-size technology tree screenshot" data-zh-label="查看科技树实机大图">
-            <img src="./art/technology-tree.webp" data-zh-src="./art/technology-tree-zh.webp" width="1363" height="936" loading="lazy" alt="Ballistics selected on the technology tree, with two highlighted lines from Field Tactics and Applied Mechanics" data-zh-alt="科技树中选中弹道学，野战战术和应用力学通过亮色连线汇入该项目">
+            <img src="./art/technology-tree.webp" data-zh-src="./art/technology-tree-zh.webp" width="1080" height="990" loading="lazy" alt="Ballistics selected on the technology tree, with two highlighted lines from Field Tactics and Applied Mechanics" data-zh-alt="科技树中选中弹道学，野战战术和应用力学通过亮色连线汇入该项目">
           </a>
         </figure>
         <div class="screen-copy">
@@ -146,7 +147,7 @@
       <article id="screen-civics" class="screen-view" data-screen="civics">
         <figure class="game-figure">
           <a href="./art/civics-tree.webp" data-zh-href="./art/civics-tree-zh.webp" aria-label="View the full-size civics tree screenshot" data-zh-label="查看市政树实机大图">
-            <img src="./art/civics-tree.webp" data-zh-src="./art/civics-tree-zh.webp" width="1363" height="936" loading="lazy" alt="Harbor Commissions selected on the civics tree, showing its Public Works and County Federation prerequisites" data-zh-alt="市政树中选中港务委员会，公共工程和郡县联邦是它的两项直接前置">
+            <img src="./art/civics-tree.webp" data-zh-src="./art/civics-tree-zh.webp" width="1080" height="1075" loading="lazy" alt="Harbor Commissions selected on the civics tree, showing its Public Works and County Federation prerequisites" data-zh-alt="市政树中选中港务委员会，公共工程和郡县联邦是它的两项直接前置">
           </a>
         </figure>
         <div class="screen-copy">
@@ -164,7 +165,7 @@
         <div class="screen-copy">
           <h3 data-zh="选择你的对手">Choose your opponents</h3>
           <p data-zh="选 0 名对手可以独自练习。图中选择了七名简单难度的电脑对手，共八个文明，每名电脑对手开局有一座城市。多人房间最多容纳八名参战者和两名观众。进大厅后，房主和朋友都可以选择空着的参战席或观战席。全员准备好后，房主可立即开局，也可等 8 秒自动开始。纯内置电脑对局由房主入座观战并点「准备就绪」。参战者全是电脑或外部智能体时，观众可选择 1×、2× 或 4× 观看对局。">Choose zero rivals to practice on your own. This setup has seven Easy rivals for eight civilizations in total. Each computer rival starts with one city. Multiplayer rooms have up to eight playing seats and two optional spectator seats. The host and guests pick an open playing or spectator seat in the lobby. Once everyone is ready, the host can start immediately or let the eight-second countdown finish. For an all-computer match, the host takes a spectator seat and presses Ready up. When only computers or external agents are playing, spectators can watch at 1×, 2× or 4×.</p>
-          <a class="map-link" href="./game.html?setup=solo&amp;ui=1f873235915e" data-zh="设置单人战役">Set up a solo campaign</a>
+          <a class="map-link" href="./game.html?setup=solo&amp;ui=8ac6c5e9ef9e" data-zh="设置单人战役">Set up a solo campaign</a>
         </div>
       </article>
       <p class="walkthrough-link"><a href="./film/research-walkthrough.mp4" data-zh-href="./film/research-walkthrough-zh.mp4" data-zh="观看科技与市政树演示（MP4）">Watch the technology and civics walkthrough (MP4)</a></p>
@@ -196,7 +197,7 @@
           <div class="region-copy"><h3 data-zh="洛杉矶盆地">Los Angeles Basin</h3>
             <p data-zh="沿巴洛纳溪寻找入海处的盐沼。通过「灌溉合作区」后，附近的城市可投入 22 点生产力修建巴洛纳湿地栈道，每回合增加 2 点粮食和 2 点文化。">Follow Ballona Creek to the salt marsh near its mouth. Once you adopt Irrigation Districts, a nearby city can spend 22 production on the Ballona Wetlands Boardwalk and gain 2 food and 2 culture each turn.</p>
             <p data-zh="研究「无线电网络」后，可以在合适的山坡附近修建威尔逊山天文台，每次收获提供 8 点科研。本城若有正常运作的研究实验室，天文台的产出增至 10 点。">Radio Networks unlocks Mount Wilson Observatory on a suitable hillside. The observatory earns 8 science per harvest, rising to 10 with a working Research Laboratory in the same city.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=la&amp;ui=1f873235915e" data-zh="设置洛杉矶战役">Set up Los Angeles</a>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=la&amp;ui=8ac6c5e9ef9e" data-zh="设置洛杉矶战役">Set up Los Angeles</a>
           </div>
         </article>
         <article class="region" data-region="sf">
@@ -204,7 +205,7 @@
           <div class="region-copy"><h3 data-zh="旧金山湾">San Francisco Bay</h3>
             <p data-zh="到旧金山湾以北探索缪尔红杉林。通过「公园保护区」后，附近的城市可投入 27 点生产力修建缪尔红杉林树冠步道，每回合增加 3 点文化和 2 点科研。">Explore the redwood groves north of San Francisco. Adopt Park Conservancies to build the Muir Woods Canopy Walk. It costs 27 production and brings the city 3 culture and 2 science each turn.</p>
             <p data-zh="研究「蒸汽动力」后，可在山坡一带修建缆车动力站。每次收获为本城增加 4 点生产力，另有 3 金币。">Steam Power unlocks the Cable Car Powerhouse on or beside a hill. It adds 4 production to its city and earns 3 gold each harvest.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=sf&amp;ui=1f873235915e" data-zh="设置旧金山湾战役">Set up San Francisco Bay</a>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=sf&amp;ui=8ac6c5e9ef9e" data-zh="设置旧金山湾战役">Set up San Francisco Bay</a>
           </div>
         </article>
         <article class="region" data-region="sd">
@@ -212,7 +213,7 @@
           <div class="region-copy"><h3 data-zh="圣迭戈湾">San Diego Bay</h3>
             <p data-zh="沿圣迭戈河向内陆探索米申峡谷。研究「应用力学」后，附近的城市可用 23 点生产力修建米申峡谷地质步道，每回合增加 2 点生产力和 2 点科研。">Follow the San Diego River inland to Mission Gorge. Research Applied Mechanics to unlock the Mission Gorge Geology Trail. The trail costs 23 production and gives the city 2 production and 2 science each turn.</p>
             <p data-zh="沿海城市可以争建洛马角老灯塔。先修建剧院广场，再通过市政「公共广播」，即可争建斯普雷克尔斯管风琴亭，每次收获可获得 7 点文化和 2 金币。">Coastal cities can compete for the Old Point Loma Lighthouse. With a Theatre Square and Public Broadcasting, a city can build the Spreckels Organ Pavilion for 7 culture and 2 gold per harvest.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=sd&amp;ui=1f873235915e" data-zh="设置圣迭戈湾战役">Set up San Diego Bay</a>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=sd&amp;ui=8ac6c5e9ef9e" data-zh="设置圣迭戈湾战役">Set up San Diego Bay</a>
           </div>
         </article>
       </div>
@@ -221,14 +222,15 @@
   <footer class="foot" id="project-notice">
     <div class="page-width">
       <div class="foot-credit">
-        <span class="foot-brand">Civilization <i>CA</i></span>
+        <span class="foot-brand"><span data-zh="加州">California </span><i data-zh="海岸">Coast</i></span>
         <p data-zh="与 ChatGPT 共同制作。">Made together with ChatGPT.</p>
       </div>
       <div class="foot-notice">
+        <h2 data-zh="游戏声明">Game notice</h2>
         <p data-zh="本项目是一款以加州为背景的独立、非官方回合制策略游戏，灵感来自《Sid Meier’s Civilization》系列及 Andrej Karpathy 的 USACiv 项目。本项目与 Firaxis Games、2K、Take-Two Interactive 或 Andrej Karpathy 无隶属、赞助或背书关系。Civilization 和 Sid Meier’s Civilization 为 Take-Two Interactive Software, Inc. 的商标。">This independent, unofficial turn-based strategy game is set in California and draws inspiration from the Sid Meier’s Civilization series and Andrej Karpathy’s USACiv project. This project has no affiliation with, sponsorship from, or endorsement by Firaxis Games, 2K, Take-Two Interactive, or Andrej Karpathy. Civilization and Sid Meier’s Civilization are trademarks of Take-Two Interactive Software, Inc.</p>
         <nav aria-label="Project links" data-zh-label="项目链接">
           <a href="./asset-credits.html#en" data-zh-href="./asset-credits.html#zh" data-zh="素材来源与许可证">Asset sources and licenses</a>
-          <a href="https://github.com/WanZhengyan/Civilization-CA" data-zh="在 GitHub 上查看项目">View project on GitHub</a>
+          <a href="https://github.com/WanZhengyan/California-Coast" data-zh="在 GitHub 上查看项目">View project on GitHub</a>
         </nav>
       </div>
     </div>

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18262b">
-  <title>Asset sources and licenses · 素材来源与许可证 | Civilization CA</title>
+  <title>Asset sources and licenses · 素材来源与许可证 | California Coast／加州海岸</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./official.css">
   <style>
@@ -18,6 +18,8 @@
     .credits .sources { display: flex; flex-wrap: wrap; gap: .25rem 1.4rem; margin-top: .65rem; }
     .credits .sources a, .credits .home { color: #285546; }
     .credits .home { display: inline-block; margin-top: 2rem; }
+    .credits-brand[lang="zh-CN"], body:has(#zh:target) .credits-brand[lang="en"] { display: none; }
+    body:has(#zh:target) .credits-brand[lang="zh-CN"] { display: inline-flex; }
     .credits-lang { display: flex; align-items: center; gap: 1rem; }
     .credits-lang a { padding-block: .55rem; color: #f0ebdd; }
     .credits-lang a:focus-visible, .credits a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
@@ -28,7 +30,8 @@
 <body>
   <header class="mast">
     <div class="mast-inner">
-      <a class="wordmark" href="./"><img src="./favicon.svg" width="32" height="36" alt="">Civilization <span>CA</span></a>
+      <a class="wordmark credits-brand" href="./" lang="en"><img src="./favicon.svg" width="32" height="36" alt=""><span>California <i>Coast</i></span></a>
+      <a class="wordmark credits-brand" href="./" lang="zh-CN"><img src="./favicon.svg" width="32" height="36" alt=""><span>加州<i>海岸</i></span></a>
       <div class="credits-lang" role="navigation" aria-label="Language / 语言">
         <a href="#en" lang="en" hreflang="en">English</a><a href="#zh" lang="zh-CN" hreflang="zh-CN">中文</a>
       </div>
@@ -46,17 +49,17 @@
       <section>
         <h2>地图与地名志</h2>
         <p>游戏代码绘制加州海岸的六边形示意地图。「加州地名志」的人口、土地面积和经济数据来自美国人口普查局 QuickFacts。步道、灯塔、码头和桥梁条目分别列出资料发布机构、统计范围或历史日期，并附上出处。</p>
-        <p class="sources"><a href="https://www.census.gov/quickfacts/">美国人口普查局 QuickFacts</a><a href="https://www.nps.gov/places/fort-point.htm">美国国家公园管理局 · 堡垒角要塞</a><a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/docs/gazetteer-data.js">地名志各条目的来源</a></p>
+        <p class="sources"><a href="https://www.census.gov/quickfacts/">美国人口普查局 QuickFacts</a><a href="https://www.nps.gov/places/fort-point.htm">美国国家公园管理局 · 堡垒角要塞</a><a href="https://github.com/WanZhengyan/California-Coast/blob/main/docs/gazetteer-data.js">地名志各条目的来源</a></p>
       </section>
       <section>
         <h2>项目美术与演示</h2>
         <p>游戏在浏览器中绘制地形、建筑和部队。工业棱堡和一体化防御网的生产面板插画由 AI 为本项目生成。官网指南使用游戏实机截图，玩法演示视频也在游戏中录制。</p>
-        <p class="sources"><a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/docs/atlas.js">地图绘制代码</a><a href="./art/industrialWalls.webp">工业棱堡插画</a><a href="./art/futureWalls.webp">一体化防御网插画</a><a href="https://github.com/WanZhengyan/Civilization-CA/tree/main/docs/art">插画与截图</a><a href="https://github.com/WanZhengyan/Civilization-CA/tree/main/docs/film">演示视频</a></p>
+        <p class="sources"><a href="https://github.com/WanZhengyan/California-Coast/blob/main/docs/atlas.js">地图绘制代码</a><a href="./art/industrialWalls.webp">工业棱堡插画</a><a href="./art/futureWalls.webp">一体化防御网插画</a><a href="https://github.com/WanZhengyan/California-Coast/tree/main/docs/art">插画与截图</a><a href="https://github.com/WanZhengyan/California-Coast/tree/main/docs/film">演示视频</a></p>
       </section>
       <section>
         <h2>战役配乐</h2>
         <p><span lang="en">Pacific Light</span>、<span lang="en">The Trestle</span> 和 <span lang="en">Night Observatory</span> 是为本游戏制作的三首配乐。项目的音频脚本记录了旋律，并合成乐器声音。</p>
-        <p class="sources"><a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/scripts/render-music.py">曲谱与音频合成代码</a><a href="https://github.com/WanZhengyan/Civilization-CA/tree/main/docs/music">配乐文件</a></p>
+        <p class="sources"><a href="https://github.com/WanZhengyan/California-Coast/blob/main/scripts/render-music.py">曲谱与音频合成代码</a><a href="https://github.com/WanZhengyan/California-Coast/tree/main/docs/music">配乐文件</a></p>
       </section>
       <a class="home" href="./">返回游戏首页</a>
     </article>
@@ -71,17 +74,17 @@
       <section>
         <h2>Maps and gazetteer</h2>
         <p>The game draws a schematic hex map of the California coast. The California gazetteer uses U.S. Census Bureau QuickFacts for population, land area and economic figures. Entries for trails, lighthouses, piers and bridges identify the publisher, the scope or historical date, and the underlying source.</p>
-        <p class="sources"><a href="https://www.census.gov/quickfacts/">U.S. Census Bureau QuickFacts</a><a href="https://www.nps.gov/places/fort-point.htm">National Park Service’s Fort Point history</a><a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/docs/gazetteer-data.js">Sources for each gazetteer entry</a></p>
+        <p class="sources"><a href="https://www.census.gov/quickfacts/">U.S. Census Bureau QuickFacts</a><a href="https://www.nps.gov/places/fort-point.htm">National Park Service’s Fort Point history</a><a href="https://github.com/WanZhengyan/California-Coast/blob/main/docs/gazetteer-data.js">Sources for each gazetteer entry</a></p>
       </section>
       <section>
         <h2>Artwork and gameplay footage</h2>
         <p>The game draws terrain, buildings and units in the browser. The project used AI to generate the production illustrations for Industrial bastions and the Integrated defense grid. The website’s guide screenshots and gameplay videos were captured in the game.</p>
-        <p class="sources"><a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/docs/atlas.js">Map renderer</a><a href="./art/industrialWalls.webp">Industrial bastions illustration</a><a href="./art/futureWalls.webp">Integrated defense grid illustration</a><a href="https://github.com/WanZhengyan/Civilization-CA/tree/main/docs/art">Illustrations and screenshots</a><a href="https://github.com/WanZhengyan/Civilization-CA/tree/main/docs/film">Gameplay recordings</a></p>
+        <p class="sources"><a href="https://github.com/WanZhengyan/California-Coast/blob/main/docs/atlas.js">Map renderer</a><a href="./art/industrialWalls.webp">Industrial bastions illustration</a><a href="./art/futureWalls.webp">Integrated defense grid illustration</a><a href="https://github.com/WanZhengyan/California-Coast/tree/main/docs/art">Illustrations and screenshots</a><a href="https://github.com/WanZhengyan/California-Coast/tree/main/docs/film">Gameplay recordings</a></p>
       </section>
       <section>
         <h2>Campaign music</h2>
         <p><i>Pacific Light</i>, <i>The Trestle</i> and <i>Night Observatory</i> were composed for the game. The project’s audio script contains the scores and synthesizes the instruments.</p>
-        <p class="sources"><a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/scripts/render-music.py">Scores and instrument synthesis</a><a href="https://github.com/WanZhengyan/Civilization-CA/tree/main/docs/music">Music files</a></p>
+        <p class="sources"><a href="https://github.com/WanZhengyan/California-Coast/blob/main/scripts/render-music.py">Scores and instrument synthesis</a><a href="https://github.com/WanZhengyan/California-Coast/tree/main/docs/music">Music files</a></p>
       </section>
       <a class="home" href="./">Return to the game homepage</a>
     </article>

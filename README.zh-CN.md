@@ -1,18 +1,20 @@
-# Civilization CA · 加州战役
+# 加州海岸（California Coast）
 
 一款可供 1–8 人游玩的回合制策略游戏。你带领一名开拓者来到加州，选择在哪里建都，然后一步步探索洛杉矶、旧金山湾或圣迭戈湾。沿海城市能修建港口，把船开进内陆水道；擅长科研的城市可以建造大学，缩短通往下一项科技的时间。
 
-**[开始洛杉矶新手教程](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=tutorial)** · [开始单人战役](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) · [创建联机房间](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host)
+**[开始洛杉矶新手教程](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial)** · [开始单人战役](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo) · [创建联机房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=host)
 
-[游戏主页](https://wanzhengyan.github.io/Civilization-CA/) · [v7.4.0 更新记录](./CHANGELOG.md) · [English](./README.md)
+[游戏主页](https://wanzhengyan.github.io/California-Coast/) · [v7.4.0 更新记录](./CHANGELOG.md) · [English](./README.md)
 
-## 设计来源与商标说明
+<a id="设计来源与商标说明"></a>
 
-Civilization CA 是一款以加州为背景的独立、非官方回合制策略游戏。六边形地图、城市生产以及分设科技树和市政树的设计借鉴了席德·梅尔的《文明 VI》。在地图上探索加州地理的设计，灵感来自 Andrej Karpathy 的 [USACiv 项目](https://karpathy.ai/usaciv/)。
+## 游戏声明与设计来源
+
+《加州海岸》是一款以加州为背景的独立、非官方回合制策略游戏。六边形地图、城市生产以及分设科技树和市政树的设计借鉴了席德·梅尔的《文明 VI》。在地图上探索加州地理的设计，灵感来自 Andrej Karpathy 的 [USACiv 项目](https://karpathy.ai/usaciv/)。
 
 与 ChatGPT 共同制作。
 
-本项目与 Firaxis Games、2K、Take-Two Interactive 或 Andrej Karpathy 无隶属、赞助或背书关系。*Civilization* 和 *Sid Meier’s Civilization* 为 Take-Two Interactive Software, Inc. 的商标。[素材来源与许可证](https://wanzhengyan.github.io/Civilization-CA/asset-credits.html#zh)
+本项目与 Firaxis Games、2K、Take-Two Interactive 或 Andrej Karpathy 无隶属、赞助或背书关系。*Civilization* 和 *Sid Meier’s Civilization* 为 Take-Two Interactive Software, Inc. 的商标。[素材来源与许可证](https://wanzhengyan.github.io/California-Coast/asset-credits.html#zh)
 
 ## 第一局怎么玩
 
@@ -146,7 +148,7 @@ Civilization CA 是一款以加州为背景的独立、非官方回合制策略�
 
 ![市政树中选中港务委员会，公共工程和郡县联邦是它的两项直接前置](./docs/art/civics-tree-zh.webp)
 
-[观看科技与市政树演示（MP4）](https://wanzhengyan.github.io/Civilization-CA/film/research-walkthrough-zh.mp4)
+[观看科技与市政树演示（MP4）](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough-zh.mp4)
 
 ### 未来科技与未来市政
 
@@ -220,9 +222,9 @@ Civilization CA 是一款以加州为背景的独立、非官方回合制策略�
 
 | 模式 | 可以做什么 |
 | --- | --- |
-| [单人战役](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) | 选择文明、地图地区、尺寸和 0–7 个电脑对手。零对手练习可以按自己的节奏建设。每种地区与地图尺寸分别存档。 |
-| [创建房间](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host) | 可设 2–8 个参战席位，供真人、内置电脑或外部 agent 使用。房主可以参战，也可以使用两个可选观战席中的一个。想合作，就把朋友和自己分在同一队。队友共享视野和已探索的地图，各自指挥本方单位、城市和金库。 |
-| [加入房间](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=join) | 用房间码或邀请链接加入，可选择参战或观战。每个人都能单独切换中英文。 |
+| [单人战役](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo) | 选择文明、地图地区、尺寸和 0–7 个电脑对手。零对手练习可以按自己的节奏建设。每种地区与地图尺寸分别存档。 |
+| [创建房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) | 可设 2–8 个参战席位，供真人、内置电脑或外部 agent 使用。房主可以参战，也可以使用两个可选观战席中的一个。想合作，就把朋友和自己分在同一队。队友共享视野和已探索的地图，各自指挥本方单位、城市和金库。 |
+| [加入房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=join) | 用房间码或邀请链接加入，可选择参战或观战。每个人都能单独切换中英文。 |
 
 ### 观看智能体对战
 
@@ -246,6 +248,6 @@ Civilization CA 是一款以加州为背景的独立、非官方回合制策略�
 npm run dev
 ```
 
-打开[本地游戏](http://127.0.0.1:8080/Civilization-CA/)。本地房间数据保存在 `.civitas-local/`。可用第二个浏览器或隐私窗口模拟另一位玩家。运行 `npm test` 检查规则、界面和联机功能，运行 `npm run playtest` 可在三个地区重复试玩 18 局固定开局。
+打开[本地游戏](http://127.0.0.1:8080/California-Coast/)。本地房间数据保存在 `.civitas-local/`。可用第二个浏览器或隐私窗口模拟另一位玩家。运行 `npm test` 检查规则、界面和联机功能，运行 `npm run playtest` 可在三个地区重复试玩 18 局固定开局。
 
 查看[发布流程](./README.md#publish-an-update)、[独立部署联机服务](./README.md#host-your-own-room-service)、[开发测试记录](./DEVELOPMENT.md)与[100 个可玩版本的逐版改动](./VERSIONS.md)。

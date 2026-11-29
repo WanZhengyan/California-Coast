@@ -1,18 +1,20 @@
-# Civilization CA
+# California Coast
 
 A turn-based strategy game for one to eight players, set in Los Angeles, San Francisco Bay and San Diego. Start with a settler, found a capital, and explore the coast one hex at a time. A harbor can open a route into the interior. A well-placed university can bring your next discovery several turns closer.
 
-**[Play the Los Angeles tutorial](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=tutorial)** · [Start a solo campaign](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) · [Play with friends](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host)
+**[Play the Los Angeles tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial)** · [Start a solo campaign](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo) · [Play with friends](https://wanzhengyan.github.io/California-Coast/game.html?setup=host)
 
-[Game homepage](https://wanzhengyan.github.io/Civilization-CA/) · [v7.4.0 release notes](./CHANGELOG.md) · [简体中文](./README.zh-CN.md)
+[Game homepage](https://wanzhengyan.github.io/California-Coast/) · [v7.4.0 release notes](./CHANGELOG.md) · [简体中文](./README.zh-CN.md)
 
-## Design inspiration and trademarks
+<a id="design-inspiration-and-trademarks"></a>
 
-Civilization CA is an independent, unofficial turn-based strategy game set in California. Its hex map, city production, and separate technology and civics trees draw on *Sid Meier’s Civilization VI*. Andrej Karpathy’s [USACiv](https://karpathy.ai/usaciv/) inspired the way players can explore California geography on the map.
+## Game notice and design credits
+
+California Coast is an independent, unofficial turn-based strategy game set in California. Its hex map, city production, and separate technology and civics trees draw on *Sid Meier’s Civilization VI*. Andrej Karpathy’s [USACiv](https://karpathy.ai/usaciv/) inspired the way players can explore California geography on the map.
 
 Made together with ChatGPT.
 
-This project has no affiliation with, sponsorship from, or endorsement by Firaxis Games, 2K, Take-Two Interactive, or Andrej Karpathy. *Civilization* and *Sid Meier’s Civilization* are trademarks of Take-Two Interactive Software, Inc. [Asset sources and licenses](https://wanzhengyan.github.io/Civilization-CA/asset-credits.html#en)
+This project has no affiliation with, sponsorship from, or endorsement by Firaxis Games, 2K, Take-Two Interactive, or Andrej Karpathy. *Civilization* and *Sid Meier’s Civilization* are trademarks of Take-Two Interactive Software, Inc. [Asset sources and licenses](https://wanzhengyan.github.io/California-Coast/asset-credits.html#en)
 
 ## Your first campaign
 
@@ -148,7 +150,7 @@ Open **Technology** or **Civics** on the left of the map and scroll down through
 
 ![Harbor Commissions selected in the civics tree, with Public Works and County Federation as its immediate prerequisites](./docs/art/civics-tree.webp)
 
-[Watch the technology and civics walkthrough (MP4)](https://wanzhengyan.github.io/Civilization-CA/film/research-walkthrough.mp4)
+[Watch the technology and civics walkthrough (MP4)](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough.mp4)
 
 ### The Future councils
 
@@ -222,9 +224,9 @@ Pick a region on the homepage to carry it into setup. The setup page shows the l
 
 | Mode | How it works |
 | --- | --- |
-| [Solo](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=solo) | Pick a civilization, region and map size. Face up to seven computer rivals, or pick zero opponents for practice. Your browser keeps a separate save for each region and map size. |
-| [Create a room](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=host) | Set up two to eight playing seats for people, built-in computer opponents or external agents. The host can play or take one of two optional spectator seats. Put friends on the same team to share explored terrain and current sight. Each ally controls their own cities, treasury and units. |
-| [Join a room](https://wanzhengyan.github.io/Civilization-CA/game.html?setup=join) | Use the host’s room code or invitation link. Choose to play or watch. Each participant can choose English or Simplified Chinese. |
+| [Solo](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo) | Pick a civilization, region and map size. Face up to seven computer rivals, or pick zero opponents for practice. Your browser keeps a separate save for each region and map size. |
+| [Create a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) | Set up two to eight playing seats for people, built-in computer opponents or external agents. The host can play or take one of two optional spectator seats. Put friends on the same team to share explored terrain and current sight. Each ally controls their own cities, treasury and units. |
+| [Join a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=join) | Use the host’s room code or invitation link. Choose to play or watch. Each participant can choose English or Simplified Chinese. |
 
 ### Watch an agent match
 
@@ -248,7 +250,7 @@ Use Node.js 22.13 or newer. From the repository root, run:
 npm run dev
 ```
 
-Open the [local homepage](http://127.0.0.1:8080/Civilization-CA/). The development server serves the game and API together and keeps room data in `.civitas-local/`. A second browser profile or private window can join a local room as a different player.
+Open the [local homepage](http://127.0.0.1:8080/California-Coast/). The development server serves the game and API together and keeps room data in `.civitas-local/`. A second browser profile or private window can join a local room as a different player.
 
 ```sh
 npm test

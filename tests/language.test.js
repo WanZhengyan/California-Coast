@@ -6,6 +6,12 @@ import * as rules from '../docs/rules.js';
 
 const zh=s=>translate(s,'zh-CN');
 
+test('the game name and its homepage control reflect the selected language',()=>{
+  assert.equal(zh('California Coast'),'加州海岸');
+  assert.equal(zh('California Coast official website'),'加州海岸官网');
+  assert.equal(translate('California Coast','en'),'California Coast');
+});
+
 test('Chinese covers every trainable unit, building, improvement and technology',()=>{
   for (const def of Object.values({...rules.UNIT_TYPES,...rules.BUILDINGS,...rules.IMPROVEMENTS,...rules.TECHS,...rules.CIVICS})) {
     assert.match(zh(def.name),/[\u3400-\u9fff]/,def.name);

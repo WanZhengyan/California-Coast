@@ -147,7 +147,9 @@ Interpret the exposed canyon rock for 2 production and 2 science per turn.|解�
 `);
 
 section(`
-California coast|加州海岸
+California Coast|加州海岸
+Pacific coast|太平洋沿岸
+California Coast official website|加州海岸官网
 Game setup|游戏设置
 Gameplay|玩法
 Maps|选地图
@@ -789,7 +791,6 @@ Population stable|人口稳定
 Each citizen eats two food every turn. Cities store surplus harvest for new citizens. A deficit uses the food reserve first. If it runs out, the city loses one citizen. Its founding household stays. Production advances the city queue.|每位居民每回合消耗两份粮食。盈余的粮食储存起来供人口增长。遇到短缺时先用存粮，存粮耗尽后失去一名居民，但始终保留第一户人家。生产力用于推进城市项目。
 `);
 section(`
-Civitas LA · The Los Angeles Campaign|Civitas LA · 洛杉矶战役
 Scout|侦察兵
 Light reconnaissance infantry. Moves three points per turn, can skirmish with units, and cannot occupy cities.|轻装侦察步兵。每回合有三点移动力，可以与敌军交战，不能占领城市。
 Train a scout|训练侦察兵
@@ -1561,8 +1562,6 @@ Civic assembly|市政议会
 Close civics|关闭市政
 `);
 section(`
-Civitas LA · California Campaigns|Civitas LA · 加州战役
-Civitas LA — California Campaigns|Civitas LA · 加州战役
 N|北
 `);
 section(`
@@ -1709,7 +1708,6 @@ Explore California, settle its coast and lead your civilization through the ages
 `);
 
 section(`
-Civilization CA · California Campaigns|Civilization CA · 加州战役
 Founding expedition|建都远征
 Choose a site for your first city. Surveying or founding can reveal local resources.|选择第一座城市的位置。勘探或建城后可发现附近的资源。
 Locate settler|定位开拓者

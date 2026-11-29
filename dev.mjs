@@ -41,8 +41,8 @@ const types = {
 };
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || "127.0.0.1";
-const prefix = "/Civilization-CA/";
-const previousPrefix = "/Civilization-LA/";
+const prefix = "/California-Coast/";
+const previousPrefixes = ["/Civilization-CA", "/Civilization-LA"];
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url,"http://"+req.headers.host);
@@ -66,8 +66,9 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (!["HEAD","GET"].includes(req.method)) { res.writeHead(405); res.end(); return; }
-    if (url.pathname === previousPrefix.slice(0,-1) || url.pathname.startsWith(previousPrefix)) {
-      const tail = url.pathname.startsWith(previousPrefix) ? url.pathname.slice(previousPrefix.length) : "";
+    const previousPrefix = previousPrefixes.find(path => url.pathname === path || url.pathname.startsWith(path + "/"));
+    if (previousPrefix) {
+      const tail = url.pathname.slice(previousPrefix.length + 1);
       res.writeHead(302, {Location:prefix+tail+url.search}); res.end(); return;
     }
     if (url.pathname === "/" || url.pathname === prefix.slice(0,-1)) {
@@ -86,4 +87,4 @@ const server = createServer(async (req, res) => {
     res.writeHead(500); res.end();
   }
 });
-server.listen(port,host,()=>console.log("Civilization CA: http://"+host+":"+server.address().port+prefix));
+server.listen(port,host,()=>console.log("California Coast: http://"+host+":"+server.address().port+prefix));

@@ -1,14 +1,14 @@
 {
-  "name": "civilization-ca",
-  "homepage": "https://wanzhengyan.github.io/Civilization-CA/",
+  "name": "california-coast",
+  "homepage": "https://wanzhengyan.github.io/California-Coast/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/WanZhengyan/Civilization-CA.git"
+    "url": "https://github.com/WanZhengyan/California-Coast.git"
   },
   "version": "7.4.0",
   "private": true,
   "type": "module",
-  "description": "A bilingual, turn-based strategy game of exploration and city building across California",
+  "description": "California Coast is a bilingual turn-based strategy game set in Los Angeles, San Francisco Bay and San Diego.",
   "engines": {
     "node": ">=22.13.0"
   },
