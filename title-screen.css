@@ -27,7 +27,7 @@ html[lang="zh-CN"] .setup-page { --site-serif: "Songti SC", "Noto Serif CJK SC",
   font: 500 1.55rem/1 var(--site-serif); letter-spacing: -.05em; white-space: nowrap;
 }
 .setup-wordmark img { margin-right: .43rem; }
-.setup-wordmark span, .setup-mast .setup-version { color: #e4c88e; }
+.setup-wordmark .brand-coast, .setup-mast .setup-version { color: #e4c88e; }
 .setup-mast nav { display: flex; align-items: center; gap: clamp(.9rem, 2.2vw, 2.3rem); }
 .setup-mast nav a { padding-block: .55rem; font-size: .94rem; }
 .setup-language { display: inline-flex; border: 1px solid #8d9690; border-radius: 3px; }

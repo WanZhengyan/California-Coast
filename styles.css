@@ -209,7 +209,7 @@ html[lang="zh-CN"] :is(.section-label,.eyebrow,.modal-kicker,.resource-label,.en
 
 
 .brand .brand-name { font-size: clamp(20px, 1.9vw, 29px); letter-spacing: .012em; white-space: nowrap; text-transform: none; }
-.brand-state { color: #d6b97e; font-size: .79em; letter-spacing: .045em; }
+.brand-coast { color: #d6b97e; font-style: normal; }
 .expedition-orders p { margin: 9px 0; color: #bbc4c5; font-size: .81rem; line-height: 1.5; }
 .expedition-orders button { width: 100%; min-height: 37px; padding: 6px 10px; color: #e3c994; border: 1px solid #71634c; border-radius: 3px; text-align: left; }
 .expedition-orders button:hover, .expedition-orders button:focus-visible { background: #3c3832; }

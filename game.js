@@ -187,7 +187,7 @@ function updateSetupRegion() {
   const art = './art/' + (regionArtwork[map?.id] || 'california-coast') + '.webp';
   if (picture.getAttribute('src') !== art) picture.setAttribute('src',art);
   document.getElementById('setup-region-label').textContent = translate(map ? 'Campaign map' : 'California campaigns');
-  document.getElementById('setup-region-name').textContent = translate(map?.name || 'California coast');
+  document.getElementById('setup-region-name').textContent = translate(map?.name || (modal==='about'?'Pacific coast':'California coast'));
   for (const [id,value] of [['setup-region-coordinates',map?.coordinates],['setup-region-summary',map?.description]]) {
     const field = document.getElementById(id);
     field.textContent = translate(value || '');
@@ -923,7 +923,7 @@ function agentInvitations(players,code,readyCheck) {
   }).join('');
   const instructions=readyCheck?'From the game repository, run one command on each computer. The agent runner marks its seat ready when it connects.':'From the game repository, run one command on each computer. Start the campaign when all players have joined.';
   return '<section class="agent-invite"><h3>Connect external agents</h3><p class="room-rule">'+instructions+'</p>'+commands+
-    '<a href="https://github.com/WanZhengyan/Civilization-CA/blob/main/AGENTS-PLAY.md" target="_blank" rel="noopener">Agent setup guide</a></section>';
+    '<a href="https://github.com/WanZhengyan/California-Coast/blob/main/AGENTS-PLAY.md" target="_blank" rel="noopener">Agent setup guide</a></section>';
 }
 function roomSeatPicker() {
   if(!room.unifiedLobby || (room.phase!=='lobby' && room.you!=null))return '';
@@ -1259,7 +1259,7 @@ function content() {
     const credits=zh?'素材来源与许可证':'Asset sources and licenses';
     const link='<a class="modal-secondary" href="./asset-credits.html#'+(zh?'zh':'en')+'" target="_blank" rel="noopener" aria-label="'+
       credits+(zh?'（在新标签页打开）':' (opens in a new tab)')+'">'+credits+'</a>';
-    return {kicker:'Civilization CA',title:zh?'关于':'About',
+    return {kicker:translate('California Coast'),title:zh?'关于':'About',
       body:'<div translate="no">'+desc(statement)+desc(affiliation)+desc(trademarks)+muted(zh?'与 ChatGPT 共同制作。':'Created with ChatGPT.')+
         '</div>'+actions(link,mode==='home'?'':button('menu',zh?'返回游戏菜单':'Back to game menu'))};
   }
