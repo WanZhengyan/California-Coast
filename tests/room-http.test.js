@@ -34,7 +34,14 @@ test("an armed lobby starts in the database after eight seconds without another 
   })});
   const response=await handleRoomHTTP(request,db,PROJECT_ORIGIN,task=>tasks.push(task));
   assert.equal(response.status,201);
-  const {room}=await response.json();
+  const {room:created,token}=await response.json();
+  assert.equal(created.startInMs,null);
+  assert.equal(tasks.length,0);
+  const ready=new Request("https://api.test/api/room",{method:"POST",headers:{Authorization:"Bearer "+token},
+    body:JSON.stringify({op:"ready",code:created.code,revision:created.revision,ready:true})});
+  const confirmation=await handleRoomHTTP(ready,db,PROJECT_ORIGIN,task=>tasks.push(task));
+  assert.equal(confirmation.status,200);
+  const {room}=await confirmation.json();
   assert.equal(room.phase,"lobby");
   assert.equal(room.startInMs,8000);
   assert.equal(tasks.length,1);

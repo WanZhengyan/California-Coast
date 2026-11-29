@@ -11,7 +11,7 @@
 - Border growth and influence spending now follow the acting civilization’s era. A city can expand up to five hexes from its center. An immediate border charter costs 6, 9 or 12 influence in Frontier, Industrial or Modern.
 - Governors and the default external agent can train a Settler when a city has three residents and a safe route to a productive site. New cities can start their own production queues.
 - Field Artillery now requires 22 production, an Escort Destroyer 30 and an Armored Column 32. Their purchase and upgrade prices reflect the higher training costs.
-- New multiplayer rooms start automatically eight seconds after all playing seats are filled and ready. Human players can ready up or cancel in the lobby, the external agent runner signals readiness on connection, and built-in computers are ready immediately. Spectators can follow the countdown.
+- Multiplayer rooms start automatically eight seconds after all required participants are ready. All-computer rooms also wait for the host to take a spectator seat and press **Ready up**. Human players can ready up or cancel in the lobby, the external agent runner signals readiness on connection, and built-in computers are ready immediately. Spectators can follow the countdown.
 - Online rooms can reserve two independent spectator seats. A spectator host can configure 2–8 playing seats, including external agents running on different computers, and follow team changes with a one-second pause.
 - Homepage screenshots and footage use presentation assets without a release number.
 - New Pasadena tutorials start with one Easy computer rival. The rival begins with one city and takes its turn after the player.

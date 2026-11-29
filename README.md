@@ -120,7 +120,9 @@ Pick a region on the homepage to carry it into setup. The setup page shows the l
 
 In **Multiplayer**, configure 2–8 playing seats and assign each to a human, an external agent or a built-in computer. Put opponents on different teams and open up to two spectator seats. Create the room, then choose an open seat in the lobby. To watch four agents, assign all four playing seats to external agents and take a spectator seat. The lobby lists one command per agent with the same six-character room code.
 
-Human players press **Ready up**. The agent runner marks its seat ready when it connects, and built-in computers are ready from the start. When every playing seat is filled and ready, an eight-second countdown begins. The room code is followed by **Start now** for the host. It shows which seats are still open or unready, and activates as soon as everyone is ready, including when the host is watching. A player can select **Cancel ready** to stop the countdown before the game starts.
+Human players press **Ready up** after joining. The agent runner readies its seat on connection, and built-in computers are ready from the start.
+
+**Watching an all-computer match?** Take a spectator seat and press **Ready up** as the host. This starts the eight-second countdown and enables **Start now** under the room code. Cancelling readiness, switching seats or leaving the seat stops the countdown. In rooms with human players or external agents, the countdown starts when all playing seats are filled and ready.
 
 ![A ready host can select Start now or switch to the second spectator seat during the countdown.](./docs/art/lobby-start.jpg)
 

@@ -95,14 +95,15 @@ test('cancelled readiness, revocation, launch and active-room access all obey cu
   privateView((await enter(f,code,'Late arrival')).room);
 });
 
-test('all-computer rooms can launch while their organizer is unseated and legacy join/watch preserve projections',async t=>{
+test('all-computer rooms with closed galleries remain in the lobby and legacy join/watch preserve projections',async t=>{
   const f=roomFixture(t);
   const invalid=await f.call('POST',hostSetup(['bot'],[false,false]),null,400);
   assert.equal(invalid.error,'Choose two to eight player seats.');
   assert.equal(translate(invalid.error,'zh-CN'),'请选择 2 至 8 个参战席位。');
   const host=await open(f,hostSetup(['bot','bot'],[false,false])),code=host.room.code;
-  assert.equal(host.room.canStart,true);assert.ok(host.room.startInMs>0);
-  privateView((await f.call('POST',{op:'start',code,revision:host.room.revision},host.token)).room);
+  assert.equal(host.room.canStart,false);assert.equal(host.room.startInMs,null);
+  await f.call('POST',{op:'start',code,revision:host.room.revision},host.token,409);
+  privateView(await read(f,code,host.token));
   const old=await open(f,{op:'create',name:'Legacy',spectatorSeats:[true,false]});
   const guest=await f.call('POST',{op:'join',code:old.room.code,name:'Original seat'});assert.equal(guest.room.you,1);
   const viewer=await f.call('POST',{op:'watch',code:old.room.code,name:'Watcher'});
@@ -121,7 +122,10 @@ test('explicit human seats cannot be consumed by external agents even when the o
 test('active observer claims survive unrelated revisions while stale clicks cannot take a different seat or undo a later choice',async t=>{
   const f=roomFixture(t),host=await open(f,hostSetup(['bot','bot'])),code=host.room.code;
   const visitor=await enter(f,code,'Watcher');
-  const active=await f.call('POST',{op:'start',code,revision:visitor.room.revision},host.token);
+  const seated=await change(f,code,host.token,visitor.room.revision,'spectator',0);
+  const confirmed=await ready(f,code,host.token,seated.room.revision);
+  const live=await f.call('POST',{op:'start',code,revision:confirmed.room.revision},host.token);
+  const active=await change(f,code,host.token,live.room.revision,'visitor');
   await enter(f,code,'Another arrival');
   const watch=await change(f,code,visitor.token,active.room.revision,'spectator',1);
   assert.equal(watch.room.spectatorSeat,1);

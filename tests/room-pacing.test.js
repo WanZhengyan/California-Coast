@@ -88,7 +88,8 @@ test('two spectators receive distinct bot decisions and the last spectator leavi
   const {code}=host.room;
   const one=await f.call('POST',{code,op:'chooseSeat',role:'spectator',seat:0,revision:host.room.revision},host.token);
   const two=await f.call('POST',{code,op:'watch',name:'Second observer'});
-  let room=(await f.call('POST',{code,op:'start',revision:two.room.revision},host.token)).room;
+  const confirmed=await f.call('POST',{code,op:'ready',revision:two.room.revision,ready:true},host.token);
+  let room=(await f.call('POST',{code,op:'start',revision:confirmed.room.revision},host.token)).room;
   assert.equal(one.room.role,'spectator');
   assert.equal(room.botDelayMs,3000);
   const observed=new Set();
@@ -160,7 +161,8 @@ test('a watched bot battle settles once; a two-city harvest holds both completio
   const host=await f.call('POST',{op:'create',name:'Viewer',hostRole:'spectator',spectatorSeats:[true,false],
     seats:[{kind:'bot',team:0,difficulty:'easy'},{kind:'bot',team:1,difficulty:'easy'}]},null,201);
   const {code}=host.room;
-  const start=(await f.call('POST',{code,op:'start',revision:host.room.revision},host.token)).room;
+  const confirmed=await f.call('POST',{code,op:'ready',revision:host.room.revision,ready:true},host.token);
+  const start=(await f.call('POST',{code,op:'start',revision:confirmed.room.revision},host.token)).room;
   const members=JSON.parse(f.sqlite.prepare('SELECT members FROM game_rooms WHERE code=?').get(code).members);
   const staged=createClassicGame([{name:'West',bot:true},{name:'East',bot:true}]);
   staged.players[0].research='civics';staged.players[0].civic='publicWorks';staged.spectatorReports=[];
@@ -195,9 +197,11 @@ test('a returning viewer discards an unobserved bot batch still in flight on ano
   const host=await f.call('POST',{op:'create',name:'Host',hostRole:'organizer',spectatorSeats:[true,false],
     seats:[{kind:'bot',difficulty:'easy',team:0},{kind:'bot',difficulty:'easy',team:1}]},null,201);
   const {code}=host.room;
-  await f.call('POST',{code,op:'watch',name:'Observer'});
-  const current=(await f.call('GET',{code},host.token)).room;
-  const started=(await f.call('POST',{code,op:'start',revision:current.revision},host.token)).room;
+  const seated=await f.call('POST',{code,op:'chooseSeat',role:'spectator',seat:0,revision:host.room.revision},host.token);
+  const confirmed=await f.call('POST',{code,op:'ready',revision:seated.room.revision,ready:true},host.token);
+  const live=await f.call('POST',{code,op:'start',revision:confirmed.room.revision},host.token);
+  await f.call('POST',{code,op:'chooseSeat',role:'visitor',revision:live.room.revision},host.token);
+  const started=(await f.call('POST',{code,op:'watch',name:'Observer'})).room;
   t.mock.timers.tick(30001);
   const prepare=f.db.prepare.bind(f.db);
   let renewed=false;

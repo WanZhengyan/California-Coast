@@ -470,6 +470,79 @@ test('an observer watches four remote agents ready up and the board opens after 
 });
 
 
+test('a computer-only lobby waits for its host to open a spectator seat, take it and explicitly ready up',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
+  const fixture=roomFixture(t);
+  t.mock.method(globalThis,'fetch',(url,options)=>fixture.fetch(url,options));
+  t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
+  const page=await openPage('https://example.test/Civilization-CA/game.html?setup=host',new Map());
+  const available=(action)=>page.dialog.innerHTML.includes('data-act="'+action+'"') && !page.dialog.innerHTML.includes('data-act="'+action+'" disabled');
+  page.select('seat-kind-0','bot');
+  page.select('seat-kind-1','bot');
+  assert.match(page.dialog.innerHTML,/In a computer-only game/);
+  assert.doesNotMatch(page.dialog.innerHTML,/name="spectatorSeat-[01]" checked/);
+  page.submit({name:'Computer host'});
+  await until(()=>page.dialog.innerHTML.includes('Open a spectator seat below'),'host sees how to open the closed gallery');
+  assert.match(page.dialog.innerHTML,/data-act="start" disabled/);
+  assert.doesNotMatch(page.dialog.innerHTML,/data-start-clock|data-act="ready-up"|data-act="seat-spectator/);
+  assert.ok(page.dialog.innerHTML.indexOf('name="spectatorSeat-0"')<page.dialog.innerHTML.indexOf('<h3>Playing seats'));
+  t.mock.timers.tick(9000);
+  page.poll();
+  page.toggle('spectatorSeat-0',true);
+  await until(()=>available('seat-spectator-0'),'gallery opened with an explicit choice of seat');
+  assert.doesNotMatch(page.dialog.innerHTML,/data-start-clock|data-act="ready-up"/);
+  page.click('seat-spectator-0');
+  await until(()=>available('ready-up'),'host took the first spectator seat');
+  assert.match(page.dialog.innerHTML,/Choose Ready up to start the eight-second countdown/);
+  assert.match(page.dialog.innerHTML,/data-act="start" disabled/);
+  page.click('ready-up');
+  await until(()=>available('start') && available('cancel-ready'),'only the explicit confirmation enables both starts');
+  assert.match(page.dialog.innerHTML,/Campaign starts in 8 seconds/);
+  page.click('cancel-ready');
+  await until(()=>available('ready-up') && !available('start'),'host can cancel');
+  page.toggle('spectatorSeat-1',true);
+  await until(()=>available('seat-spectator-1'),'host opened the other spectator seat');
+  page.click('ready-up');
+  await until(()=>available('start'),'reconfirmed');
+  page.click('seat-spectator-1');
+  await until(()=>available('ready-up') && !available('start'),'switching seats requires a fresh confirmation');
+  assert.doesNotMatch(page.dialog.innerHTML,/data-start-clock/);
+  page.click('seat-visitor');
+  await until(()=>available('seat-spectator-1') && !available('ready-up'),'leaving the gallery removed host readiness controls');
+  page.click('seat-spectator-1');
+  await until(()=>available('ready-up'),'returned to the gallery');
+  page.click('ready-up');
+  await until(()=>available('start'),'authorized the new countdown');
+  t.mock.timers.tick(8000);
+  page.poll();
+  await until(()=>page.view?.spectating && page.view.state?.phase==='playing' && !page.view.busy,'the host enters the spectator board after eight seconds');
+  assert.equal(page.dialog.open,false);
+  assert.equal(page.view.room.spectatorSeat,1);
+});
+
+test('a visiting spectator can watch a computer-only lobby but cannot start its countdown',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
+  const fixture=roomFixture(t);
+  t.mock.method(globalThis,'fetch',(url,options)=>fixture.fetch(url,options));
+  t.mock.method(globalThis,'FormData',function(form){return new Map(Object.entries(form.fields));});
+  const host=await fixture.call('POST',{op:'create',hostRole:'organizer',name:'Host',
+    seats:[{kind:'bot',team:0},{kind:'bot',team:1}],spectatorSeats:[true,true]},null,201);
+  const code=host.room.code;
+  const guest=await openPage('https://example.test/Civilization-CA/game.html?room='+code,new Map());
+  guest.submit({name:'Viewer',code});
+  await until(()=>guest.dialog.innerHTML.includes('data-act="seat-spectator-0"') && !guest.dialog.innerHTML.includes('data-act="seat-spectator-0" disabled'),'visitor can take an open spectator seat');
+  guest.click('seat-spectator-0');
+  await until(()=>guest.dialog.innerHTML.includes('Watching from seat 1'),'visitor seated');
+  assert.match(guest.dialog.innerHTML,/Waiting for the host/);
+  assert.doesNotMatch(guest.dialog.innerHTML,/data-act="(?:start|ready-up|cancel-ready)"|data-start-clock|name="spectatorSeat-/);
+  const current=(await fixture.call('GET',{code},host.token)).room;
+  const watching=(await fixture.call('POST',{op:'chooseSeat',code,revision:current.revision,role:'spectator',seat:1},host.token)).room;
+  await fixture.call('POST',{op:'ready',code,revision:watching.revision,ready:true},host.token);
+  guest.poll();
+  await until(()=>guest.dialog.innerHTML.includes('Campaign starts in 8 seconds'),'the guest sees the host countdown');
+  assert.doesNotMatch(guest.dialog.innerHTML,/data-act="(?:start|ready-up|cancel-ready)"|name="spectatorSeat-/);
+});
+
 test('the playing host controls only their own readiness and can cancel the lobby countdown',async t=>{
   t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
   const fixture=roomFixture(t);
@@ -613,9 +686,12 @@ test('a neutral guest sees only the live lobby until seated and loses the board 
     seats:[{kind:'bot',difficulty:'easy',team:0},{kind:'bot',difficulty:'easy',team:1}],
     spectatorSeats:[true,true]},null,201);
   const code=host.room.code;
-  const started=(await fixture.call('POST',{code,op:'start',revision:host.room.revision},host.token)).room;
+  const watching=(await fixture.call('POST',{code,op:'chooseSeat',role:'spectator',seat:1,revision:host.room.revision},host.token)).room;
+  const ready=(await fixture.call('POST',{code,op:'ready',ready:true,revision:watching.revision},host.token)).room;
+  const started=(await fixture.call('POST',{code,op:'start',revision:ready.revision},host.token)).room;
   assert.equal(started.phase,'playing');
-  assert.equal(started.game,null,'organizing a live game does not grant the public map');
+  const unseated=(await fixture.call('POST',{code,op:'chooseSeat',role:'visitor',revision:started.revision},host.token)).room;
+  assert.equal(unseated.game,null,'organizing a live game does not grant the public map');
   const storage=new Map();
   const guest=await openPage('https://example.test/Civilization-CA/game.html?room='+code,storage);
   guest.submit({code,name:'Visiting viewer'});

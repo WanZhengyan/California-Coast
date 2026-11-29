@@ -594,7 +594,7 @@ async function seatRequest(form) {
 
 async function mutate(op, action, retry=null) {
   if (pending || !room || !token || (unconfirmedOrder && !retry)) return;
-  if(room.you==null && !['start','spectators','leaveWatch','chooseSeat','civilization'].includes(op))return;
+  if(room.you==null && !['start','spectators','leaveWatch','chooseSeat','civilization'].includes(op) && !(op==='ready' && canReadyFromGallery()))return;
   if(op==='start' && (room.phase!=='lobby' || !isRoomHost() || !(room.canStart ?? room.players.length>=2)))return;
   const epoch = roomEpoch;
   const request = retry || (op==='action' ? captureRoomOrder(room,action) : {op,code:room.code,revision:room.revision,...(['civilization','spectators','ready','chooseSeat'].includes(op)?action:{})});
@@ -806,22 +806,35 @@ function updateLobbyClock() {
 function isRoomHost() {
   return room.isHost ?? (room.you!=null && room.you===room.host);
 }
+function canReadyFromGallery() {
+  return room?.phase==='lobby' && room.hostSpectatorRequired && isRoomHost() && spectating() &&
+    room.spectators.some(s=>s.id===room.spectatorSeat && s.host && s.enabled && s.occupied);
+}
+function computerHostInstruction() {
+  if(!isRoomHost())return 'Waiting for the host to take a spectator seat and ready up.';
+  if(canReadyFromGallery())return 'Choose Ready up to start the eight-second countdown.';
+  if(room.spectators.some(s=>s.enabled && !s.occupied))return 'Take a spectator seat below, then choose Ready up.';
+  return room.spectators.every(s=>s.enabled) ? 'Both spectator seats are occupied. Ask a viewer to release a seat.' :
+    'Open a spectator seat below, then take the seat and ready up.';
+}
 function lobbyPreparation() {
   const ready=room.players.filter(p=>p.ready && !p.open);
   const player=room.players.find(p=>p.id===room.you);
-  const control=player ? button(player.ready?'cancel-ready':'ready-up',player.ready?'Cancel ready':'Ready up',player.ready?'secondary':'primary',pending):'';
+  const myReady=player?.ready ?? (canReadyFromGallery()?room.hostSpectatorReady:null);
+  const control=myReady!=null ? button(myReady?'cancel-ready':'ready-up',myReady?'Cancel ready':'Ready up',myReady?'secondary':'primary',pending):'';
   const startNow=isRoomHost() ? '<button type="button" class="modal-primary" data-act="start"'+(pending || !room.canStart?' disabled':'')+' aria-describedby="lobby-start-status">Start now</button>':'';
   const required=Math.max(2,room.players.length);
-  const summary='<strong><span>Players ready</span> · '+ready.length+' / '+required+'</strong>';
+  const summary='<strong><span>'+(room.hostSpectatorRequired?'Computers ready':'Players ready')+'</span> · '+ready.length+' / '+required+'</strong>';
   const missing=[
     ['Open human seats',required-room.players.length+room.players.filter(p=>p.open && p.controller!=='agent').length],
     ['Agents to connect',room.players.filter(p=>p.open && p.controller==='agent').length],
     ['Players not ready',room.players.filter(p=>!p.open && !p.ready).length]
   ].filter(([,count])=>count>0);
   const reasons=missing.map(([label,count])=>'<span><span>'+label+'</span> · '+count+'</span>').join('');
-  const status=lobbyStartAt===null
-    ? (reasons?'<div class="lobby-start-blockers">'+reasons+'</div>':'')+'<span>The game starts automatically eight seconds after everyone is ready.</span>'
-    : '<strong role="timer" data-start-clock translate="no">'+countdownLabel(lobbyStartAt-Date.now())+'</strong>';
+  let status;
+  if(lobbyStartAt!==null)status='<strong role="timer" data-start-clock translate="no">'+countdownLabel(lobbyStartAt-Date.now())+'</strong>';
+  else if(room.hostSpectatorRequired)status='<span>'+computerHostInstruction()+'</span>';
+  else status=(reasons?'<div class="lobby-start-blockers">'+reasons+'</div>':'')+'<span>The game starts automatically eight seconds after everyone is ready.</span>';
   const controls=(startNow || control) ? '<div class="lobby-ready-actions">'+startNow+control+'</div>':'';
   return '<section class="lobby-preparation">'+summary+controls+'<div id="lobby-start-status">'+status+'</div></section>';
 }
@@ -862,6 +875,7 @@ function roomSeatPicker() {
   for(const s of room.spectators || []){
     if(s.enabled && !s.occupied)choices.push(seatChoice('spectator',s.id));
   }
+  const configureGallery=lobby && room.hostSpectatorRequired && isRoomHost();
   const heading=seated?'Change your seat':'Choose your seat';
   let current;
   if(room.you!=null)current='Playing in seat '+(room.you+1);
@@ -870,19 +884,22 @@ function roomSeatPicker() {
   const empty=seated?'No other seats are open.':lobby?'There are no open seats. You can wait in the lobby.':'There are no open spectator seats. You can wait in the lobby.';
   return '<section class="lobby-seat-picker" aria-labelledby="lobby-seat-heading"><div class="lobby-seat-heading"><div><h3 id="lobby-seat-heading">'+heading+'</h3><p>'+current+'</p></div>'+
     (seated?button('seat-visitor','Release seat','secondary',pending):'')+'</div>'+
-    (choices.length?'<div class="lobby-seat-choices">'+choices.join('')+'</div>':muted(empty))+'</section>';
+    (choices.length?'<div class="lobby-seat-choices">'+choices.join('')+'</div>':configureGallery?'':muted(empty))+
+    (configureGallery?gallerySettings():'')+'</section>';
+}
+function gallerySettings() {
+  return spectatorSeatFields(room.spectators.map(s=>s.enabled),pending,spectating()?room.spectatorSeat:null)+
+    (room.spectators.some(s=>s.occupied && !s.host)?muted(room.unifiedLobby?'Closing an occupied spectator seat returns its viewer to the lobby.':'Closing an occupied spectator seat disconnects its viewer.'):'');
 }
 function spectatorRoster(host) {
   if(!room.spectators)return '';
   const seats=room.spectators;
-  const flags=seats.map(s=>s.enabled);
-  const hostSlot=host && spectating()?room.spectatorSeat:null;
   const lines=seats.filter(s=>s.enabled).map(s=>row('<span>Spectator seat '+(s.id+1)+'</span>',
     s.occupied?'<span translate="no">'+escapeHTML(s.name)+'</span>':'<span>Open spectator seat</span>',
-    (spectating() && room.spectatorSeat===s.id?'<span>You</span>':'')+(s.host?' <span>Host</span>':'')));
-  const options=host?spectatorSeatFields(flags,pending,hostSlot)+
-    (seats.some(s=>s.occupied && !s.host)?muted(room.unifiedLobby?'Closing an occupied spectator seat returns its viewer to the lobby.':'Closing an occupied spectator seat disconnects its viewer.'):''):'';
-  return '<section class="lobby-seats">'+(host ? options : lines.length?'<h3>Spectator seats</h3>':'')+(lines.length?list(lines):'')+'</section>';
+    (spectating() && room.spectatorSeat===s.id?'<span>You</span>':'')+(s.host?' <span>Host</span>':'')+
+    (room.phase==='lobby' && room.hostSpectatorRequired && s.host?' '+seatReadiness({ready:room.hostSpectatorReady}):'')));
+  const settingsHere=host && !(room.unifiedLobby && room.phase==='lobby' && room.hostSpectatorRequired);
+  return '<section class="lobby-seats">'+(settingsHere ? gallerySettings() : lines.length?'<h3>Spectator seats</h3>':'')+(lines.length?list(lines):'')+'</section>';
 }
 function multiplayerContent() {
   if (room && mode === 'online') {
@@ -1359,7 +1376,7 @@ function modalAction(act) {
   }
   else if (act === 'show-link') { inviteOpen = !inviteOpen; drawDialog(); }
   else if (act === 'to-solo' && !pending) { returnToSolo(); }
-  else if (['ready-up','cancel-ready'].includes(act) && room?.readyCheck && room.phase==='lobby' && room.you!=null)mutate('ready',{ready:act==='ready-up'});
+  else if (['ready-up','cancel-ready'].includes(act) && room?.readyCheck && room.phase==='lobby' && (room.you!=null || canReadyFromGallery()))mutate('ready',{ready:act==='ready-up'});
   else if (act === 'start') mutate('start');
   else if (act === 'campaign-atlas') open('campaign-atlas');
   else if ((act==='load-region'||act==='load-classic') && modal==='campaign-atlas') {

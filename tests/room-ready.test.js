@@ -150,16 +150,18 @@ test('late joins and civilization changes require fresh consent, an expired coun
   assert.equal((await call('GET',{code},third.token)).room.phase,'playing');
 });
 
-test('an all-bot spectator room arms as soon as it is created and a bot pick restarts its countdown',async t=>{
+test('an all-bot spectator room arms after its host confirms and a bot pick restarts the window',async t=>{
   t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,0,1)});
   const {call}=roomFixture(t);
   const host=await call('POST',{op:'create',name:'Director',hostRole:'spectator',spectatorSeats:[true,false],
     seats:[{kind:'bot',team:0},{kind:'bot',team:1}]},null,201);
   const {code,revision}=host.room;
-  assert.equal(host.room.startInMs,8000);
+  assert.equal(host.room.startInMs,null);
   assert.ok(host.room.players.every(p=>p.ready));
+  const confirmed=await call('POST',ready(code,revision),host.token);
+  assert.equal(confirmed.room.startInMs,8000);
   t.mock.timers.tick(2000);
-  const changed=await call('POST',{op:'civilization',code,revision,seat:1,civilization:'delta'},host.token);
+  const changed=await call('POST',{op:'civilization',code,revision:confirmed.room.revision,seat:1,civilization:'delta'},host.token);
   assert.equal(changed.room.startInMs,8000);
   t.mock.timers.tick(8000);
   const launched=await call('GET',{code,revision:changed.room.revision},host.token);

@@ -44,6 +44,15 @@ There are no open spectator seats. You can wait in the lobby.|目前没有空闲
 There are no open seats. You can wait in the lobby.|目前没有空闲席位，你可以在大厅等候。
 Closing an occupied spectator seat returns its viewer to the lobby.|关闭已有人入座的观战席后，观战者将返回大厅。
 Enter a room code or invitation link, then choose a seat in the lobby.|输入房间码或邀请链接，再到大厅选择席位。
+Computers ready|电脑就绪
+Only the host in a spectator seat can ready a computer-only match.|全电脑对局只能由进入观战席的房主确认准备。
+The host must take a spectator seat and ready up before starting.|房主需要先进入观战席并点击“准备就绪”，才能开局。
+In a computer-only game, the host takes a spectator seat and chooses Ready up in the lobby.|全电脑对局需要房主先在大厅进入观战席，再点击“准备就绪”。
+Waiting for the host to take a spectator seat and ready up.|等待房主进入观战席并点击“准备就绪”。
+Choose Ready up to start the eight-second countdown.|点击“准备就绪”后，将开始 8 秒倒计时。
+Take a spectator seat below, then choose Ready up.|请先在下方选择观战席，再点击“准备就绪”。
+Both spectator seats are occupied. Ask a viewer to release a seat.|两个观战席都有人。请一位观众让出席位。
+Open a spectator seat below, then take the seat and ready up.|请先在下方开启一个观战席，入座后点击“准备就绪”。
 Players ready|参战席位就绪
 Only a player can change their ready status.|只有参战玩家可以更改准备状态。
 Only a player can change their own ready status.|玩家只能更改自己的准备状态。
