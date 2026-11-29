@@ -101,6 +101,7 @@ test('a functioning radar berth reveals sea approaches only to its owner',()=>{
   let state=fundedCampaign();
   state.cities[0].buildings.push('harbor');
   state.cities[0].portTile='3,10';
+  Object.assign(state.board['3,10'],{owner:0,cityId:state.cities[0].id});
   for(const id of ['navigation','hydrography','industry','steam','radio']) state=learn(state,id);
   const enemyBefore=campaignView(state,1).intel.visible;
   const seaApproach='0,11';
@@ -108,6 +109,12 @@ test('a functioning radar berth reveals sea approaches only to its owner',()=>{
   state=learn(state,'radar');
   assert.ok(campaignView(state,0).intel.visible.includes(seaApproach));
   assert.deepEqual(campaignView(state,1).intel.visible,enemyBefore);
+  const berth=state.board['3,10'];
+  for (const owner of [null,1]) {
+    state.board['3,10']={...berth,owner};
+    assert.ok(!getVisibleTiles(state,0).has(seaApproach),'a stale berth does not provide radar sight');
+  }
+  state.board['3,10']=berth;
   state.cities[0].buildings=[];
   assert.ok(!getVisibleTiles(state,0).has(seaApproach));
 });

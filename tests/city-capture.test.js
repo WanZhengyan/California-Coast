@@ -7,6 +7,8 @@ import {applyAction,campaignView,chooseBotAction,chooseBotActionFromView,combatP
   getCaptureDecision,getCityCapacity,getInfluenceIncomeSources,getMap,getPendingTurnTasks,getProductionOptions,
   getRazePenalty,getStats,migrateGame} from '../docs/rules.js';
 import {cityTerritory} from '../docs/city-territory.js';
+import {getVisibleTiles} from '../docs/vision.js';
+import {hexDistance} from '../docs/hex-distance.js';
 import {galleryGame} from '../lib/room-gallery.js';
 
 function campaign(){
@@ -46,6 +48,33 @@ function stage(){
   target.buildingSites={academy:'4,10',harbor:'3,12',shipyard:'3,12'};
   return {game,target};
 }
+
+test('keeping a city transfers live sight of an isolated pillaged parcel; razing or losing it ends observation immediately',()=>{
+  const {game,target}=stage(),map=getMap(game);
+  game.units=[];
+  const attackerSight=getVisibleTiles(game,0),defenderSight=getVisibleTiles(game,1);
+  const outside=map.tiles.filter(t=>game.board[t.id].owner==null && hexDistance(target.tile,t.id)===5 &&
+    !attackerSight.has(t.id) && !defenderSight.has(t.id));
+  const outpost=outside.find(t=>map.neighbors(t.id).some(id=>outside.some(n=>n.id===id))).id;
+  const beyond=map.neighbors(outpost).find(id=>outside.some(n=>n.id===id));
+  Object.assign(game.board[outpost],{owner:1,cityId:target.id,landOrigin:'charter',improvement:'mine',pillaged:true});
+  for(const [id,tile] of [['observed',outpost],['unobserved',beyond]])
+    game.units.push({id,seat:2,type:'scout',tile,hp:60,maxHp:60,moves:2,maxMoves:2});
+  const occupied=invade(game,target);
+  assert.ok(campaignView(occupied,1).intel.visible.includes(outpost));
+  assert.ok(!campaignView(occupied,0).intel.visible.includes(outpost));
+  for(const order of ['keep','raze']){
+    const result=decide(occupied,target,order);
+    const winner=campaignView(result,0),defender=campaignView(result,1);
+    assert.equal(winner.intel.visible.includes(outpost),order==='keep');
+    assert.equal(winner.units.some(u=>u.id==='observed'),order==='keep');
+    assert.ok(!winner.units.some(u=>u.id==='unobserved'));
+    assert.ok(!winner.intel.visible.includes(beyond));
+    assert.ok(defender.intel.explored.includes(outpost));
+    assert.ok(!defender.intel.visible.includes(outpost));
+    assert.ok(!defender.units.some(u=>u.id==='observed'));
+  }
+});
 
 test('capture pauses ownership, all captor commands and victory until one authenticated decision',()=>{
   const {game,target}=stage(),before=JSON.stringify(game);
@@ -168,7 +197,7 @@ test('simultaneous allies cannot hit an occupied city or bypass the decision by 
   assert.throws(()=>applyAction(state,2,{type:'resolveCapture',city:target.id,item:'raze'}),/occupied/);
   assert.throws(()=>applyAction(state,2,{type:'attack',unit:'ally',tile:target.tile}),/within range/);
   state.players[2].technologies.push('rocketry',...FUTURE_TECH_IDS.slice(0,-1));
-  state.players[2].science=879;
+  state.players[2].science=2024;
   state=applyAction(state,2,{type:'research',item:FUTURE_TECH_IDS.at(-1)});
   state=applyAction(state,2,{type:'end'});
   assert.equal(state.phase,'playing');
@@ -327,9 +356,9 @@ test('three owner harvests leave a kept city on 1 HP even when fortifications co
   const city=()=>state.cities.find(c=>c.id===target.id);
   const oldMax=city().maxHp;
   state.players[0].capital=100000;
-  const walls=getProductionOptions(state,target.id).find(o=>o.item==='walls');
-  state=applyAction(state,0,{type:'buyProduction',city:target.id,item:'walls',gold:walls.gold,expected:city().productionRevision || 0});
-  assert.equal(city().maxHp,oldMax+50);assert.equal(city().hp,1);
+  const walls=getProductionOptions(state,target.id).find(o=>o.item==='modernWalls');
+  state=applyAction(state,0,{type:'buyProduction',city:target.id,item:'modernWalls',gold:walls.gold,expected:city().productionRevision || 0});
+  assert.equal(city().maxHp,oldMax+85);assert.equal(city().hp,1);
   for(const [index,expectedHp] of [1,1,1,21,41].entries()){
     while(state.turn!==0){
       const before=city().occupationHarvests;state=applyAction(state,state.turn,{type:'end'});

@@ -1,4 +1,5 @@
-import {drillAttack,drillDefense,recordExperience,attackTrainingNote,counterTrainingNote} from './combat-training.js';
+import {strongestWall} from './fortifications.js';
+import {unitRank,rankAttackNote,drillAttack,drillDefense,recordExperience,attackTrainingNote,counterTrainingNote} from './combat-training.js';
 import {fieldPosition} from './field-position.js';
 import {attackMode,currentAttackStrength} from './attack-mode.js';
 import {prepareBattle} from './battle-reports.js';
@@ -53,9 +54,11 @@ export function wildForecast(unit,definition,target,state={}) {
   const mode=attackMode(definition);
   const occupies=mode==='melee' && definition.captures===true;
   const assault=drillAttack(state,unit), guard=drillDefense(state,unit);
-  const hit=Math.max(1,currentAttackStrength(unit,definition)+assault);
+  const hit=Math.max(1,currentAttackStrength(unit,definition,state)+assault);
   const retaliation=mode==='melee' ? Math.min(unit.hp,Math.max(0,WILDS[target.type].strength-guard)) : 0;
   const notes=[];
+  const rank=unitRank(state,unit,definition);
+  if(rank?.attack)notes.push(rankAttackNote(rank));
   if (assault) notes.push(attackTrainingNote);
   if (guard && mode==='melee') notes.push(counterTrainingNote);
   // Only a surviving close-combat unit can take a camp and collect its spoils.
@@ -144,7 +147,7 @@ function raidTurn(state,party,town,defs,map,neighbors,distance,record) {
   if (!town) return false;
   if (distance(party.tile,town.tile)<=1) {
     const guard=state.units.some(u=>sameTeam(state,u.seat,town.seat) && defs[u.type]?.strength>0 && distance(u.tile,town.tile)<=1);
-    const repelled=guard || town.buildings.includes('walls');
+    const repelled=guard || strongestWall(town.buildings);
     const damage=repelled ? 0 : Math.min(12,town.hp-1);
     const loot=repelled ? 0 : Math.min(3,state.players[town.seat].capital);
     const recordResult=prepareBattle(state,party,town,{
@@ -172,7 +175,7 @@ function raidTurn(state,party,town,defs,map,neighbors,distance,record) {
     }, {garrison:garrison?.name});
     foe.hp-=damage;
     party.hp-=retaliation;
-    recordExperience(state,foe,defs[foe.type],party.hp===0);
+    recordExperience(state,foe,defs[foe.type],party.hp===0,true);
     if(!foe.hp)state.units=state.units.filter(u=>u.id!==foe.id);
     record(state,foe.seat,'barbarian','Barbarian raiders clashed with your military unit.',foe.tile);
     recordResult();

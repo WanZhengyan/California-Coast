@@ -1,3 +1,4 @@
+import {defenseProfile} from './fortifications.js';
 import {getCityGarrison,UNIT_TYPES} from './rules.js';
 import {cityRecoveryStatus} from './city-capture.js';
 import {translate} from './i18n.js';
@@ -8,6 +9,12 @@ export function citySiegeReadout(state,city,lang='en') {
   if(Number.isInteger(city.occupiedBy)){
     lines.push(zh?'占领方正在决定城市去留。':'The occupier is deciding this city’s fate.');
     return lines;
+  }
+  const defenses=defenseProfile(city.buildings) || defenseProfile(state.board?.[city.tile]?.visibleBuildings);
+  if(defenses){
+    const name=translate(defenses.name,lang);
+    lines.push(zh ? name+' · 城市减伤 '+defenses.guard+'，近战反击伤害 +'+defenses.counter+'。' :
+      name+' · Blocks '+defenses.guard+' damage per hit and adds '+defenses.counter+' melee counterdamage.');
   }
   const guard=getCityGarrison(state,city);
   if(guard){

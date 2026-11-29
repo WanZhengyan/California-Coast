@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {BUILDINGS,createGame,applyAction,campaignView,getCityYield,getConstructionCost,getMap,
   getProductionOptions,getProjectSites,getStats} from '../docs/rules.js';
+import {buildingReturns} from '../docs/city-profile-works.js';
 import {CIVIL_WONDERS} from '../docs/wonders.js';
 import {isCityManagementOrder} from '../docs/city-order-batch.js';
 import {getAtlasPlace} from '../docs/atlas.js';
@@ -9,9 +10,9 @@ import {translate} from '../docs/i18n.js';
 
 const samples=[
   ['pointLomaLighthouse','sd',2,{capital:3,science:1}],
-  ['cableCarPowerhouse','sf',4,{production:3,capital:2}],
-  ['mountWilsonObservatory','la',1,{science:5}],
-  ['spreckelsPavilion','sd',1,{culture:4}]
+  ['cableCarPowerhouse','sf',4,{production:4,capital:3}],
+  ['mountWilsonObservatory','la',1,{science:8}],
+  ['spreckelsPavilion','sd',1,{culture:7,capital:2}]
 ];
 const option=(state,city,item)=>getProductionOptions(state,city.id).find(row=>row.item===item);
 function council(region,seed){
@@ -91,6 +92,38 @@ for(const [item,region,seed,yields] of samples){
     assert.deepEqual(getProjectSites(state,city.id,item),[]);
   });
 }
+
+test('Mount Wilson and a working local laboratory pay the same bonus as the city investment preview',()=>{
+  let state=council('la',1);
+  state=applyAction(state,0,{type:'end'});
+  state=applyAction(state,1,{type:'found',unit:state.units.find(u=>u.seat===1 && u.type==='settler').id});
+  state=applyAction(state,1,{type:'end'});
+  const [host,other]=state.cities;
+  other.seat=host.seat;
+  state.players[0].technologies.push('radio');
+  state.players[0].capital=1000;
+  host.buildings.push('academy','mountWilsonObservatory');
+  other.buildings.push('academy','laboratory');
+  const science=s=>getStats(s,0).scienceIncome;
+  const without=structuredClone(state);
+  without.cities[0].damagedBuildings={mountWilsonObservatory:host.tile};
+  assert.equal(science(state)-science(without),8,'a laboratory in another city does not improve the observatory');
+  const preview=buildingReturns(campaignView(state,0),host).find(o=>o.item==='laboratory');
+  assert.equal(preview.changes.science,8,'the quote includes both the laboratory and the observatory bonus');
+  const built=applyAction(state,0,{type:'buyProduction',city:host.id,item:'laboratory',site:host.tile,
+    expected:host.productionRevision || 0,gold:preview.gold});
+  assert.equal(science(built)-science(state),8);
+  assert.equal(campaignView(built,0).intel.councilIncome.science,science(built));
+  const harvest=applyAction(built,0,{type:'end'});
+  assert.equal(harvest.players[0].science-built.players[0].science,science(built));
+  for(const [item,loss] of [['laboratory',8],['mountWilsonObservatory',10]]){
+    const damaged=structuredClone(built);
+    damaged.cities[0].damagedBuildings={[item]:host.tile};
+    assert.equal(science(built)-science(damaged),loss);
+    delete damaged.cities[0].damagedBuildings;
+    assert.equal(science(damaged),science(built),'repair restores the combined output');
+  }
+});
 
 test('regional locks apply to forged orders and research gates work through a city’s repaired Theatre Square',()=>{
   const state=council('la',1),city=state.cities[0];

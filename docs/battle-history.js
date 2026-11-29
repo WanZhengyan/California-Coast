@@ -1,4 +1,5 @@
 import {FACTIONS, UNIT_TYPES} from './rules.js';
+import {SERVICE_RANKS,rankLabel} from './combat-training.js';
 import {witnessedMode} from './attack-mode.js';
 import {WILDS} from './barbarians.js';
 import {closeMapPanel} from './map-workspace.js';
@@ -30,7 +31,8 @@ function combatant(part,players,locale) {
   if(part.kind==='wild')return translate(WILDS[part.type]?.name || WILDS.raider.name,locale);
   const owner=FACTIONS[players[part.seat]?.faction];
   const name=part.kind==='city' ? (part.name || words('city',locale)) : (UNIT_TYPES[part.type]?.name || words('unit',locale));
-  return [owner && translate(owner.name,locale),translate(name,locale)].filter(Boolean).join(' · ');
+  const rank=part.kind==='unit' && SERVICE_RANKS[part.serviceLevel-1];
+  return [owner && translate(owner.name,locale),translate(name,locale),rank && rankLabel(rank,locale)].filter(Boolean).join(' · ');
 }
 
 export function describeBattle(report,players,region,seat,locale=getLanguage()) {

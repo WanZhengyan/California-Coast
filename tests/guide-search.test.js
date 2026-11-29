@@ -57,7 +57,7 @@ test('building searches give the real city cost, prerequisites and benefit in th
   for (const [key,query,title,details] of [
     ['academy','学院','Academy',/Topographic Mapping.*22 production.*2 science/],
     ['shop','商店','Shop',/Land Surveying.*12 production.*3 gold/],
-    ['foundry','铸造厂','Foundry',/Industrial Metallurgy.*Workshop.*27 production.*3 production/],
+    ['foundry','铸造厂','Foundry',/Industrial Metallurgy.*Workshop.*27 production.*4 production/],
   ]) {
     const [result]=searchGuide(index,query,'en');
     assert.equal(result.key,'building-'+key);

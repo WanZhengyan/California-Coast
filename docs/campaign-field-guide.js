@@ -41,8 +41,8 @@ const chapters = {
       'After the garrison falls, review the occupation decision. Keeping the city uses one city slot and retains half its population, rounded down to at least one. Each lost resident can release one naturally grown parcel. Razing clears the city and costs 4 gold and 3 influence per harvest for three harvests.',
       '攻下城市后打开占领决定。保留需一个城市名额，人口减半并向下取整，至少留一人。每失去一人最多失去一块自然扩张地。夷平会清除城市，之后三次收获各扣 4 金币、3 影响力。'],
     ['Hold a ridge or train a veteran', '坚守山脊或训练老兵',
-      'With full movement, an armed land unit can fortify. While it holds, fieldworks absorb 4 additional damage in the open, 8 in woodland or 10 in foothills. At 3 combat XP, choose a permanent drill for extra attack damage or protection. Training spends the unit’s remaining movement.',
-      '移动力全满时，武装陆地单位可以构筑工事。保持防守时，开阔地额外减伤 4 点，林地 8 点，丘陵 10 点。积累 3 点战斗经验后，可选择永久的突击或防护训练，并消耗本回合剩余移动力。']
+      'With full movement, an armed land unit can fortify. While it holds, fieldworks absorb 4 additional damage in the open, 8 in woodland or 10 in foothills. The badge beside a military unit’s health bar shows its rank. At 3 XP choose a permanent assault or guard drill, spending remaining movement. At 8, 16 and 28 XP, rank adds 2, 4 and 6 attack damage respectively. Barbarians provide only the first 3 XP.',
+      '移动力全满时，武装陆地单位可以构筑工事。保持防守时，开阔地额外减伤 4 点，林地 8 点，丘陵 10 点。部队血条旁的标记显示军衔。达到 3 点经验可选择永久突击或防护训练，并耗尽剩余移动力。达到 8、16、28 点经验时，军衔分别增加 2、4、6 点攻击伤害。与蛮族交战最多升至 3 点经验。']
   ],
   coast: [
     ['Carry freight between harbors', '在港口之间运粮',

@@ -148,7 +148,7 @@ test('Bowl earns culture each harvest and amplifies only the host city’s activ
     const base=getStats(state,0), baseCity=getCityYield(state,city.id);
     city.buildings.push('hollywoodBowl');
     const arts=getStats(state,0),venue=getCityYield(state,city.id);
-    assert.equal(arts.cultureIncome-base.cultureIncome,festival?6:3);
+    assert.equal(arts.cultureIncome-base.cultureIncome,festival?8:5);
     assert.equal(arts.influenceIncome-base.influenceIncome,festival?2:0);
     assert.equal(venue.influence-baseCity.influence,festival?2:0);
     city.buildings.pop();

@@ -215,7 +215,7 @@ test('every field upgrade strengthens the original formation and charges its quo
     const sea=source.domain==='sea',baseMoves=source.moves+Number(sea);
     const tile=sea?map.tiles.find(t=>t.terrain==='ocean').id:city.tile;
     if(sea){city.portTile=tile;city.buildings=['harbor','shipyard'];}
-    Object.assign(unit,{type:id,tile,maxHp:source.maxHp+20,hp:source.maxHp-3,moves:baseMoves,maxMoves:baseMoves,drill:'assault',combatXP:3});
+    Object.assign(unit,{type:id,tile,maxHp:source.maxHp+20,hp:source.maxHp-3,moves:baseMoves,maxMoves:baseMoves,drill:'assault',combatXP:28});
     const plan=getUpgradePlans(state,unit.id,0).find(p=>p.to===route.to),target=UNIT_TYPES[route.to];
     assert.ok(plan.enabled,id+' → '+route.to+' '+plan.reason);
     assert.equal(source.domain,target.domain);
@@ -231,7 +231,7 @@ test('every field upgrade strengthens the original formation and charges its quo
     const piece=upgraded.units.find(u=>u.id===unit.id);
     assert.deepEqual([piece.type,piece.hp,piece.maxHp,piece.maxMoves,piece.moves],
       [route.to,plan.outcome.hp,target.maxHp+20,plan.outcome.maxMoves,0]);
-    assert.equal(piece.drill,'assault');assert.equal(piece.combatXP,3);
+    assert.equal(piece.drill,'assault');assert.equal(piece.combatXP,28);
     assert.deepEqual(piece.serviceHistory,[id]);
     assert.equal(upgraded.players[0].capital,100-route.cost);
     checked++;

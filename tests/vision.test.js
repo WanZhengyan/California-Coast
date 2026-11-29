@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {getSightRadius,getVisibleTiles} from '../docs/vision.js';
 import {campaignView, getMap, UNIT_TYPES} from '../docs/rules.js';
+import {restoreSolo} from '../docs/solo-saves.js';
+import {createClassicGame} from './classic-game.js';
 
 function field() {
   return {board:Object.fromEntries(getMap('sf').tiles.map(t=>[t.id,{owner:null,level:0}])),units:[{id:'unit',seat:0,type:'settler',tile:'8,6'}],cities:[]};
@@ -92,4 +94,41 @@ test('the first team survey unlocks deposits within shared sight for people and 
   assert.equal(v.board['8,6'].resource,'timber');
   assert.equal(v.intel.teamSurveyed,true);
   assert.equal(projectForSeat(s,2).board['8,6'].resource,undefined);
+});
+
+test('a room reconnect reconciles owned parcels and observed tiles before the map clips its fog window',()=>{
+  const state={...field(),mapId:'sf',players:[{},{},{}],teams:[0,0,1],round:2,turn:0,log:[]};
+  state.units=[];
+  state.board['1,1']={owner:0,cityId:'outpost',pillaged:true};
+  state.board['6,2']={owner:1,cityId:'allied'};
+  const snapshot=projectForSeat(state,0);
+  snapshot.intel.visible=['8,6'];snapshot.intel.explored=['12,8'];
+  snapshot.board['5,4']={owner:null,portCity:'outpost'};
+  snapshot.board['7,4']={owner:2,facilityCity:'outpost'};
+  const saved=JSON.stringify(snapshot),view=campaignView(snapshot,0);
+  assert.deepEqual(new Set(view.intel.visible),new Set(['1,1','6,2','8,6']));
+  assert.deepEqual(new Set(view.intel.explored),new Set(['1,1','6,2','8,6','12,8']));
+  assert.equal(JSON.stringify(snapshot),saved);
+  assert.strictEqual(projectForSeat(view,0),view);
+});
+
+test('restoring an old city ledger remembers an outlying owned parcel without claiming abandoned building or harbor sites',()=>{
+  const old=createClassicGame(['West','East']),city=old.cities[0];
+  const visible=getVisibleTiles(old,0),unseen=getMap(old).tiles.filter(t=>!visible.has(t.id) && old.board[t.id].owner==null);
+  const berth=unseen.find(t=>t.terrain==='ocean').id;
+  const [outpost,abandoned]=unseen.filter(t=>t.terrain==='plains').map(t=>t.id);
+  old.board[outpost]={owner:0,level:0,pillaged:true,improvement:'farm',resource:'grain'};
+  old.board[abandoned].facilityCity=city.id;
+  city.buildingSites={academy:abandoned};city.portTile=berth;city.buildings=['academy'];
+  delete old.cityTerritoryVersion;
+  old.exploration[0]={};
+  const resumed=restoreSolo(JSON.parse(JSON.stringify(old))),view=campaignView(resumed,0);
+  assert.equal(resumed.exploration[0][outpost],'grain');
+  assert.ok(view.intel.visible.includes(outpost));
+  assert.equal(view.board[outpost].pillaged,true);
+  for(const id of [abandoned,berth]){
+    assert.equal(resumed.board[id].owner,null);
+    assert.ok(!view.intel.visible.includes(id));
+    assert.ok(!view.intel.explored.includes(id));
+  }
 });

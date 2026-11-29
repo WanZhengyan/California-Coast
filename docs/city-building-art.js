@@ -341,6 +341,17 @@ function walls(g){
   poly(g,[[x-5,y+2.2],[x-5,y-5.6],[x+4,y-6.2],[x+4.2,y+2.3],[x+1.4,y+3.6],[x+1.35,y+.1],[x+.7,y-1.8],[x-.5,y-2.1],[x-1.6,y-.7],[x-2.0,y+3.4]],'#dac199');
   line(g,[[-10.5,2.1],[-5,4.8]],'#eee0b3',1.1);line(g,[[4.1,4.6],[10.6,1.8]],'#ddd0a4',1);
 }
+function industrialWalls(g){
+  // Low angular earthworks with projecting, red-brick bastions.
+  poly(g,[[-16,-2],[-5,3],[0,2.5],[6,2],[15,-2],[17,3],[4,10],[-4,10],[-17,4]],'#864f3b');
+  poly(g,[[-16,-2],[-6,2],[0,1.1],[6,.7],[15,-3],[16,-.7],[5,4.8],[-5,5.9],[-16,1]],'#98a072');
+  for(const [x,y] of [[-13.5,2.4],[12.8,1.9],[-.4,7.5]]){
+    poly(g,[[x-4,y-2],[x+.2,y-4.1],[x+4.6,y-1.8],[x+4.8,y+2.1],[x+.8,y+4.8],[x-4.5,y+2.3]],'#ad6248');
+    poly(g,[[x-4.3,y-2],[x,y-4.3],[x+4.7,y-1.9],[x+.7,y+1]],'#c4ad77');
+    line(g,[[x+.8,y+1.1],[x+.8,y+4.6]],'#75493b',.6);
+    line(g,[[x-3.2,y+.2],[x-1.1,y+1.2]],'#5a473d',.7);
+  }
+}
 function modernWalls(g){
   const concrete=['#a3aaa0','#74877f','#bdc3ae'];
   poly(g,[[-15,-.6],[-5.2,4.4],[-4.1,11],[-16.9,5.0]],concrete[0]);
@@ -353,7 +364,20 @@ function modernWalls(g){
   line(g,[[-3.8,4.7],[-1.8,2.9],[2.6,1.7],[5.2,3.0]],'#c9ccb6',1.05);
 }
 
-const models=Object.freeze({granary,grainMill,shop,exchange,workshop,foundry,printingHouse,theatreSquare,academy,laboratory,neighborhood,barracks,monument,harbor,shipyard,walls,modernWalls,cityCenter});
+function futureWalls(g){
+  const metal=['#65888a','#344f62','#c0d4c5'];
+  for(const [x1,y1,x2,y2] of [[-14,2,0,8],[0,8,14,2]]){
+    poly(g,[[x1,y1-2],[x2,y2-2],[x2,y2+3.7],[x1,y1+3.7]],'#477878');
+    line(g,[[x1,y1-1.9],[x2,y2-1.9]],'#adf0d8',1.5);
+    line(g,[[x1,y1+1.3],[x2,y2+1.3]],'#78c7b5',.7);
+  }
+  for(const [x,y,h] of [[-13.6,2.2,8.1],[13.4,2,8.1],[0,8.2,4.8]]){
+    block(g,x,y,3.7,3.8,2.9,metal);
+    poly(g,[[x-2.5,y-2.5],[x-1.2,y-h],[x+.25,y-h-1.8],[x+1.25,y-h],[x+2.5,y-2.5],[x,y-.8]],'#9bb9ac');
+    oval(g,x,y-h+1,2.5,.85,'#7be8d8','#346479',.55);
+  }
+}
+const models=Object.freeze({granary,grainMill,shop,exchange,workshop,foundry,printingHouse,theatreSquare,academy,laboratory,neighborhood,barracks,monument,harbor,shipyard,walls,industrialWalls,modernWalls,futureWalls,cityCenter});
 export const CITY_BUILDING_IDS=Object.freeze(Object.keys(models).filter(id=>id!=='cityCenter'));
 export function drawCityBuilding(g,id,x,y,factionColor,scale=1){
   if(!Object.hasOwn(models,id))return false;

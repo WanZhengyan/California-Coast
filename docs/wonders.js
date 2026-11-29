@@ -20,25 +20,25 @@ export const CIVIL_WONDERS = {
     siteHint:'In San Diego, choose open coast, plains or hills within two hexes of the city beside charted open sea.',
     description:'Coastal navigation brings in 3 gold and 1 science per harvest.'},
   cableCarPowerhouse:{name:'Cable Car Powerhouse',region:'sf',era:'industrial',tech:'steam',required:32,grant:8,
-    terrain:['urban','plains','hills'],yields:{production:3,capital:2},
+    terrain:['urban','plains','hills'],yields:{production:4,capital:3},
     siteHint:'In San Francisco, choose an open hill, or urban land or plains beside a charted hill, within two hexes of the city.',
-    description:'The cable works generate 3 production for this city and 2 gold per harvest.'},
+    description:'The cable works generate 4 production for this city and 3 gold per harvest.'},
   mountWilsonObservatory:{name:'Mount Wilson Observatory',region:'la',era:'modern',tech:'radio',required:40,grant:10,
-    terrain:['hills','forest'],yields:{science:5},
+    terrain:['hills','forest'],yields:{science:8},laboratoryScience:2,
     siteHint:'In Los Angeles, choose an open hill, or forest beside a charted hill or mountain, within two hexes of the city.',
-    description:'The telescopes generate 5 science per harvest.'},
+    description:'Generates 8 science per harvest, plus 2 if this city has a working Research Laboratory.'},
   spreckelsPavilion:{name:'Spreckels Organ Pavilion',region:'sd',era:'modern',civic:'publicRadio',building:'theatreSquare',required:38,grant:9,
-    terrain:['urban','plains'],yields:{culture:4},
+    terrain:['urban','plains'],yields:{culture:7,capital:2},
     siteHint:'In San Diego, choose open urban land or plains within two hexes of a city with a working Theatre Square.',
-    description:'Public organ concerts generate 4 culture per harvest.'},
+    description:'Public organ concerts generate 7 culture and 2 gold per harvest.'},
   californiaAqueduct:{name:'California Aqueduct',era:'industrial',tech:'hydrography',required:32,grant:8,
     terrain:['plains','urban','coast'],
     siteHint:'Choose open flat land within two hexes of the city beside a river or a working friendly farm or orchard.',
     description:'Adds 2 housing and 1 food per working farm or orchard assigned to this city, up to 3 extra food.'},
   hollywoodBowl:{name:'Hollywood Bowl',era:'modern',civic:'exposition',required:36,grant:10,
-    terrain:['hills'],yields:{culture:3},
+    terrain:['hills'],yields:{culture:5},
     siteHint:'Choose an open hill within two hexes of the city.',
-    description:'Earns 3 culture per harvest. While this city hosts a festival, earn another 3 culture and 2 influence per harvest.'}
+    description:'Earns 5 culture per harvest. While this city hosts a festival, earn another 3 culture and 2 influence per harvest.'}
 };
 export const WORLD_WONDERS={...WONDERS,...CIVIL_WONDERS};
 

@@ -139,7 +139,7 @@ test('training and buying the new formations respects research and local shipbui
 
 test('the Produce Exchange and Research Laboratory require a local parent and provide their city yields',()=>{
   for(const [id,parent,tech,food,gold,science] of [
-    ['exchange','shop','agriculturalScience',1,4,0],['laboratory','academy','radio',0,0,4]
+    ['exchange','shop','agriculturalScience',1,4,0],['laboratory','academy','radio',0,0,6]
   ]){
     const s=game(),city=s.cities[0];
     s.players[0].capital=600;

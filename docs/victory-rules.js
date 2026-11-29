@@ -15,15 +15,15 @@ export const ROCKETRY=Object.freeze({
 });
 
 export const FUTURE_TECHS=Object.freeze({
-  orbitalSystems:{name:'Orbital Systems',era:'future',tier:1,cost:360,requires:['rocketry'],
+  orbitalSystems:{name:'Orbital Systems',era:'future',tier:1,cost:400,requires:['rocketry'],
     description:'Build the orbital networks needed for Quantum Computing.'},
-  quantumComputing:{name:'Quantum Computing',era:'future',tier:2,cost:460,requires:['orbitalSystems'],
+  quantumComputing:{name:'Quantum Computing',era:'future',tier:2,cost:600,requires:['orbitalSystems'],
     description:'Model plasma confinement to open Fusion Power.'},
-  fusionPower:{name:'Fusion Power',era:'future',tier:3,cost:580,requires:['quantumComputing'],
+  fusionPower:{name:'Fusion Power',era:'future',tier:3,cost:900,requires:['quantumComputing'],
     description:'Develop the energy supply needed for Planetary Engineering.'},
-  planetaryEngineering:{name:'Planetary Engineering',era:'future',tier:4,cost:720,requires:['fusionPower'],
+  planetaryEngineering:{name:'Planetary Engineering',era:'future',tier:4,cost:1350,requires:['fusionPower'],
     description:'Prepare planetary habitats for Interstellar Navigation.'},
-  interstellarNavigation:{name:'Interstellar Navigation',era:'future',tier:5,cost:880,requires:['planetaryEngineering'],
+  interstellarNavigation:{name:'Interstellar Navigation',era:'future',tier:5,cost:2025,requires:['planetaryEngineering'],
     description:'Complete the fifth future discovery to win a science victory for your side.'},
 });
 export const FUTURE_TECH_IDS=Object.freeze(Object.keys(FUTURE_TECHS));

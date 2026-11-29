@@ -71,7 +71,7 @@ export function restoreCityTerritory(state,map) {
   for(const entry of state.log || [])if(Object.hasOwn(acquisitions,entry.type) && entry.tile && entry.city)expansionHistory.set(entry.tile,entry);
   // An unfinished order never supersedes a completed building on the same tile.
   const ledger=new Map(),sorted=[...cities].sort((a,b)=>a.id.localeCompare(b.id));
-  for(const city of sorted)for(const id of [city.portTile,...Object.values(city.buildingSites || {})]){
+  for(const city of sorted)for(const id of [city.buildings?.includes('harbor') && city.portTile,...Object.values(city.buildingSites || {})]){
     if(id && !ledger.has(id))ledger.set(id,city);
   }
   for(const city of sorted)for(const id of [city.queue?.site,city.queue?.portTile]){
@@ -82,7 +82,8 @@ export function restoreCityTerritory(state,map) {
     // Old shipyards on neutral water had a berth ID but no political cell.
     // Completing or reserving a berth is a claim by that city's own shore.
     if(cell.owner==null){
-      const berth=structure && (structure.portTile===id || structure.queue?.item==='harbor' && structure.queue.portTile===id);
+      const berth=structure && (structure.buildings?.includes('harbor') && structure.portTile===id ||
+        structure.queue?.item==='harbor' && structure.queue.portTile===id);
       if(berth && map.byId[id]?.terrain==='ocean'){
         board[id]={...cell,owner:structure.seat,cityId:structure.id,landOrigin:'harbor'};
         if(structure.queue?.item==='harbor' && !structure.portTile)structure.queue={...structure.queue,newBerth:true};

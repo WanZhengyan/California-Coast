@@ -15,6 +15,7 @@ import {mapIdentification,mapFeatureText} from './map-identification.js';
 import {TERRAIN_LABELS as terrain} from './maps.js';
 import {trainedAs} from './unit-service.js';
 import {unitLayer} from './unit-occupancy.js';
+import {defenseProfile} from './fortifications.js';
 import {cityCenterProject,batteryOrder} from './city-defenses.js';
 import {getBatteryTargets} from './rules.js';
 import {mountCampaignExplorer} from './campaign-explorer.js';
@@ -73,7 +74,7 @@ import {sameTeam,teamLabel} from './teams.js';
 import {cityKind,foundingLabel} from './district-command.js';
 import {CIVIL_WONDERS,WONDERS,WORLD_WONDERS, campusStatus} from './wonders.js';
 import {cityAttackHint,combatOutcome,forecastCounterLabel,siegeQuote} from './attack-mode.js';
-import {militaryTraining,trainingPanel} from './combat-training.js';
+import {militaryTraining,rankReadout,trainingPanel} from './combat-training.js';
 import {fieldPosition,fieldPositionPanel} from './field-position.js';
 import {advancementPanel,recoveryPanel,retainedTraining} from './unit-service-ui.js';
 import {canSkipUnit,getUpgradePlans,getRecoveryForecast} from './rules.js';
@@ -499,9 +500,10 @@ function inspect(){
   if(activeUnit){
     const u=activeUnit,o=selectedOptions;
     info='<div class="entity-stats">'+stat("Health",u.hp,u.maxHp)+stat("Movement",u.moves,voyageAllowance(u))+(["builder","workboat"].includes(u.type)?stat("Charges",u.charges):(UNIT_TYPES[u.type].range?stat("Range",UNIT_TYPES[u.type].range):stat("Terrain",surface)))+'</div>'+healthBar(u.hp,u.maxHp);
+    const training=militaryTraining(state,u,UNIT_TYPES[u.type]);
+    info+=rankReadout(training,own,lang);
     const position=fieldPosition(state,u,UNIT_TYPES[u.type],tile.terrain);
     info+=fieldPositionPanel(position,u,false,disabled);
-    const training=militaryTraining(state,u,UNIT_TYPES[u.type]);
     if (training?.drill) info+=trainingPanel(training,own,disabled);
     if (own) info+=retainedTraining(u.serviceHistory);
     const owner=state.players[u.seat];
@@ -596,10 +598,11 @@ function inspect(){
     if(own && c.buildingSites) info+='<div class="works-sites">'+Object.entries(c.buildingSites).map(([item,id])=>
       '<small>'+esc(items[item]||item)+' · '+esc(mapRegion.byId[id]?.name||id)+' · '+esc(id)+'</small>').join('')+'</div>';
     if(own)actions=actionButton("choose-production",c.queue?"View production":"Choose production","City orders","gold",false)+actionButton("supplies","Supply ledger","Stored goods")+actionButton("citizens","Manage citizens","City planning","",false);
-    if(own && c.buildings.includes('modernWalls')){
+    const battery=defenseProfile(c.buildings)?.battery;
+    if(own && battery){
       const targets=getBatteryTargets(state,view.seat,c.id);
       const hint=c.batteryRound===state.round ? 'Battery fired this round.' :
-        targets.length ? 'Two-hex range' : 'No visible field forces in range.';
+        targets.length ? (battery.range===3?'Three-hex range':'Two-hex range') : 'No visible field forces in range.';
       actions+=actionButton('city-fire',order==='city-fire'?'Cancel targeting':'Fire city battery',hint,'',!mayOrder() || (!targets.length && order!=='city-fire'),order==='city-fire');
     }
     if(own)actions+=actionButton('city-profile',getLanguage()==='zh-CN'?'城市档案':'City view',getLanguage()==='zh-CN'?'收支与规划':'Accounts and planning');
@@ -845,7 +848,7 @@ function productionOptions(){
         SCENIC_WORKS[o.item] ? '<small class="scenic-site">'+scenicLandmark(o.item)+'</small><small>'+scenicGate(o.item)+'</small>' : '';
       const timing=(def.era?esc(eraName(def.era))+' · ':'')+(o.turns===null?(o.productionRate===0?'Awaiting production income · ':''):esc(turnsText(o.turns))+' · ')+esc(o.required)+' production';
       return productionCard({item:o.item,icon:illustration(o.item),name:items[o.item]||o.label,description:desc,
-        race:race+trainingSummary(o)+(o.empireSurcharge ? '<small><span>Additional city costs</span> · +'+o.empireSurcharge+'%</small>' : ''),timing,upkeep:o.upkeep,controls:orderButtons(o,mayOrder(),growth),lock});
+        race:race+(o.upgradeFrom?'<small><span>Upgrade from</span> · <span>'+esc(items[o.upgradeFrom])+'</span></small>':'')+trainingSummary(o)+(o.empireSurcharge ? '<small><span>Additional city costs</span> · +'+o.empireSurcharge+'%</small>' : ''),timing,upkeep:o.upkeep,controls:orderButtons(o,mayOrder(),growth),lock});
     }).join('')+'</div>'});
   el("production-options").innerHTML=repairChoices(c,cityRepairs(view.state,c),getLanguage(),mayOrder())+(c.queue?cityQueue(c)+'<p class="work-rules">Changing projects saves invested production in this city. Pausing a world wonder or university returns its deposit and releases its site.</p>':'')+
     '<p class="work-rules"><span>Buy the remaining work at your current era’s rate.</span> '+purchaseRateMarkup(getEra(view.state,c.seat).id)+'</p>'+html.join('');

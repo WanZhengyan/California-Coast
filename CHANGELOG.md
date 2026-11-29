@@ -2,6 +2,11 @@
 
 ## v7.4.0 — Barracks, navigation and war support
 
+- Every city parcel supplies current sight to the owning team, including detached holdings. A private map reconciles current sight and explored land when loading a room snapshot.
+- Each era has one city-center wall. Cities can build the current tier directly or credit an older wall and its investments toward an upgrade. Industrial bastions strengthen passive defense. Modern and Future fortifications also provide a city battery.
+- Military units show their service rank beside their health. Reach 3 combat XP to choose a drill and gain further attack bonuses at 8, 16 and 28 XP. Refitting keeps experience.
+- Research Laboratories, Foundries and four later wonders have stronger city yields. Mount Wilson Observatory adds an extra 2 science alongside an operating local Research Laboratory.
+
 - Ranged and naval units can open the city combat forecast again. A city can be targeted from its hex, emblem, health bar or the attacker’s orders. A blocked siege keeps the attacker selected and explains why the order is unavailable.
 - Ocean and bay names now sit within charted water. The map leaves a name off when the available space would cut through its lettering.
 - The selected resource tile previews its improvement's yields and goods, with separate details for the citizen's job and for deliveries to its city.
@@ -20,8 +25,8 @@
 - Select **Assets** beside gold to compare current civilization asset value with gross economic output per turn. The account itemizes cities, infrastructure, formations, stored goods and recurring yields.
 - Computer and external-agent seats can assign ordinary work to up to eight cities together. Simultaneous city completions share a spectator highlight. Unit moves, attacks and city batteries remain separate.
 - A first inner-ring charter costs 12/24/40/60 influence across the four eras. A three-round information delegation costs 16/30/48/72.
-- Rocketry opens five sequential Future technologies with fixed costs of 360, 460, 580, 720 and 880 science. In Standard or Science mode the fifth discovery, Interstellar Navigation, delivers a team science victory. A previously started Orbital Survey can still finish for 60 science.
-- Five optional Future civics give every city permanent benefits in food, housing, production, research or public income. Completing the civic tree leaves the campaign running.
+- Rocketry opens five sequential Future technologies with fixed costs of 400, 600, 900, 1,350 and 2,025 science. In Standard or Science mode the fifth discovery, Interstellar Navigation, delivers a team science victory. A previously started Orbital Survey can still finish for 60 science.
+- The five optional Future civics cost 240, 360, 540, 810 and 1,215 culture. Each gives every city a lasting benefit. Successive stages add 2 food, 4 housing, 8 production, 8 science plus 8 culture, and 20 gold plus 12 influence. Completing the civic tree leaves the campaign running.
 - The treasury strip shows science and culture reserves and their income per turn. Select your civilization portrait to see your controlled land, deployed forces and military strength.
 - Influence can buy only unclaimed land. Players, governors and external agents can no longer buy a parcel inside another civilization’s border.
 - Military Engineering unlocks a placeable Barracks and the Crossbow Company. A Barracks adds 25% to production spent on units that can attack. Its land recruits deploy at the Barracks or a legal neighboring hex. Ships launch from their harbor. Project quotes and turn estimates include fractional progress.

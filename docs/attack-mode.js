@@ -1,3 +1,5 @@
+import {unitRank} from './combat-training.js';
+
 // The attack command uses one mode for each formation. Ships fire even when
 // their range is only one hex. Target distance never turns a shot into melee.
 export function attackMode(definition) {
@@ -5,10 +7,10 @@ export function attackMode(definition) {
   return definition.domain==='sea' || definition.range>1 ? 'ranged' : 'melee';
 }
 
-// Base attack before battlefield, training and research modifiers.
-export function currentAttackStrength(unit,definition) {
+// Wounds scale base strength. Earned rank then adds its flat attack bonus.
+export function currentAttackStrength(unit,definition,state) {
   const maxHp=unit.maxHp ?? definition.maxHp;
-  return Math.round(definition.strength*(0.75+0.25*(unit.hp??maxHp)/maxHp));
+  return Math.round(definition.strength*(0.75+0.25*(unit.hp??maxHp)/maxHp))+(unitRank(state,unit,definition)?.attack || 0);
 }
 
 export function witnessedMode(report,definitions) {

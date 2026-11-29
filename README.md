@@ -26,7 +26,7 @@ Three decisions will get you through the opening.
 
 [![Close-up of the Unit needs orders button and its count of remaining decisions. Open the full campaign map.](./docs/art/turn-orders-detail.webp)](./docs/art/turn-orders.webp)
 
-The left production drawer names the city and centers it on the exposed map. Pick a highlighted parcel for buildings such as the Academy. Walls always use the city center. After Motorization, a city with walls can build Modern fortifications and fire once per round at a visible enemy field formation within two hexes.
+The left production drawer names the city and centers it on the exposed map. Pick a highlighted parcel for buildings such as the Academy. Walls always use the city center. Each city sees the parcels it owns, including holdings beyond the normal sight radius of the center. A rival entering one of those parcels is visible even if there is no friendly unit nearby.
 
 Each project uses land assigned to the city that commissions it. Neighboring cities can share a border, and each works and builds on its own side. An adjacent water berth can join a city's territory through its own shore.
 
@@ -81,7 +81,7 @@ Influence prices depend on your era. Land prices below apply to the city’s fir
 
 A direct claim also takes 4 gold and one border order. Natural expansion remains free.
 
-Two world wonders give cities different reasons to compete for a site. The **California Aqueduct** adds 2 housing and up to 3 food from working farms and orchards. Build the **Hollywood Bowl** on a hill for 3 culture per turn. While that city holds a festival, it earns another 3 culture and 2 influence per turn. Each wonder can be completed once per campaign.
+Two world wonders give cities different reasons to compete for a site. The **California Aqueduct** adds 2 housing and up to 3 food from working farms and orchards. Build the **Hollywood Bowl** on a hill for 5 culture per turn. While that city holds a festival, it earns another 3 culture and 2 influence per turn. Each wonder can be completed once per campaign.
 
 ## Reading buildings on the map
 
@@ -106,9 +106,9 @@ On a high-density screen, open **Layers → Standard map resolution (1×)** to d
 | World wonder | Region | Unlock | Single-city production | Base gold deposit | Income each harvest |
 | --- | --- | --- | ---: | ---: | --- |
 | Old Point Loma Lighthouse | San Diego | Coastal Navigation | 22 | 5 | +3 gold, +1 science |
-| Cable Car Powerhouse | San Francisco Bay | Steam Power | 32 | 8 | +3 production, +2 gold |
-| Mount Wilson Observatory | Los Angeles | Radio Networks | 40 | 10 | +5 science |
-| Spreckels Organ Pavilion | San Diego | Public Broadcasting and a local Theatre Square | 38 | 9 | +4 culture |
+| Cable Car Powerhouse | San Francisco Bay | Steam Power | 32 | 8 | +4 production, +3 gold |
+| Mount Wilson Observatory | Los Angeles | Radio Networks | 40 | 10 | +8 science, plus 2 with a working Research Laboratory in the same city |
+| Spreckels Organ Pavilion | San Diego | Public Broadcasting and a local Theatre Square | 38 | 9 | +7 culture, +2 gold |
 
 Reserve a highlighted parcel in the commissioning city. Each wonder can be completed once per campaign. A rival can interrupt its benefits by raiding the finished site. Repairing it restores its original benefits.
 
@@ -134,7 +134,7 @@ On turn 11 in San Diego, North Park lowlands has two places to build the Mission
 | San Diego | Cabrillo Intertidal Station | Coastal Navigation | 23 | 3 science, 1 food |
 | San Diego | Mission Gorge Geology Trail | Applied Mechanics | 23 | 2 production, 2 science |
 
-Other production chains also depend on what that city has already built. A completed **Workshop** and Industrial Metallurgy unlock its Foundry. A finished **Harbor** supports early vessels and, with Steam Power, a Shipyard. Finish the Shipyard to train larger warships as their technologies become available. A city with completed **City walls** and Motorization can build Modern fortifications.
+Other production chains also depend on what that city has already built. A completed **Workshop** and Industrial Metallurgy unlock its Foundry. A finished **Harbor** supports early vessels and, with Steam Power, a Shipyard. Finish the Shipyard to train larger warships as their technologies become available. A working Foundry adds 4 production before the electricity bonus. A working Academy adds 2 science and a Research Laboratory adds 6.
 
 ## Read the research trees
 
@@ -152,19 +152,34 @@ Open **Technology** or **Civics** on the left of the map and scroll down through
 
 ### The Future councils
 
-After Rocketry, one civilization can research the five technologies below in order. Each has a fixed price. Finishing Interstellar Navigation wins a Science or Standard campaign for that civilization and its allies. Future civics use a separate culture reserve. Each civic adds a permanent benefit to every city you control, including cities founded later.
+After Rocketry, one civilization can research the five technologies below in order. The first costs 400 science. Each later stage costs 50% more than the previous one. Finishing Interstellar Navigation wins a Science or Standard campaign for that civilization and its allies. Future civics use a separate culture reserve and follow the same price curve. Each adds a permanent benefit to every city, including those you found later. The new per-city bonus doubles at each stage, counting both yields when a civic grants two.
 
 | Technology | Science | Civic | Culture | Benefit per city |
 | --- | ---: | --- | ---: | --- |
-| Orbital Systems | 360 | Climate Adaptation Compacts | 240 | +2 food per turn |
-| Quantum Computing | 460 | Housing Guarantees | 320 | +2 housing |
-| Fusion Power | 580 | Circular Procurement | 420 | +3 production per turn |
-| Planetary Engineering | 720 | Open Knowledge Commons | 540 | +2 science and +2 culture per turn |
-| Interstellar Navigation | 880 | Participatory Budgeting | 680 | +3 gold and +2 influence per turn |
+| Orbital Systems | 400 | Climate Adaptation Compacts | 240 | +2 food per turn |
+| Quantum Computing | 600 | Housing Guarantees | 360 | +4 housing |
+| Fusion Power | 900 | Circular Procurement | 540 | +8 production per turn |
+| Planetary Engineering | 1,350 | Open Knowledge Commons | 810 | +8 science and +8 culture per turn |
+| Interstellar Navigation | 2,025 | Participatory Budgeting | 1,215 | +20 gold and +12 influence per turn |
 
-The five technologies cost 3,000 science in all. Read your current reserves and income per turn beside gold, and open the victory panel to check your progress.
+The five discoveries cost 5,275 science in total. All five optional civics together cost 3,165 culture and leave the campaign running. Read your current reserves and income per turn beside gold, and open the victory panel to check your progress.
 
 ## Armies and rivals
+
+### City walls and field ranks
+
+The production drawer offers the wall for your current era after you research its technology. You can build it directly or upgrade an older wall in the same center. The upgrade charges the difference in base production. Previously invested production counts toward the new project. Upgrading a damaged city raises its maximum HP and leaves its current HP in place.
+
+| Era | Wall | Technology | Base production from scratch | Extra maximum city HP | City battery |
+| --- | --- | --- | ---: | ---: | --- |
+| Frontier | City walls | Field Tactics | 14 | 50 | — |
+| Industrial | Industrial bastions | Industrial Metallurgy | 32 | 70 | — |
+| Modern | Modern fortifications | Motorization | 52 | 85 | 2 hexes, up to 32 damage |
+| Future | Integrated defense grid | Distributed Infrastructure | 88 | 120 | 3 hexes, up to 48 damage |
+
+A battery can fire once per round at a visible enemy field formation. On the map, a number next to a military unit’s health bar shows its rank. At 0, 3, 8, 16 and 28 combat XP it reaches Recruit, Private, Private First Class, Corporal and Sergeant. At 3 XP you can choose Assault or Guard training. The three highest ranks also add 2, 4 and 6 damage respectively when the unit attacks. Fighting barbarians can train a recruit up to 3 XP. Refitting a veteran keeps its experience and training.
+
+### Starting forces
 
 Each computer starts a new campaign with one city on Easy, three on Normal and five on Hard. Each city starts with one resident. Human players choose where to settle with their original Settler.
 

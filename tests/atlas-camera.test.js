@@ -325,6 +325,26 @@ test('spectator wheel, buttons, keys and two-finger zoom hold the followed subje
   for(const key of ['x','y','zoom'])assert.ok(Math.abs(restored[key]-saved[key])<1e-8,key);
 });
 
+test('rank tabs are readable and selectable beside the military HP bar, including at a shared civilian tile',t=>{
+  const h=harness(t),tile='3,3';
+  const units=[{id:'guard',type:'melee',seat:0,tile,hp:100,maxHp:100,combatXP:16},{id:'crew',type:'builder',seat:0,tile,hp:55,maxHp:55}];
+  const state={campaignVariety:1,units,cities:[],board:{},players:[{color:'#efbb62'}]};
+  h.atlas.update({state,tiles:h.tiles,selectedId:tile});h.atlas.focus(tile,true);h.flush();
+  for(const relief of [true,false]){
+    h.atlas.setReliefView(relief);h.flush();
+    const labels=h.calls.filter(c=>c.kind==='text');
+    const rank=labels.find(c=>c.text==='L4'),military=labels.find(c=>c.text==='M'),civilian=labels.find(c=>c.text==='B');
+    assert.ok(rank && military && civilian);
+    assert.ok(rank.point[0]<military.point[0] && military.point[0]<civilian.point[0]);
+    assert.ok(h.calls.some(c=>c.kind==='rect' && c.ink==='#b3d5a1' && c.rect[1]>rank.point[1]),'health bar remains fully drawn below rank');
+    h.click(...rank.point);assert.deepEqual(h.selected.at(-1).slice(0,2),[tile,'guard']);
+    assert.ok(!labels.some(c=>c.text==='L1'),'the civilian has no rank');
+  }
+  const explored=h.tiles.map(t=>t.id);
+  h.atlas.update({state:{...state,intel:{seat:1,visible:explored.filter(id=>id!==tile),explored}},tiles:h.tiles});h.flush();
+  assert.ok(!h.calls.some(c=>c.kind==='text' && c.text==='L4'),'fog hides the rank tab');
+});
+
 test('each stacked miniature has its own clickable shield in both projections and keyboard access to the city',t=>{
   const h=harness(t),tile='3,3';
   const units=[

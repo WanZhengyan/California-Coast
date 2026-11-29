@@ -43,7 +43,7 @@ test('the victory screen shows each milestone, a private forecast and the correc
   assert.doesNotMatch(view(0),/Opposing civilizations|Orbital Survey|Distributed Infrastructure/);
   state=applyAction(state,0,{type:'found',unit:state.units[0].id});
   state.players[0].technologies.push('rocketry');
-  state.players[0].science=360;
+  state.players[0].science=400;
   state=applyAction(state,0,{type:'research',item:'orbitalSystems'});
   assert.match(view(0),/1 \/ 5/);assert.match(view(0),/Estimated turns at current income/);
   assert.match(view(1),/0 \/ 5/);assert.doesNotMatch(view(1),/Estimated turns/);

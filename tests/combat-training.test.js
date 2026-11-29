@@ -2,8 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createClassicGame} from './classic-game.js';
 import {applyAction,campaignView,combatPreview,getMap,UNIT_TYPES} from '../docs/rules.js';
-import {attackTrainingNote,counterTrainingNote,defenseTrainingNote,militaryTraining,trainingPanel} from '../docs/combat-training.js';
+import {SERVICE_RANKS,rankAttackNote,rankLabel,rankReadout,recordExperience,unitRank,attackTrainingNote,counterTrainingNote,defenseTrainingNote,militaryTraining,trainingPanel} from '../docs/combat-training.js';
 import {translate} from '../docs/i18n.js';
+import {describeBattle} from '../docs/battle-history.js';
+import {galleryGame} from '../lib/room-gallery.js';
+import {spectatorInspection} from '../docs/spectator-board.js';
 
 function engagement() {
   const state=createClassicGame(['Arroyo','Valley']);
@@ -29,7 +32,7 @@ test('three live strikes earn a permanent field drill, survive reload, and give 
   let s=engagement();
   const tile=s.units[1].tile, second=s.units[2].tile;
   assert.throws(()=>train(s,'ranger','assault'),/3 combat XP/);
-  for (const [turn,expected] of [[1,1],[2,2],[3,3]]) {
+  for (const [turn,expected] of [[1,1],[2,2],[3,4]]) {
     s=shoot(s,'ranger',tile);
     assert.equal(unit(s,'ranger').combatXP,expected);
     assert.equal(unit(s,'first')?.combatXP,turn===3?undefined:expected);
@@ -90,4 +93,79 @@ test('legacy battles earn no XP and an old save cannot issue a training order',(
   const next=shoot(s,'ranger',s.units[1].tile);
   assert.equal(next.units[0].combatXP,undefined);
   assert.equal(next.units[1].combatXP,undefined);
+});
+
+test('rank attack damage survives a save and matches forecasts, observed outcomes and bilingual reports',()=>{
+  for(const [index,rank] of SERVICE_RANKS.entries()){
+    let s=engagement();
+    s.spectatorReports=[];
+    const target=s.units[1].tile;
+    const baseline=combatPreview(s,'ranger',target);
+    s.units[0].combatXP=rank.xp;
+    s=JSON.parse(JSON.stringify(s));
+    const predicted=combatPreview(s,'ranger',target);
+    assert.equal(predicted.damage,baseline.damage+rank.attack);
+    assert.deepEqual(combatPreview(campaignView(s,0),'ranger',target),predicted);
+    const visible=unit(campaignView(s,1),'ranger');
+    assert.equal(visible.combatXP,undefined);
+    assert.equal(unitRank(s,visible,UNIT_TYPES.ranged),rank);
+    const gallery=galleryGame(s,[s.turn]);
+    assert.equal(unit(gallery,'ranger').combatXP,undefined);
+    for(const lang of ['en','zh-CN']){
+      const display=rankReadout(militaryTraining(s,s.units[0],UNIT_TYPES.ranged),true,lang);
+      assert.ok(display.includes(rankLabel(rank,lang)));
+      const next=SERVICE_RANKS[index+1];
+      if(next)assert.ok(display.includes(rank.xp+' / '+next.xp));
+      assert.doesNotMatch(rankReadout(militaryTraining(s,visible,UNIT_TYPES.ranged),false,lang),/XP|经验/);
+      assert.ok(spectatorInspection(gallery,s.units[0].tile,lang).includes(rankLabel(rank,lang)));
+    }
+    if(rank.attack){
+      assert.ok(predicted.roleNotes.includes(rankAttackNote(rank)));
+      assert.match(translate(rankAttackNote(rank),'zh-CN'),/攻击伤害/);
+    }
+    const after=shoot(s,'ranger',target);
+    assert.equal(after.units[1].hp,s.units[1].hp-predicted.damage);
+    assert.equal(after.units[0].combatXP,Math.min(28,rank.xp+1));
+    for(const report of [after.battleReports[1].at(-1),after.spectatorReports.at(-1)]){
+      assert.equal(report.damage,predicted.damage);
+      assert.equal(report.attacker.combatXP,undefined);
+      for(const lang of ['en','zh-CN']){
+        const summary=describeBattle(report,s.players,getMap(s),1,lang);
+        if(rank.xp)assert.ok(summary.source.includes(rankLabel(rank,lang)));
+        const oldReport=structuredClone(report); delete oldReport.attacker.serviceLevel;
+        assert.doesNotMatch(describeBattle(oldReport,s.players,getMap(s),1,lang).source,/Lv\.| 级/);
+      }
+    }
+  }
+});
+
+test('armed formations retain drills and keep earning ranks, while civilians and barbarian encounters cannot farm ranks',()=>{
+  const s=engagement(),soldier=s.units[0],def=UNIT_TYPES[soldier.type];
+  const recruitView=unit(campaignView(s,1),soldier.id);
+  for(const xp of [0,1,2]){
+    soldier.combatXP=xp;
+    assert.deepEqual(unit(campaignView(s,1),soldier.id),recruitView);
+  }
+  soldier.drill='guard';
+  assert.equal(militaryTraining(s,soldier,def).xp,3,'legacy drill-only record');
+  for(let i=0;i<5;i++)recordExperience(s,soldier,def,false);
+  assert.equal(soldier.combatXP,8);
+  assert.equal(soldier.drill,'guard');
+  recordExperience(s,soldier,def,true,true);
+  assert.equal(soldier.combatXP,8,'barbarians never reduce an existing rank');
+  soldier.combatXP=2;delete soldier.drill;
+  recordExperience(s,soldier,def,true,true);
+  assert.equal(soldier.combatXP,3);
+  recordExperience(s,soldier,def,true,true);
+  assert.equal(soldier.combatXP,3);
+  const civilian=s.units[1];Object.assign(civilian,{type:'builder',hp:1,maxHp:55});
+  assert.equal(shoot(s,'ranger',civilian.tile).units[0].combatXP,3);
+  assert.equal(unitRank(s,civilian,UNIT_TYPES.builder),null);
+  assert.equal(unitRank(s,{type:'scout',combatXP:10},UNIT_TYPES.scout),null);
+  for(const xp of [7,15,27]){
+    soldier.combatXP=xp;
+    const before=unitRank(s,soldier,def).level;
+    recordExperience(s,soldier,def,false);
+    assert.equal(unitRank(s,soldier,def).level,before+1);
+  }
 });

@@ -103,9 +103,9 @@ test('recovery advice compares the two real health forecasts before consuming mo
 test('the science victory adviser quotes the next future discovery in eligible campaigns',()=>{
   const s=capital();s.victoryMode='science';s.players[0].technologies=['rocketry'];
   const choice=read(s).find(r=>r.desk==='scienceVictory');
-  assert.deepEqual(choice.link,{kind:'research',item:'orbitalSystems'});assert.match(choice.detail,/360 science/);
+  assert.deepEqual(choice.link,{kind:'research',item:'orbitalSystems'});assert.match(choice.detail,/400 science/);
   s.players[0].technologies.push('orbitalSystems');
-  assert.match(read(s).find(r=>r.desk==='scienceVictory').detail,/1\/5.+460 science/);
+  assert.match(read(s).find(r=>r.desk==='scienceVictory').detail,/1\/5.+600 science/);
   s.victoryMode='conquest';assert.ok(!read(s).some(r=>r.desk==='scienceVictory'));
 });
 

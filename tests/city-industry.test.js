@@ -52,14 +52,16 @@ test('research in progress or an advanced era alone does not unlock a different 
   state=learn(state,'steam');
   assert.ok(!offers(state).some(o=>o.item==='shop' || o.item==='academy'));
   state=learn(state,'tactics');
-  assert.ok(offers(state).some(o=>o.item==='walls' && o.enabled));
+  assert.ok(!offers(state).some(o=>o.item==='walls' || o.item==='industrialWalls'));
+  state=learn(state,'metallurgy');
+  assert.ok(offers(state).some(o=>o.item==='industrialWalls' && o.enabled));
 });
 
 const buildings={
   shop:{tech:'civics',cost:12,gold:48,capital:3},
   academy:{tech:'cartography',cost:22,gold:132,science:2},
   grainMill:{tech:'agriculturalScience',cost:21,gold:126,food:2,production:1},
-  foundry:{tech:'metallurgy',cost:27,gold:162,production:3},
+  foundry:{tech:'metallurgy',cost:27,gold:162,production:4},
   printingHouse:{tech:'electricity',cost:26,gold:156,culture:3}
 };
 for (const [item,expected] of Object.entries(buildings)) {
@@ -160,4 +162,23 @@ test('a protected science governor commissions the local workshop before its fou
   assert.equal(next.item,'foundry');
   assert.ok(getProjectSites(state,city.id,'foundry').some(site=>site.id===next.site));
   assert.equal(applyAction(state,0,next).cities[0].queue.site,next.site);
+});
+
+test('a governor pairs Mount Wilson with a working laboratory when its city is safe',()=>{
+  let state=opening('la',624102);
+  state.round=2;
+  const city=state.cities[0];
+  city.focusRound=state.round;
+  city.buildings.push('mountWilsonObservatory');
+  Object.assign(state.players[0],{technologies:['cartography','radio'],research:'industry',civic:'charter',
+    capital:1000,policyRound:state.round});
+  for (const [index,type] of ['melee','scout'].entries()) {
+    state.units.push({id:'guard'+index,seat:0,type,tile:index?getMap(state).neighbors(city.tile)[0]:city.tile,
+      hp:65,maxHp:65,moves:0,maxMoves:2});
+  }
+  assert.equal(chooseBotAction(state).item,'academy');
+  state=buy(state,'academy');
+  const next=chooseBotAction(state);
+  assert.equal(next.item,'laboratory');
+  assert.equal(applyAction(state,0,next).cities[0].queue.item,'laboratory');
 });

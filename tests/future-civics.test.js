@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,applyAction,campaignView,getCivicOptions,getCityYield,getInfluenceIncomeSources,getPendingTurnTasks,getPopulationReport,getResearchOptions,getStats,migrateGame} from '../docs/rules.js';
 import {FUTURE_CIVICS} from '../docs/future-civics.js';
+import {FUTURE_TECH_IDS} from '../docs/victory-rules.js';
 import {councilAgenda} from '../docs/assembly-plan.js';
 import {councilTree} from '../docs/progression.js';
 import {councilCourse,renderCouncilPath} from '../docs/council-path.js';
@@ -9,7 +10,7 @@ import {renderCouncilBrowser} from '../docs/research-catalog.js';
 import {translate} from '../docs/i18n.js';
 
 const ids=Object.keys(FUTURE_CIVICS);
-const prices=[240,320,420,540,680];
+const prices=[240,360,540,810,1215];
 const pick=(state,item)=>applyAction(state,0,{type:'civic',item});
 const preFuture=(state,seat=0)=>Object.keys(councilTree(state,'civic')).filter(item=>!ids.includes(item) && !state.players[seat].civics.includes(item));
 function campaign(options={}) {
@@ -82,20 +83,20 @@ test('the final civic spends only its posted culture on adoption and never ends 
   assert.equal(getPendingTurnTasks(state,0).some(t=>t.kind==='civics'),false);
   assert.equal(councilAgenda(campaignView(state,0),0),undefined);
   const after=getStats(state,0),n=cities.length,source=getInfluenceIncomeSources(state,0);
-  assert.equal(after.capitalIncome-before.capitalIncome,3*n);
-  assert.equal(after.influenceIncome-before.influenceIncome,2*n);
-  assert.equal(after.scienceIncome-before.scienceIncome,2*n);
-  assert.equal(after.cultureIncome-before.cultureIncome,2*n);
-  assert.equal(source.participatoryBudgeting,2*n);
+  assert.equal(after.capitalIncome-before.capitalIncome,20*n);
+  assert.equal(after.influenceIncome-before.influenceIncome,12*n);
+  assert.equal(after.scienceIncome-before.scienceIncome,8*n);
+  assert.equal(after.cultureIncome-before.cultureIncome,8*n);
+  assert.equal(source.participatoryBudgeting,12*n);
   assert.equal(Object.values(source).reduce((sum,v)=>sum+v,0),after.influenceIncome);
   const amounts=cities.map((c,i)=>{
     const declared=getCityYield(state,c.id),base=reports[i].yield;
     assert.equal(declared.food-base.food,2);
-    assert.equal(declared.production-base.production,3);
-    assert.equal(declared.capital-base.capital,3);
-    assert.equal(declared.influence-base.influence,2);
+    assert.equal(declared.production-base.production,8);
+    assert.equal(declared.capital-base.capital,20);
+    assert.equal(declared.influence-base.influence,12);
     const pop=getPopulationReport(state,c.id);
-    assert.equal(pop.housing-reports[i].housing,2);
+    assert.equal(pop.housing-reports[i].housing,4);
     return {production:declared.production,food:pop.food+pop.surplus-(pop.food+pop.surplus>=pop.threshold?pop.threshold:0)};
   });
   for(const c of cities)state=applyAction(state,0,{type:'produce',city:c.id,item:'neighborhood'});
@@ -133,6 +134,33 @@ test('a discovery and a civic finishing on the same harvest charge their prices 
   state=applyAction(state,0,{type:'end'});
   assert.equal(state.players[0].science,after.scienceIncome);
   assert.equal(state.players[0].culture,after.cultureIncome);
+});
+
+test('reopening a save carries both council balances and active goals across the old final prices',()=>{
+  let state=campaign();
+  const player=state.players[0];
+  player.technologies.push('rocketry',...FUTURE_TECH_IDS.slice(0,4));
+  player.civics.push(...preFuture(state),...ids.slice(0,4));
+  player.science=879;
+  player.culture=679;
+  state=applyAction(state,0,{type:'research',item:'interstellarNavigation'});
+  state=pick(state,'participatoryBudgeting');
+  const reload=game=>migrateGame(JSON.parse(JSON.stringify(game)));
+  const before=getStats(state,0);
+  state=reload(state);
+  assert.equal(getResearchOptions(state,0).find(o=>o.active).remaining,2025-879);
+  assert.equal(getCivicOptions(state,0).find(o=>o.active).remaining,1215-679);
+  assert.deepEqual(getStats(state,0),before);
+  state=applyAction(state,0,{type:'end'});
+  assert.equal(state.phase,'playing');
+  assert.equal(state.players[0].research,'interstellarNavigation');
+  assert.equal(state.players[0].civic,'participatoryBudgeting');
+  assert.equal(state.players[0].science,879+before.scienceIncome);
+  assert.equal(state.players[0].culture,679+before.cultureIncome);
+  assert.equal(state.players[0].civics.filter(id=>id==='knowledgeCommons').length,1);
+  const settled=reload(state);
+  assert.deepEqual(settled.players,state.players);
+  assert.deepEqual(settled.log,state.log);
 });
 
 test('completed archives keep their original civic catalog and a historical score campaign keeps its win rules',()=>{

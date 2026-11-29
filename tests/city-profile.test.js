@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {applyAction,createGame,campaignView,getCityYield,getPopulationReport} from '../docs/rules.js';
 import {cityProfilePage} from '../docs/city-profile.js';
+import {cityTerritory} from '../docs/city-territory.js';
 
 function capital(){
   const start=createGame([{civilization:'arroyo'}],'la',{seed:624101,practice:true});
@@ -82,6 +83,7 @@ import {getCityExpansion} from '../docs/rules.js';
 test('charter comparison locates the same parcel that an approved influence purchase actually claims',()=>{
   const state=capital(),c=state.cities[0];state.players[0].influence=16;c.borderProgress=2;
   const parcel=getCityExpansion(state,c.id).tile,html=cityProfilePage(campaignView(state,0),0,c.id,'land');
+  assert.ok(html.includes(cityTerritory(state,c).length+' city tiles stay in sight even after units leave.'));
   assert.ok(html.includes('data-study-value="'+parcel+'"'));
   assert.match(html,/Border charter<\/th><td>Now<\/td><td>4/);
   const next=applyAction(state,0,{type:'charterBorder',city:c.id,tile:parcel});

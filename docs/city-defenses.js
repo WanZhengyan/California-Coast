@@ -1,16 +1,12 @@
+import {drillDefense,recordExperience} from './combat-training.js';
 import {getVisibleTiles} from './vision.js';
 import {sameTeam} from './teams.js';
 import {seatMayOrder} from './team-turns.js';
 import {battleSupport,openHostilities,supportedDamage} from './war-support.js';
 import {prepareBattle} from './battle-reports.js';
 
-export const FORTIFICATIONS={
-  walls:{name:'City walls',tech:'tactics',era:'frontier',required:14,health:50,
-    description:'Built in the city center. Adds 50 maximum city health, reduces incoming damage by 7 and strengthens retaliation.'},
-  modernWalls:{name:'Modern fortifications',tech:'motorization',era:'modern',building:'walls',required:38,health:35,
-    description:'Upgrades the city center. Adds 35 maximum city health and one battery shot per round for up to 32 damage against visible field forces within two hexes.'}
-};
-export const cityCenterProject=item=>Object.hasOwn(FORTIFICATIONS,item);
+import {FORTIFICATIONS,cityCenterProject,strongestWall,defenseProfile} from './fortifications.js';
+export {FORTIFICATIONS,cityCenterProject} from './fortifications.js';
 
 // Before defenses were city-center projects an exterior parcel could carry a
 // wall marker. Preserve the building, health and investment while freeing it.
@@ -29,6 +25,12 @@ export function restoreCityDefenses(state) {
       }
       revised={...revised,buildingSites:{...revised.buildingSites,[item]:city.tile}};
     }
+    const strongest=strongestWall(city.buildings);
+    if(strongest && city.buildings.some(id=>cityCenterProject(id) && id!==strongest)){
+      const buildings=city.buildings.filter(id=>!cityCenterProject(id) || id===strongest);
+      const buildingSites=Object.fromEntries(Object.entries(revised.buildingSites).filter(([id])=>!cityCenterProject(id) || id===strongest));
+      revised={...revised,buildings,buildingSites};
+    }
     if(city.queue && cityCenterProject(city.queue.item) && city.queue.site!==city.tile){
       revised={...revised,queue:{...city.queue,site:city.tile}};
     }
@@ -41,15 +43,16 @@ export function restoreCityDefenses(state) {
 }
 
 export function batteryTargets(state,seat,city,distance,units) {
+  const battery=defenseProfile(city?.buildings)?.battery;
   if(!city || city.seat!==seat || state.phase!=='playing' || !seatMayOrder(state,seat) ||
-    (state.intel && state.intel.seat!==seat) || !city.buildings.includes('modernWalls') || city.batteryRound===state.round)return [];
+    (state.intel && state.intel.seat!==seat) || !battery || city.batteryRound===state.round)return [];
   const visible=getVisibleTiles(state,seat),cityTiles=new Set(state.cities.map(c=>c.tile));
   const enemyUnits=state.units.filter(u=>units[u.type]?.strength>0 && !sameTeam(state,seat,u.seat));
   const parties=state.barbarians?.parties || [];
   return [...enemyUnits,...parties].filter(piece=>piece.hp>0 && visible.has(piece.tile) &&
-    !cityTiles.has(piece.tile) && distance(city.tile,piece.tile)<=2).map(piece=>{
+    !cityTiles.has(piece.tile) && distance(city.tile,piece.tile)<=battery.range).map(piece=>{
     const support=battleSupport(state,seat,piece.seat).attack;
-    const damage=Math.min(supportedDamage(32,support),piece.hp);
+    const damage=Math.min(supportedDamage(battery.damage-drillDefense(state,piece),support),piece.hp);
     return {id:piece.id,tile:piece.tile,type:piece.type,seat:piece.seat ?? null,hp:piece.hp,maxHp:piece.maxHp,
       damage,...(support && {supportPenalty:support}),hpAfter:piece.hp-damage,distance:distance(city.tile,piece.tile)};
   }).sort((a,b)=>a.hpAfter-b.hpAfter || a.distance-b.distance || String(a.id).localeCompare(String(b.id)));
@@ -64,7 +67,7 @@ export function reviewedBatteryTarget(targets,action,round) {
   return targets.find(t=>t.tile===action.tile && t.id===action.target && t.hp===action.expectedHp && (action.expectedDamage===undefined || t.damage===action.expectedDamage));
 }
 
-export function fireBattery(state,seat,action,targets,record) {
+export function fireBattery(state,seat,action,targets,record,definitions) {
   const city=state.cities.find(c=>c.id===action.city && c.seat===seat);
   const target=reviewedBatteryTarget(targets,action,state.round);
   if(!city || !target)throw new Error('City battery orders changed. Review the target again.');
@@ -75,7 +78,9 @@ export function fireBattery(state,seat,action,targets,record) {
   const finish=prepareBattle(state,city,unit,{attackMode:'ranged',defenderType:wild?'wild':'unit',
     attackerHpAfter:city.hp,defenderHpAfterHit:target.hpAfter,damage:target.damage,retaliation:0,defeated:target.hpAfter===0},
     {attackerKind:'city'});
-  const survivors=group.flatMap(u=>u.id!==unit.id ? [u] : target.hpAfter ? [{...u,hp:target.hpAfter}] : []);
+  const survivor={...unit,hp:target.hpAfter};
+  if(!wild && target.damage>0)recordExperience(state,survivor,definitions?.[unit.type],false);
+  const survivors=group.flatMap(u=>u.id!==unit.id ? [u] : survivor.hp ? [survivor] : []);
   if(wild)state.barbarians={...state.barbarians,parties:survivors};
   else state.units=survivors;
   city.batteryRound=state.round;

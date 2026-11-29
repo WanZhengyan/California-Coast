@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createClassicGame} from './classic-game.js';
-import {applyAction,BUILDINGS,UNIT_TYPES,campaignView,chooseBotAction,getBatteryTargets,getMap,getProductionOptions,getProjectSites,migrateGame} from '../docs/rules.js';
+import {applyAction,BUILDINGS,UNIT_TYPES,campaignView,chooseBotAction,getBatteryTargets,getMap,combatPreview,getProductionOptions,getProjectSites,migrateGame} from '../docs/rules.js';
 import {batteryOrder} from '../docs/city-defenses.js';
 import {draftOrder,orderReview} from '../docs/work-orders.js';
 import {describeBattle} from '../docs/battle-history.js';
@@ -15,15 +15,17 @@ function buy(state,item,site){
 test('construction and direct purchases always place city fortifications in the center',()=>{
   let s=fresh();const city=s.cities[0],edge=getMap(s).neighbors(city.tile)[0];s.players[0].capital=500;
   assert.equal(getProjectSites(s,city.id,'walls').length,0);
-  s.players[0].technologies=['tactics','motorization'];
+  s.players[0].technologies=['tactics'];
   assert.deepEqual(getProjectSites(s,city.id,'walls').map(t=>t.id),[city.tile]);
   assert.ok(!getProductionOptions(s,city.id).some(o=>o.item==='modernWalls'));
-  assert.throws(()=>applyAction(s,city.seat,{type:'produce',city:city.id,item:'modernWalls'}),/walls/i);
+  assert.throws(()=>applyAction(s,city.seat,{type:'produce',city:city.id,item:'modernWalls'}),/available production/);
   assert.throws(()=>buy(s,'walls',edge),/construction tile/);
   assert.throws(()=>applyAction(s,0,{type:'produce',city:city.id,item:'walls',site:edge}),/construction tile/);
   s=buy(s,'walls');assert.equal(s.cities[0].buildingSites.walls,city.tile);
   assert.equal(s.cities[0].hp,150);
+  s.players[0].technologies.push('motorization');
   const option=getProductionOptions(s,city.id).find(o=>o.item==='modernWalls');
+  assert.equal(option.baseRequired,38);assert.equal(option.upgradeFrom,'walls');
   const review=orderReview(draftOrder(s.cities[0],option,false),s.cities[0],option,[],String);
   assert.match(review,/City center/);assert.ok(review.includes(city.tile));assert.doesNotMatch(review,/data-work-site/);
   s=buy(s,'modernWalls');assert.equal(s.cities[0].hp,185);assert.equal(s.cities[0].buildingSites.modernWalls,city.tile);
@@ -80,4 +82,104 @@ test('a governor can fire a city battery and defeat a hostile field party withou
   assert.equal(next.barbarians.parties.length,0);assert.equal(s.barbarians.parties.length,1);
   assert.equal(next.battleReports[0].at(-1).outcome,'destroyed');assert.equal(next.battleReports[0].at(-1).retaliation,0);
   assert.equal(BUILDINGS.modernWalls.tech,'motorization');
+});
+
+test('the producing city offers only its era and gives full credit for completed or unfinished defenses',()=>{
+  let state=fresh();
+  const city=state.cities[0],seat=state.players[0];
+  seat.capital=10000;seat.technologies=['tactics'];
+  const options=(s)=>getProductionOptions(s,city.id,{replace:true});
+  const wallKeys=['walls','industrialWalls','modernWalls','futureWalls'];
+  const offered=(s)=>options(s).filter(o=>wallKeys.includes(o.item));
+  state=applyAction(state,0,{type:'produce',city:city.id,item:'walls'});
+  state.cities[0].queue.progress=8;
+  state.players[0].civics=['conservation'];
+  state.players[0].technologies.push('steam');
+  assert.deepEqual(offered(state),[]);
+  assert.deepEqual(getProjectSites(state,city.id,'walls'),[]);
+  state.players[0].technologies.push('metallurgy');
+  const [industrial]=offered(state);
+  assert.equal(industrial.item,'industrialWalls');assert.equal(industrial.required,32);
+  assert.equal(industrial.saved,8);assert.equal(industrial.gold,(32-8)*6);
+  state=applyAction(state,0,{type:'switchProduction',city:city.id,item:'industrialWalls',expected:1});
+  assert.equal(state.cities[0].queue.progress,8);assert.equal(state.cities[0].parkedProduction.walls,undefined);
+  state=buy(state,'industrialWalls');
+  assert.equal(state.cities[0].maxHp,170);assert.deepEqual(offered(state),[]);
+  state.players[0].technologies.push('distributedInfrastructure');
+  const [future]=offered(state);
+  assert.equal(future.item,'futureWalls');assert.equal(future.required,88-32);assert.equal(future.gold,560);
+  state.cities[0].hp=31;
+  state=buy(state,'futureWalls');
+  assert.equal(state.cities[0].maxHp,220);assert.equal(state.cities[0].hp,31);
+  assert.deepEqual(state.cities[0].buildings,['futureWalls']);
+  assert.deepEqual(state.cities[0].buildingSites,{futureWalls:city.tile});
+  state.players[0].technologies=['metallurgy'];assert.deepEqual(offered(state),[],'captured advanced defenses cannot be downgraded');
+});
+test('switching via another project retains older wall investment and the current era controls direct purchase',()=>{
+  let state=fresh();const city=state.cities[0];
+  state.players[0].capital=5000;state.players[0].technologies=['tactics'];
+  state=applyAction(state,0,{type:'produce',city:city.id,item:'walls'});
+  state.cities[0].queue.progress=9;
+  state=applyAction(state,0,{type:'switchProduction',city:city.id,item:'granary',expected:1});
+  state=migrateGame(JSON.parse(JSON.stringify(state)));
+  state.players[0].technologies.push('motorization');
+  const modern=getProductionOptions(state,city.id,{replace:true}).find(o=>o.item==='modernWalls');
+  assert.equal(modern.saved,9);assert.equal(modern.baseRequired,52);assert.equal(modern.gold,344);
+  assert.ok(!getProductionOptions(state,city.id,{replace:true}).some(o=>o.item==='walls'));
+  state=buy(state,'modernWalls');assert.equal(state.cities[0].maxHp,185);
+  assert.deepEqual(state.cities[0].buildings,['modernWalls']);
+});
+test('legacy layered defenses normalize once, and an older queued fortification can still finish after an era change',()=>{
+  let state=fresh();const city=state.cities[0];
+  city.buildings=['walls','modernWalls'];city.buildingSites={walls:city.tile,modernWalls:city.tile};
+  city.maxHp=185;city.hp=73;
+  const restored=migrateGame(state);
+  assert.deepEqual(restored.cities[0].buildings,['modernWalls']);assert.equal(restored.cities[0].hp,73);
+  assert.equal(restored.cities[0].maxHp,185);assert.equal(migrateGame(restored),restored);
+  state=fresh();state.players[0].technologies=['tactics','motorization'];
+  state.cities[0].queue={item:'walls',required:14,progress:13,site:state.cities[0].tile};
+  state=applyAction(state,0,{type:'end'});
+  assert.equal(state.cities[0].maxHp,150);assert.ok(state.cities[0].buildings.includes('walls'));
+});
+test('stronger city perimeters change field forecasts, and future batteries reach visible field forces three hexes away',()=>{
+  const {s,city}=battlefield();const map=getMap(s),attacker=s.units.find(u=>u.id==='enemy');
+  s.turn=1;attacker.type='riflemen';attacker.moves=2;
+  const profiles=['walls','industrialWalls','modernWalls','futureWalls'].map(item=>{
+    city.buildings=[item];return combatPreview(s,attacker.id,city.tile);
+  });
+  assert.ok(profiles.every(Boolean));
+  for(let i=1;i<profiles.length;i++){
+    assert.ok(profiles[i].damage<profiles[i-1].damage);
+    assert.ok(profiles[i].retaliation>profiles[i-1].retaliation);
+  }
+  s.turn=0;
+  const [q,r]=city.tile.split(',').map(Number);
+  const far=(q-3)+','+r;assert.ok(map.byId[far]);
+  attacker.tile=far;
+  const observer={...attacker,id:'observer',type:'scout',seat:0,tile:(q-2)+','+r};
+  s.units.push(observer);
+  city.buildings=['modernWalls'];assert.ok(!getBatteryTargets(s,0,city.id).some(t=>t.id===attacker.id));
+  city.buildings=['futureWalls'];
+  const target=getBatteryTargets(s,0,city.id).find(t=>t.id===attacker.id);
+  assert.equal(target.damage,48);assert.equal(target.distance,3);
+  assert.deepEqual(getBatteryTargets(campaignView(s,0),0,city.id).find(t=>t.id===attacker.id),target);
+  const fired=applyAction(s,0,batteryOrder(city,s.round,target));
+  assert.equal(fired.units.find(u=>u.id===attacker.id).hp,attacker.hp-48);
+  assert.deepEqual(getBatteryTargets(fired,0,city.id),[]);
+});
+
+test('a defending veteran earns XP from surviving a battery shot and takes the quoted guard reduction',()=>{
+  const {s,city}=battlefield();
+  s.campaignVariety=1;
+  const soldier=s.units.find(u=>u.id==='enemy');
+  Object.assign(soldier,{drill:'guard',combatXP:15});
+  const target=getBatteryTargets(s,0,city.id).find(t=>t.id===soldier.id);
+  assert.equal(target.damage,26);
+  assert.deepEqual(getBatteryTargets(campaignView(s,0),0,city.id).find(t=>t.id===soldier.id),target);
+  const after=applyAction(s,0,batteryOrder(city,s.round,target));
+  const survivor=after.units.find(u=>u.id===soldier.id);
+  assert.equal(survivor.hp,soldier.hp-26);
+  assert.equal(survivor.combatXP,16);
+  assert.equal(after.battleReports[1].at(-1).target.serviceLevel,3,'the report records the pre-strike rank');
+  assert.equal(campaignView(after,0).units.find(u=>u.id===soldier.id).serviceLevel,4);
 });

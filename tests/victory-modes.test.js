@@ -36,7 +36,7 @@ test('Rocketry opens five fixed-price discoveries in active games across all sav
     s.players[0].technologies.push('radio','motorization','industry');
     assert.equal(s.futureCouncil,1);
     const future=state=>getResearchOptions(state,0).filter(t=>FUTURE_TECH_IDS.includes(t.item));
-    assert.deepEqual(future(s).map(t=>t.cost),[360,460,580,720,880]);
+    assert.deepEqual(future(s).map(t=>t.cost),[400,600,900,1350,2025]);
     assert(future(s).every(option=>option.locked));
     s.players[0].science=getResearchOptions(s,0).find(option=>option.item==='rocketry').cost;
     s=applyAction(s,0,{type:'research',item:'rocketry'});
@@ -65,7 +65,7 @@ test('the final future discovery is individual and wins for every ally on its ha
   s.players[2].technologies.push('rocketry');
   assert.throws(()=>applyAction(s,2,{type:'research',item:'interstellarNavigation'}));
   s.players[2].technologies.push(...FUTURE_TECH_IDS.slice(0,4));
-  s.players[2].science=879;
+  s.players[2].science=2024;
   s=applyAction(s,2,{type:'research',item:'interstellarNavigation'});
   assert.equal(s.phase,'playing');
   s=applyAction(s,2,{type:'end'});
