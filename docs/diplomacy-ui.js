@@ -1,3 +1,5 @@
+import {getCityCapacity} from './city-capacity.js';
+import {getRazePenalty} from './rules.js';
 import {displayMapOnMobile} from './map-workspace.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {warSupportCopy,warSupportRulesText} from './war-support-ui.js';
@@ -81,12 +83,15 @@ export function dossierMarkup(view,row,stats,lang) {
   let html='<header class="delegate-identity">'+delegatePortrait(civ,true)+'<div><p class="delegate-relation">'+esc(relation(row,lang))+'</p><h2 id="delegate-name">'+esc(label)+'</h2>'+leader+'</div>'+
     '<button type="button" class="delegate-close" data-dossier-close aria-label="'+close+'" title="'+close+'">×</button></header>';
   if(own && stats){
+    const capacity=getCityCapacity(view.state,view.seat);
+    const penalty=getRazePenalty(view.state,view.seat);
     const income=n=>L((n>=0?'+':'')+n+' / turn','每回合 '+(n>=0?'+':'')+n);
     const era=translate(getEra(view.state,view.seat).name,lang);
     html+=group(L('Civilization record','文明概况'),'<dl class="delegate-stats">'+
-      stat(L('Era','时代'),era)+stat(L('Cities','城市'),stats.cities)+stat(L('Population','人口'),stats.population)+
+      stat(L('Era','时代'),era)+stat(L('City capacity','城市容量'),capacity?capacity.used+' / '+capacity.limit:stats.cities)+stat(L('Population','人口'),stats.population)+
       stat(L('Controlled hexes','控制地块'),stats.territories)+stat(L('Gold','金币'),player.capital,income(stats.capitalIncome))+
       stat(L('Influence','影响力'),player.influence,income(stats.influenceIncome))+'</dl>');
+    if(penalty.turns)html+=group(L('Razing penalty','夷城惩罚'),'<p>'+L('Current loss per turn: '+penalty.gold+' gold and '+penalty.influence+' influence. The last penalty expires in '+penalty.turns+' of your turns.','本回合扣除 '+penalty.gold+' 金币和 '+penalty.influence+' 影响力。全部惩罚将在 '+penalty.turns+' 个己方回合后结束。')+'</p>');
     html+=forcesMarkup(view.state,view.seat,lang);
     const warUses=view.state.warSupportRules===1?L(' You can also mobilize or rally support against a contacted rival.',' 还可以对已接触的对手动员或争取战争支持度。'):'';
     html+=group(L('Spending influence','影响力用途'),

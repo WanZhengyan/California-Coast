@@ -34,7 +34,7 @@ test('suspending a university returns its charter fee and releases its parcel',(
 test('the advertised gold cost discounts completed work and excludes wonders',()=>{
  let s=cycle(order(fresh(),'produce','neighborhood'));s.players[0].capital=100;
  const opts=getProductionOptions(s,city(s).id,{replace:true}),q=city(s).queue;
- assert.equal(opts.find(o=>o.item==='neighborhood').gold,(q.required-q.progress)*3);
+ assert.equal(opts.find(o=>o.item==='neighborhood').gold,(q.required-q.progress)*4);
  assert(opts.find(o=>o.item==='neighborhood').buyEnabled);
  s.players[0].civics=['charter'];assert.match(getProductionOptions(s,city(s).id,{replace:true}).find(o=>o.item==='ucla').buyReason,/wonders/);
 });
@@ -45,9 +45,9 @@ test('the owner’s completed technologies and civics set the same purchase rate
   c.queue={item:'granary',required:10,progress:4,site:c.tile};
   const offers=state=>getProductionOptions(state,c.id,{replace:true});
   for(const [era,rate,technologies,civics] of [
-    ['frontier',3,[],[]],
-    ['industrial',4,['steam'],[]],
-    ['modern',5,[],['publicRadio']]
+    ['frontier',4,[],[]],
+    ['industrial',6,['steam'],[]],
+    ['modern',8,[],['publicRadio']]
   ]) {
     Object.assign(owner,{technologies,civics,capital:100});
     const view=campaignView(s,0);
@@ -72,11 +72,11 @@ test('parked work keeps its credit across eras and a stale quote cannot charge a
   const frontier=quote(),draft=draftOrder(c,frontier,true);
   s.players[0].civics.push('conservation');
   const industrial=quote();
-  assert.equal(industrial.gold,4*(industrial.required-4));
+  assert.equal(industrial.gold,6*(industrial.required-4));
   assert.throws(()=>applyAction(s,0,draft),/purchase price changed/);
   assert.equal(s.players[0].capital,120);
   const html=orderReview(draftOrder(c,industrial,true),c,industrial,[],String);
-  assert.ok(html.includes('<span>Industrial</span> · 4 <span>gold per production point</span>'));
+  assert.ok(html.includes('<span>Industrial</span> · 6 <span>gold per production point</span>'));
   s.players[0].capital=industrial.gold-1;
   assert.equal(quote().buyEnabled,false);
   assert.throws(()=>applyAction(s,0,draftOrder(c,industrial,true)),/Not enough gold/);
@@ -199,10 +199,10 @@ test('Chinese construction prompts preserve costs, project carryover and placeme
 test('old partially built city projects can be resumed, rushed and located without a migration',()=>{
  let s=fresh();const c=city(s);c.queue={item:'workshop',required:13,progress:5};s.players[0].capital=120;
  const o=getProductionOptions(s,c.id,{replace:true}).find(x=>x.item==='workshop');
- assert.equal(o.gold,24);
+ assert.equal(o.gold,32);
  s=order(s,'buyProduction','workshop',{expected:0,gold:o.gold});
  assert.equal(city(s).buildingSites.workshop,c.tile);
- assert.equal(s.players[0].capital,96);
+ assert.equal(s.players[0].capital,88);
 });
 
 test('the final review keeps the chosen illustration and quotes banked work or instant purchase',()=>{
@@ -212,14 +212,14 @@ test('the final review keeps the chosen illustration and quotes banked work or i
  const review=orderReview(draftOrder(c,o,false),c,o,[],String,'Explore & survey');
  for(const evidence of ['./art/scout.webp','Explore &amp; survey','Estimated completion','>'+o.turns+' turn','Production remaining</dt><dd>'+(o.required-2),'Stored production</dt><dd>2 / '+o.required])assert.ok(review.includes(evidence),evidence);
  const purchase=orderReview(draftOrder(c,o,true),c,o,[],String);
- assert.ok(purchase.includes('Immediately') && purchase.includes('Gold cost</dt><dd>'+(o.required-2)+' × 3 = '+o.gold));
+ assert.ok(purchase.includes('Immediately') && purchase.includes('Gold cost</dt><dd>'+(o.required-2)+' × 4 = '+o.gold));
  assert.ok(!purchase.includes('Production remaining'));
  for(const phrase of ['Estimated completion','Immediately','Production remaining'])assert.match(translate(phrase,'zh-CN'),/\p{Script=Han}/u,phrase);
 });
 test('purchase review and map placement show the price calculation after stored work is credited',()=>{
   const s=fresh(), c=city(s);
   Object.assign(s.players[0],{technologies:['steam'],capital:100});
-  for(const [stored,calculation] of [[0,'10 × 4 = 40'],[4,'6 × 4 = 24']]) {
+  for(const [stored,calculation] of [[0,'10 × 6 = 60'],[4,'6 × 6 = 36']]) {
     c.parkedProduction={granary:stored};
     const option=getProductionOptions(s,c.id).find(o=>o.item==='granary');
     const sites=getProjectSites(s,c.id,'granary'),draft={...draftOrder(c,option,true),site:c.tile};

@@ -85,7 +85,7 @@ test('a settler parked in a three-resident save keeps its work through a four-re
   city.population=5;
   const quote=option(state);
   assert(quote.enabled && quote.buyEnabled);
-  assert.equal(quote.gold,15);
+  assert.equal(quote.gold,20);
   const resumed=order(state,'switchProduction');
   assert.equal(resumed.cities[0].queue.progress,9);
   const bought=order(resumed,'buyProduction');

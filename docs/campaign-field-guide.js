@@ -37,6 +37,9 @@ const chapters = {
       '从帝国名册打开城市总览。按生产力排序，或筛选住房受限的城市，再直接进入该城的生产或市民管理界面。']
   ],
   battle: [
+    ['Decide the fate of a captured city', '决定陷落城市的去留',
+      'After the garrison falls, review the occupation decision. Keeping the city uses one city slot and retains half its population, rounded down to at least one. Each lost resident can release one naturally grown parcel. Razing clears the city and costs 4 gold and 3 influence per harvest for three harvests.',
+      '攻下城市后打开占领决定。保留需一个城市名额，人口减半并向下取整，至少留一人。每失去一人最多失去一块自然扩张地。夷平会清除城市，之后三次收获各扣 4 金币、3 影响力。'],
     ['Hold a ridge or train a veteran', '坚守山脊或训练老兵',
       'With full movement, an armed land unit can fortify. While it holds, fieldworks absorb 4 additional damage in the open, 8 in woodland or 10 in foothills. At 3 combat XP, choose a permanent drill for extra attack damage or protection. Training spends the unit’s remaining movement.',
       '移动力全满时，武装陆地单位可以构筑工事。保持防守时，开阔地额外减伤 4 点，林地 8 点，丘陵 10 点。积累 3 点战斗经验后，可选择永久的突击或防护训练，并消耗本回合剩余移动力。']
@@ -47,6 +50,9 @@ const chapters = {
       '己方港口与另一座友方港口之间的水路探明后，渔船队可在本港装载 4 储粮，驶到另一港的泊位卸货并获得金币。需要远航时，可在本港花 6 金币补给；船只在下一个航行回合多出 2 点移动力。']
   ],
   research: [
+    ['Open another city slot', '增加城市名额',
+      'Complete a technology or civic in a later era to reach its base limit. Frontier, Industrial, Modern and Future support 5, 7, 9 and 11 cities. One technology and one civic in each era each grant a permanent extra slot. For example, Land Surveying and Municipal Charter together raise the Frontier limit to seven.',
+      '完成较晚时代的科技或市政，就能获得该时代的基础城市上限。拓荒、工业、现代、未来分别为 5、7、9、11 座。每个时代各有一项科技和一项市政，可以各永久增加一个名额。例如，同时完成土地测绘与市政宪章，拓荒时代的上限便是 7 座。'],
     ['Choose a coastal research path', '规划海上科研路线',
       'Coastal Navigation leads to Celestial Navigation, which extends the sight of ships already at sea. Research Steam Power as well to unlock Naval Architecture. A city with a Shipyard can then train Coastal Corvettes.',
       '近海航行通向天文航海术，已出海的舰船也能拓展视野。再研究蒸汽动力即可解锁舰船设计，设有船厂的城市随后可训练近海护卫舰。'],

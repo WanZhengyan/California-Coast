@@ -1,4 +1,5 @@
 import {trainedAs} from './unit-service.js';
+import {landCityId,isCityTile} from './city-territory.js';
 import {settlerPopulationReason} from './population.js';
 
 // Deposits belong to the campaign, never to the public geographical template.
@@ -64,29 +65,24 @@ export const SPECIAL_IMPROVEMENTS = {
   orchard: {name: 'Orchard'}, lumberCamp: {name: 'Lumber camp'}, quarry: {name: 'Quarry'}
 };
 
-// Two supply steps through friendly land. Equal-distance cities use their
-// stable IDs, so a single site never supplies two cities at once.
+// Goods and citizen jobs follow the parcel's city. An adjacent sibling cannot
+// collect them, or lend its land to complete a two-step supply route.
 export function serviceCity(state, tileId, byId, neighbors) {
   const holding=state.board[tileId];
-  if (holding?.owner == null) return null;
+  if (holding?.owner==null) return null;
+  const owner=landCityId(state,tileId);
+  const city=state.cities.find(candidate=>candidate.id===owner && candidate.seat===holding.owner);
+  if (!city) return null;
   if (holding.improvement==='fishery') {
-    return state.cities.find(city=>city.id===holding.portCity && city.seat===holding.owner && city.portTile && city.buildings.includes('harbor')) || null;
+    return holding.portCity===city.id && city.portTile && city.buildings?.includes('harbor') ? city : null;
   }
   if (['ocean','mountains'].includes(byId[tileId]?.terrain)) return null;
-  let frontier=[tileId];
-  const seen=new Set(frontier);
-  for(let distance=0;distance<=2;distance++) {
-    const candidates=state.cities.filter(city=>city.seat===holding.owner && frontier.includes(city.tile));
-    if(candidates.length) return candidates.sort((a,b)=>a.id.localeCompare(b.id))[0];
-    if(distance===2) break;
-    const next=[];
-    for (const cell of frontier) for (const id of neighbors(cell)) {
-      if(seen.has(id)||state.board[id]?.owner!==holding.owner || ['ocean','mountains'].includes(byId[id]?.terrain))continue;
-      seen.add(id);next.push(id);
-    }
-    frontier=next;
-  }
-  return null;
+  if (tileId===city.tile) return city;
+  const ring=neighbors(tileId);
+  if (ring.includes(city.tile)) return city;
+  const connected=ring.some(id=>isCityTile(state,city,id) &&
+    !['ocean','mountains'].includes(byId[id]?.terrain) && neighbors(id).includes(city.tile));
+  return connected ? city : null;
 }
 export function connectedDeposit(holding) {
   return Boolean(holding && RESOURCES[holding.resource] && RESOURCES[holding.resource].improvement===holding.improvement && !holding.pillaged);

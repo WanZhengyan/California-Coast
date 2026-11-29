@@ -6,7 +6,7 @@ import {commerceLedger} from './commerce-ledger.js';
 import {settlerPopulationReason} from './population.js';
 import {illustration} from './illustrations.js';
 import {RESOURCES,isProduce,materialShipmentGain,SHIPMENT} from './resources.js';
-import {BUILDINGS,UNIT_TYPES,cityProjectTurns,getCityYield,getBorderCharter} from './rules.js';
+import {BUILDINGS,UNIT_TYPES,cityProjectTurns,getCityYield,getBorderCharter,getRazePenalty} from './rules.js';
 import {SCIENCE_PROJECT} from './victory-rules.js';
 import {seatMayOrder} from './team-turns.js';
 import {getLanguage,translate} from './i18n.js';
@@ -64,8 +64,10 @@ export function ledgerBody(state, seat, accounts, selectedCity, busy, esc, stats
   for (const unit of roster) counts.set(unit.type,(counts.get(unit.type)||0)+1);
   const lines=[...counts].map(([type,count])=>'<li>'+esc(label(type))+' × '+count+' · '+(count*unitUpkeep(type))+'</li>').join('');
   const options=roster.map(u=>'<option value="'+esc(u.id)+'">'+esc(label(u.type))+' · '+esc(u.tile)+' · '+unitUpkeep(u.type)+'</option>').join('');
+  const penalty=getRazePenalty(state,seat);
   const ledger=Number.isFinite(stats?.unitMaintenance)?'<section class="payroll" translate="no"><h4>'+L('Unit maintenance','单位维护费')+'</h4>'+
     '<p>'+L('Income before upkeep','扣除维护费前收入')+' '+stats.grossCapitalIncome+' · '+L('Roster upkeep','部队维护费')+' '+stats.unitMaintenance+'</p>'+
+    (penalty.turns?'<p>'+L('Razing penalty this turn','本回合夷城惩罚')+' · −'+penalty.gold+' '+L('gold','金币')+' · −'+penalty.influence+' '+L('influence','影响力')+'</p>':'')+
     (lines?'<details><summary>'+L('Costs by unit type','按兵种查看费用')+'</summary><ul>'+lines+'</ul></details>':'')+
     (player.maintenanceArrears?'<p><strong>'+L('Outstanding maintenance','拖欠维护费')+' '+player.maintenanceArrears+'</strong> · '+
       L('Income pays arrears at the next harvest. New paid recruits and higher-cost upgrades wait.','下次收获优先偿还欠费。偿清前暂停招募需付费的单位和提高维护费的升级。')+'</p>':'')+

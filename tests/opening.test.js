@@ -63,6 +63,7 @@ test('a living unfounded rival prevents domination and losing the last unprotect
   mil.tile=neighbors(city.tile,game).find(id=>!['mountains','ocean'].includes(getMap(game).byId[id].terrain));
   game.units.push(mil);city.hp=1;
   game=applyAction(game,0,{type:'attack',unit:'army',tile:city.tile});
+  game=applyAction(game,0,{type:'resolveCapture',city:city.id,item:'keep'});
   assert.equal(game.phase,'playing');assert.equal(game.players[1].eliminated,true);
   game=applyAction(game,0,{type:'end'});assert.equal(game.turn,2);
   game=applyAction(game,2,{type:'end'});assert.equal(game.turn,0);

@@ -30,7 +30,7 @@ export function councilInvestments(state,seat) {
       const after=getStats({...state,cities:state.cities.map(c=>c.id===city.id?proposed:c)},seat);
       const science=after.scienceIncome-current.scienceIncome, culture=after.cultureIncome-current.cultureIncome;
       if (science>0 || culture>0) quotes.push({city:city.id,cityName:city.name,customName:city.name!==getMap(state).byId[city.tile]?.name,
-        item:option.item,label:option.label,site:site.id,turns:option.turns,science,culture,fee:school?.grant||0,paused:city.queue?.item});
+        item:option.item,label:option.label,site:site.id,turns:option.turns,science,culture,fee:option.grant ?? school?.grant ?? 0,paused:city.queue?.item});
     }
   }
   seats.set(seat,quotes);

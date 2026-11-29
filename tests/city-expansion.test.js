@@ -111,7 +111,8 @@ test('capture clears former-owner progress; a closed border banks no invisible g
   const ground=map.neighbors(c.tile).find(id=>!['ocean','mountains'].includes(map.byId[id].terrain));
   closed.units.push({id:'raider',type:'melee',seat:1,tile:ground,hp:100,maxHp:100,moves:2,maxMoves:2});
   closed.cities[0].hp=1;
-  const taken=applyAction(closed,1,{type:'attack',unit:'raider',tile:c.tile});
+  const occupied=applyAction(closed,1,{type:'attack',unit:'raider',tile:c.tile});
+  const taken=applyAction(occupied,1,{type:'resolveCapture',city:c.id,item:'keep'});
   assert.equal(taken.cities[0].seat,1);assert.equal(taken.cities[0].borderProgress,0);
   assert.ok(!Object.hasOwn(campaignView(taken,0).cities.find(t=>t.id===c.id)||{},'borderProgress'));
 });

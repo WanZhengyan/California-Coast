@@ -4,7 +4,7 @@ import test from 'node:test';
 import {applyAction,createGame,campaignView,getProductionOptions} from '../docs/rules.js';
 import {modePicker,compareCivilizations} from '../docs/campaign-choices.js';
 import {CIVILIZATIONS} from '../docs/civilizations.js';
-import {SCIENCE_PROJECT} from '../docs/victory-rules.js';
+import {FUTURE_TECH_IDS,SCIENCE_PROJECT} from '../docs/victory-rules.js';
 import {victoryPanel} from '../docs/victory-panel.js';
 import {orderButtons} from '../docs/work-orders.js';
 import {changeRoomSetup,newRoomSetup,roomSetupFields} from '../docs/room-setup.js';
@@ -40,7 +40,7 @@ test('the victory screen shows each milestone, a private forecast and the correc
   assert.match(view(0),/0 \/ 5/);
   assert.match(view(0),/Orbital Systems/);
   assert.match(view(0),/data-act="plan-future"/);
-  assert.doesNotMatch(view(0),/Opposing civilizations|Orbital Survey/);
+  assert.doesNotMatch(view(0),/Opposing civilizations|Orbital Survey|Distributed Infrastructure/);
   state=applyAction(state,0,{type:'found',unit:state.units[0].id});
   state.players[0].technologies.push('rocketry');
   state.players[0].science=360;
@@ -48,7 +48,7 @@ test('the victory screen shows each milestone, a private forecast and the correc
   assert.match(view(0),/1 \/ 5/);assert.match(view(0),/Estimated turns at current income/);
   assert.match(view(1),/0 \/ 5/);assert.doesNotMatch(view(1),/Estimated turns/);
   assert.equal(translate('Interstellar Navigation','zh-CN'),'星际导航');
-  for(const next of getResearchOptions(state,0).filter(option=>option.era==='future' && !option.completed)){
+  for(const next of getResearchOptions(state,0).filter(option=>FUTURE_TECH_IDS.includes(option.item) && !option.completed)){
     state.players[0].science=next.cost;
     state=applyAction(state,0,{type:'research',item:next.item});
   }

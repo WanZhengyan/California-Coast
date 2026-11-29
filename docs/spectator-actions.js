@@ -1,4 +1,4 @@
-const highlights=new Set(['attack','cityBattery','capture','found','produce','complete','improve']);
+const highlights=new Set(['attack','cityBattery','capture','raze','found','produce','complete','improve']);
 const mapOrders=new Set(['move','claim','contest','train','upgrade']);
 
 export const SPECTATOR_HIGHLIGHT_MS=4000;

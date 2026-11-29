@@ -2,6 +2,14 @@
 
 ## v7.4.0 campaign checks
 
+### City territories, occupation and empire costs
+
+Two neighboring cities used separate paths for construction, resident jobs and resource supply. A grain parcel adjacent to the second city still supplied its registered city two steps away. When a connecting parcel belonged to the neighbor, the supply route broke. Keep and raze were checked using mid-siege saves from Los Angeles and San Francisco. The original city's land and its neighbor's holdings were compared before and after each decision.
+
+A Hard Frontier opponent with five cities could raze a captured sixth city. A save from the previous rules with six cities reloaded with all six. In one San Francisco game, retaining a city reduced its population from eleven to five and filled the ninth of seventeen slots. A separate campaign reached the full capacity of nineteen in Conquest through the optional Future technology and civic. Three overlapping razes deducted twelve gold and nine influence on the same harvest.
+
+Four authenticated room replays checked the attack, reconnect, disposition and duplicate order receipt. A stale revision, an order from the wrong seat and an attempt to end the turn while a choice was pending were all rejected. A San Diego game between an external agent and a Hard governor finished in round 34. The governor retained two cities, and the room accepted all 311 external orders.
+
 ### Five residents, influence prices and multi-city orders
 
 Fifty seeded practice openings reached five residents in rounds 7–19 and deployed a Settler in rounds 9–23. The first Granary gives an ordinary founding city its fourth and fifth housing spaces. Saved Settlers below the new threshold kept their production while the city grew. Twelve starting capitals earned 3–5 influence per harvest. Paying 12 influence for the first inner charter now requires saving beyond the six-point opening balance. A single campaign paid 16, 30, 48 and 72 influence for its delegations as it passed through the four eras.

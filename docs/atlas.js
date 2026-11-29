@@ -1,3 +1,4 @@
+import {paintCitySiteBoundary,updateCitySiteBoundary} from './city-site-boundary.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {paintCampaignLens} from './campaign-lenses.js';
 import {inkWaterways,inkRiverBridge,waterCaptions} from './water-chart.js';
@@ -882,6 +883,7 @@ function renderOverlay(g,tiles,model,scale,labels,territories,unitBoxes,cityBoxe
     }
     inkPolitics(g,model.politics,scale,getFaction,pitch);
   }
+  paintCitySiteBoundary(g,model.citySiteBoundary,scale,pitch);
   if(model.showResources)for(const tile of tiles){
     const resource=board[tile.id]?.resource;
     if(resource && !model.clearedTiles.has(tile.id))piece(tile,()=>drawResource(g,...pos(tile.q,tile.r),resource));
@@ -1357,6 +1359,7 @@ export function createAtlas(host, options = {}) {
       if(Object.hasOwn(o,'frontierHexes'))model.frontierHexes=o.frontierHexes;
       if(Object.hasOwn(o,'reviewPath'))model.reviewPath=o.reviewPath;
       if(Object.hasOwn(o,'previewPath'))model.previewPath=o.previewPath||[];
+      updateCitySiteBoundary(model,o);
       if(Object.hasOwn(o,'workSites')){model.workSites=o.workSites;model.workSelection=o.workSelection;model.workLandmark=o.workLandmark;}
       if(Object.hasOwn(o,'targetId'))model.targetId=o.targetId;
       if(o.moveTiles||o.moveIds)model.moveTiles=[...(o.moveTiles||o.moveIds)];

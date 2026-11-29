@@ -66,8 +66,9 @@ test('a capture transfers completed city assets and destroys the garrison stock 
   const guard=game.units.find(u=>u.seat===1 && u.type==='melee');guard.tile=target.tile;game.units=[attacker,guard];
   const own=account(game),their=account(game,1);
   game=applyAction(game,0,{type:'attack',unit:attacker.id,tile:target.tile});
+  game=applyAction(game,0,{type:'resolveCapture',city:target.id,item:'keep'});
   const won=account(game),lost=account(game,1);
-  assert.equal(won.assets.centers-own.assets.centers,12);assert.equal(won.assets.residents-own.assets.residents,6);
+  assert.equal(won.assets.centers-own.assets.centers,12);assert.equal(won.assets.residents-own.assets.residents,2);
   assert.equal(won.assets.buildings-own.assets.buildings,BUILDINGS.academy.required);
   assert.equal(their.assets.units-lost.assets.units,UNIT_TYPES.melee.required);
   assert.equal(lost.assets.centers,0);

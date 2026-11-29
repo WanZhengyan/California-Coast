@@ -46,7 +46,12 @@ test('a San Diego opening unlocks a scenic project through play and transfers it
     siege.cities[0].hp = 1;
     const {maxHp, moves} = UNIT_TYPES.melee;
     siege.units.push({id:'invader', type:'melee', seat:1, tile:approach, hp:maxHp, maxHp, moves, maxMoves:moves});
-    const conquered = applyAction(applyAction(siege, 0, {type:'end'}), 1, {type:'attack', unit:'invader', tile:city.tile});
+    const occupied = applyAction(applyAction(siege, 0, {type:'end'}), 1, {type:'attack', unit:'invader', tile:city.tile});
+    const conquered = applyAction(occupied, 1, {type:'resolveCapture',city:city.id,item:'keep'});
+    const razed = applyAction(occupied, 1, {type:'resolveCapture',city:city.id,item:'raze'});
+    assert.equal(getScenicWorkStatus(razed,work),expected);
+    assert.ok(!razed.cities.some(town=>town.id===city.id));
+    assert.equal(razed.board[landmark].naturalWonder,'missionGorge');
     assert.equal(conquered.cities[0].seat, 1);
     assert.equal(conquered.cities[0].queue, null);
     assert.equal(getScenicWorkStatus(conquered, work), expected);

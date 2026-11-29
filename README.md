@@ -28,15 +28,34 @@ Three decisions will get you through the opening.
 
 The left production drawer names the city and centers it on the exposed map. Pick a highlighted parcel for buildings such as the Academy. Walls always use the city center. After Motorization, a city with walls can build Modern fortifications and fire once per round at a visible enemy field formation within two hexes.
 
-Buying an eligible unit or building costs gold for its remaining production. In the Frontier era, each remaining production point costs 3 gold. That rate rises to 4 in the Industrial era and 5 from the Modern era onward. A project with 10 production left therefore costs 30, 40 or 50 gold, depending on your civilization’s current era.
+Each project uses land assigned to the city that commissions it. Neighboring cities can share a border, and each works and builds on its own side. An adjacent water berth can join a city's territory through its own shore.
+
+## City limits, conquest and construction costs
+
+Completing your first technology or civic from a later era advances your civilization immediately. Your limit is the base for your current era plus every city-limit technology and civic you have completed. Each of the two discoveries in a row adds one permanent slot.
+
+| Era | Base cities | Technology (+1) | Civic (+1) |
+| --- | ---: | --- | --- |
+| Frontier | 5 | Land Surveying | Municipal Charter |
+| Industrial | 7 | Topographic Mapping | County Federation |
+| Modern | 9 | District Railways | Community Land Trusts |
+| Future | 11 | Distributed Infrastructure | Participatory Budgeting |
+
+For example, an Industrial civilization that completed both Frontier upgrades can have nine cities. At the limit, a Settler must wait to found a city and an occupied city can only be razed. Existing cities remain yours when reopening an older campaign. For old saves with an incomplete border history, uncertain parcels are protected when you keep a city.
+
+After a city falls, choose its fate before your next order. Keeping it retains half the residents, rounded down, with at least one survivor. Each lost resident can cost one parcel acquired by natural growth. The city keeps its founding land and paid acquisitions. Razing removes the city and its works and returns its territory to neutral ground. Each razed city costs 4 gold and 3 influence on each of your next three harvests.
+
+[See the occupied-city decision for San Mateo, where keeping the city retains 5 of its 11 residents.](./docs/art/occupied-city.webp)
+
+Each city after the first adds 10% of the single-city production cost to buildings, campuses and wonders. Three cities pay 120% of the base cost, rounded up once. A 13-production Workshop therefore costs 16 production in a three-city civilization. Units retain their listed training costs. Frontier, Industrial, Modern and Future purchases cost 4, 6, 8 and 10 gold per remaining production point. The three-city Workshop with 6 production invested costs 40 gold to finish in Frontier. Wonder deposits also reflect city count, and construction must finish through city production.
 
 A city starting from zero invested production pays the following prices for advanced units. Each gold quote uses the earliest era in which the unit can be trained.
 
 | Unit | Production | Gold to buy |
 | --- | ---: | ---: |
-| Field Artillery | 28 | 112 |
-| Escort Destroyer | 40 | 200 |
-| Armored Column | 44 | 220 |
+| Field Artillery | 28 | 168 |
+| Escort Destroyer | 40 | 320 |
+| Armored Column | 44 | 352 |
 
 ## Read your economic account
 
@@ -74,13 +93,13 @@ A finished building or improvement fills its hex. Rows of trees mark an orchard,
 
 Scout the coast of Los Angeles for the **Ballona Wetlands**. A citizen working land next to the marsh earns 1 extra food and 1 extra science each harvest. Adopt **Irrigation Districts** and a city near the wetlands can build a boardwalk for another 2 food and 2 culture per turn. All three regions have three discoverable landscapes, each with its own project.
 
-Open **Wonders** to check a discovery and its research requirement. From a nearby city, open **City production → Natural wonder projects**. Pick a highlighted parcel that you own next to the landmark, within two hexes of the city. Keep it clear of resources and other construction. The first city to commission the work reserves it while building. Its recurring yields start at completion, and the landscape keeps its original worker bonus.
+Open **Wonders** to check a discovery and its research requirement. From a nearby city, open **City production → Natural wonder projects**. Pick a highlighted parcel that belongs to this city next to the landmark, within two hexes of the city. Keep it clear of resources and other construction. The first city to commission the work reserves it while building. Its recurring yields start at completion, and the landscape keeps its original worker bonus.
 
 On turn 11 in San Diego, North Park lowlands has two places to build the Mission Gorge Geology Trail. Both green hexes touch the gorge. Choose one on the map, then select **Confirm site** in the production panel.
 
 ![The production panel at left and two green parcels beside Mission Gorge where North Park can build its geology trail](./docs/art/scenic-construction.webp)
 
-| Region | Project | Technology or civic | Cost in production | Yield per turn |
+| Region | Project | Technology or civic | Single-city production | Yield per turn |
 | --- | --- | --- | ---: | --- |
 | Los Angeles | La Brea Fossil Lab | Land Surveying | 22 | 3 science |
 | Los Angeles | Topanga Canyon Trail | Public Works | 16 | 1 production, 2 culture |

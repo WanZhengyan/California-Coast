@@ -121,11 +121,11 @@ View project in city|前往城市查看工程
 Choose an empty owned land tile beside this landmark and within two hexes of the city.|选择紧邻此景点、距城市不超过两格的一块己方空地。
 This scenic work is complete.|这项自然奇观工程已完工。
 This scenic work is already under construction.|这项自然奇观工程已开工。
-Claim an empty land tile next to the landmark within two hexes of this city.|请先取得景点旁、距本城不超过两格的一块空地。
+Claim an empty land tile next to the landmark within two hexes of this city.|请先取得景点旁、距本城不超过两格的一块本城空地。
 Scenic works require city production.|自然奇观工程需要由城市投入生产力。
 Choose an eligible plot beside the natural wonder.|请选择紧邻自然奇观且符合条件的地块。
 Build beside a natural wonder|在自然奇观旁建造工程
-Find a landmark in the Wonders journal to see its project and the technology or civic it needs. Open a nearby city’s production menu and choose an empty owned tile next to the landmark, within two hexes of the city. The project earns its listed yields each turn.|打开「奇观」日志，查看已发现景点的专属工程及所需科技或市政。进入附近城市的生产菜单，选择紧邻景点、距城市不超过两格的己方空地。工程完工后，每回合可获得列出的收益。
+Find a landmark in the Wonders journal to see its project and the technology or civic it needs. Open a nearby city’s production menu and choose an empty tile belonging to that city, within two hexes of its center and next to the landmark. The project earns its listed yields each turn.|打开「奇观」日志，查看已发现景点的专属工程及所需科技或市政。进入附近城市的生产菜单，选择紧邻景点、距市中心不超过两格的本城空地。工程完工后，每回合可获得列出的收益。
 La Brea Fossil Lab|拉布雷亚化石实验室
 Catalog Ice Age fossils for 3 science per turn.|整理冰河时代化石，每回合获得 3 点科研。
 Topanga Canyon Trail|托潘加峡谷步道
@@ -400,7 +400,12 @@ Estimated turns at current income|按当前收入预计所需回合
 Plan the science victory route|规划科技胜利路线
 Legacy Orbital Survey|原有轨道勘测计划
 Completing the survey grants 60 science.|完成勘测可获得 60 科研点。
-The city keeps its invested production when you switch projects. Buy the remaining work for 3 gold per point in the Frontier era, 4 in the Industrial era or 5 in the Modern and Future eras. World wonders, university wonders and scenic works require city production.|切换项目时，城市会保留已投入的生产力。金币购买剩余工作量时，每点生产力在拓荒时代需 3 金币，工业时代需 4 金币，现代和未来时代需 5 金币。世界奇观、大学奇观和自然景观工程须由城市生产完成。
+Switching projects preserves invested production. Each city after your first adds 10% of the base cost to buildings and wonders, including charter fees and deposits. Units keep their base production cost. Each remaining point costs 4 gold in the Frontier era, 6 in the Industrial era, 8 in the Modern era and 10 in the Future era. Wonders and scenic works require city production.|切换项目会保留已投入的生产力。从第二座城市起，每增加一座城市，建筑与奇观的生产成本、特许费和保证金各增加基础值的 10%。单位所需的生产力保持不变。用金币购买剩余生产力时，每点在拓荒、工业、现代和未来时代分别需要 4、6、8 和 10 金币。奇观和自然景观工程须由城市生产完成。
+Additional city costs|城市数量加成
+Deposit refund|退还保证金
+Charter fee paid|已付特许费
+Construction deposit paid|已付建造保证金
+Construction costs changed. Review the new quote.|建造费用已变化，请重新确认报价。
 Plan Rocketry|规划火箭技术路线
 Follow Steam Power with Industrial Metallurgy and Electrical Engineering to unlock Radio Networks. The other branch of Rocketry runs through District Railways and Motorization.|研究蒸汽动力后，依次研究工业冶金和电气工程，即可解锁无线电网络。通向火箭技术的另一条分支需要先研究地区铁路与机械化。
 Land Registry leads to County Federation, which gives each city 2 more border points per turn. Teachers Colleges and Public Libraries follow. A different branch leads to Park Conservancies.|郡县联邦的前置市政是土地登记，完成后每座城市每回合多获得 2 点扩地进度。之后可推进师范学院和公共图书馆。另一条路线通向公园保护区。
@@ -432,14 +437,14 @@ section(`
 Border expansion|领土扩张
 Residents|居民
 Locate next district|在地图上查看候选地
-Explore neutral land within five hexes of this city. It must connect to the city through your territory.|探索距本城不超过五格的中立土地。该地须经己方领土与城市相连。
-Choose a district connected to one of your cities within its five-hex border.|请选择能经己方领土连回某座己方城市、且全程位于该市中心五格范围内的地块。
+Explore neutral land within five hexes of this city. It must connect to the center through land belonging to this city.|探索距本城不超过五格的中立土地。该地须经本城领土与市中心相连。
+Choose a district connected to one of your cities within its five-hex border.|请选择能经同一城市的领土连回其市中心、且全程位于该市中心五格范围内的地块。
 Next district|下一块土地
 Border progress|扩地进度
 Frontier blocked|暂无可扩展土地
 Points per turn|每回合扩地点数
 Grow city borders|扩大城市领土
-Each resident adds one border point per turn. Land Surveying adds 1 and County Federation adds 2 in each city. The next parcel needs more points as the city expands or your era advances. Select the city to see its next parcel and growth timer. The parcel must be visible, connected through your territory and within five hexes of the city center.|每名居民每回合贡献 1 点扩张进度，土地测绘为每城增加 1 点，郡县联合增加 2 点。随着城市扩张或时代推进，下一块领土所需的点数会提高。选中城市即可查看下一块土地及预计回合数。该地须为可见地块，经己方领土相连，且距市中心不超过五格。
+Each resident adds one border point per turn. Land Surveying adds 1 and County Federation adds 2 in each city. The next parcel needs more points as the city expands or your era advances. Select the city to see its next parcel and growth timer. The parcel must be visible, connected through this city’s own land and within five hexes of its center.|每名居民每回合贡献 1 点扩张进度，土地测绘为每城增加 1 点，郡县联合增加 2 点。随着城市扩张或时代推进，下一块领土所需的点数会提高。选中城市即可查看下一块土地及预计回合数。该地须为可见地块，经本城领土相连，且距市中心不超过五格。
 The city incorporated a district.|城市将一块土地纳入领土。
 Production changed. Review the current city order.|生产项目已变化，请重新查看城市的当前指令。
 This city has no project to switch.|该城市没有可更换的生产项目。
@@ -453,6 +458,9 @@ Circular Procurement|循环采购
 Reusing construction materials gives each city 3 extra production per harvest.|通过循环利用建材，每座城市每次收获额外获得 3 点生产力。
 Open Knowledge Commons|开放知识共享
 Open research and public collections earn 2 science and 2 culture per city each harvest.|通过开放研究成果和公共馆藏，每座城市每次收获额外获得 2 点科技和 2 点文化。
+Distributed Infrastructure|分布式基础设施
+Coordinate essential services across regional networks.|通过跨区域网络统筹公共服务。
+Your city limit is full. Advance to a new era or complete a city-limit project to found or keep another city.|城市数量已达到上限。进入新时代或完成增加城市上限的项目后，即可继续建城或保留攻占的城市。
 Participatory Budgeting|参与式预算
 Residents direct local spending. Each city earns 3 extra gold and 2 influence per harvest.|居民共同决定地方支出，每座城市每次收获额外获得 3 枚金币和 2 点影响力。
 World wonder|世界奇观
@@ -520,7 +528,6 @@ gold per production point|金币／点生产力
 Choose a construction tile|选择建造地块
 Choose a building in City production, then select one of the outlined map tiles and confirm. Municipal buildings can share the city center. Campuses need their own empty parcel. A harbor reserves a shore berth.|在城市生产中选择建筑，再从地图上点选有边线标记的地块并确认。市政建筑可共用市中心，大学校园需要独立空地，港口则使用近岸泊位。
 Change production or buy|更换项目或购买
-The city keeps its invested production when you switch projects. Buy the remaining work for 3 gold per point in the Frontier era, 4 in the Industrial era or 5 in the Modern era. World wonders, university wonders, scenic works and Orbital Survey require city production.|更换项目时，本城会保留已投入的生产力。你可以用金币买下剩余生产力，拓荒时代每点需 3 金币，工业时代需 4 金币，现代需 5 金币。世界奇观、大学奇观、自然奇观工程和轨道勘测计划必须由城市自行完成。
 `);
 section(`
 E|东
@@ -975,6 +982,9 @@ Invite link|邀请链接
 Start when everyone has joined.|所有人加入后即可开始。
 Send the invite link to a friend. Two players can start a campaign.|把邀请链接发给好友。两位玩家即可开局。
 You have a seat. The host will start the campaign.|你已加入，请等待房主开始战役。
+The sponsoring city changed. Review this land claim.|负责购地的城市已变更，请重新确认。
+A building or construction project already uses this tile.|此格已有建筑或在建工程。
+This tile already belongs to a city. Found a new city on neutral land.|这格土地已归属一座城市。请在中立陆地建立新城。
 This site is unavailable for settlement.|此地无法建立城市。
 This campaign has ended.|战役已结束。
 Campaign in progress.|战役进行中。
@@ -1095,7 +1105,7 @@ Choose an enemy unit or city within range.|请选择射程内的敌方单位或�
 Choose one of your units.|请选择己方单位。
 This unit has spent its movement for the turn.|该单位本回合移动力已耗尽。
 Choose an unoccupied tile within movement range.|请选择移动范围内的空地块。
-Found a city on friendly or neutral land at least three hexes from every other city.|在己方或中立陆地上建城，与其他城市至少相距三格。
+Found a city on neutral land at least three hexes from every other city.|在中立陆地上建城，与其他城市至少相距三格。
 Build a suitable improvement on one of your unimproved districts.|请在己方尚未改良的地区修建合适的设施。
 Choose an action.|请选择行动。
 Choose one of your cities.|请选择己方城市。
@@ -1138,7 +1148,7 @@ City markers use the owner’s color. A crown marks the first capital and stays 
 Send out your settler|派出开拓者
 Select the Settler on the map or in your roster. Point at a highlighted hex to preview the route. Click a reachable hex to move. You can also tap a highlighted destination on a touch screen.|在地图或名册中选择开拓者。指向高亮地块可预览路线，点击即可移动；触屏上直接轻点目的地。
 Found a city|建立城市
-With movement remaining, a settler can found a city on friendly or neutral land at least three hexes from any city. Choose Found capital for your first city or Found city for a later settlement. Nearby open land joins your territory.|开拓者还有移动力时，可以在距任何城市至少三格的己方或中立陆地上建城。首座城市选择「建立首都」，之后选择「建造城市」。附近的空地会并入领土。
+With movement remaining, a settler can found a city on neutral land at least three hexes from any city. Choose Found capital for your first city or Found city for a later settlement. Nearby open land joins your territory.|开拓者还有移动力时，可以在距任何城市至少三格的中立陆地上建城。首座城市选择「建立首都」，之后选择「建造城市」。附近的空地会并入领土。
 Give your capital a project|安排首府生产
 Open Cities in the Empire roster, select your capital and choose production. Your cities add food and production when you end your turn.|在名册中打开「城市」，选择首府并指定生产项目。结束回合时，城市会积累粮食与生产力。
 Open the Research council and select a project. Your cities generate science each turn. Completed research gives the whole faction a lasting benefit.|打开科技议会并选择项目。城市每回合产出科研点；完成研究后，全阵营都会获得长期收益。
@@ -1147,7 +1157,7 @@ City growth|城市发展
 Food and production|粮食与生产
 Food grows your population. Production completes the unit or building in a city’s queue. More residents contribute capital and can raise production.|粮食推动人口增长，生产力用于完成队列中的单位或建筑。更多居民能增加收入，也能提高生产力。
 Improve nearby land|改良周边土地
-A builder has three charges. Work a land tile connected to a friendly city by at most two steps through your territory. Match the improvement to the deposit. Grain needs a farm, citrus an orchard, timber a lumber camp, stone a quarry, and iron a mine.|建设者可以施工三次。选择能经己方陆地在两步内连通己方城市的地块，并按资源选择设施。谷物需要农场，柑橘需要果园，木材需要伐木场，石料需要采石场，铁矿需要矿场。
+A builder has three charges. Work a land tile within two connected steps of its own city center. Match the improvement to the deposit. Grain needs a farm, citrus an orchard, timber a lumber camp, stone a quarry, and iron a mine.|建设者可以施工三次。选择能经本城领土在两步内连到所属市中心的地块，并按资源选择设施。谷物需要农场，柑橘需要果园，木材需要伐木场，石料需要采石场，铁矿需要矿场。
 Choose a building|选择建筑
 Build a Granary for food or a Monument for influence from the start. Research Workshop Engineering for a Workshop, Land Surveying for a Shop or Topographic Mapping for an Academy. Each city can build one of each.|开局可以建粮仓增加粮食，或建纪念碑增加影响力。研究工坊工程可建工坊，土地测绘解锁商店，地形测绘解锁学院。每种建筑每座城市限建一座。
 Make room for recruits|留出部署空间
@@ -1157,6 +1167,12 @@ Read the terrain|判读地形
 Each unit starts its turn with two movement points. Coast, lowland and urban tiles cost one point. Woodland and foothills cost two. Mountains, open water and occupied hexes block movement.|每个单位起始有两点移动力。进入海岸、低地或城区消耗一点，林地与丘陵消耗两点。山地、水面和已有单位的地块无法通行。
 Preview an attack|预览一次攻击
 Select a military unit and click a highlighted enemy. The combat forecast shows the damage and possible losses. Choose Confirm attack to commit, or return to the map to reconsider. An attack spends the unit’s remaining movement.|选中军事单位，再点击高亮敌人。战斗预测会显示伤害和可能的损失。选择「确认攻击」执行进攻，或返回地图重新部署。攻击会消耗该单位的全部剩余移动力。
+Choose how to resolve the occupied city.|请选择保留或夷平被占领的城市。
+Your city limit is full. Raze this city or increase capacity before capturing another.|已达到城市上限，无法保留这座城市。请夷平它；下次占领前可先提升上限。
+Decide whether to keep or raze the occupied city first.|请先决定保留还是夷平被占领的城市。
+This city is under occupation.|这座城市正被占领。
+Occupied cities|占领后的城市
+After a land unit occupies a city, choose its fate before giving other orders. Keeping it uses one city slot. It retains its founding territory and half its population, rounded down to a minimum of one. Razing removes the city and temporarily reduces gold and influence income.|地面部队占领城市后，请先决定城市的去留。保留城市会占用一个城市名额，留下建城时的领土及一半人口（向下取整，至少 1 人）。夷平将移除城市，并暂时减少金币和影响力收入。
 Take a city|占领城市
 Recover|恢复战力
 Units regain movement at the start of their faction’s turn. A unit in a friendly city heals up to 12 health. Each friendly city recovers up to 6.|每当己方回合开始，单位恢复移动力。驻扎在己方城市的单位最多恢复 12 点生命值，每座己方城市最多恢复 6 点。
@@ -1330,7 +1346,7 @@ Revenue cutter|海岸巡逻舰
 Steam frigate|蒸汽护卫舰
 Fishery|渔场
 Build fishery|建设渔场
-Earns 2 capital per turn. A city may use its own shore or a connected coastal district within two hexes.|港口每回合提供 2 资金。可设于本城海岸，或与城市相连且不超过两格的己方海岸。
+Earns 2 capital per turn. A city can reserve a water berth from its center or a connected shore parcel of its own within two hexes.|港口每回合提供 2 资金。本城可从市中心或两格内连通的本城海岸预留一格港池。
 Adds 2 production per turn to this harbor city and equips it for larger vessels.|该港口城市每回合生产力增加 2，并能建造大型舰船。
 Builds two fisheries within two connected water steps at sea or three on a charted river or lake. Can bring a catch back to your harbor.|可建设两座渔场。海上须在港口两格连通水路内，已探明的河流或湖泊可达三格。也可将渔获运回己方港口。
 A fast sailing vessel for fighting nearby ships and bombarding the shoreline.|快速帆船，适合迎击近处舰船和炮击海岸。

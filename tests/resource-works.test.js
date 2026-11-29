@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {resourceAccounts,serviceCity} from '../docs/resources.js';
 import {createGame, getMap, applyAction, getUnitOptions, getCityYield, getWorkingCity, UNIT_TYPES, neighbors} from '../docs/rules.js';
 function fixture() {
   let s=createGame(['Harvester','Visitor'],'la',{seed:51});
@@ -41,4 +42,21 @@ test('distant, rival or reserved campus sites cannot be improved',()=>{
   delete s.board[tile].wonder;city.tile='16,12';
   assert.equal(getWorkingCity(s,tile),null);
   assert.deepEqual(getUnitOptions(s,u.id).improvements,[]);
+});
+
+test('two neighboring cities cannot work or route goods through one another’s parcels', () => {
+  const west={id:'west',seat:0,tile:'0,0'},east={id:'east',seat:0,tile:'3,0'};
+  const ids=['0,0','1,0','2,0','3,0'];
+  const byId=Object.fromEntries(ids.map(id=>[id,{id,terrain:'plains'}]));
+  const neighbors=id=>[ids[ids.indexOf(id)-1],ids[ids.indexOf(id)+1]].filter(Boolean);
+  const board=Object.fromEntries(ids.map((id,i)=>[id,{owner:0,cityId:i===3?'east':'west'}]));
+  Object.assign(board['2,0'],{resource:'grain',improvement:'farm'});
+  const state={cities:[west,east],board,players:[{}]};
+  assert.equal(serviceCity(state,'2,0',byId,neighbors),west);
+  assert.equal(resourceAccounts(state,0,byId,neighbors).grain.income,1);
+  board['1,0'].cityId='east';
+  assert.equal(serviceCity(state,'2,0',byId,neighbors),null);
+  assert.equal(resourceAccounts(state,0,byId,neighbors).grain.income,0);
+  board['2,0'].cityId='east';
+  assert.equal(serviceCity(state,'2,0',byId,neighbors),east);
 });

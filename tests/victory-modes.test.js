@@ -35,7 +35,7 @@ test('Rocketry opens five fixed-price discoveries in active games across all sav
     const city=s.cities[0].id;
     s.players[0].technologies.push('radio','motorization','industry');
     assert.equal(s.futureCouncil,1);
-    const future=state=>getResearchOptions(state,0).filter(t=>t.era==='future');
+    const future=state=>getResearchOptions(state,0).filter(t=>FUTURE_TECH_IDS.includes(t.item));
     assert.deepEqual(future(s).map(t=>t.cost),[360,460,580,720,880]);
     assert(future(s).every(option=>option.locked));
     s.players[0].science=getResearchOptions(s,0).find(option=>option.item==='rocketry').cost;
@@ -75,7 +75,7 @@ test('the final future discovery is individual and wins for every ally on its ha
     let old=createGame(duo,'sf',{seed:7,...settings});old=applyAction(old,0,{type:'found',unit:old.units[0].id});
     old.players[0].technologies.push('rocketry');
     assert(!getProductionOptions(old,old.cities[0].id).some(x=>x.item==='orbitalSurvey'));
-    assert(!getResearchOptions(old,0).some(x=>x.item==='rocketry' || x.era==='future'));
+    assert(!getResearchOptions(old,0).some(x=>x.item==='rocketry' || FUTURE_TECH_IDS.includes(x.item)));
     assert.throws(()=>applyAction(old,0,{type:'research',item:'orbitalSystems'}));
   }
 });
@@ -101,6 +101,8 @@ test('a science-only survivor keeps taking turns after a conquest-worthy capital
     const strike={type:'attack',unit:addMilitia(s,0,target.tile),tile:target.tile};
     if(mode==='conquest')assert.deepEqual(chooseBotAction(s),strike);
     s=applyAction(s,0,strike);
+    assert.equal(s.phase,'playing');assert.ok(!s.players[1].eliminated);
+    s=applyAction(s,0,{type:'resolveCapture',city:target.id,item:'keep'});
     assert(s.players[1].eliminated);
     if(mode==='conquest')assert.equal(s.victoryReason,'conquest');
     else {
@@ -124,6 +126,7 @@ test('holding all original capitals cannot win while another civilization still 
   s.cities.push({...s.cities[1],id:'second',tile:second.id,originalSeat:null});
   const target=s.cities.find(c=>c.originalSeat===1);target.hp=1;
   s=applyAction(s,0,{type:'attack',unit:addMilitia(s,0,target.tile),tile:target.tile});
+  s=applyAction(s,0,{type:'resolveCapture',city:target.id,item:'keep'});
   assert.equal(s.phase,'playing');assert(!s.players[1].eliminated);
   // B eliminates C's never-founded settler. A already holds all actual capitals.
   s=applyAction(s,0,{type:'end'});
@@ -138,6 +141,7 @@ test('holding all original capitals cannot win while another civilization still 
   const lastStrike={type:'attack',unit:addMilitia(s,0,finalCity.tile),tile:finalCity.tile};
   assert.deepEqual(chooseBotAction(s),lastStrike);
   s=applyAction(s,0,lastStrike);
+  s=applyAction(s,0,{type:'resolveCapture',city:finalCity.id,item:'keep'});
   assert.equal(s.phase,'finished');assert.equal(s.victoryReason,'conquest');
   assert.deepEqual(s.winners,[0]);
 });

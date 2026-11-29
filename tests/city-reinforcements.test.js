@@ -37,7 +37,7 @@ test('a garrison blocks a fresh or unfinished combat purchase, but can share the
   state=applyAction(state,0,{type:'produce',city:city.id,item:'scout'});
   city=state.cities[0];city.queue.progress=2;
   const quoted=offer(state,city,'scout');
-  assert.equal(quoted.gold,(quoted.required-2)*3);
+  assert.equal(quoted.gold,(quoted.required-2)*4);
   assert.equal(quoted.buyEnabled,false);
   assert.throws(()=>buy(state,city,'scout'),/garrison/);
   assert.equal(state.players[0].capital,500);

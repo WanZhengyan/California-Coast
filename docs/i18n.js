@@ -64,7 +64,7 @@ const phraseRules = [
   [/^(\d+) sites? (?:is|are) ready to settle this turn\. Follow a gold flag or open View sites\.$/,n=>'本回合有 '+n+' 处可立即建城。寻找金旗，或打开「查看选址」。'],
   [/^(.+) is (\d+) hex(?:es)? away\.( Cities must be at least 3 hexes apart\.)?$/, (name,n,rule)=>'距'+cityLabel(name)+' '+n+' 格。'+(rule?'城市间至少相距 3 格。':'')],
   [/^(.+) already occupies this tile\. Cities must be at least 3 hexes apart\.$/, name=>cityLabel(name)+'已位于此处。城市间至少相距 3 格。'],
-  [/^(.+) owns this tile\. Settle on friendly or neutral land\.$/,n=>zh(n)+'拥有此地。请在己方或中立地块建城。'],
+  [/^(.+) owns this tile\. Settle on (?:friendly or )?neutral land\.$/,n=>zh(n)+'拥有此地。请在中立地块建城。'],
   [/^Click a highlighted hex to move your (.+)\.$/,n=>'点击高亮地块移动'+zh(n)+'。'],
   [/^Move costs (\d+) points?$/,n=>'移至此处需 '+n+' 点移动力'],
   [/^(\d+) points? left$/,n=>'剩余 '+n+' 点移动力'],
@@ -94,7 +94,7 @@ const phraseRules = [
   [/^(.+) via (Golden Gate Bridge|Bay Bridge|Coronado Bridge|Angel Island ferry)([.]?)$/, (prefix,bridge,end)=>zh(prefix)+'，经'+zh(bridge)+(end?'。':'')],
   [/^Producing$/i,()=>'正在生产'],
   [/^(.+) (moved to|took control of|claimed|developed|discovered|began researching) (.+)\.$/,(a,verb,b)=>zh(a)+({'moved to':'移至','took control of':'夺取了','claimed':'将领土扩展至','developed':'开发了','discovered':'完成了研究：','began researching':'开始研究'}[verb])+zh(b)+'。'],
-  [/^(.+) (captured|attacked) (.+) for (\d+) damage\.$/,(a,v,b,n)=>zh(a)+(v==='captured'?'占领了':'攻击了')+cityLabel(b)+'，造成 '+n+' 点伤害。'],
+  [/^(.+) (occupied|captured|attacked) (.+) for (\d+) damage\.$/,(a,v,b,n)=>zh(a)+(v==='attacked'?'攻击了':'占领了')+cityLabel(b)+'，造成 '+n+' 点伤害。'],
   [/^(.+) built a (.+?) in (.+)\.$/,(a,b,c)=>zh(a)+'在'+zh(c)+'建成了'+zh(b)+'。'],
   [/^([A-Za-z ]+) in ([^·]+)$/,(a,b)=>catalog.has(a.toLowerCase())?zh(b)+'的'+zh(a):a+' in '+b],
   [/^(.+) (district|shore|foothills|ridge|woodland|lowlands|coast)$/,(name,suffix)=>zh(name)+suffixes[suffix]]

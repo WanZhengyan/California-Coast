@@ -1,3 +1,4 @@
+import {getConstructionCost} from './rules.js';
 import {SCENIC_WORKS,getScenicWorkStatus} from './scenic-works.js';
 import {NATURAL_WONDERS} from './natural-wonders.js';
 import {CIVICS,TECHS,councilTree} from './progression.js';
@@ -29,6 +30,6 @@ export function scenicProjectDetails(state,item) {
   const work=SCENIC_WORKS[item], status=getScenicWorkStatus(state,item);
   const statusText=status==='complete'?'Completed':status==='commissioned'?'Under construction':'';
   return '<div class="scenic-project"><small>Natural wonder project</small><strong>'+safe(work.name)+'</strong>'+
-    '<small>'+scenicGate(item)+' · <span>'+work.required+' production</span></small>'+
+    '<small>'+scenicGate(item)+' · <span>'+(getConstructionCost(state,state?.intel?.seat ?? state?.turn,item)?.required ?? work.required)+' production</span></small>'+
     '<small>'+safe(work.description)+'</small>'+(statusText?'<small class="scenic-status">'+statusText+'</small>':'')+'</div>';
 }

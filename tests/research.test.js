@@ -85,7 +85,7 @@ test("combat forecast matches actual HP, capture, casualties, and a unit's advan
     assert.equal(preview.attackerHpAfter,afterAttacker?.hp ?? 0);
     assert.equal(preview.defenderHpAfter,afterTarget?.hp ?? 0);
     assert.equal(preview.damage,preview.defenderHpBefore-preview.defenderHpAfterHit);
-    assert.equal(preview.capture,kind==="city" && afterTarget.seat===0);
+    assert.equal(preview.capture,kind==="city" && afterTarget.occupiedBy===0);
     assert.equal(preview.advances,afterAttacker?.tile===defender.tile);
     assert.equal(rules.combatPreview(next,attacker.id,defender.tile),null);
   }

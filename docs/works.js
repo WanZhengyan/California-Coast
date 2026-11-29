@@ -6,9 +6,13 @@ export function verifyProduction(city, expected) {
 }
 
 export function parkedProduction(city,item) { return city.parkedProduction?.[item] || 0; }
-export function parkProject(city) {
+export function parkProject(city,catalogueBase) {
   const q=city.queue;
-  if (q?.progress) city.parkedProduction={...city.parkedProduction,[q.item]:q.progress};
+  if (!q?.progress) return;
+  city.parkedProduction={...city.parkedProduction,[q.item]:q.progress};
+  const base=q.baseRequired ?? q.required;
+  if(catalogueBase!==undefined && base!==catalogueBase)
+    city.parkedBaseRequired={...city.parkedBaseRequired,[q.item]:base};
 }
 export function resumeWork(city,item) {
   const progress=parkedProduction(city,item);
@@ -16,11 +20,24 @@ export function resumeWork(city,item) {
     const stored={...city.parkedProduction};
     delete stored[item];
     city.parkedProduction=stored;
+    if (city.parkedBaseRequired?.[item]!=null) {
+      const bases={...city.parkedBaseRequired};
+      delete bases[item];
+      if(Object.keys(bases).length)city.parkedBaseRequired=bases;
+      else delete city.parkedBaseRequired;
+    }
   }
   return progress;
 }
 
-export const goldPerProduction = {frontier:3, industrial:4, modern:5, future:5};
+export const goldPerProduction = Object.freeze({frontier:4, industrial:6, modern:8, future:10});
+
+export function constructionQuote(definition,cityCount,building,baseRequired=definition.required) {
+  const extra=building ? Math.max(0,cityCount-1) : 0;
+  // Integer tenths avoid 10% × several cities introducing a spurious extra point.
+  const scaled=amount=>Math.ceil(amount*(10+extra)/10);
+  return {baseRequired,required:scaled(baseRequired),empireSurcharge:extra*10,grant:scaled(definition.grant || 0)};
+}
 
 export function purchasePrice(city,item,required,era='frontier') {
   const work=city.queue?.item===item ? city.queue.progress : parkedProduction(city,item);

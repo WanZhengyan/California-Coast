@@ -897,6 +897,9 @@ test('room authority awards the selected science or conquest victory to both mem
       assert.equal(room.phase,'playing');
       assert.ok(!(await read(2)).game.players[2].eliminated);
       room=await order(await read(0),{type:'attack',unit:'siege0',tile:outpost.tile,defenderId:outpost.id});
+      assert.equal(room.phase,'playing');
+      await order(await read(1),{type:'resolveCapture',city:capital.id,item:'keep'});
+      room=await order(await read(0),{type:'resolveCapture',city:outpost.id,item:'keep'});
     }
     assert.equal(room.phase,'finished');assert.equal(room.victoryMode,victoryMode);
     assert.equal(room.game.victoryReason,victoryMode);
@@ -1177,7 +1180,7 @@ test('rooms reject small-city settler orders and duplicate population charges af
   city.population=4;
   restore();
   let room=await seats.read(seats.host);
-  const buy={type:'buyProduction',city:city.id,item:'settler',expected:0,gold:42};
+  const buy={type:'buyProduction',city:city.id,item:'settler',expected:0,gold:56};
   const result=await seats.act(seats.host,room.revision,buy,422);
   assert.match(result.error,/5 residents/);
   assert.equal((await seats.read(seats.host)).revision,room.revision);
@@ -1188,7 +1191,7 @@ test('rooms reject small-city settler orders and duplicate population charges af
   assert.equal(bought.game.cities[0].population,4);
   await seats.act(seats.host,room.revision,buy,409);
   const reconnected=await seats.read(seats.host);
-  assert.equal(reconnected.game.players[0].capital,58);
+  assert.equal(reconnected.game.players[0].capital,44);
   assert.equal(reconnected.game.cities[0].population,4);
   assert.equal(reconnected.game.units.filter(u=>u.seat===0 && u.type==='settler').length,1);
 });

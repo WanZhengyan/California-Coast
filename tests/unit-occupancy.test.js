@@ -110,7 +110,7 @@ test('a city protects both slots, collateral damage reaches both and capture rem
   city.hp=1;
   const fallen=attack(state,'attacker',city.tile);
   assert.deepEqual(fallen.units.filter(u=>u.tile===city.tile).map(u=>u.id),['attacker']);
-  assert.equal(fallen.cities.find(c=>c.id===city.id).seat,0);
+  assert.equal(fallen.cities.find(c=>c.id===city.id).occupiedBy,0);
   const battery=state.cities[0];battery.tile='7,7';battery.buildings.push('modernWalls');
   city.tile='4,7';
   assert.deepEqual(getBatteryTargets(state,0,battery.id).map(t=>t.id),['escort']);

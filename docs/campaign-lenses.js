@@ -185,7 +185,7 @@ const lenses=[
       const info=lang=>list.map(({city,option,school,site})=>{
         const zh=lang==='zh-CN',name=translate(school.name,lang),town=translate(city.name,lang);
         const specialty={production:['production','生产力'],science:['science','科研'],culture:['culture','文化']}[school.specialty];
-        return town+' · '+name+' · '+school.grant+(zh?' 金币':' gold')+
+        return town+' · '+name+' · '+option.grant+(zh?' 金币':' gold')+
           (site.favored?' · +1 '+specialty[Number(zh)]:'')+(option.enabled?'':' · '+translate(option.reason,lang));
       }).join(' / ');
       rows.set(id,reading(!available.length?2:bonus?1:0,info('en'),info('zh-CN'),bonus*10+available.length));

@@ -61,9 +61,10 @@ test('a bombardment wounds each garrison by a quarter of actual city damage and 
   assert.deepEqual(first.garrisonHits,[{seat:1,type:'melee',hpBefore:24,hpAfter:18},{seat:1,type:'ranged',hpBefore:2,hpAfter:0}]);
   assert.match(describeBattle(first,state.players,getMap(state),1,'zh-CN').details,/24 → 18 生命/);
   state=attack(JSON.parse(JSON.stringify(state)),'two',city.tile);
+  state=applyAction(state,0,{type:'resolveCapture',city:city.id,item:'keep'});
   const [saved,second]=journal(state,1);
   assert.deepEqual(saved,first);assert.equal(second.id,first.id+1);
-  assert.equal(second.outcome,'captured');assert.equal(second.targetLost,false);assert.deepEqual(second.garrisonLost,[{seat:1,type:'melee'}]);
+  assert.equal(second.outcome,'occupied');assert.equal(second.targetLost,false);assert.deepEqual(second.garrisonLost,[{seat:1,type:'melee'}]);
   assert.match(describeBattle(second,state.players,getMap(state),1,'en').details,/Garrison .*18 → 0 HP · defeated/);
   assert.match(describeBattle(second,state.players,getMap(state),1,'zh-CN').details,/驻军 .*18 → 0 生命 · 阵亡/);
   assert.equal(second.attacker.tile,'10,7');assert.equal(second.target.seat,1);

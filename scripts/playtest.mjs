@@ -6,14 +6,14 @@ import { FACTIONS, applyAction, chooseBotAction, createGame } from "../docs/rule
 function run(mapId, seats, opening) {
   let state = createGame(FACTIONS.slice(0, seats).map(() => ({bot: true})), mapId, {seed:417003 + seats});
   const hash = createHash("sha256");
-  const counts = {moves: 0, attacks: 0, captures: 0, citiesFounded: 0, unitsTrained: 0,
+  const counts = {moves: 0, attacks: 0, captures: 0, citiesKept: 0, citiesRazed: 0, citiesFounded: 0, unitsTrained: 0,
     buildingsCompleted: 0, improvements: 0, technologies: 0, civics: 0, shipsLaunched: 0, fisheries: 0};
   const orderCounts = {};
   let orders = 0, openingPlayed = false;
   while (state.phase === "playing") {
     // These fixed openings let a production change be compared across versions.
     const capital=state.cities.find(c=>c.seat===0);
-    const scoutOpening=opening==="scout-first" && !openingPlayed && state.turn===0 && capital && !capital.queue;
+    const scoutOpening=opening==="scout-first" && !openingPlayed && state.turn===0 && capital && !capital.queue && !state.players[0].pendingCapture;
     if (scoutOpening) openingPlayed=true;
     const action = scoutOpening
       ? {type: "produce", city: capital.id, item: "scout"}
@@ -27,10 +27,11 @@ function run(mapId, seats, opening) {
     if (action.type === "move") counts.moves++;
     if (action.type === "improve") counts.improvements++;
     if (action.type === "found") counts.citiesFounded++;
-    if (action.type === "attack") {
-      counts.attacks++;
-      const target = state.cities.find(c => c.tile === action.tile);
-      if (target && next.cities.find(c => c.id === target.id).seat !== target.seat) counts.captures++;
+    if (action.type === "attack") counts.attacks++;
+    if (action.type === "resolveCapture") {
+      counts.captures++;
+      if (action.item === "keep") counts.citiesKept++;
+      else counts.citiesRazed++;
     }
     if (action.type === "end") {
       for (const city of state.cities) {

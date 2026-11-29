@@ -140,6 +140,7 @@ test('allies can eliminate their last opponent together, but a rival settler kee
     target.hp=1;
     const striker=militiaNear(state,0,target.tile,'guard');
     state=applyAction(state,0,{type:'attack',unit:striker,tile:target.tile});
+    state=applyAction(state,0,{type:'resolveCapture',city:target.id,item:'keep'});
     if (unestablished) assert.equal(state.phase,'playing');
     else {
       assert.equal(state.victoryReason,'conquest');

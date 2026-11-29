@@ -89,6 +89,10 @@ test('Chinese controls, costs, current order and income use the correct vocabula
     for(const [track,starter,unit,verb] of [['research','industry','科研点','研究'],['civic','charter','文化点','议定']]){
       const c=council(state,track),html=renderCouncilBrowser(c,full,catalog,true);
       assert.match(html,/完整树/);assert.match(html,/查看前置路线/);
+      assert.match(html,/基础城市上限 5/);
+      const capacityCard=card(html,track==='research'?'civics':'charter');
+      assert.match(capacityCard,/城市上限 \+1/);
+      assert.match(capacityCard,/永久增加本文明的城市数量上限 1 座/);
       assert.ok(card(html,starter).includes(verb));assert.ok(card(html,starter).includes(unit));
       assert.match(councilOverview(c,true),/每回合/);
       assert.ok(!matchesCouncilView(c.options.find(o=>o.item===starter),'complete',''));

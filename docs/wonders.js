@@ -1,3 +1,5 @@
+import {resumeWork} from './works.js';
+import {isCityTile} from './city-territory.js';
 // University names are historical inspirations. Their host city belongs to this campaign.
 export const WONDERS = {
   ucla: {grant:5, specialty:'culture', terrain:['urban','coast'], name:'UCLA', civic:'charter', required:18, science:1, culture:3,
@@ -38,7 +40,7 @@ export function surveyCampus(state, city, item, map, distance) {
   const reserved=new Set(state.cities.flatMap(c=>[c.tile,c.portTile,c.id===city.id ? null : c.queue?.site]).filter(Boolean));
   const sites=[];
   for (const [id,holding] of Object.entries(state.board)) {
-    if (holding.owner!==city.seat || holding.improvement || holding.facility || holding.resource || holding.naturalWonder || holding.wonder || reserved.has(id)) continue;
+    if (!isCityTile(state,city,id) || holding.improvement || holding.facility || holding.resource || holding.naturalWonder || holding.wonder || reserved.has(id)) continue;
     const tile=map.byId[id], range=distance(city.tile,id);
     if (range>2 || !tile || ['ocean','mountains'].includes(tile.terrain)) continue;
     const favored=campus.terrain.includes(tile.terrain);
@@ -62,6 +64,10 @@ export function updateCampusRegistry(state) {
   for (const city of state.cities) {
     for (const id of city.buildings) if (WORLD_WONDERS[id]) registry[id]='complete';
   }
+  // Once built, a wonder's charter stays closed even if the building is destroyed.
+  for(const [item,status] of Object.entries(state.wonderRegistry || {})){
+    if(status==='complete' && Object.hasOwn(WORLD_WONDERS,item))registry[item]='complete';
+  }
   state.wonderRegistry=registry;
 }
 
@@ -77,9 +83,6 @@ export function settleCampusRace(state, winner, item, record) {
       {item,city:city.id,refund});
   }
   // A parked project loses the same global race as one still in the queue.
-  for (const city of state.cities) if (city.parkedProduction?.[item]) {
-    const remaining={...city.parkedProduction};
-    delete remaining[item];city.parkedProduction=remaining;
-  }
+  for (const city of state.cities) resumeWork(city,item);
   state.wonderRegistry={...state.wonderRegistry,[item]:'complete'};
 }

@@ -38,11 +38,18 @@ export const SCENIC_WORKS = {
   }
 };
 
+// Existing saves can have a standing landmark project without a completion list.
+export function rememberScenicWorks(state,items) {
+  const completed=new Set(state.completedScenicWorks || []);
+  for(const item of items)if(Object.hasOwn(SCENIC_WORKS,item))completed.add(item);
+  if(completed.size!==(state.completedScenicWorks?.length || 0))state.completedScenicWorks=[...completed];
+}
+
 // A discovered landmark's commissioning status is public; the rival city,
 // construction parcel and progress remain private.
 export function getScenicWorkStatus(state,item) {
   if (state.intel) return state.scenicRegistry?.[item] || 'open';
-  if (state.cities.some(city=>city.buildings.includes(item))) return 'complete';
+  if (state.completedScenicWorks?.includes(item) || state.cities.some(city=>city.buildings.includes(item))) return 'complete';
   return state.cities.some(city=>city.queue?.item===item) ? 'commissioned' : 'open';
 }
 
@@ -54,6 +61,9 @@ export function observedScenicWorks(state,landmarks) {
     for (const building of city.buildings) {
       if (landmarks.has(SCENIC_WORKS[building]?.landmark)) known[building]='complete';
     }
+  }
+  for(const item of state.completedScenicWorks || []){
+    if(landmarks.has(SCENIC_WORKS[item]?.landmark))known[item]='complete';
   }
   return known;
 }

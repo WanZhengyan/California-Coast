@@ -33,7 +33,7 @@ test('a fresh capital across all three maps needs the actual technology to quote
       assert.ok(!offers(state).some(o=>o.item===item),item);
       assert.deepEqual(getProjectSites(state,city.id,item),[],item);
       assert.throws(()=>cityOrder(state,item),/available production/);
-      assert.throws(()=>applyAction(state,0,{type:'buyProduction',city:city.id,item,gold:BUILDINGS[item].required*3,expected:0}),/purchasable/);
+      assert.throws(()=>applyAction(state,0,{type:'buyProduction',city:city.id,item,gold:BUILDINGS[item].required*4,expected:0}),/purchasable/);
     }
     assert.ok(offers(state).some(o=>o.item==='granary' && o.enabled));
     assert.ok(offers(state).some(o=>o.item==='monument' && o.enabled));
@@ -56,11 +56,11 @@ test('research in progress or an advanced era alone does not unlock a different 
 });
 
 const buildings={
-  shop:{tech:'civics',cost:12,gold:36,capital:3},
-  academy:{tech:'cartography',cost:22,gold:88,science:2},
-  grainMill:{tech:'agriculturalScience',cost:21,gold:84,food:2,production:1},
-  foundry:{tech:'metallurgy',cost:27,gold:108,production:3},
-  printingHouse:{tech:'electricity',cost:26,gold:104,culture:3}
+  shop:{tech:'civics',cost:12,gold:48,capital:3},
+  academy:{tech:'cartography',cost:22,gold:132,science:2},
+  grainMill:{tech:'agriculturalScience',cost:21,gold:126,food:2,production:1},
+  foundry:{tech:'metallurgy',cost:27,gold:162,production:3},
+  printingHouse:{tech:'electricity',cost:26,gold:156,culture:3}
 };
 for (const [item,expected] of Object.entries(buildings)) {
   test(item+' becomes available on its branch and pays its quoted yield once per city',()=>{
@@ -111,7 +111,7 @@ test('a newly built academy pays on the harvest following completion and retains
   state=migrateGame(JSON.parse(JSON.stringify(state)));
   const paused=offers(state).find(o=>o.item==='academy');
   assert.equal(paused.saved,progress);
-  assert.equal(paused.gold,(BUILDINGS.academy.required-progress)*4);
+  assert.equal(paused.gold,(BUILDINGS.academy.required-progress)*6);
   state=switchTo(state,'academy');
   assert.equal(state.cities[0].queue.progress,progress);
   while (!state.cities[0].buildings.includes('academy')) {
@@ -133,7 +133,7 @@ test('an existing city can finish or resume historic workshop and wall investmen
     let state=applyAction(openingState,0,{type:'switchProduction',city:city.id,item:'granary',expected:0});
     state=migrateGame(JSON.parse(JSON.stringify(state)));
     const quote=offers(state).find(o=>o.item===item);
-    assert.equal(quote.gold,(BUILDINGS[item].required-4)*3);
+    assert.equal(quote.gold,(BUILDINGS[item].required-4)*4);
     state=buy(state,item);
     assert.ok(state.cities[0].buildings.includes(item));
     assert.ok(!state.players[0].technologies.includes(BUILDINGS[item].tech));
@@ -146,7 +146,7 @@ test('a protected science governor commissions the local workshop before its fou
   state.round=2;
   state.victoryMode='science';
   Object.assign(state.players[0],{technologies:['industry','mechanics','steam','metallurgy'],
-    research:'electricity',civic:'charter',capital:60,policyRound:state.round});
+    research:'electricity',civic:'charter',capital:120,policyRound:state.round});
   const city=state.cities[0];
   city.focusRound=state.round;
   for (const [index,type] of ['melee','scout'].entries()) {

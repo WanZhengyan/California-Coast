@@ -83,6 +83,13 @@ const noBonus=Object.freeze({});
 
 // Old campaigns retain their original economy. Capturing another founder's
 // capital never transfers its trait, even between allied civilizations.
+// The original founder remembers the capital even after its last physical
+// trace vanishes. Capturing another founder’s capital never earns this status.
+export function foundedCapital(state,seat){
+  return state.opening!=='settlers' || state.players[seat]?.originalCapitalRazed===true ||
+    state.cities.some(city=>city.originalSeat===seat);
+}
+
 export function capitalBonus(state, seat, city) {
   if (state.civilizationTraits!==1 || !city || city.seat!==seat || city.originalSeat!==seat) return noBonus;
   return CIVILIZATIONS[state.players[seat].faction].bonus;

@@ -64,3 +64,23 @@ dialog.city-profile {width:min(48rem,calc(100vw - 1.5rem));color:#ececde}
 .settler-population-lock{margin:.4rem 0;padding:.6rem .72rem;background:#302b22;border-radius:5px;color:#fff1d0}
 .settler-population-lock p{margin:.25rem 0 .5rem;font-size:.85rem;line-height:1.4}
 .settler-population-lock button{font:inherit;text-decoration:underline;color:inherit;background:transparent;border:0;cursor:pointer}
+
+.capture-decision {width:min(32rem,calc(100vw - 20px));color:var(--ink)}
+.capture-decision .modal-shell {display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:min(88dvh,42rem)}
+.capture-decision .modal-head {display:block;padding:1rem 1.15rem .55rem}
+.capture-decision .modal-head small {color:#e8c17f}
+.capture-decision .modal-title {margin:.2rem 0;overflow-wrap:anywhere}
+.capture-decision .modal-title:focus {outline:0}
+.capture-decision .modal-body {padding:.4rem 1.15rem;overflow:auto;overscroll-behavior:contain}
+.capture-decision .modal-body p {margin:.65rem 0;line-height:1.45}
+.capture-forecast {border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.capture-forecast th,.capture-forecast td {padding:.35rem .2rem;text-align:center;border-bottom:1px solid #66716d}
+.capture-forecast th:first-child {text-align:start}
+.capture-forecast thead th,.capture-capacity,.roster-capacity {color:#eed1a1}
+.capture-actions {display:flex;flex-wrap:wrap;gap:.45rem;padding:.65rem 1.15rem 1rem}
+.capture-actions button {min-height:42px;padding:.3rem .7rem;border:1px solid #758880;border-radius:.3rem;background:#2c3b36;color:#fff;font:inherit;cursor:pointer}
+.capture-actions button:disabled {opacity:.5;cursor:default}
+.capture-actions [data-disposition=raze],.capture-actions [data-disposition=confirm] {border-color:#b88169;background:#4a3230}
+.capture-actions [data-disposition=map] {border-color:transparent;background:transparent}
+.roster-capacity {margin:.25rem 0 .4rem;font-size:.85rem}
+@media(max-width:420px){.capture-decision .modal-head,.capture-decision .modal-body,.capture-actions {padding-left:.7rem;padding-right:.7rem}.capture-actions button {flex:1 1 auto}}

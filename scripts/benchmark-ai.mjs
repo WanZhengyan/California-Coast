@@ -58,7 +58,8 @@ function experiment(map,size,seed,pair,firstSeat,latency){
       const context={map,size,seed,pair,firstSeat,seat,round:state.round,step:steps,action};
       throw new Error('Rejected benchmark order '+JSON.stringify(context),{cause});
     }
-    if(target && state.cities.find(c=>c.id===target.id)?.seat===seat)captures[side]++;
+    // Earlier rules transferred the city during the attack itself.
+    if(action.type==='resolveCapture' || (target && state.cities.find(c=>c.id===target.id)?.seat===seat))captures[side]++;
     hash.update(JSON.stringify(action)+'\n');
   }
   if(!state.winners.length)throw new Error('A two-seat contest ended without a winner.');

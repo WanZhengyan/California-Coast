@@ -1,3 +1,4 @@
+import {CITY_CAPACITY_ERAS} from './city-capacity.js';
 import {getLanguage,translate} from './i18n.js';
 import {councilGraphRows} from './council-graph.js';
 
@@ -57,7 +58,7 @@ function projectDetails(option,catalog,track,options) {
 
 // Project portraits reuse the campaign's illustrated buildings, units and terrain.
 const portraits = {
-  powerDistribution:'foundry',weatherForecasting:'farm',militaryEngineering:'barracks',celestialNavigation:'cutter',shipbuilding:'corvette',aerialSurvey:'signals',
+  distributedInfrastructure:'exchange',powerDistribution:'foundry',weatherForecasting:'farm',militaryEngineering:'barracks',celestialNavigation:'cutter',shipbuilding:'corvette',aerialSurvey:'signals',
   climateCompacts:'californiaAqueduct',housingGuarantees:'neighborhood',circularProcurement:'foundry',
   knowledgeCommons:'laboratory',participatoryBudgeting:'civic-delegates',
   marketCharters:'shop',publicSanitation:'neighborhood',researchEndowments:'berkeley',
@@ -91,6 +92,7 @@ function projectCard(option,c,byId,catalog,canOrder,lane,relation,compactIndex) 
   const name=txt(option.label), id=esc(option.item), region='tree-detail-'+id;
   const isOpen=state==='active'||state==='available';
   const quote=option.cost+' '+points(c.resource);
+  const capacity=option.cityLimitBonus ? ' · '+L('+1 city limit','城市上限 +1') : '';
   const timing=isOpen?' · '+eta(option.turns):'';
   const remaining=isOpen && option.remaining>0 && option.remaining<option.cost
     ?'<small>'+L(option.remaining+' more needed','还差 '+option.remaining+' 点')+'</small>':'';
@@ -105,11 +107,11 @@ function projectCard(option,c,byId,catalog,canOrder,lane,relation,compactIndex) 
   }
   return '<article class="tree-project" data-status="'+state+'" data-card="'+id+'" data-relation="'+relation+'" style="--tree-lane:'+(lane+1)+';--tree-pair:'+pair+';--tree-cell:'+(pair+compactIndex%2)+'">'+
     '<button type="button" class="tree-node" data-tree-inspect="'+id+'" aria-controls="'+region+'" aria-expanded="'+selected+'">'+
-    plate+'<span class="tree-node-text">'+(role?'<span class="tree-relation">'+role+'</span>':'')+'<span class="tree-node-name">'+name+'</span><span class="tree-price">'+quote+timing+'</span></span>'+
+    plate+'<span class="tree-node-text">'+(role?'<span class="tree-relation">'+role+'</span>':'')+'<span class="tree-node-name">'+name+'</span><span class="tree-price">'+quote+timing+capacity+'</span></span>'+
     '<span class="project-status"><i aria-hidden="true"></i>'+status+'</span></button>'+
     '<section class="tree-detail" id="'+region+'" aria-label="'+name+'"'+(selected?'':' hidden')+'>'+
     '<header><h4>'+name+'</h4><button type="button" data-tree-close="'+id+'">'+L('Show all branches','显示所有分支')+'</button></header>'+
-    '<p class="project-description">'+txt(option.description)+'</p>'+prerequisiteLinks(option,byId)+
+    '<p class="project-description">'+txt(option.description)+(option.cityLimitBonus ? ' '+L('Permanently raises your civilization’s city limit by 1.','永久增加本文明的城市数量上限 1 座。') : '')+'</p>'+prerequisiteLinks(option,byId)+
     projectDetails(option,catalog,c.action,c.options)+
     '<footer class="project-meta"><span>'+quote+timing+remaining+'</span>'+action+'</footer></section></article>';
 }
@@ -163,7 +165,8 @@ export function renderCouncilBrowser(c,prefs,catalog,canOrder) {
         projectCard(option,c,byId,catalog,canOrder,lane,relation(option.item),nodes.length===row.nodes.length?compactIndex??index:index)
       ).join('')+'</div>';
     }).join('');
-    return eraRows?'<section class="tree-era" data-era="'+era+'"><h3><span>'+eraName(era)+'</span></h3>'+eraRows+'</section>':'';
+    const base=CITY_CAPACITY_ERAS[era].base;
+    return eraRows?'<section class="tree-era" data-era="'+era+'"><h3><span>'+eraName(era)+' · '+L('Base city limit '+base,'基础城市上限 '+base)+'</span></h3>'+eraRows+'</section>':'';
   }).join('');
   const count=L(visible.length+(visible.length===1?' project':' projects'),visible.length+' 个项目');
   const empty='<div class="council-empty"><p>'+L('No projects in this view.','此视图下没有项目。')+'</p><button type="button" data-council-reset>'+L('Show the full tree','查看完整树')+'</button></div>';

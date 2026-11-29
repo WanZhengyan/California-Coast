@@ -14,7 +14,7 @@ test('each seat remembers its own founding, including original pre-settler campa
   for(const seat of [0,1]) assert.equal(campaignView(classic,seat).intel.hasFoundedCapital,true);
 });
 
-test('an unseen captured capital stays in founding history without revealing the city, the garrison or the tile owner',()=>{
+for(const choice of ['keep','raze'])test('an unseen capital stays in private founding history after '+choice,()=>{
   const initial=createGame(['West','East'],'la',{seed:417005,mapSize:'large'});
   const founder=initial.units[0];
   let game=applyAction(initial,0,{type:'found',unit:founder.id});
@@ -28,12 +28,15 @@ test('an unseen captured capital stays in founding history without revealing the
   game.units.push(attacker);
   game.cities[0].hp=1;
   game=applyAction(game,1,{type:'attack',unit:attacker.id,tile:home.tile});
-  assert.equal(game.cities[0].seat,1);
-  assert.equal(game.cities[0].originalSeat,0);
+  game=applyAction(game,1,{type:'resolveCapture',city:home.id,item:choice});
+  if(choice==='keep'){
+    assert.equal(game.cities[0].seat,1);
+    assert.equal(game.cities[0].originalSeat,0);
+  }else assert.equal(game.cities.length,0);
   assert.equal(campaignView(game,1).intel.hasFoundedCapital,false);
   game=end(game);
   game.log=[]; // Long campaigns can outlive the founding entry.
-  game.cities[0].name='Private name after capture';
+  if(choice==='keep')game.cities[0].name='Private name after capture';
   const restored=migrateGame(JSON.parse(JSON.stringify(game)));
   const view=campaignView(restored,0);
   assert.equal(view.intel.hasFoundedCapital,true);

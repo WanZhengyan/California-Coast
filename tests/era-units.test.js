@@ -62,7 +62,8 @@ test('artillery bombards a city at distance three without capturing it and armor
   assert.equal(shot.cities[1].hp,1);
   gun.tile='5,7';gun.type='armor';
   assert.equal(combatPreview(s,gun.id,port.tile).capture,true);
-  const taken=act(s,{type:'attack',unit:gun.id,tile:port.tile});
+  const occupied=act(s,{type:'attack',unit:gun.id,tile:port.tile});
+  const taken=act(occupied,{type:'resolveCapture',city:port.id,item:'keep'});
   assert.equal(taken.cities[1].seat,0);
   assert.equal(taken.units[0].tile,port.tile);
 });

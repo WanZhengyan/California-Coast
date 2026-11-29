@@ -13,7 +13,7 @@ export function purchaseRateMarkup(eraId) {
 }
 export function draftOrder(city,option,buy) {
   return {type:buy?'buyProduction':city.queue?'switchProduction':'produce',city:city.id,item:option.item,
-    expected:revisionOf(city),...(buy ? {gold:option.gold} : {}),
+    expected:revisionOf(city),...(option.kind==='building' && option.empireSurcharge!==undefined ? {required:option.required,grant:option.grant} : {}),...(buy ? {gold:option.gold} : {}),
     ...(buy && option.deployment?.buyTile ? {deploymentTile:option.deployment.buyTile} : {})};
 }
 function settlerGrowth(report) {
@@ -63,6 +63,7 @@ function workQuote(draft,city,option) {
   const timing=purchase ? 'Immediately' : option.turns===0 && option.kind==='unit' ? 'Awaiting deployment' :
     option.turns+' '+(option.turns===1?'turn':'turns');
   let rows=row('Estimated completion',timing);
+  if(option.empireSurcharge)rows+=row('Additional city costs',option.baseRequired+' × '+(100+option.empireSurcharge)+'% → '+option.required,'production');
   if (option.deployment) {
     const {source,origin,tile,buyTile}=option.deployment;
     rows+=row(deploymentSources[source],origin || '—')+row('Deployment tile',(purchase ? buyTile : tile) || 'Awaiting deployment');
@@ -79,7 +80,7 @@ function workQuote(draft,city,option) {
       '<div><dt>Current purchase rate</dt><dd>'+purchaseRateMarkup(option.purchaseEra)+'</dd></div>';
   } else {
     rows+=row('Production remaining',remaining);
-    if (WORLD_WONDERS[option.item]) rows+=row(CIVIL_WONDERS[option.item]?'Construction deposit':'Charter fee',WORLD_WONDERS[option.item].grant,'gold');
+    if (WORLD_WONDERS[option.item]) rows+=row(CIVIL_WONDERS[option.item]?'Construction deposit':'Charter fee',option.grant ?? WORLD_WONDERS[option.item].grant,'gold');
   }
   if(invested)rows+=row('Stored production',invested+' / '+option.required);
   return '<dl class="work-quote">'+rows+'</dl>';
@@ -88,7 +89,8 @@ function workQuote(draft,city,option) {
 export function orderReview(draft,city,option,sites,label,description='') {
   const q=city.queue, purchase=draft.type==='buyProduction';
   const other=q && q.item!==draft.item;
-  const bank=other?'<p><span>Work saved if you switch</span> · <b>'+escape(label(q.item))+'</b> · '+q.progress+' / '+q.required+'</p>':'';
+  const bank=other?'<p><span>Work saved if you switch</span> · <b>'+escape(label(q.item))+'</b> · '+q.progress+' / '+q.required+'</p>'+
+    (q.grant ? '<p><span>Deposit refund</span> · '+q.grant+' <span>gold</span></p>' : ''):'';
   const options=sites.length?'<label><span>Construction tile</span><select data-work-site>'+sites.map(s=>
       '<option value="'+escape(s.id)+'" '+(draft.site===s.id?'selected':'')+'>'+escape(s.name)+' · '+escape(s.id)+'</option>').join('')+'</select></label>':'';
   const title=purchase?'Confirm purchase':other?'Confirm project change':'Confirm production';
@@ -100,6 +102,7 @@ export function orderReview(draft,city,option,sites,label,description='') {
 
 export function siteOrderAllowed(draft,city,option,sites,canOrder) {
   if (!draft || !city || !option || !canOrder || city.id!==draft.city || revisionOf(city)!==draft.expected) return false;
+  if ((draft.required!=null && draft.required!==option.required) || (draft.grant!=null && draft.grant!==option.grant)) return false;
   if (draft.type==='buyProduction' ? !option.buyEnabled || option.gold!==draft.gold : !option.enabled) return false;
   return sites.some(s=>s.id===draft.site);
 }

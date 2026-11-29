@@ -1,8 +1,9 @@
+import {isCityTile} from './city-territory.js';
 import {MAX_CITY_RADIUS} from './city-expansion.js';
 import {hexDistance} from './hex-distance.js';
 import {waterKind,waterDistances} from './water-navigation.js';
 export const PORT_BUILDINGS = {
-  harbor: {name: 'Harbor', required: 10, description: 'Earns 2 capital per turn. A city may use its own shore or a connected coastal district within two hexes.'},
+  harbor: {name: 'Harbor', required: 10, description: 'Earns 2 capital per turn. A city can reserve a water berth from its center or a connected shore parcel of its own within two hexes.'},
   shipyard: {name: 'Shipyard', building:'harbor', era:'industrial', tech:'steam', required: 13, description: 'Adds 2 production per turn to this harbor city and equips it for larger vessels.'}
 };
 
@@ -10,8 +11,8 @@ export const PORT_BUILDINGS = {
 // Reserve the water hex when the order is placed so simultaneous queues never overlap.
 export function findPortSite(state, city, byId, neighbors, visible, prospective=false, acceptBerth) {
   if (!city) return null;
-  if (city.portTile) return city.portTile;
-  if (city.queue?.item === 'harbor' && city.queue.portTile) return city.queue.portTile;
+  const assigned=city.portTile || (city.queue?.item==='harbor' ? city.queue.portTile : null);
+  if(assigned)return state.board[assigned]?.owner==null || isCityTile(state,city,assigned) ? assigned : null;
   const reserved = new Set([...(state.intel?.visibleBerths || []),...state.cities.flatMap(other => [other.portTile,other.queue?.portTile]).filter(Boolean)]);
   const seen = new Set([city.tile]);
   let frontier = [city.tile];
@@ -24,9 +25,10 @@ export function findPortSite(state, city, byId, neighbors, visible, prospective=
         // its known terrain until the city can actually reserve a working berth.
         if (visible && !visible.has(id)) continue;
         if (waterKind(tile)) {
-          if (!state.board[id].naturalWonder && (prospective || (!reserved.has(id) && state.board[id].owner == null && !state.board[id].improvement)) &&
+          if (!state.board[id].naturalWonder && !reserved.has(id) && !state.board[id].improvement &&
+            (state.board[id].owner==null || isCityTile(state,city,id)) &&
             (!acceptBerth || acceptBerth(id))) return id;
-        } else if (!seen.has(id) && tile.terrain !== 'mountains' && (prospective || state.board[id].owner === city.seat)) {
+        } else if (!seen.has(id) && tile.terrain !== 'mountains' && (isCityTile(state,city,id) || prospective && state.board[id].owner==null)) {
           seen.add(id);
           next.push(id);
         }
@@ -38,8 +40,10 @@ export function findPortSite(state, city, byId, neighbors, visible, prospective=
 }
 
 export function harborSites(state,city,byId,neighbors,visible) {
-  if (city.portTile) return [city.portTile];
-  if (city.queue?.item==='harbor' && city.queue.portTile) return [city.queue.portTile];
+  if(city.portTile || city.queue?.item==='harbor' && city.queue.portTile){
+    const assigned=findPortSite(state,city,byId,neighbors,visible);
+    return assigned?[assigned]:[];
+  }
   const ids=new Set();
   findPortSite(state,city,byId,neighbors,visible,false,id=>{ids.add(id);return false;});
   return [...ids];
@@ -57,7 +61,7 @@ export function fisheryPort(state, seat, tile, byId, neighbors, charted, distanc
   if (!waterKind(byId[tile]) || holding.naturalWonder || holding.improvement || (holding.owner !== null && holding.owner !== seat)) return null;
   if (state.intel?.visibleBerths?.includes(tile) || state.cities.some(city => city.portTile === tile || city.queue?.portTile === tile)) return null;
   const ports = state.cities.filter(city => city.seat === seat && city.portTile && city.buildings.includes('harbor') &&
-    (holding.owner===seat || distance(city.tile,tile)<=MAX_CITY_RADIUS));
+    distance(city.tile,tile)<=MAX_CITY_RADIUS && (holding.owner==null || isCityTile(state,city,tile)));
   if (!ports.length) return null;
   const reach=waterKind(byId[tile])==='sea' ? 2 : 3;
   const distances=waterDistances(tile,byId,neighbors,reach,charted);

@@ -8,7 +8,7 @@ import {scoutingRoutes} from "./scout-routes.js";
 import {
   BUILDINGS, IMPROVEMENTS, RESOURCES, UNIT_TYPES, getBorderCharter, getCitizenWorkforce,
   getCityExpansions, getCityYield, getCivicOptions, getFreightManifest, getMap, getPopulationReport,
-  getProductionOptions, getRecoveryForecast, getResearchOptions, getResourceLedger, getRouteDetail,
+  getConstructionCost, getProductionOptions, getRecoveryForecast, getResearchOptions, getResourceLedger, getRouteDetail,
   getSettlementAssessment, getUnitOptions
 } from './rules.js';
 
@@ -149,9 +149,10 @@ function scienceDesk({state,seat,cities,L,t,add}){
   }).filter(Boolean).sort((a,b)=>a.plan.remaining/a.missing-b.plan.remaining/b.missing);
   const best=projects[0];if(!best)return;
   const {item,plan,next,missing}=best,building=t(BUILDINGS[item].name),project=t(next.label);
+  const required=getConstructionCost(state,seat,item).required;
   add('science',L('Research a route to ','研究设施前置 · ')+building,
-    L('Begin with '+project+' ('+next.cost+' science). This route needs '+plan.remaining+' more science after savings. It opens '+building+' for '+missing+' cities, each costing '+BUILDINGS[item].required+' production to construct.',
-      '从'+project+'开始（'+next.cost+' 科研点）。扣除已储备点数，整条路线还需 '+plan.remaining+' 科研点。完成后有 '+missing+' 座城市可建造'+building+'，每座需 '+BUILDINGS[item].required+' 生产力。'),
+    L('Begin with '+project+' ('+next.cost+' science). This route needs '+plan.remaining+' more science after savings. It opens '+building+' for '+missing+' cities, each costing '+required+' production to construct.',
+      '从'+project+'开始（'+next.cost+' 科研点）。扣除已储备点数，整条路线还需 '+plan.remaining+' 科研点。完成后有 '+missing+' 座城市可建造'+building+'，每座需 '+required+' 生产力。'),
     79,{kind:'research',item:BUILDINGS[item].tech});
 }
 

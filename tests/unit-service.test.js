@@ -182,7 +182,8 @@ test('an active teammate can refit or rest before the lead seat passes; recovery
 import {CIVICS,TECHS,hexDistance,migrateGame} from '../docs/rules.js';
 import {serviceSpecialties} from '../docs/unit-service.js';
 import {unitUpkeep} from '../docs/unit-upkeep.js';
-import {goldPerProduction} from '../docs/works.js';
+// Field refits retain their service tariff independently of city procurement prices.
+const eliteRefitTariff={industrial:4,modern:5};
 import {matchup} from '../docs/regiments.js';
 import {fieldReport} from '../docs/field-expeditions.js';
 
@@ -203,7 +204,7 @@ test('every field upgrade strengthens the original formation and charges its quo
     assert.ok(!source.captures || target.captures);
     assert.ok(unitUpkeep(route.to)>unitUpkeep(id));
     if(['armor','artillery','destroyer'].includes(route.to)) {
-      const replacementGold=(target.required-source.required)*goldPerProduction[target.era];
+      const replacementGold=(target.required-source.required)*eliteRefitTariff[target.era];
       assert.equal(plan.cost,Math.round(0.6*replacementGold),id+' → '+route.to);
     }
     for(const stat of ['strength','range','maxMoves','hp','maxHp'])
