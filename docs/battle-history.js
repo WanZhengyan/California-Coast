@@ -13,6 +13,7 @@ const labels={
   all:['All battles','全部交战'], received:['Attacks on me','我方遇袭'], filter:['Filter battle reports','筛选战报'],
   noIncoming:['No attacks on your units or cities have been reported.','尚未记录针对我方部队或城市的攻击。'],
   attackerHp:['Attacker HP','攻方生命'], defenderHp:['Defender HP','守方生命'],
+  arrivalHp:['Attacker HP on arrival','攻方到达时生命'],
   earlier:['Earlier battle','上一场'], later:['Later battle','下一场'], back:['Return to map','返回地图'],
   list:['Report list','战报列表'],
   history:['Battle reports','战报'], incoming:['Under attack','我方遇袭'], outgoing:['Your attack','我方进攻'],
@@ -76,10 +77,18 @@ export function describeBattle(report,players,region,seat,locale=getLanguage()) 
 export function witnessedHealth(report,locale=getLanguage()) {
   const readings=[];
   for(const [part,label] of [[report.target,'defenderHp'],[report.attacker,'attackerHp']]) {
-    if(part.kind==='unknown' || !Number.isFinite(part.hpBefore) || !Number.isFinite(part.hpAfter))continue;
-    readings.push({label:words(label,locale),before:part.hpBefore,after:part.hpAfter});
+    if(part.kind==='unknown' || !Number.isFinite(part.hpAfter))continue;
+    if(Number.isFinite(part.hpBefore)){
+      readings.push({label:words(label,locale),before:part.hpBefore,after:part.hpAfter});
+    }else if(part===report.attacker && part.kind==='unit' && !part.tile && report.retaliation===null){
+      readings.push({label:words('arrivalHp',locale),after:part.hpAfter});
+    }
   }
   return readings;
+}
+
+function healthValue({before,after}) {
+  return before===undefined ? String(after) : before+' → '+after;
 }
 
 export function recentIncomingReport(reports,seat,dismissed,round) {
@@ -153,7 +162,7 @@ export function mountBattleReports(atlas) {
       earlier.disabled=review.index===0;later.disabled=review.index===review.reports.length-1;
       const position=(review.index+1)+' / '+review.reports.length;
       heading.textContent=position+'  ·  '+heading.textContent;
-      reading.textContent=witnessedHealth(notice,locale).map(h=>h.label+' '+h.before+' → '+h.after).join('  ·  ');
+      reading.textContent=witnessedHealth(notice,locale).map(h=>h.label+' '+healthValue(h)).join('  ·  ');
       reading.hidden=!reading.textContent;
     }
   }
@@ -178,9 +187,9 @@ export function mountBattleReports(atlas) {
       const readings=witnessedHealth(r,locale);
       if(readings.length){
         const health=make('dl','battle-health');
-        for(const {label,before,after} of readings){
+        for(const reading of readings){
           const pair=make('div','');
-          pair.append(make('dt','',label),make('dd','',before+' → '+after));
+          pair.append(make('dt','',reading.label),make('dd','',healthValue(reading)));
           health.append(pair);
         }
         row.append(health);

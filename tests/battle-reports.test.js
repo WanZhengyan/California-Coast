@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyAction,campaignView,chooseBotAction,createGame,getMap,UNIT_TYPES} from '../docs/rules.js';
 import {getVisibleTiles,projectForSeat} from '../docs/vision.js';
-import {describeBattle} from '../docs/battle-history.js';
+import {describeBattle,witnessedHealth} from '../docs/battle-history.js';
 import {createClassicGame} from './classic-game.js';
 
 function piece(id,seat,type,tile,hp=UNIT_TYPES[type].maxHp) {
@@ -138,6 +138,10 @@ test('a soldier arriving from the far side of the Bay Bridge can be identified w
     const {attacker,retaliation}=journal(next,seat)[0];
     assert.deepEqual(attacker,{kind:'unit',seat:0,type:'melee',hpAfter:next.units.find(u=>u.id==='gun').hp});
     assert.equal(retaliation,null);
+    for(const [lang,label] of [['en','Attacker HP on arrival'],['zh-CN','攻方到达时生命']]){
+      const reading=witnessedHealth(journal(next,seat)[0],lang).at(-1);
+      assert.deepEqual(reading,{label,after:attacker.hpAfter});
+    }
   }
   assert.equal(journal(next,0)[0].attacker.tile,a);
   assert.deepEqual(journal(next,2),[]);

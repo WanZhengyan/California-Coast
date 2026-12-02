@@ -1,5 +1,9 @@
 # Campaign updates
 
+## Read an arriving attacker’s health in a battle replay
+
+When a unit attacks across fog and your side sees it arrive, the journal and map replay show the HP it had on arrival. This also works with saved reports that recorded that observation.
+
 ## v7.4.0 — Barracks, navigation and war support
 
 - The game is now called **California Coast** in English and **加州海岸** in Chinese.

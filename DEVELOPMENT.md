@@ -1,5 +1,13 @@
 # Development notes
 
+## What could the defender see at the far end of the Bay Bridge?
+
+At reference `4ad6b19`, play the fixed historical San Francisco bridge engagement in `tests/battle-reports.test.js`. A militia attacks from 6,5 and advances into 12,4. The defender sees the arrival with 81 HP but cannot see the starting tile, starting HP or retaliation. The reference journal and pinned map replay showed only the defender’s 1 → 0 HP. The same reading from a known origin still has both health values.
+
+We tested whether a player could recover that single recorded observation in the journal and on the map. Reopening the same save in an English desktop browser and a 390-pixel Chinese browser showed 81 HP on arrival in both places. The wording distinguishes the observed end value from a change in health. Two authenticated seats submitted and reloaded the same attack through the room service. Only the attacker’s seat knew the starting tile. A completely unidentified attacker and an older report with no observed health still have no attacker reading.
+
+Keep the display change. Its cost is an extra line in some narrow battle summaries. This case cannot identify the attacker’s original strength. Next, check whether a defender on a 390-pixel map can step through several incoming attacks and then issue a move on a hex near the replay strip without moving the camera.
+
 ## Escort cover during a defended bay sortie
 
 The previous garrison trial left a narrower question. If the planned firing tile is threatened, can an admiral save its cutter by declining the six-gold supply order until a second armed friendly ship covers that tile? At reference `0ed0454`, we tested a candidate that declined stores when either a visible naval enemy could reach firing range of the planned station or a visible garrison occupied the planned target, unless a friendly armed ship already had the station within its weapon range. The governor could still give other legal movement and attack orders.
