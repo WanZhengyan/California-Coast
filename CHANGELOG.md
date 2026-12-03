@@ -1,9 +1,5 @@
 # Campaign updates
 
-## Read an arriving attacker’s health in a battle replay
-
-When a unit attacks across fog and your side sees it arrive, the journal and map replay show the HP it had on arrival. This also works with saved reports that recorded that observation.
-
 ## v7.4.0 — Barracks, navigation and war support
 
 - The game is now called **California Coast** in English and **加州海岸** in Chinese.
@@ -41,6 +37,14 @@ When a unit attacks across fog and your side sees it arrive, the journal and map
 - Compete to build two world wonders. The California Aqueduct adds housing and rewards a city with working farms or orchards. The Hollywood Bowl earns culture, with extra culture and influence while its host city celebrates a festival.
 - In new campaigns, paid expansion gets more expensive in later eras, farther from a city, and after repeated land purchases by that city. Natural growth remains free within the five-hex limit. Declaring war with influence starts the sides at even support. A first strike starts the aggressor at −1. Each negative point reduces damage dealt to that opposing team by 5%, up to 15%. Allies can rally once every two rounds on each front.
 - When two solo maps are open in separate browser tabs, refreshing either tab restores that map’s latest turn. The homepage still resumes the last campaign you played.
+
+### Return to the map after reviewing incoming attacks
+
+After stepping through every current incoming attack, Return to map clears the alert and gives its space back to the map. The journal keeps the reports. An unread attack still has an alert.
+
+### Read an arriving attacker’s health in a battle replay
+
+When a unit attacks across fog and your side sees it arrive, the journal and map replay show the HP it had on arrival. This also works with saved reports that recorded that observation.
 
 ## v7.3.1 — Read the next turn order at a glance
 

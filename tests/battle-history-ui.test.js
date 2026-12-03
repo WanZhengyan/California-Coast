@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {describeBattle,witnessedHealth,pendingIncoming,recentIncomingReport} from '../docs/battle-history.js';
+import {describeBattle,witnessedHealth,pendingIncoming,recentIncomingReport,reviewedIncomingThrough} from '../docs/battle-history.js';
 import {battleMarkers,paintBattleReport} from '../docs/battle-overlay.js';
 import {createGame,getMap} from '../docs/rules.js';
 
@@ -75,4 +75,17 @@ test('a stepped map review holds the witnessed impact without another animation 
   calls.length=0;
   assert.equal(paintBattleReport(ctx,{...image,pinned:false},1,8000),false);
   assert.deepEqual(calls,[]);
+});
+
+
+test('return to the map clears only a fully reviewed set of current incoming alerts',()=>{
+  const first={...report,id:1},second={...report,id:2},third={...report,id:3};
+  const outgoing={...report,id:4,attacker:target,target:attacker};
+  const seen=new Set([1,2]);
+  const through=records=>reviewedIncomingThrough(records,0,0,10,seen);
+  assert.equal(through([first,second,outgoing]),2);
+  assert.equal(through([first,second,third]),0);
+  assert.equal(through([outgoing]),0);
+  assert.equal(reviewedIncomingThrough([first,second],0,0,10,new Set([2])),0);
+  assert.equal(reviewedIncomingThrough([first,second],0,2,10,new Set()),2);
 });

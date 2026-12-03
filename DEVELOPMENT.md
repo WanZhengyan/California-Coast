@@ -1,5 +1,15 @@
 # Development notes
 
+## Give map orders where a reviewed battle alert stood
+
+On the fixed two-player Los Angeles classic chart, put the defending scout at 9,7 and militia at 10,6. Two opposing ranged units on 10,7 and 9,6 strike the militia and end their turn. Save and resume at round two. In a 390 × 844 Chinese touch viewport, select the scout’s move command and pan once so the center of its legal 8,7 destination sits beneath the incoming alert. Open the journal, review the earlier attack, step to the later one, then return to the map.
+
+At reference `98f0494`, both reports remained in the journal, but the 109-pixel alert returned. A tap at (202,196) hit its text, and the scout stayed at 9,7. With the change, the same pixel hit the canvas. The move confirmation opened and accepting it moved the scout to 8,7. The destination’s screen coordinates were identical before and after replay. The fix uses the existing per-campaign, per-seat dismissal record and leaves saved game data alone.
+
+In English on Los Angeles and Chinese on San Diego, a full review also restored the move. A partial review kept the alert in both a Chinese Los Angeles game and an English San Francisco game. In a two-seat Los Angeles room, a second attack arrived after the defender had read the first. The alert stayed available, and after the defender read both reports and moved, both seats reached revision 9.
+
+Keep the change. A single review session must cover all current incoming alerts to clear them automatically. A partial review or pending attack keeps the alert and can still cover a destination. Next, test whether a player returning to a busy room can find the first unread battle when several new reports arrive while the journal is open.
+
 ## What could the defender see at the far end of the Bay Bridge?
 
 At reference `4ad6b19`, play the fixed historical San Francisco bridge engagement in `tests/battle-reports.test.js`. A militia attacks from 6,5 and advances into 12,4. The defender sees the arrival with 81 HP but cannot see the starting tile, starting HP or retaliation. The reference journal and pinned map replay showed only the defender’s 1 → 0 HP. The same reading from a known origin still has both health values.
