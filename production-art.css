@@ -138,3 +138,23 @@
 .shipment-quote div { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; }
 .shipment-quote strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .shipment-quote p { margin: .35rem 0 0; line-height: 1.4; color: #e2d5b9; }
+
+coast-miniature.item-illustration {
+  overflow: hidden;
+  background: radial-gradient(ellipse at 48% 76%, #586661 0%, #34444a 45%, #202c32 100%);
+}
+coast-miniature canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tactics .model-inspector {
+  background: radial-gradient(ellipse at 79% 64%, #6a7367, #364749 40%, #202c30 83%);
+}
+.tactics .model-inspector .art-shadow { background: linear-gradient(90deg, #15202599, transparent 72%); }
+.tactics .model-inspector .inspect-title { max-width: 56%; }
+.tactics .model-inspector #unit-portrait {
+  right: 2%; top: 2%; bottom: auto; width: 39%; height: 91%; object-fit: contain;
+}
+.model-inspector .rotate-miniature {
+  position: absolute; z-index: 2; top: 3px; right: 3px; padding: 0; width: 26px; height: 26px;
+  border: 1px solid #aaac92; border-radius: 50%; color: #f0e6ce; background: #243231ed;
+  font: 18px/1 system-ui,sans-serif; cursor: pointer;
+}
+.rotate-miniature:focus-visible { outline: 2px solid #f7d68f; outline-offset: 1px; }

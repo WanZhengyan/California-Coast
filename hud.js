@@ -1,3 +1,4 @@
+import {createMapTiltControl,preferredMapTilt} from './map-tilt-control.js';
 import {onMapResolutionChange,setStandardMapResolution,standardMapResolution} from './map-resolution.js';
 import {tileEconomyRows,tileEconomyMarkup,siteItemNames,offlineInstallationRows} from './tile-economy-ui.js';
 import {cityRepairs,repairChoices,repairOrderFromControl} from './site-orders-ui.js';
@@ -81,7 +82,7 @@ import {canSkipUnit,getUpgradePlans,getRecoveryForecast} from './rules.js';
 import {mountSurveyControls, showSelectedFrontier} from './survey-controls.js';
 import {createAtlas} from "./atlas.js";
 import {mountSpectatorBoard} from "./spectator-board.js";
-import {drawUnitPortrait} from "./unit-art.js";
+import {inspectMapModel,inspectMiniature} from './miniature-preview.js';
 import {Game} from "./game.js";
 import {FACTIONS,getMap,getCivicOptions,getEra,ERAS,MAX_ROUNDS,getRouteDetail,getSettlementAssessment,getResearchOptions,combatPreview,getActions,getStats,cityProjectTurns,getCityYield,getProductionOptions,getUnitOptions,getCityAttackBlocker,UNIT_TYPES,BUILDINGS,IMPROVEMENTS} from "./rules.js";
 
@@ -191,7 +192,6 @@ let updateExplorer,captureDecision;
 let view,atlas,battleReports,selectedTile,selectedUnit,kind="tile",order="",matchKey="",activeRoster="units",timer,productionCity=null;
 let moveBar,moveDraft=null,freightBar,freightTarget=null;
 let hoverId=null, battle=null, selectedOptions=null, feedbackTimer, previousEvent="";
-const unavailableArt=new Set();
 let surveyUnitId=null;
 let survey=new Map(), explored=new Set(), visible=new Set();
 function toast(message){
@@ -437,7 +437,7 @@ function inspect(){
   const state=view.state,tile=tileAt(),unit=getUnit(),city=cityAt(selectedTile);
   if(!tile || !explored.has(selectedTile)){
     text("hex-coord","—");text("entity-kind","Survey");text("entity-name","Uncharted territory");text("entity-location","");
-    el("unit-portrait").hidden=true;el("district-img").style.visibility="hidden";el("entity-tabs").innerHTML="";el("entity-tabs").hidden=true;el("entity-tabs").classList.remove("shared-hex");
+    inspectMiniature(el("unit-portrait"),null);el("district-img").style.visibility="hidden";el("entity-tabs").innerHTML="";el("entity-tabs").hidden=true;el("entity-tabs").classList.remove("shared-hex");
     selectedOptions=null;updateSurvey();el("entity-info").innerHTML="";el("entity-commands").innerHTML=note("Uncharted territory. Move closer to explore.");return;
   }
   el("district-img").style.visibility="";
@@ -455,19 +455,15 @@ function inspect(){
   const campus=holding?.wonder,facility=holding?.facility;
   const construction=state.cities.find(c=>constructionParcel(c,BUILDINGS)===tile.id);
   const nature=NATURAL_WONDERS[holding?.naturalWonder];
-  const locationArt='./'+artFor(tile,activeCity)+'.webp';
-  const districtArt=campus || facility || primary?.item || depositId;
-  const cityArt=activeCity?.buildings.includes('harbor') ? 'harbor' : null;
-  const fallback=naturalWonderArt(holding?.naturalWonder) || illustrationPath(activeCity ? cityArt : districtArt) || locationArt;
-  const unitArt=activeUnit ? illustrationPath(activeUnit.type) : null;
-  const fullArt=unitArt&&!unavailableArt.has(unitArt);
-  const art=fullArt?unitArt:fallback;
-  const portrait=el("unit-portrait");
-  portrait.hidden=!activeUnit||Boolean(fullArt);
-  if(fullArt){
-    image.onerror=()=>{unavailableArt.add(unitArt);image.onerror=null;image.src=fallback;portrait.hidden=false;drawUnitPortrait(portrait,activeUnit.type,gov.color)};
-  }else{image.onerror=null;if(activeUnit)drawUnitPortrait(portrait,activeUnit.type,gov.color)}
-  if(image.getAttribute("src")!==art)image.src=art;
+  const model=inspectMapModel(state,tile,mapRegion.byId,activeUnit);
+  const modelColor=model?.owner!=null ? faction(model.owner).color :
+    model?.kind==='camp'||model?.kind==='unit' ? '#a65447' : '#ab997b';
+  const showModel=inspectMiniature(el("unit-portrait"),model,tile,{color:modelColor,era:model?.kind==='city' && getEra(state,model.owner)},getLanguage());
+  image.style.visibility=showModel?'hidden':'';
+  if (!showModel) {
+    const art=naturalWonderArt(holding?.naturalWonder) || illustrationPath(depositId) || './'+artFor(tile,activeCity)+'.webp';
+    if(image.getAttribute("src")!==art)image.src=art;
+  }
   const allied=owner!==view.seat && sameTeam(state,owner,view.seat);
   text("entity-kind",activeUnit ? (own?"Your ":allied?"Allied ":"Rival ")+(UNIT_TYPES[activeUnit.type].role||unitRole[activeUnit.type]||"unit") : activeCity ? cityKind(activeCity,view.seat,state) : (primary?.kind || (tile.landmark?"Landmark":tile.waterway?"Waterway":"District")));
   const lang=getLanguage();
@@ -1379,23 +1375,10 @@ function showRoster(type){activeRoster=type;roster()}
 function toggleLayers(open){el("layers-menu").hidden=!open;el("layers").setAttribute("aria-expanded",String(open))}
 function mount(){
   spectatorBoard=mountSpectatorBoard(el('spectator-board'),()=>Game.open('multiplayer'),Game.setWatchSpeed);
-  const reliefPreference='civilization-ca.relief-view.v1';
-  let reliefView=true;
-  try {reliefView=localStorage.getItem(reliefPreference)!=='false';} catch {/* Rendering still works when browser storage is unavailable. */}
-  atlas=createAtlas(el("atlas"),{reliefView,viewInsets:chartViewInsets,onSelect:onMapSelect,onHover:updateHint,onZoom:percent=>text("map-zoom",Math.round(percent)+"%")});
-  const reliefButton=document.createElement('button');
-  reliefButton.id='map-relief';reliefButton.className='relief-view';reliefButton.type='button';
-  reliefButton.setAttribute('aria-label','Relief view');
-  reliefButton.setAttribute('aria-pressed',String(reliefView));
-  reliefButton.title='Switch between relief terrain and the flat strategic map.';
-  reliefButton.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 7-12 5 8 3-5 5 9-10 4z"/><path d="m9 6 1 12 12 0M2 18h8l2 4"/></svg><span>Relief view</span>';
-  el('inspect-map').after(reliefButton);
-  reliefButton.onclick=()=>{
-    reliefView=!reliefView;
-    atlas.setReliefView(reliefView);
-    reliefButton.setAttribute('aria-pressed',String(reliefView));
-    try {localStorage.setItem(reliefPreference,String(reliefView));} catch {/* Keep the selected view for this session. */}
-  };
+  atlas=createAtlas(el("atlas"),{tilt:preferredMapTilt(),viewInsets:chartViewInsets,onSelect:onMapSelect,onHover:updateHint,onZoom:percent=>text("map-zoom",Math.round(percent)+"%")});
+  const tiltControl=createMapTiltControl(angle=>atlas.set3DTilt(angle));
+  tiltControl.id='map-tilt';
+  el('inspect-map').after(tiltControl);
   captureDecision=mountCaptureDecision({current:()=>view,submit:Game.doAction,locate:tile=>{
     endPlacement();closeProduction();closeMapPanel();openMapOnMobile();
     select(tile,null,true);redraw();atlas.focus(tile);

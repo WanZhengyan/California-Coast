@@ -1,3 +1,4 @@
+import {createMapTiltControl,preferredMapTilt} from './map-tilt-control.js';
 import {unitRank,rankLabel} from './combat-training.js';
 import {onMapResolutionChange,setStandardMapResolution,standardMapResolution} from './map-resolution.js';
 import {tileEconomyRows} from './tile-economy-ui.js';
@@ -223,6 +224,8 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   resolution.dataset.mapResolution='standard';
   resolution.setAttribute('aria-pressed',String(standardMapResolution()));
   onMapResolutionChange(enabled=>resolution.setAttribute('aria-pressed',String(enabled)));
+  const tiltControl=createMapTiltControl(angle=>{atlas.set3DTilt(angle);rememberCamera();});
+  tiltControl.classList.add('watch-button');
   const zoomOut=button('watch-button','−',()=>atlas.zoomBy(.8));
   const zoomIn=button('watch-button','+',()=>atlas.zoomBy(1.25));
   const magnification=make('span','watch-zoom');
@@ -234,7 +237,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   speedGroup.hidden=true;
   const speeds=[1,2,4].map(value=>button('watch-button',value+'×',()=>setWatchSpeed(value)));
   speedGroup.append(speedLabel,...speeds);
-  actions.append(follow,cities,zoomOut,magnification,zoomIn,reset,resolution,speedGroup);
+  actions.append(follow,cities,zoomOut,magnification,zoomIn,tiltControl,reset,resolution,speedGroup);
   const attention=make('p','watch-inspection');
   const chronicle=make('details','watch-chronicle'), summary=make('summary'), activity=make('strong');
   summary.append(activity);
@@ -265,6 +268,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     following=stored?.following!==false;
     selected=!following && getMap(last.state).byId[stored?.selected] ? stored.selected : null;
     atlas.restoreCamera(Number.isFinite(stored?.zoom) && stored.zoom>0 ? stored : {zoom:.85});
+    tiltControl.value=String(atlas.get3DTilt());
   }
   function updateMap(){
     atlas.update({state:displayed(),campaignKey:last.room.code,selectedId:selected,showResources:true,cityLabelPicking:true});
@@ -403,7 +407,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     const previous=last?.state;
     const newSnapshot=fresh || last.room.revision!==next.room.revision;
     last=next;
-    if(!atlas)atlas=createAtlas(map,{spectatorPlayback:true,onSelect:tile=>inspect(tile,false),onNavigate:manualCamera,
+    if(!atlas)atlas=createAtlas(map,{spectatorPlayback:true,tilt:preferredMapTilt(),onSelect:tile=>inspect(tile,false),onNavigate:manualCamera,
       centerZoom:()=>following,onZoom:percent=>write(magnification,percent+'%')});
     const {state,room}=next,locale=lang(),status=spectatorStatus(state,room,locale);
     if(state.phase!=='finished')liveSpeed=room.watchSpeed===2 || room.watchSpeed===4 ? room.watchSpeed : 1;
