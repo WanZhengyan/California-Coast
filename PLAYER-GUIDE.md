@@ -71,11 +71,13 @@ A direct claim also takes 4 gold and one border order. Natural expansion remains
 
 Two world wonders give cities different reasons to compete for a site. The **California Aqueduct** adds 2 housing and up to 3 food from working farms and orchards. Build the **Hollywood Bowl** on a hill for 5 culture per turn. While that city holds a festival, it earns another 3 culture and 2 influence per turn. Each wonder can be completed once per campaign.
 
-## Reading buildings on the map
+## Reading the 3D map
 
-A finished building or improvement fills its hex. Rows of trees mark an orchard, stepped cuts mark a quarry, and the exposed foundation shows the underlying terrain. Select a tile to see both names. If several buildings share the city center, the map shows the latest municipal addition beside city hall. Select the center to see every building there. The map below comes from turn 29 of a Los Angeles campaign. The key shows four sites at a larger scale.
+Use the **3D** angle selector on the map toolbar. **25°** gives you a view closer to overhead for comparing borders and planning a route. Switch to **60°** to see the sides of buildings, the slopes of hills and the shape of a ship's hull. **45°** is the default. The spectator map has the same control. [Watch the four-second camera tilt (MP4)](https://wanzhengyan.github.io/California-Coast/film/coast-in-3d.mp4)
 
-[![Los Angeles campaign map with a visual key to the farm, quarry, workshop and harbor](./docs/art/developed-hexes.webp)](./docs/art/developed-hexes.webp)
+A finished site stands on the terrain of its hex. Look for rows of trees in an orchard, stepped rock faces in a quarry or the sawtooth roofs of a workshop. Select the hex to read the names of the site and its terrain. Select a city center for the list of buildings there.
+
+[![Artillery and workshops cover the San Francisco peninsula. The red towers of the Golden Gate Bridge rise between waterfront cranes and wooded Marin hills.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
 
 ## Improving, pillaging and repairing a tile
 

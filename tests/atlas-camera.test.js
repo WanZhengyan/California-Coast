@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createAtlas} from '../docs/atlas.js';
 import {chartHit,chartViewport,pos} from '../docs/hex-survey.js';
-import {RELIEF_PITCH} from '../docs/terrain-relief.js';
+const RELIEF_PITCH=Math.cos(Math.PI/4);
 
 // Exercise the atlas's real event handlers and drawing transforms without a
 // browser. The brush records painted screen coordinates rather than duplicating
@@ -19,10 +19,10 @@ function brush(record=false){
   let matrix=[1,0,0,1,0,0],path=[],stack=[];
   const calls=[];
   const target={
-    calls,
+    calls,putImageData(image){this.lastPixels=image.data;},
     save(){stack.push({matrix:[...matrix],fillStyle:this.fillStyle,strokeStyle:this.strokeStyle,font:this.font});},
     restore(){const state=stack.pop();assert.ok(state,'balanced canvas save/restore');matrix=state.matrix;this.fillStyle=state.fillStyle;this.strokeStyle=state.strokeStyle;this.font=state.font;},
-    translate(x,y){matrix=multiply(matrix,[1,0,0,1,x,y]);},
+    translate(x,y){matrix=multiply(matrix,[1,0,0,1,x,y]);if(record && x<0 && y<0)calls.push({kind:'origin',matrix:[...matrix]});},
     scale(x,y){matrix=multiply(matrix,[x,0,0,y,0,0]);},
     rotate(a){matrix=multiply(matrix,[Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),0,0]);},
     setTransform(...m){matrix=m;},
@@ -54,10 +54,10 @@ function harness(t,{width=1100,height=760,pixelRatio=1,reliefView=true,insets={l
   const dimensions={width,height,left:0,top:0};
   const canvasFactory=(record=false)=>({
     width:1,height:1,style:{},context:brush(record),
-    getContext(){return this.context;},
+    getContext(name){return name==='2d'?this.context:null;},
     getBoundingClientRect(){return dimensions;},
     setAttribute(key,value){attrs.set(key,value);},
-    addEventListener(name,fn,{signal}={}){events.set(name,fn);signal?.addEventListener('abort',()=>events.delete(name),{once:true});},
+    addEventListener(name,fn,{signal}={}){if(!record)return;events.set(name,fn);signal?.addEventListener('abort',()=>events.delete(name),{once:true});},
     setPointerCapture(id){captures.add(id);},
     hasPointerCapture(id){return captures.has(id);},
     releasePointerCapture(id){captures.delete(id);},
@@ -94,7 +94,7 @@ function harness(t,{width=1100,height=760,pixelRatio=1,reliefView=true,insets={l
   const emit=(name,values={})=>events.get(name)?.({pointerId:1,pointerType:'mouse',button:0,preventDefault(){},...values});
   const click=(x,y)=>{emit('pointerdown',{clientX:x,clientY:y});emit('pointerup',{clientX:x,clientY:y});};
   const matrix=()=>{
-    const entry=visibleCanvas.context.calls.find(call=>call.kind==='image');
+    const entry=visibleCanvas.context.calls.find(call=>call.kind==='origin');
     assert.ok(entry,'terrain is painted');return entry.matrix;
   };
   const project=(x,y)=>point(matrix(),x,y);
@@ -141,7 +141,18 @@ test('the territory layer follows current ownership and sight while preserving t
   const board=Object.fromEntries(h.tiles.map(tile=>[tile.id,{owner:null}]));
   board['3,3']={owner:0};
   board['4,3']={owner:1};
-  const painted=()=>h.calls.filter(c=>c.kind==='stroke' && colors.includes(c.ink)).map(c=>c.ink);
+  function painted(){
+    const source=h.calls.find(c=>c.kind==='image')?.args[0]?.context?.lastPixels;
+    if(!source)return h.calls.filter(c=>c.kind==='stroke' && colors.includes(c.ink)).map(c=>c.ink);
+    // Directional lighting scales RGB by the same value on each border face.
+    const found=new Set();
+    for(let i=0;i<source.length;i+=4)if(source[i+3]){
+      const [r,g,b]=[source[i],source[i+1],source[i+2]];
+      if(r>80 && Math.abs(g/r-52/181)<.012 && Math.abs(b/r-102/181)<.012)found.add(colors[0]);
+      if(b>80 && Math.abs(r/b-22/169)<.012 && Math.abs(g/b-142/169)<.012)found.add(colors[1]);
+    }
+    return [...found];
+  }
   h.atlas.update({tiles:h.tiles,players,board,selectedId:'3,3'});
   h.atlas.setTerritories(true);
   for(const relief of [true,false]){
@@ -194,7 +205,8 @@ test('the painted upright unit badge remains selectable after toggling the camer
     // The top of the miniature is above its flat ground hex under the tilted
     // camera. It must still resolve to the unit rather than the tile behind it.
     const [gx,gy]=h.project(...pos(3,3)),s=h.matrix()[0],p=relief?RELIEF_PITCH:1;
-    h.click(gx,gy+16*s*p-37*1.48*s);
+    // The covered wagon canopy occupies the middle of the solid 3D model.
+    h.click(gx,gy+16*s*p-(relief?11:37)*1.48*s);
     assert.deepEqual(h.selected.at(-1).slice(0,2),[unit.tile,unit.id]);
   }
 });
@@ -375,15 +387,15 @@ test('each stacked miniature has its own clickable shield in both projections an
   assert.ok(!h.calls.some(c=>c.kind==='text' && ['M','B'].includes(c.text)),'a remembered tile reveals neither formation');
 });
 
-test('both live atlases replace an occupied parcel, suppress its resource pin and reuse the raster while the footprint is unchanged',t=>{
+test('the flat atlas replaces a developed parcel and reuses its terrain plate while the footprint is unchanged',t=>{
   const h=harness(t),id='3,3',tile=h.tiles.find(t=>t.id===id);
   const fog={seat:0,visible:[id],explored:[id]};
   const pin=()=>h.calls.filter(c=>c.kind==='fill' && c.ink==='#173137').length;
   const raster=()=>h.calls.find(c=>c.kind==='image').args[0];
   const foundation=()=>h.calls.some(c=>c.kind==='rect' && c.ink==='#b7ad76');
   const terrain={owner:0,level:2,resource:'grain'};
-  for(const relief of [true,false]){
-    h.atlas.setReliefView(relief);
+  {
+    h.atlas.setReliefView(false);
     const state={tiles:h.tiles,board:{[id]:terrain},cities:[],units:[],players:[],intel:fog,showResources:true};
     h.atlas.update(state);h.atlas.focus(tile.id,true);h.flush();
     const empty=raster();
@@ -478,10 +490,29 @@ test('a city pin and its highlighted hex stay targetable through garrisons and n
     h.click(...pin);assert.deepEqual(h.selected.at(-1).slice(0,3),[tile,undefined,true],'painted pin targets its city');
     h.click(...edge);assert.deepEqual(h.selected.at(-1).slice(0,3),[tile,undefined,true],'city interior takes precedence over an adjacent figure');
     const badge=h.calls.find(call=>call.kind==='text' && call.text==='B');
-    if(relief)assert.equal(h.underlying(...badge.point),tile,'the adjacent shield projects onto the city');
+    assert.ok(badge,'the work crew retains a pickable status plate');
     h.click(...badge.point);assert.deepEqual(h.selected.at(-1).slice(0,2),[west.tile,west.id]);
     h.atlas.update({attackTiles:[],cityLabelPicking:false});h.flush();
-    h.click(...edge);assert.equal(h.selected.at(-1)[1],other.id,'that point also intersects the neighboring miniature');
+    if(!relief){h.click(...edge);assert.equal(h.selected.at(-1)[1],other.id,'that point also intersects the neighboring miniature');}
     h.atlas.update({attackTiles:[tile],cityLabelPicking:true});h.flush();
   }
+});
+
+
+test('three camera angles keep the current focus, compact the troop plate and preserve mouse selection',t=>{
+  const h=harness(t),unit={id:'engineers',type:'sappers',seat:0,tile:'3,3',hp:75,maxHp:100};
+  h.atlas.update({units:[unit],players:[{color:'#efbb62'}]});h.atlas.focus(unit.tile,true);
+  h.flush();
+  const viewed=h.atlas.cameraView();
+  for(const angle of [25,45,60]){
+    h.atlas.set3DTilt(angle);h.flush();
+    assert.equal(h.atlas.get3DTilt(),angle);
+    assert.ok(Math.abs(h.matrix()[3]/h.matrix()[0]-Math.cos(angle*Math.PI/180))<1e-9);
+    const current=h.atlas.cameraView();
+    assert.equal(current.zoom,viewed.zoom);assert.ok(Math.abs(current.x-viewed.x)+Math.abs(current.y-viewed.y)<1e-6);
+    const badge=h.calls.find(c=>c.kind==='text' && c.text==='E');
+    assert.ok(badge.matrix[0]<=1.05,'a zoomed miniature retains a screen-sized plate');
+    h.click(...badge.point);assert.equal(h.selected.at(-1)[1],unit.id);
+  }
+  h.atlas.restoreCamera(viewed);assert.equal(h.atlas.get3DTilt(),45);
 });

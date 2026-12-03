@@ -1,5 +1,9 @@
 # Development notes
 
+## Reading a campaign in three dimensions
+
+The campaign map projects terrain, buildings and units through the same camera. The depth buffer lets a hill, roof or hull cover the part of an object behind it. WebGL and the software renderer use the same triangles, normals and faction colors. The unit catalog test builds every playable unit, both barbarian patrols and their camp. It compares vertex positions between unit types and verifies that changing faction colors preserves each model’s shape.
+
 ## Give map orders where a reviewed battle alert stood
 
 On the fixed two-player Los Angeles classic chart, put the defending scout at 9,7 and militia at 10,6. Two opposing ranged units on 10,7 and 9,6 strike the militia and end their turn. Save and resume at round two. In a 390 × 844 Chinese touch viewport, select the scout’s move command and pan once so the center of its legal 8,7 destination sits beneath the incoming alert. Open the journal, review the earlier attack, step to the later one, then return to the map.

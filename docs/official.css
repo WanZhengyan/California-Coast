@@ -106,6 +106,7 @@ h2 { font-size: clamp(2.35rem, 4.25vw, 4.1rem); letter-spacing: -.047em; }
 .region figcaption { position: absolute; left: .7rem; bottom: .7rem; color: #f7efdb; background: #152826eb; padding: .2rem .6rem; font: .95rem/1.5 var(--serif); }
 .region h3 { font-size: clamp(1.9rem, 3.1vw, 3.2rem); letter-spacing: -.045em; }
 .region-copy p { margin-top: .7rem; color: var(--muted); font-size: clamp(1rem, 1.25vw, 1.1rem); }
+.map-media-links { display: flex; flex-wrap: wrap; column-gap: 1.1rem; }
 .map-link { display: inline-block; margin-top: .9rem; padding-block: .3rem; font-weight: 650; }
 .foot .page-width { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.2rem 3rem; padding-block: 2rem 3.2rem; }
 .foot-credit p, .foot-notice p { color: #d2d6cc; font-size: .94rem; line-height: 1.65; }

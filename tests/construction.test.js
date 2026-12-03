@@ -174,7 +174,7 @@ test('map order bar supports a keyboard tile choice, confirmation, cancellation 
  const draft={...draftOrder(c,o,false),site:'4,3',university:true};const bar={dataset:{}};
  assert.ok(!orderButtons(o,true).includes('data-buy'));
  paintSiteBar(bar,draft,c,o,sites,true);
- for (const label of ['data-site-back','data-site-list','data-site-confirm','data-site-cancel','Terrain','Hills','Specialty terrain','&lt;A&gt;','./art/ucla.webp','>4 turns<','>18<','Charter fee','5 <span>gold']) assert(bar.innerHTML.includes(label));
+ for (const label of ['data-site-back','data-site-list','data-site-confirm','data-site-cancel','Terrain','Hills','Specialty terrain','&lt;A&gt;','data-model="ucla"','>4 turns<','>18<','Charter fee','5 <span>gold']) assert(bar.innerHTML.includes(label));
 });
 import {drawCivicBuilding,drawWorkInProgress} from '../docs/construction-art.js';
 test('civic building and construction markers render separately from city flags',()=>{
@@ -210,7 +210,7 @@ test('the final review keeps the chosen illustration and quotes banked work or i
  c.parkedProduction={scout:2};
  const o=getProductionOptions(s,c.id,{replace:true}).find(x=>x.item==='scout');
  const review=orderReview(draftOrder(c,o,false),c,o,[],String,'Explore & survey');
- for(const evidence of ['./art/scout.webp','Explore &amp; survey','Estimated completion','>'+o.turns+' turn','Production remaining</dt><dd>'+(o.required-2),'Stored production</dt><dd>2 / '+o.required])assert.ok(review.includes(evidence),evidence);
+ for(const evidence of ['data-model="scout"','Explore &amp; survey','Estimated completion','>'+o.turns+' turn','Production remaining</dt><dd>'+(o.required-2),'Stored production</dt><dd>2 / '+o.required])assert.ok(review.includes(evidence),evidence);
  const purchase=orderReview(draftOrder(c,o,true),c,o,[],String);
  assert.ok(purchase.includes('Immediately') && purchase.includes('Gold cost</dt><dd>'+(o.required-2)+' × 4 = '+o.gold));
  assert.ok(!purchase.includes('Production remaining'));

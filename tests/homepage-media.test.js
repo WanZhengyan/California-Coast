@@ -32,6 +32,20 @@ function checkLocalizedCaptures(urls) {
     return bytes;
   });
   assert.ok(!captures[0].equals(captures[1]), 'Expected separate English and Chinese captures');
+  return captures;
+}
+
+// WebP stores its canvas dimensions in the first VP8, VP8L or VP8X chunk.
+function imageSize(webp) {
+  switch (webp.toString('ascii', 12, 16)) {
+    case 'VP8X': return [webp.readUIntLE(24, 3) + 1, webp.readUIntLE(27, 3) + 1];
+    case 'VP8L': {
+      const bits = webp.readUInt32LE(21);
+      return [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1];
+    }
+    case 'VP8 ': return [webp.readUInt16LE(26) & 0x3fff, webp.readUInt16LE(28) & 0x3fff];
+    default: assert.fail('Expected a WebP image chunk');
+  }
 }
 
 test('the homepage, campaign setup and project READMEs identify the same release', () => {
@@ -69,7 +83,7 @@ test('the public game name and design credits agree on the homepage and project 
   const headingNames = ['California Coast', '加州海岸（California Coast）'];
   for (const [language, readme] of readmes.entries()) {
     const firstBlock = readme.split('\n\n')[0];
-    const screenshot = './docs/art/developed-hexes' + (language ? '-zh' : '') + '.webp';
+    const screenshot = './docs/art/coast-in-3d' + (language ? '-zh' : '') + '.webp';
     assert.ok(readme.includes('](' + screenshot + ')](' + screenshot + ')'), 'Missing full-size campaign preview');
     assert.equal(firstBlock, '# ![' + headingNames[language] + '](' + banner + ')');
   }
@@ -92,6 +106,7 @@ test('showcase media, including social previews and both languages, use release-
 
 test('changing a homepage screenshot, film, stylesheet or script changes its browser cache key', () => {
   const urls = [...homepage.matchAll(/\b(?:href|src)="(\.\/(?:[\w-]+\.(?:css|js)|(?:art|film)\/[\w-]+\.(?:webp|mp4))[^"]*)"/g)].map(match => match[1]);
+  assert.ok(urls.some(url => url.startsWith('./art/coast-in-3d-zh.webp')));
   assert.ok(urls.some(url => url.startsWith('./art/turn-orders-zh.webp')));
   assert.ok(urls.some(url => url.startsWith('./film/research-walkthrough.mp4')));
   for (const url of new Set(urls)) {
@@ -105,9 +120,9 @@ test('each homepage screen opens its full capture and matches the player guide i
   const panels = homepage.match(/<article\b[^>]*data-screen="[^"]+"[^>]*>[\s\S]*?<\/article>/g);
   assert.ok(panels?.length >= 3);
   const initialScreen = homepage.match(/<input\b[^>]*name="screen"[^>]*\bchecked[^>]*>/)[0];
-  const openingId = attribute(initialScreen, 'aria-controls');
-  assert.equal(attribute(initialScreen, 'value'), 'opening');
-  assert.equal(attribute(panels[0], 'id'), openingId);
+  const featuredId = attribute(initialScreen, 'aria-controls');
+  assert.equal(attribute(initialScreen, 'value'), 'buildings');
+  assert.equal(attribute(panels[0], 'id'), featuredId);
   for (const panel of panels) {
     const image = panel.match(/<img\b[^>]*>/)[0];
     const links = panel.match(/<a\b[^>]*href="[^"]+\.webp(?:\?[^"]*)?"[^>]*>/g);
@@ -117,9 +132,19 @@ test('each homepage screen opens its full capture and matches the player guide i
     for (const link of links) {
       assert.deepEqual([attribute(link, 'href'), attribute(link, 'data-zh-href')], full);
     }
-    checkLocalizedCaptures(full);
+    const captures = checkLocalizedCaptures(full);
     assert.deepEqual(previews, full);
-    if (attribute(panel, 'id') === openingId) {
+    if (attribute(panel, 'id') === featuredId) {
+      assert.equal(full[0].split('?')[0], './art/coast-in-3d.webp');
+      const size = ['width', 'height'].map(name => Number(attribute(image, name)));
+      for (const [language, capture] of captures.entries()) {
+        assert.deepEqual(imageSize(capture), size);
+        const path = './docs/' + full[language].slice(2).split('?')[0];
+        assert.ok(readmes[language].includes('](' + path + ')](' + path + ')'));
+        assert.ok(playerGuides[language].includes('](' + path + ')](' + path + ')'));
+      }
+    }
+    if (attribute(panel, 'data-screen') === 'opening') {
       assert.equal(full[0].split('?')[0], './art/turn-orders.webp');
       for (const [language, url] of full.entries()) {
         const map = './docs/' + url.slice(2).split('?')[0];
@@ -131,17 +156,30 @@ test('each homepage screen opens its full capture and matches the player guide i
   }
 });
 
-test('the homepage and both README walkthrough links lead to published MP4 files', () => {
-  const link = homepage.match(/<a\b[^>]*data-zh-href="[^"]+\.mp4(?:\?[^"]*)?"[^>]*>[^<]*<\/a>/)[0];
-  assert.doesNotMatch(link, /v\d+\.\d+/i);
-  const urls = [attribute(link, 'href'), attribute(link, 'data-zh-href')];
-  for (const [language, url] of urls.entries()) {
-    const publicURL = new URL(url.split('?')[0], gameHome).href;
-    for (const doc of [readmes[language], playerGuides[language]]) assert.ok(doc.includes('](' + publicURL + ')'), publicURL);
-    const video = readFileSync(new URL(url, site));
-    assert.equal(video.toString('ascii', 4, 8), 'ftyp');
-    const oldName=language ? 'councils-v721-zh.mp4' : 'councils-v721.mp4';
-    assert.deepEqual(readFileSync(new URL('./film/'+oldName,site)),video,'Existing shared links should also play the version-free cut');
+test('the 3D map and research walkthrough link to localized, playable films in the guides', () => {
+  const feature = homepage.match(/<article id="screen-buildings"[\s\S]*?<\/article>/)[0];
+  const films = [...homepage.matchAll(/<a\b[^>]*data-zh-href="[^"]+\.mp4(?:\?[^"]*)?"[^>]*>[^<]*<\/a>/g)].map(match => match[0]);
+  for (const name of ['coast-in-3d', 'research-walkthrough']) {
+    const link = films.find(tag => attribute(tag, 'href').split('?')[0] === './film/' + name + '.mp4');
+    assert.ok(link, name);
+    assert.doesNotMatch(link, /v\d+\.\d+/i);
+    if (name === 'coast-in-3d') assert.ok(feature.includes(link));
+    const urls = [attribute(link, 'href'), attribute(link, 'data-zh-href')];
+    const videos = urls.map((url, language) => {
+      const path = './film/' + name + (language ? '-zh' : '') + '.mp4';
+      assert.equal(url.split('?')[0], path);
+      const guideLink = '](' + new URL(path, gameHome).href + ')';
+      assert.ok(playerGuides[language].includes(guideLink));
+      const video = readFileSync(new URL(url, site));
+      assert.equal(video.toString('ascii', 4, 8), 'ftyp');
+      if (name === 'research-walkthrough') {
+        assert.ok(readmes[language].includes(guideLink));
+        const oldName = language ? 'councils-v721-zh.mp4' : 'councils-v721.mp4';
+        assert.deepEqual(readFileSync(new URL('./film/' + oldName, site)), video, 'Shared walkthrough links should play the current cut');
+      }
+      return video;
+    });
+    assert.ok(!videos[0].equals(videos[1]), 'Expected two localized films for ' + name);
   }
 });
 

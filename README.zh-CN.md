@@ -4,17 +4,17 @@
 
 **[开始游戏](https://wanzhengyan.github.io/California-Coast/)** · [新手教程](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [English](./README.md)
 
+[![旧金山半岛上分布着火炮和工坊。金门大桥的红色桥塔立在海峡中，一侧是港口起重机，另一侧是林木覆盖的马林山丘。](./docs/art/coast-in-3d-zh.webp)](./docs/art/coast-in-3d-zh.webp)
+
 ## 选一种玩法
 
 - **单人战役。** 新手教程从东洛杉矶开始，地图上有一名简单难度的电脑对手。自由开局可以自己选地图，与最多七名电脑对手交锋。[开始单人游戏](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo)
 - **和朋友联机。** 把房间码发给朋友即可加入。每局有 2–8 个参战席，另可开放两个观战席。组队的玩家可以共享视野。[创建房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) · [加入房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=join)
 - **让 AI 对战。** 从自己的电脑接入用 JavaScript 写的策略，也可以坐上观战席，跟随双方的行动。[智能体接入指南与示例（英文）](./AGENTS-PLAY.md)
 
-## 洛杉矶，第 29 回合
+## 沿海岸探索
 
-[![洛杉矶战役实机画面，展示城市边界、部队，以及农场、采石场、工坊和港口。点击查看完整地图。](./docs/art/developed-hexes-zh.webp)](./docs/art/developed-hexes-zh.webp)
-
-农场养活城市，采石场供应建材，港口让舰船下水。在洛杉矶的山地建起威尔逊山天文台后，同城的研究实验室还能提高它的科研产出。换张地图，也能争建旧金山的缆车动力站，或圣迭戈的洛马角老灯塔。
+跟着开拓者的篷车走进山间，或拉近镜头，看工坊的锯齿形屋顶。点选一格土地，就能查看它的地形和设施。在洛杉矶的山地建起威尔逊山天文台后，同城的研究实验室还能提高它的科研产出。换张地图，也能争建旧金山的缆车动力站，或圣迭戈的洛马角老灯塔。
 
 [中文玩家指南](./PLAYER-GUIDE.zh-CN.md) · [观看科技与市政树演示（MP4）](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough-zh.mp4)
 

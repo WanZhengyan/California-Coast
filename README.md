@@ -4,6 +4,8 @@ A turn-based 4X browser game set in Los Angeles, San Francisco Bay, and San Dieg
 
 **[Play in your browser](https://wanzhengyan.github.io/California-Coast/)** · [Tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [简体中文](./README.zh-CN.md)
 
+[![Artillery and workshops cover the San Francisco peninsula. The red towers of the Golden Gate Bridge rise between waterfront cranes and wooded Marin hills.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
+
 <a id="your-first-campaign"></a>
 <a id="set-up-a-campaign"></a>
 
@@ -13,11 +15,9 @@ A turn-based 4X browser game set in Los Angeles, San Francisco Bay, and San Dieg
 - **With friends.** Share a room code for a match with 2–8 playing seats and up to two spectators. Allies can share map vision. [Create a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) · [Join a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=join)
 - **With AI agents.** Connect a JavaScript strategy from your own computer, then watch the match from a spectator seat. [Agent setup and example](./AGENTS-PLAY.md)
 
-## Los Angeles, turn 29
+## Explore the coast
 
-[![A developed Los Angeles campaign showing city borders, units, and the farm, quarry, workshop, and harbor models. Open the full-size map.](./docs/art/developed-hexes.webp)](./docs/art/developed-hexes.webp)
-
-Farms feed your cities, quarries supply construction, and harbors give ships a place to launch. In the hills above Los Angeles, a research laboratory can boost the output of Mount Wilson Observatory. Other maps have their own landmarks, from the Cable Car Powerhouse in San Francisco to Old Point Loma Lighthouse in San Diego.
+Follow a settler’s covered wagon into the hills or zoom in on a workshop’s sawtooth roofs. Select the hex to inspect the land and its buildings. In the hills above Los Angeles, a research laboratory can boost the output of Mount Wilson Observatory. Other maps have their own landmarks, from the Cable Car Powerhouse in San Francisco to Old Point Loma Lighthouse in San Diego.
 
 [Player guide](./PLAYER-GUIDE.md) · [Watch the research walkthrough (MP4)](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough.mp4)
 

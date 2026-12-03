@@ -1,0 +1,283 @@
+// Assemble the physical survey from the same seat-filtered holdings used by the
+// command UI. Only tiles intersecting the current camera acquire model instances.
+import {W,H,ROW,dX,dY,adjacent,idFor,pos,chartHit} from './hex-survey.js';
+import {buildTerrainApron,buildTerrainMesh,pickTerrainTile,terrainHeightAt,terrainSurface} from './terrain-meshes.js';
+import {buildSiteMesh} from './site-meshes.js';
+import {buildUnitMesh} from './unit-meshes.js';
+import {makeMesh} from './scene-mesh.js';
+import {eraFor} from './progression.js';
+
+const hostile='#a65447', neutral='#ab997b';
+const water=tile=>tile.terrain==='ocean'||Boolean(tile.waterway);
+const bridges=new Map();
+
+function crossingMesh(length,crossing) {
+  const span=Math.round(length)*.78,ferry=crossing.kind==='ferry';
+  const suspension=['Golden Gate Bridge','Bay Bridge'].includes(crossing.name),material=crossing.color||'#927e67';
+  const key=[span,material,ferry,suspension].join('|');
+  if(bridges.has(key))return bridges.get(key);
+  const m=makeMesh();
+  if(ferry){
+    for(const side of [-1,1]){
+      m.box(side*span/2,0,1,9,8,2,'#a08a65');
+      m.cylinder(side*span*.28,5,0,1.2,2.8,'#c2784b',6);
+    }
+    m.box(-1,0,.5,10,5.2,2.2,'#516773');m.box(-1,0,2.7,7,4.3,2.7,'#e1d5b1');
+    m.box(-1,0,5.4,8,4.7,.8,'#a85c45');
+    const bow=[7.4,0,2.7],a=[4,-2.6,2.7],b=[4,2.6,2.7],keel=[3.5,0,.6];
+    m.triangle(a,bow,b,'#ccb994');m.triangle(a,keel,bow,'#516773');m.triangle(bow,keel,b,'#516773');
+  }else{
+    m.box(0,0,2.3,span,8.6,1.4,'#ad9a7b');
+    const spacing=Math.max(2,Math.round(span/37));
+    for(let i=0;i<=spacing;i++)m.box(span*(i/spacing-.5),0,-3,3.3,9.5,6.2,'#8a8271');
+    for(const side of [-1,1]){
+      m.box(0,side*3.8,6,span,1.1,1.2,material);
+      for(let i=0;i<=spacing*2;i++)m.box(span*(i/(2*spacing)-.5),side*3.8,3.4,.85,.85,2.8,material);
+      if(!suspension)continue;
+      for(const tower of [-1,1])m.box(span*tower*.25,side*4.4,-1,3.4,2.8,32,material);
+      for(let i=0;i<16;i++){
+        const cable=j=>{
+          const q=j/16,peak=Math.min(Math.abs(q-.25),Math.abs(q-.75))/.25;
+          return [span*(q-.5),side*4.4,6+24*(1-peak)**1.7];
+        };
+        const a=cable(i),b=cable(i+1);m.beam(a,b,.61,material,5);
+        if(a[2]>7.2)m.beam([a[0],a[1],6.1],a,.36,material,4);
+      }
+    }
+    if(suspension)for(const tower of [-1,1])m.box(span*tower*.25,0,26,3.4,10,2.2,material);
+  }
+  const mesh=m.finish();bridges.set(key,mesh);return mesh;
+}
+
+// Ribbons belong to the shared edge datum. Buildings and figures naturally
+// occlude them wherever their silhouettes project across a frontier.
+const edgeModels=new Map();
+function edging(mask,owner,color) {
+  const key=[mask,owner,color].join(':');
+  if(edgeModels.has(key))return edgeModels.get(key);
+  const m=makeMesh();
+  function band(i,inner,outer,z,material) {
+    const j=(i+1)%6,corner=(a,f)=>[dX[a]*f,dY[a]*f,z+(1-f)*12];
+    const a=corner(i,outer),b=corner(j,outer),c=corner(j,inner),d=corner(i,inner);
+    m.triangle(a,b,c,material);m.triangle(a,c,d,material);
+  }
+  for(let i=0;i<6;i++)if(mask&(1<<i)){
+    if(owner){
+      band(i,.88,1,.48,'#544e42');band(i,.901,.976,.59,color);
+      band(i,.964,.984,.7,'#f1dba3');
+    }else band(i,.983,1,.28,color);
+  }
+  const result=m.finish();edgeModels.set(key,result);return result;
+}
+
+// Project a model once per camera angle in ground-plane coordinates. The
+// same silhouette anchors its status plate and resolves clicks above the tile.
+const silhouettes=new WeakMap();
+export function armySilhouette(mesh,yaw,pitch) {
+  let cache=silhouettes.get(mesh);
+  if(!cache || cache.pitch!==pitch){cache={pitch,byYaw:new Map()};silhouettes.set(mesh,cache);}
+  if(cache.byYaw.has(yaw))return cache.byYaw.get(yaw);
+  const v=mesh.vertices,points=new Float32Array(v.length/3),k=Math.sqrt(1-pitch*pitch)/pitch;
+  const cos=Math.cos(yaw),sin=Math.sin(yaw);
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity,head=0;
+  for(let i=0,j=0;i<v.length;i+=9,j+=3){
+    const x=v[i]*cos-v[i+1]*sin,y=v[i]*sin+v[i+1]*cos-v[i+2]*k;
+    points[j]=x;points[j+1]=y;points[j+2]=v[i+2];
+    left=Math.min(left,x);right=Math.max(right,x);bottom=Math.max(bottom,y);
+    if(y<top){top=y;head=x;}
+  }
+  const outline={left,top,right,bottom,head,points};cache.byYaw.set(yaw,outline);return outline;
+}
+
+export function armyHit(hit,wx,wy) {
+  const {left,top,right,bottom,points}=hit.outline;
+  const x=(wx-hit.baseX)/hit.factor,y=(wy-hit.baseY)/hit.factor;
+  if(x<left||x>right||y<top||y>bottom)return -Infinity;
+  let best=-Infinity;
+  for(let i=0;i<points.length;i+=9){
+    const ax=points[i],ay=points[i+1],dx=x-ax,dy=y-ay;
+    const bx=points[i+3]-ax,by=points[i+4]-ay,cx=points[i+6]-ax,cy=points[i+7]-ay,det=bx*cy-by*cx;
+    if(Math.abs(det)<1e-6)continue;
+    const u=(dx*cy-dy*cx)/det,w=(bx*dy-by*dx)/det;
+    if(u>=0 && w>=0 && u+w<=1)best=Math.max(best,hit.z+hit.factor*(points[i+2]+u*(points[i+5]-points[i+2])+w*(points[i+8]-points[i+2])));
+  }
+  return best;
+}
+
+// Intersect a vertical-plane projected triangle with the camera ray. The
+// highest Z at this pixel is closest to the camera for every supported tilt.
+function pickSite(instance,wx,wy,k) {
+  const {mesh,x,y,z}=instance,px=wx-x,py=wy-y+k*z;
+  const [l,t,b,r,f,h]=mesh.bounds;
+  if(px<l || px>r || py<t-k*h || py>f-k*b)return -Infinity;
+  const v=mesh.vertices;
+  let best=-Infinity;
+  for(let i=0;i<v.length;i+=27) {
+    const ax=v[i],ay=v[i+1]-k*v[i+2],bx=v[i+9]-ax,by=v[i+10]-k*v[i+11]-ay;
+    const cx=v[i+18]-ax,cy=v[i+19]-k*v[i+20]-ay,denom=bx*cy-by*cx;
+    if(Math.abs(denom)<1e-7)continue;
+    const dx=px-ax,dy=py-ay,u=(dx*cy-dy*cx)/denom,w=(bx*dy-by*dx)/denom;
+    if(u>=0&&w>=0&&u+w<=1)best=Math.max(best,z+v[i+2]+u*(v[i+11]-v[i+2])+w*(v[i+20]-v[i+2]));
+  }
+  return best;
+}
+
+export function createAtlasScene(model,colorOf) {
+  let references=[],cells=new Map(),campByTile=new Map(),occupied=new Set(),eras=[],crossings=[],mappedLandmarks=new Set();
+  const armies=new Map();
+  function army(kind,color,pose=0){
+    const key=kind+color+pose;
+    if(!armies.has(key)){
+      if(armies.size>=320)armies.delete(armies.keys().next().value);
+      armies.set(key,buildUnitMesh(kind,color,pose));
+    }
+    return armies.get(key);
+  }
+  const shadows=new Map();
+  function contactShadow(x,y,radius){
+    const t=model.byId.get(chartHit(x,y,id=>model.byId.has(id)));
+    if(!t||!visible(t)||occupied.has(t.id)||t.landmark)return null;
+    const [tx,ty]=pos(t.q,t.r),dx=Math.round(x-tx),dy=Math.round(y-ty);
+    const key=[t.id,t.terrain,t.waterway,dx,dy,radius].join('|');
+    let mesh=shadows.get(key);
+    if(!mesh){
+      const m=makeMesh(),steps=14,wet=water(t);
+      // Sample the slope under every vertex so the contact patch hugs a ridge
+      // and rises continuously with the miniature during a march.
+      const shade=(xx,yy)=>[xx,yy,accurateHeight(t,tx+xx,ty+yy)+.24];
+      const center=shade(dx+2,dy+1),point=(i,k)=>shade(dx+2+radius*k*Math.cos(2*Math.PI*i/steps),dy+1+radius*.54*k*Math.sin(2*Math.PI*i/steps));
+      const inner=wet?'#416f73':t.terrain==='forest'?'#737f63':'#8e8d72',outer=wet?'#507f80':t.terrain==='forest'?'#819071':'#a19e80';
+      for(let i=0;i<steps;i++){
+        const a=point(i,1),b=point(i+1,1),c=point(i+1,.68),d=point(i,.68);
+        m.triangle(a,b,c,outer);m.triangle(a,c,d,outer);m.triangle(center,d,c,inner);
+      }
+      mesh=m.finish();if(shadows.size>=180)shadows.delete(shadows.keys().next().value);
+      shadows.set(key,mesh);
+    }
+    return {mesh,x:tx,y:ty,z:0};
+  }
+  let ring;
+  let apron,apronSurvey,apronExtent,siteHits=[];
+  const explored=t=>!model.fog||model.fog.explored.has(t.id);
+  const visible=t=>!model.fog||model.fog.visible.has(t.id);
+  const accurateHeight=(tile,x,y)=>{
+    if(!tile||!explored(tile))return 0;
+    const [cx,cy]=pos(tile.q,tile.r);
+    return terrainHeightAt(tile,x-cx,y-cy,occupied.has(tile.id)||Boolean(tile.landmark&&!mappedLandmarks.has(tile.id)));
+  };
+  function synchronize(territories) {
+    const refs=[model.byId,model.region,model.fog,model.sites,model.board,model.showResources,model.players,model.state?.barbarians,territories];
+    if(refs.length===references.length && refs.every((item,i)=>item===references[i]))return;
+    references=refs;cells.clear();occupied=new Set();
+    for(const [id,site] of model.sites) {
+      const tile=model.byId.get(id);
+      if(tile&&explored(tile)&&(visible(tile)||site.kind==='nature'||site.kind==='station'))occupied.add(id);
+    }
+    campByTile=new Map((model.state?.barbarians?.camps||[]).filter(p=>model.byId.has(p.tile)&&visible(model.byId.get(p.tile))).map(c=>[c.tile,c]));
+    for(const id of campByTile.keys())occupied.add(id);
+    if(territories)for(const [id,holding] of Object.entries(model.board)){
+      const t=model.byId.get(id);
+      if(t && visible(t) && !t.landmark && holding?.owner!=null && holding.level>0)occupied.add(id);
+    }
+    eras=model.players.map(p=>p?.era?.id||p?.era||eraFor(p?.technologies||[],p?.civics||[]).id);
+    crossings=[];mappedLandmarks=new Set();
+    for(const c of model.region?.crossings||[]) {
+      const a=model.byId.get(c.a),b=model.byId.get(c.b),via=model.byId.get(c.via);
+      if(!a||!b||!explored(a)||!explored(b)||(c.via&&(!via||!explored(via))))continue;
+      const [x,y]=pos(a.q,a.r),[xx,yy]=pos(b.q,b.r),dx=xx-x,dy=yy-y;
+      // A long printed crossing can span several undiscovered hexes.
+      const n=Math.ceil(Math.hypot(dx,dy)/(W/3));
+      if(model.fog && Array.from({length:n+1},(_,i)=>chartHit(x+dx*i/n,y+dy*i/n,id=>model.byId.has(id))).some(id=>!model.fog.explored.has(id)))continue;
+      if(c.name==='Golden Gate Bridge')for(const t of [a,b])if(t.landmark==='goldengate')mappedLandmarks.add(t.id);
+      crossings.push({mesh:crossingMesh(Math.hypot(dx,dy),c),x:(x+xx)/2,y:(y+yy)/2,z:1,yaw:Math.atan2(dy,dx)});
+    }
+  }
+  function cell(tile,detail,territories) {
+    const key=tile.id+(detail?'d':'');
+    if(cells.has(key))return cells.get(key);
+    const isKnown=explored(tile),isLive=visible(tile),isBuilt=occupied.has(tile.id);
+    const holding=model.board[tile.id];
+    let shoreMask=0,outerMask=0,frontier=0;
+    for(let i=0;i<6;i++) {
+      const next=model.byId.get(idFor(...adjacent(tile.q,tile.r,i)));
+      if(!next)outerMask|=1<<i;
+      else {
+        if(isKnown && explored(next) && water(next))shoreMask|=1<<i;
+        if(territories && isLive && holding?.owner!=null && visible(next) && model.board[next.id] && model.board[next.id].owner!==holding.owner)frontier|=1<<i;
+      }
+    }
+    const resource=isKnown&&!isBuilt&&model.showResources?holding?.resource:null;
+    const params={region:model.region?.id||'la',occupied:isBuilt,unknown:!isKnown,resource,shoreMask,outerMask,detail};
+    const [x,y]=pos(tile.q,tile.r),light=isKnown&&!isLive?.65:1;
+    const terrain={mesh:buildTerrainMesh(mappedLandmarks.has(tile.id)?{...tile,landmark:null}:tile,params),x,y,z:0,light};
+    let site=isBuilt?model.sites.get(tile.id):null;
+    if(!site && campByTile.has(tile.id))site={kind:'camp',item:'camp'};
+    if(!site && isBuilt)site={kind:'settlement',item:'village',owner:holding?.owner};
+    let building=null;
+    if(isKnown&&site) {
+      const mesh=buildSiteMesh(site,tile,{color:site.kind==='camp'?hostile:site.owner==null?neutral:colorOf(site.owner),era:eras[site.owner]||'frontier'});
+      building={mesh,x,y,z:terrainSurface(tile),light,tile:tile.id};
+    }
+    const gridMesh=edging(63,false,!isKnown?'#354953':water(tile)?'#56858a':'#94957a');
+    const grid={mesh:gridMesh,x,y,z:0,light};
+    const border=frontier?{mesh:edging(frontier,true,colorOf(holding.owner)),x,y,z:0}:null;
+    const entry={terrain,building,grid,border};cells.set(key,entry);return entry;
+  }
+  return {
+    army,contactShadow,
+    selectionRing(){
+      if(ring)return ring;
+      const m=makeMesh(),n=32;
+      for(let i=0;i<n;i++){
+        const point=(j,r)=>[r*Math.cos(2*Math.PI*j/n),r*Math.sin(2*Math.PI*j/n)*.75,.3];
+        const a=point(i,15),b=point(i+1,15),c=point(i+1,13.7),d=point(i,13.7);
+        m.triangle(a,b,c,'#f3ce81');m.triangle(a,c,d,'#f3ce81');
+      }
+      ring=m.finish();return ring;
+    },
+    collect(camera,territories,showGrid,extent,survey,replayingParty=null) {
+      synchronize(territories);
+      if(apronSurvey!==survey||apronExtent!==extent){apron=buildTerrainApron(extent,survey);apronSurvey=survey;apronExtent=extent;}
+      const instances=[apron],detail=camera.scale>.65;
+      const hw=camera.width/(2*camera.scale)+W,hh=camera.height/(2*camera.scale*camera.pitch);
+      const top=camera.cy-hh-H,bottom=camera.cy+hh+H+112*Math.sqrt(1-camera.pitch**2)/camera.pitch;
+      const left=camera.cx-hw,right=camera.cx+hw;
+      siteHits=[];
+      for(let r=Math.max(0,Math.floor((top-H/2)/ROW));r<=Math.ceil((bottom-H/2)/ROW);r++) {
+        const shift=(r&1)/2;
+        for(let q=Math.max(0,Math.floor((left-W/2)/W-shift));q<=Math.ceil((right-W/2)/W-shift);q++) {
+          const tile=model.byId.get(idFor(q,r));if(!tile)continue;
+          const {terrain,building,grid,border}=cell(tile,detail,territories);instances.push(terrain);
+          if(showGrid)instances.push(grid);
+          if(border)instances.push(border);
+          if(building){instances.push(building);siteHits.push(building);}
+        }
+      }
+      instances.push(...crossings);
+      for(const party of model.state?.barbarians?.parties||[]) {
+        if(replayingParty?.tile===party.tile && replayingParty.type===party.type)continue;
+        const t=model.byId.get(party.tile);if(!t || !visible(t))continue;
+        const [x,y]=pos(t.q,t.r);
+        instances.push({mesh:army(party.type,hostile),x,y,z:terrainSurface(t),scale:1});
+      }
+      return instances;
+    },
+    height(x,y) {
+      const id=chartHit(x,y,id=>model.byId.has(id));
+      return accurateHeight(model.byId.get(id),x,y);
+    },
+    terrainAt(camera,sx,sy) {
+      return pickTerrainTile(camera,sx,sy,model.byId,{isExplored:explored,isOccupied:tile=>occupied.has(tile.id)||Boolean(tile.landmark&&!mappedLandmarks.has(tile.id))});
+    },
+    siteAt(camera,wx,wy,groundId) {
+      const k=Math.sqrt(1-camera.pitch**2)/camera.pitch,ground=model.byId.get(groundId);
+      let result=null,front=0;
+      for(const site of siteHits){
+        const z=pickSite(site,wx,wy,k);
+        if(z>front){front=z;result=site.tile;}
+      }
+      if(result && ground && result!==groundId && front+.3<accurateHeight(ground,wx,wy+k*front))return null;
+      return result?{tile:result,depth:front}:null;
+    }
+  };
+}

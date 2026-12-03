@@ -2,6 +2,7 @@ import {UNIT_TYPES, BUILDINGS, IMPROVEMENTS} from './rules.js';
 import {SCIENCE_PROJECT} from './victory-rules.js';
 import {SCENIC_WORKS} from './scenic-works.js';
 import {RESOURCES} from './resources.js';
+import {catalogModel} from './miniature-preview.js';
 
 // Full-size art normally paints over its local miniature. Keep the miniature
 // visible if the high-resolution file fails, including when the browser draws
@@ -22,6 +23,7 @@ export function illustrationPath(id) {
 
 // The adjacent live label names the subject in the player's language.
 export function illustration(id) {
+  if (catalogModel(id)) return '<coast-miniature class="item-illustration" data-model="'+id+'" aria-hidden="true"></coast-miniature>';
   const src = illustrationPath(id);
   return src ? '<img class="item-illustration" data-art="'+id+'" src="'+src+'" alt="" decoding="sync">' : '';
 }

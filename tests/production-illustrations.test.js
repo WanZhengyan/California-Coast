@@ -3,14 +3,16 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {illustration, illustrationPath} from '../docs/illustrations.js';
+import {catalogModel,miniatureMesh,miniatureCamera,inspectMapModel} from '../docs/miniature-preview.js';
+import {projectMeshPoint} from '../docs/scene-mesh.js';
 import {BUILDINGS, IMPROVEMENTS, UNIT_TYPES} from '../docs/rules.js';
 import {SCIENCE_PROJECT} from '../docs/victory-rules.js';
 import {RESOURCES} from '../docs/resources.js';
 import {ledgerBody} from '../docs/resource-ledger.js';
 import {translate} from '../docs/i18n.js';
 
-test('each unit, building, science project, improvement and resource has a distinct WebP and a localized name',()=>{
-  const hashes=new Set();
+test('production draws distinct volumetric models and retains the localized resource and project illustrations',()=>{
+  const hashes=new Set(), models=new Set();
   const previews=readFileSync(new URL('../docs/production-art.css',import.meta.url),'utf8');
   const sheet=Buffer.from(previews.match(/data:image\/webp;base64,([^"]+)/)[1],'base64');
   assert.equal(sheet.toString('ascii',8,12),'WEBP');
@@ -29,13 +31,44 @@ test('each unit, building, science project, improvement and resource has a disti
     const hash=createHash('sha256').update(data).digest('hex');
     assert.ok(!hashes.has(hash),'Reused artwork: '+id);
     hashes.add(hash);
-    assert.ok(illustration(id).includes('src="'+path+'"'),id);
+    if (Object.hasOwn(UNIT_TYPES,id) || Object.hasOwn(BUILDINGS,id) || Object.hasOwn(IMPROVEMENTS,id)) {
+      const mesh=miniatureMesh(catalogModel(id)), markup=illustration(id);
+      assert.ok(markup.includes('<coast-miniature') && markup.includes('data-model="'+id+'"') && !markup.includes('<img'),id);
+      assert.ok(mesh.triangleCount>=12 && mesh.bounds[5]>mesh.bounds[2]+1,id);
+      const shape=createHash('sha256');
+      for(let i=0;i<mesh.vertices.length;i+=9) shape.update(Buffer.from(mesh.vertices.buffer,mesh.vertices.byteOffset+i*4,12));
+      const key=shape.digest('hex');
+      assert.ok(!models.has(key),'Reused model geometry: '+id);models.add(key);
+      const yaw=.8,camera=miniatureCamera(mesh,yaw,120,76), ca=Math.cos(yaw),sa=Math.sin(yaw);
+      for(let i=0;i<mesh.vertices.length;i+=9) {
+        const [x,y,z]=mesh.vertices.subarray(i,i+3),[u,v]=projectMeshPoint(camera,x*ca-y*sa,x*sa+y*ca,z);
+        assert.ok(u>0 && u<120 && v>0 && v<76,id+' outside preview');
+      }
+    } else {
+      assert.equal(catalogModel(id),null);
+      assert.ok(illustration(id).includes('src="'+path+'"'),id);
+    }
     assert.notEqual(translate(entry.name,'zh-CN'),entry.name,id);
   }
   for(const id of [null,'unknown','toString','../outside']) {
     assert.equal(illustrationPath(id),null);
     assert.equal(illustration(id),'');
   }
+});
+
+test('inspecting garrisons, city annexes, historic shipyards and remembered landmarks uses the selected map geometry',()=>{
+  const byId=Object.fromEntries(['c','h','n','f','x'].map(id=>[id,{id,terrain:'coast'}]));
+  const city={id:1,seat:0,tile:'c',portTile:'h',buildings:['shop','harbor','shipyard','walls'],population:6};
+  const state={cities:[city],board:{c:{owner:0},h:{},n:{naturalWonder:'laBrea'},f:{fieldStation:'archive'},x:{improvement:'farm'}},
+    intel:{explored:['c','h','n','f'],visible:['c','h']}};
+  const town=inspectMapModel(state,byId.c,byId);
+  assert.equal(town.city,city);assert.equal(town.annex,'shop');assert.equal(town.wall,'walls');
+  assert.equal(inspectMapModel(state,byId.h,byId).item,'shipyard');
+  assert.deepEqual(inspectMapModel(state,byId.c,byId,{seat:0,type:'melee'}),{kind:'unit',item:'melee',owner:0});
+  assert.equal(inspectMapModel(state,byId.n,byId).kind,'nature');
+  assert.equal(inspectMapModel(state,byId.f,byId).kind,'station');
+  for (const t of [byId.c,byId.h,byId.n,byId.f]) assert.ok(miniatureMesh(inspectMapModel(state,t,byId),t).triangleCount>20);
+  assert.equal(inspectMapModel(state,byId.x,byId,{seat:1,type:'scout'}),null);
 });
 
 test('the supply ledger pairs each balance and both of its dispatch buttons with that cargo’s illustration',()=>{

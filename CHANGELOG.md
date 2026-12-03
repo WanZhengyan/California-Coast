@@ -2,6 +2,8 @@
 
 ## v7.4.0 — Barracks, navigation and war support
 
+- The campaign map now draws terrain, units, buildings, improvements and wonders as lit 3D models. Settlers travel with covered wagons, cavalry ride horses and ships have hulls, rigs and superstructures.
+- Players and spectators can tilt the camera to 25°, 45° or 60°. The selected angle is saved on the device.
 - The game is now called **California Coast** in English and **加州海岸** in Chinese.
 - Every city parcel supplies current sight to the owning team, including detached holdings. A private map reconciles current sight and explored land when loading a room snapshot.
 - Each era has one city-center wall. Cities can build the current tier directly or credit an older wall and its investments toward an upgrade. Industrial bastions strengthen passive defense. Modern and Future fortifications also provide a city battery.

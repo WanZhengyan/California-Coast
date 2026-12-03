@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {getMap} from '../docs/rules.js';
+import {RESOURCES} from '../docs/resources.js';
+import {dX,dY,pos,W,H,idFor,chartHit,chartExtent} from '../docs/hex-survey.js';
+import {perimeterTiles,surroundSurvey,surroundExtent} from '../docs/chart-surround.js';
+import {makeMesh,projectMeshPoint} from '../docs/scene-mesh.js';
+import {sculptLandmark} from '../docs/terrain-landmarks.js';
+import {buildTerrainMesh,terrainFaces,terrainSurface,terrainHeightAt,terrainMeshKey,pickTerrainTile,buildTerrainApron} from '../docs/terrain-meshes.js';
+
+const fingerprint=mesh=>createHash('sha256').update(mesh.vertices).digest('hex');
+const tile=(terrain,q=4,r=4)=>({terrain,q,r,id:idFor(q,r)});
+const peak=faces=>Math.max(...faces.flat().map(p=>p[2]));
+
+test('ridgelines, foothills, water and graded sites use physical world heights and seamless hex borders',()=>{
+  for(let q=0;q<4;q++){
+    const cliffs=tile('mountains',q),hills=tile('hills',q),field=tile('plains',q);
+    assert.ok(peak(terrainFaces(cliffs))>peak(terrainFaces(hills)));
+    assert.ok(peak(terrainFaces(hills))>peak(terrainFaces(field)));
+    assert.equal(peak(terrainFaces(tile('ocean'))),0);
+    for(const ground of [cliffs,hills,field,tile('coast',q)]){
+      for(const occupied of [false,true]){
+        for(const [x,y,z] of terrainFaces(ground,occupied).flat()){
+          const dx=Math.abs(x),dy=Math.abs(y);
+          assert.ok(dx<=W/2 && dy<=H/2-dx*H/(2*W)+1e-9);
+          if(dx===W/2||Math.abs(dy-(H/2-dx*H/(2*W)))<1e-8)assert.equal(z,0);
+          assert.ok(Math.abs(z-terrainHeightAt(ground,x,y,occupied))<1e-7);
+        }
+        for(let i=0;i<6;i++)assert.equal(terrainHeightAt(ground,dX[i],dY[i],occupied),0);
+      }
+      for(const [x,y] of [[0,0],[-16,12],[22,5]])assert.ok(Math.abs(terrainHeightAt(ground,x,y,true)-terrainSurface(ground))<1e-6);
+      assert.equal(peak(terrainFaces(ground,true)),terrainSurface(ground));
+    }
+  }
+});
+
+test('all regional landmarks are distinct finite 3D miniatures and occupied parcels replace the local scenery',()=>{
+  const seen=new Map(),art=new Set();
+  for(const region of ['la','sf','sd'])for(const t of getMap(region).tiles){
+    if(!t.landmark||seen.has(t.landmark))continue;
+    const m=makeMesh();sculptLandmark(m,t.landmark,0);
+    const mini=m.finish(),[x0,y0,z0,x1,y1,z1]=mini.bounds;
+    assert.ok(mini.vertices.every(Number.isFinite));
+    assert.ok(mini.triangleCount>=24 && x1-x0>6 && y1-y0>1.5 && z1-z0>4,t.landmark);
+    assert.ok(x0>=-W/2 && x1<=W/2 && y0>=-H/2 && y1<=H/2,t.landmark);
+    art.add(fingerprint(mini));seen.set(t.landmark,true);
+    const cleared={...t,landmark:null},opts={region,occupied:true};
+    assert.equal(buildTerrainMesh(t,opts),buildTerrainMesh(cleared,opts));
+    assert.ok(buildTerrainMesh(t,{region}).triangleCount>terrainFaces(t).length);
+  }
+  assert.ok(seen.size>=18);assert.equal(seen.size,art.size);
+});
+
+test('wetland branches, survey deposits, terrain cuts and regional vegetation affect the generated geometry',()=>{
+  const forest=tile('forest');
+  assert.notEqual(fingerprint(buildTerrainMesh(forest,{region:'sf'})),fingerprint(buildTerrainMesh(forest,{region:'sd'})));
+  assert.ok(buildTerrainMesh(forest).triangleCount>buildTerrainMesh(forest,{detail:false}).triangleCount);
+  assert.ok(buildTerrainMesh(forest).triangleCount>buildTerrainMesh(forest,{occupied:true}).triangleCount);
+  const river={...tile('ocean'),waterway:'river'};
+  const enclosed=buildTerrainMesh(river),bend=buildTerrainMesh(river,{shoreMask:5}),open=buildTerrainMesh(river,{shoreMask:63});
+  assert.ok(enclosed.triangleCount>bend.triangleCount && bend.triangleCount>open.triangleCount);
+  assert.ok(open.bounds[5]<.4,'adjoining exposed water has no raised banks across the channel');
+  assert.ok(buildTerrainMesh(forest,{outerMask:5}).bounds[2]<-9);
+  for(const [key,deposit] of Object.entries(RESOURCES)){
+    const t=tile(deposit.terrains[0]);
+    assert.ok(buildTerrainMesh(t,{resource:key}).triangleCount>buildTerrainMesh(t).triangleCount,key);
+    assert.equal(buildTerrainMesh(t,{resource:key,occupied:true}),buildTerrainMesh(t,{occupied:true}),key);
+  }
+});
+
+test('unknown terrain and unexplored landmarks never enter mesh, cache or ray tests',()=>{
+  const privateTile={q:0,r:0,id:'0,0',get terrain(){throw Error('hidden terrain');},get landmark(){throw Error('hidden landmark');}};
+  const params={unknown:true,outerMask:3};
+  const fog=buildTerrainMesh(privateTile,params);
+  assert.equal(fog,buildTerrainMesh(tile('mountains'),{...params,region:'sd',resource:'iron'}));
+  assert.equal(terrainMeshKey(privateTile,params),terrainMeshKey(tile('ocean'),params));
+  const cam={cx:W/2,cy:H/2,width:200,height:100,scale:1,pitch:.6};
+  assert.equal(pickTerrainTile(cam,100,50,{'0,0':privateTile},{isExplored:()=>false,isOccupied:()=>{throw Error('hidden holding');}}),'0,0');
+});
+
+test('ray picks remain aligned when orbiting, zooming or selecting a mountain face that hides an adjacent cell',()=>{
+  const cells=new Map();
+  for(let r=0;r<5;r++)for(let q=0;q<5;q++){
+    const t=tile(q===2&&r===2?'mountains':'plains',q,r);cells.set(t.id,t);
+  }
+  const central=cells.get('2,2'),[x,y]=pos(2,2);
+  for(const [pitch,yaw,scale] of [[1,0,.7],[.7,.65,2.5],[.48,-.35,3.25]]){
+    const cam={cx:x+10,cy:y-12,width:500,height:350,pitch,yaw,scale};
+    for(const c of cells.values()){
+      const [cx,cy]=pos(c.q,c.r);
+      assert.equal(pickTerrainTile(cam,...projectMeshPoint(cam,cx,cy,terrainSurface(c)),cells),c.id);
+    }
+    assert.equal(pickTerrainTile(cam,-10000,-10000,cells),null);
+  }
+  const cam={cx:x,cy:y,width:500,height:350,pitch:.45,yaw:0,scale:1};
+  const apex=terrainFaces(central).flat().reduce((a,b)=>a[2]>b[2]?a:b);
+  const [sx,sy]=projectMeshPoint(cam,x+apex[0],y+apex[1],apex[2]);
+  const flat=chartHit(x+sx-cam.width/2,y+(sy-cam.height/2)/cam.pitch,id=>cells.has(id));
+  assert.notEqual(flat,central.id);
+  assert.equal(pickTerrainTile(cam,sx,sy,cells),central.id);
+  assert.equal(pickTerrainTile(cam,sx,sy,cells,{isExplored:t=>t!==central}),flat);
+  assert.equal(pickTerrainTile(cam,sx,sy,cells,{isOccupied:t=>t===central}),flat);
+});
+
+test('finite raised-edge backdrop ends on the supplied perimeter and only consumes the public rim survey',()=>{
+  const region=getMap('sd'),rim=perimeterTiles(region.tiles),rect=surroundExtent(chartExtent(region.tiles));
+  const seen=surroundSurvey(rim,new Set(rim.map(t=>t.id))),blind=surroundSurvey(rim,new Set());
+  const land=buildTerrainApron(rect,seen),mist=buildTerrainApron(rect,blind);
+  const [x0,y0,z0,x1,y1,z1]=land.bounds;
+  for(const [actual,expected] of [[x0,rect.left],[y0,rect.top],[x1,rect.right],[y1,rect.bottom]])assert.ok(Math.abs(actual-expected)<.001);
+  assert.ok(z0<z1 && z1<-9.5);
+  assert.ok(land.triangleCount>100 && land.triangleCount<5000);
+  assert.notEqual(fingerprint(land),fingerprint(mist));
+  assert.equal(fingerprint(mist),fingerprint(buildTerrainApron(rect,blind.map(p=>({...p,resource:'iron',city:55})))));
+});

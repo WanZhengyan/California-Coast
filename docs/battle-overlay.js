@@ -25,7 +25,7 @@ function upright(g,x,y,pitch,paint) {
   paint();g.restore();
 }
 
-export function paintBattleReport(g,replay,scale,now,pitch=1) {
+export function paintBattleReport(g,replay,scale,now,pitch=1,spatial=false) {
   const f=Math.min(1,Math.max(0,(now-replay.start)/replay.duration));
   if(f>=1 && !replay.pinned)return false;
   const {report,to,from,still,color}=replay,[tx,ty]=to;
@@ -48,7 +48,7 @@ export function paintBattleReport(g,replay,scale,now,pitch=1) {
         g.fillStyle='#fff2b6';g.fill();
       }
       ring(g,sx,sy,15,'#2c2424',3.8*screen);ring(g,sx,sy,15,color,1.8*screen);
-      if(!still && report.attacker.kind==='unit' && f<.55){
+      if(!spatial && !still && report.attacker.kind==='unit' && f<.55){
         const lunge=Math.sin(Math.PI*Math.min(1,f/.55)),distance=ranged?0:Math.min(17,length*.23)*lunge;
         const x=sx+ux*distance,y=sy+uy*distance+3;
         upright(g,x,y,pitch,()=>drawUnitArt(g,report.attacker.type,x,y,{color,scale:.83,facing:dx<0?-1:1,strike:lunge}));
