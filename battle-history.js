@@ -99,6 +99,13 @@ export function pendingIncoming(reports,seat,played,dismissed,round) {
   return reports.filter(r=>incoming(r,seat) && r.id>Math.max(played,dismissed) && (played>0 || r.round>=round-1)).slice(-maxPlayback);
 }
 
+// Only acknowledge a complete set of current alerts. A newer room snapshot
+// may contain a report that was not in the list when this review started.
+export function reviewedIncomingThrough(reports,seat,dismissed,round,seen) {
+  const alerts=reports.filter(r=>incoming(r,seat) && r.id>dismissed && r.round>=round-1);
+  return alerts.length && alerts.every(r=>seen.has(r.id)) ? alerts.at(-1).id : dismissed;
+}
+
 function readHistory() {
   try {return JSON.parse(localStorage.getItem(storageKey)) || {};} catch {return {};}
 }
@@ -220,6 +227,7 @@ export function mountBattleReports(atlas) {
     if(!review || index<0 || index>=review.reports.length)return;
     review.index=index;
     playing=notice=review.reports[index];
+    review.seen.add(notice.id);
     recent=recent.filter(report=>report.id!==notice.id);
     renderNotice();atlas.playBattle(notice,true,exposure);
     if(document.activeElement===earlier && earlier.disabled)later.focus({preventScroll:true});
@@ -232,7 +240,7 @@ export function mountBattleReports(atlas) {
     if(index<0)return;
     if(playing && !review && playing.id!==r.id)recent.unshift(playing);
     halt();
-    review={reports,index,attacks};
+    review={reports,index,attacks,seen:new Set()};
     closeMapPanel();
     frame.scrollIntoView({block:'nearest',behavior:'instant'});
     showReviewed(index);
@@ -240,6 +248,13 @@ export function mountBattleReports(atlas) {
   }
   function stopReview(toList) {
     const id=notice.id,attacks=review.attacks;
+    if(!toList && !recent.length){
+      const through=reviewedIncomingThrough(records,view.seat,dismissed,lastRound,review.seen);
+      if(through>dismissed){
+        dismissed=through;
+        persist();
+      }
+    }
     halt();
     notice=recentIncomingReport(records,view.seat,dismissed,lastRound);
     renderNotice();
