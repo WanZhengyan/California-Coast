@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeMesh, createMeshRenderer, projectMeshPoint } from '../docs/scene-mesh.js';
+import { buildSiteMesh } from '../docs/site-meshes.js';
 
 const identity = { cx: 0, cy: 0, width: 64, height: 64, scale: 2, pitch: 1 };
 function fakeDocument() {
@@ -158,5 +159,25 @@ test('orbiting behind two buildings reverses their visible overlap in the softwa
     const back = drawSoftware(order, { ...identity, yaw: Math.PI, pitch: 0.6 });
     assert.ok(pixel(front, 32, 20)[0] > 80 && pixel(front, 32, 20)[2] === 0);
     assert.ok(pixel(back, 32, 20)[2] > 80 && pixel(back, 32, 20)[0] === 0);
+  }
+});
+
+test('a worked citrus grove shows ripe fruit across its crown rows at ordinary map zoom', () => {
+  const grove = buildSiteMesh({ kind: 'improvement', item: 'orchard' }, { terrain: 'plains' });
+  // A tile spans about 52 CSS pixels here. Check the final visible colour so
+  // fruit buried inside a larger canopy cannot satisfy the regression.
+  for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    const camera = { ...identity, pitch: Math.SQRT1_2, scale: 0.72, yaw };
+    const { data, width } = drawSoftware([{ mesh: grove }], camera);
+    let pixels = 0, minX = width, maxX = -1;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      if (!data[i + 3] || r < 160 || r < 1.35 * g || g < 1.8 * b) continue;
+      const x = (i / 4) % width;
+      pixels++;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+    }
+    assert.ok(pixels >= 35 && maxX - minX >= 16, 'visible fruit at bearing ' + yaw);
   }
 });

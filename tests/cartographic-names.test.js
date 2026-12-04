@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {getMap} from '../docs/rules.js';
 import {chartHit,pos} from '../docs/hex-survey.js';
+import {buildDepositMesh} from '../docs/terrain-meshes.js';
 import {cartographicFont,clearOfMapSymbols,geographicLayout,geographicSurvey,surveyedBox} from '../docs/cartographic-names.js';
 
 function brush(){
@@ -55,7 +56,7 @@ test('a sliver of water, even beside a known river, cannot reveal a truncated oc
   assert.deepEqual(geographicLayout(g,hidden,1,1,'zh-CN'),[]);
 });
 
-test('letters move clear of visible fish medallions and fisheries without inspecting unknown deposits',()=>{
+test('letters move clear of surveyed shoals and fisheries without inspecting unknown deposits',()=>{
   const map=getMap('la','large'),survey=geographicSurvey(map,map.tiles),g=brush(),pitch=.7;
   const name=geographicLayout(g,survey,.88,pitch,'en').find(n=>n.kind==='water');
   const preferred=name.positions[0],at=id=>Object.hasOwn(map.byId,id);
@@ -99,5 +100,23 @@ test('upright names stay within surveyed water when the map rotates through sout
       const tile=chartHit(cos*candidate.x+sin*candidate.y,cos*candidate.y-sin*candidate.x,knownWater);
       assert.equal(surveyedBox(candidate.rect,id=>knownWater(id)&&id!==tile,yaw),false);
     }
+  }
+});
+
+test('upright lettering avoids a tall deposit across map bearings and camera tilts',()=>{
+  const tile={id:'3,3',q:3,r:3,terrain:'forest'},[x,y]=pos(tile.q,tile.r);
+  const model={byId:new Map([[tile.id,tile]]),scene:{},sites:new Map(),board:{[tile.id]:{resource:'timber'}},showResources:true};
+  const mesh=buildDepositMesh(tile,'timber'),v=mesh.vertices,stride=v.length/(3*mesh.triangleCount);
+  let tip=0;
+  for(let i=stride;i<v.length;i+=stride)if(v[i+2]>v[tip+2])tip=i;
+  assert.ok(v[tip+2]>20);
+  for(const pitch of [.50,.71,.92])for(const yaw of [0,Math.PI/3,-Math.PI/2]){
+    model.yaw=yaw;
+    const cos=Math.cos(yaw),sin=Math.sin(yaw),tx=x+v[tip],ty=y+v[tip+1];
+    const u=cos*tx-sin*ty,w=sin*tx+cos*ty-v[tip+2]*Math.sqrt(1-pitch*pitch)/pitch;
+    const rect=[u-1,w-1,u+1,w+1];
+    assert.equal(clearOfMapSymbols(rect,model,pitch),false);
+    model.showResources=false;assert.equal(clearOfMapSymbols(rect,model,pitch),true);
+    model.showResources=true;
   }
 });

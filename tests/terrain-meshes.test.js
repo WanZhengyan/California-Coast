@@ -7,7 +7,7 @@ import {dX,dY,pos,W,H,idFor,chartHit,chartExtent} from '../docs/hex-survey.js';
 import {perimeterTiles,surroundSurvey,surroundExtent} from '../docs/chart-surround.js';
 import {makeMesh,projectMeshPoint} from '../docs/scene-mesh.js';
 import {sculptLandmark} from '../docs/terrain-landmarks.js';
-import {buildTerrainMesh,terrainFaces,terrainSurface,terrainHeightAt,terrainMeshKey,pickTerrainTile,buildTerrainApron} from '../docs/terrain-meshes.js';
+import {buildTerrainMesh,buildDepositMesh,terrainFaces,terrainSurface,terrainHeightAt,terrainMeshKey,pickTerrainTile,buildTerrainApron} from '../docs/terrain-meshes.js';
 
 const fingerprint=mesh=>createHash('sha256').update(mesh.vertices).digest('hex');
 const tile=(terrain,q=4,r=4)=>({terrain,q,r,id:idFor(q,r)});
@@ -64,9 +64,39 @@ test('wetland branches, survey deposits, terrain cuts and regional vegetation af
   assert.ok(buildTerrainMesh(forest,{outerMask:5}).bounds[2]<-9);
   for(const [key,deposit] of Object.entries(RESOURCES)){
     const t=tile(deposit.terrains[0]);
-    assert.ok(buildTerrainMesh(t,{resource:key}).triangleCount>buildTerrainMesh(t).triangleCount,key);
+    assert.notEqual(fingerprint(buildTerrainMesh(t,{resource:key})),fingerprint(buildTerrainMesh(t)),key);
     assert.equal(buildTerrainMesh(t,{resource:key,occupied:true}),buildTerrainMesh(t,{occupied:true}),key);
   }
+});
+
+test('surveyed resource clusters cover their hex at both detail levels and preserve the parcel underneath',()=>{
+  const shapes=new Set();
+  for(const [id,{terrains}] of Object.entries(RESOURCES)){
+    for(const terrain of terrains){
+      const t=tile(terrain);
+      for(const detail of [false,true]){
+        const mesh=buildDepositMesh(t,id,detail),[l,b,z,r,f,top]=mesh.bounds;
+        assert.ok(r-l>=38 && f-b>=33 && top-z>=4,id+' has a distinct silhouette when zoomed out');
+        assert.ok(mesh.triangleCount<430,'a raw deposit must stay inexpensive to repeat across a map');
+        assert.ok(mesh.vertices.every(Number.isFinite));
+        for(let i=0;i<mesh.vertices.length;i+=9){
+          const x=Math.abs(mesh.vertices[i]),y=Math.abs(mesh.vertices[i+1]);
+          assert.ok(x<=W/2 && y<=H/2-x*H/(2*W),id+' decoration extends outside its cell');
+        }
+        const shown=buildTerrainMesh(t,{resource:id,detail});
+        assert.equal(shown.triangleCount,terrainFaces(t).length+mesh.triangleCount+(terrain==='ocean' && detail?2:0),
+          'the deposit replaces the ordinary trees, houses or boulders');
+        assert.ok(shown.vertices.subarray(-mesh.vertices.length).every((v,i)=>v===mesh.vertices[i]),
+          'picking uses the same vertices as the visible resource');
+      }
+    }
+    const plain=tile(terrains[0]),landmark={...plain,landmark:'griffith'};
+    const full=buildDepositMesh(plain,id),beside=buildDepositMesh(landmark,id);
+    assert.ok(beside.bounds[0]>0 && beside.bounds[3]-beside.bounds[0] < (full.bounds[3]-full.bounds[0])*.5);
+    assert.ok(buildTerrainMesh(landmark,{resource:id}).triangleCount>beside.triangleCount+terrainFaces(landmark).length);
+    shapes.add(fingerprint(full));
+  }
+  assert.equal(shapes.size,Object.keys(RESOURCES).length);
 });
 
 test('unknown terrain and unexplored landmarks never enter mesh, cache or ray tests',()=>{

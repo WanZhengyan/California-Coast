@@ -1,7 +1,8 @@
 import {H,W,ROW,idFor,pos} from './hex-survey.js';
 import {translate} from './i18n.js';
 import {cameraFootprint} from './map-camera.js';
-import {resourceBadgeBounds} from './resource-art.js';
+import {flatResourceBounds} from './resource-art.js';
+import {buildDepositMesh} from './terrain-meshes.js';
 import {boxesOverlap} from './city-labels.js';
 
 // A box can cross a fog notch between two visible corners. Check every
@@ -142,16 +143,30 @@ export function geographicLayout(g,survey,scale,pitch,language,yaw=0){
 }
 
 
+// Project the whole mesh into the same level coordinate plane as the type.
+function depositBounds(model,id,resource,x,y,pitch,cos,sin){
+  const tile=model.byId?.get(id);
+  if(!model.scene || !tile)return flatResourceBounds(x,y,Boolean(tile?.landmark));
+  const mesh=buildDepositMesh(tile,resource);
+  if(!mesh)return flatResourceBounds(x,y,Boolean(tile.landmark));
+  const [x0,y0,z0,x1,y1,z1]=mesh.bounds;
+  const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=(x1-x0)/2,ry=(y1-y0)/2;
+  const u=x+cos*cx-sin*cy,v=y+sin*cx+cos*cy;
+  const du=Math.abs(cos)*rx+Math.abs(sin)*ry,dv=Math.abs(sin)*rx+Math.abs(cos)*ry;
+  const rise=Math.sqrt(1-pitch*pitch)/pitch;
+  return [u-du,v-dv-z1*rise,u+du,v+dv-z0*rise];
+}
+
 // Only nearby, charted symbols can displace lettering. Unseen deposits and
 // installations cannot influence a private map's choice of anchor.
-export function clearOfMapSymbols(rect,model,pitch){
+export function clearOfMapSymbols(rect,model,pitch,ownSite){
   const [l,t,r,b]=rect,yaw=model.yaw||0,cos=Math.cos(yaw),sin=Math.sin(yaw);
-  return surveyedBox([l-34,t-26/pitch,r+34,b+40/pitch],(id,q,row)=>{
+  return surveyedBox([l-44,t-42/pitch,r+44,b+44+40*Math.sqrt(1-pitch*pitch)/pitch],(id,q,row)=>{
     if(model.fog && !model.fog.explored.has(id))return true;
     const site=model.sites.get(id),resource=model.showResources && !site && model.board[id]?.resource;
-    if(!site && !resource)return true;
+    if((site && id===ownSite) || (!site && !resource))return true;
     const [wx,wy]=pos(q,row),x=cos*wx-sin*wy,y=sin*wx+cos*wy;
-    const bounds=site?[x-29,y-27/pitch,x+29,y+14/pitch]:resourceBadgeBounds(x,y,pitch,yaw);
+    const bounds=site?[x-29,y-27/pitch,x+29,y+14/pitch]:depositBounds(model,id,resource,x,y,pitch,cos,sin);
     return !boxesOverlap(rect,bounds,3);
   },yaw);
 }

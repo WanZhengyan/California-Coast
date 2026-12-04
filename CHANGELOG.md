@@ -2,6 +2,7 @@
 
 ## v7.4.0 — Barracks, navigation and war support
 
+- Surveyed resource tiles now show citrus groves, grain stands, timber, stone outcrops, iron veins and fish shoals across the hex. Each has a distinct silhouette in both map views. The field guide includes an illustrated key to all six.
 - The game and spectator map have a fullscreen control. The homepage, game and credits share a gold palm-and-coast tab icon.
 - The campaign map now draws terrain, units, buildings, improvements and wonders as lit 3D models. Settlers travel with covered wagons, cavalry ride horses and ships have hulls, rigs and superstructures.
 - Players and spectators can now rotate the 3D map through 360° and tilt it between 15° and 60°. Drag horizontally to turn and vertically to tilt. The 3D toolbar offers both sliders, tilt presets and a North up reset. Each device remembers both angles.

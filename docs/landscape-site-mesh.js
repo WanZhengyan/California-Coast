@@ -78,21 +78,31 @@ function marsh(m, salt = false) {
   }
 }
 function farmhouse(m) {
-  for (let i = 0; i < 6; i++) {
-    const x = -15 + i * 5.6;
-    m.box(x, 0, 0.7, 4.6, 22, 1, i % 2 ? '#b6b260' : '#ccaf59');
-    m.box(x, 2, 1.7, 0.8, 20, 0.85, i % 2 ? '#ebbe60' : '#e6ce8a');
+  // Straight wheat beds, a red barn and a cylindrical grain silo read as
+  // agriculture even when the camera is too far away to see individual ears.
+  for (const x of [-17, -10, -3, 4, 11, 18]) {
+    const d = 33 - Math.abs(x) * 0.38;
+    m.box(x, 1, 0.1, 5.9, d, 1.2, '#835b32');
+    roof(m, x, 1, 1.3, 5.4, d, 2.3, x < 0 ? '#dfae42' : '#e7bd55');
   }
-  house(m, -7, -7, 9, 7, 4.8, palette.brick, palette.tile, 3.4);
+  house(m, -9, -9, 14, 10, 7.2, '#a14c37', '#774337', 4.6);
+  m.cylinder(3, -11, 0.6, 3.2, 11.8, '#c6be99', 8);
+  m.cone(3, -11, 12.4, 3.45, 2.1, palette.slate, 8);
+  for (const x of [-10, 1])
+    m.beam([x - 3.5, 11.5, 4.6], [x + 3.5, 11.5, 4.6], 2.6, '#e8ad42', 7);
 }
 function quarry(m) {
-  for (let i = 0; i < 4; i++) {
-    const x = -12 + i * 7.8,
-      h = 3.4 + i * 2.5;
-    m.box(x, -2, 0, 8.6, 16 - i * 1.1, h, i % 2 ? '#c2bca9' : '#a4a69a');
-    for (const y of [-5, 0, 5]) m.box(x + 1.3, y, h, 3.4, 3.7, 1.2, palette.limestone);
+  // Three broad cut faces step down into the loading yard. Leave dark joints
+  // between neighbouring blocks so the terraced limestone survives zoom-out.
+  for (const [y, width, height] of [[-10, 30, 13], [-2, 38, 8.3], [5.8, 35, 4.3]]) {
+    const block = width / 3;
+    for (const i of [-1, 0, 1]) {
+      m.box(i * block, y, 0, block - 0.65, 8.1, height - 3.1, '#a99f85');
+      m.box(i * block, y, height - 3.1, block - 0.65, 8.1, 3.3, i ? '#f0dfb7' : '#d7c8a8');
+    }
   }
-  m.box(-11, 9, 0, 7, 4, 2.7, palette.concrete);
+  for (const [x, y, z] of [[-7, 14, 0], [2, 14, 0], [-4.4, 14, 3.5]])
+    m.box(x, y, z, 8.1, 4.8, 3.4, '#ecdcbb');
 }
 function campfire(m) {
   for (let i = 0; i < 7; i++) {
@@ -136,47 +146,69 @@ function tent(m, x, y, sz, col) {
 export const improvements = {
   farm: farmhouse,
   orchard(m) {
-    for (const y of [-8, 2, 11])
-      for (const x of [-11, 0, 11]) {
-        tree(m, x, y, 8.5 + (x === 0 ? 1 : 0), '#5f8650');
-        m.ellipsoid(x + 1.8, y + 1.45, 6.9, 1.1, 1.05, 1.12, '#d49441', 5, 2);
+    // Regular rows and a harvest bin distinguish a working orchard from a
+    // wild citrus grove. Fruit sits on the outside and top of every crown.
+    for (const y of [-8, 7]) {
+      m.box(0, y, 0.12, 40, 7.4, 0.6, '#996f46');
+      for (const x of [-15, 0, 15]) {
+        const h = x === 0 ? 9.6 : 8.8;
+        m.cylinder(x, y, 0.7, 1.3, h - 0.7, palette.timber, 5);
+        m.ellipsoid(x, y, h, 6.7, 5.9, 5, y < 0 ? '#4b7848' : '#62894a', 7, 3);
+        for (const [dx, dy, dz] of [[4.8, 1.8, 1.6], [-3.6, 3.6, 1.6], [-1, -3.4, 3.5], [1.7, 0.3, 4.6]])
+          m.ellipsoid(x + dx, y + dy, h + dz, 2, 2, 2.1, dz > 3 ? '#ffac42' : '#f28a28', 6, 2);
       }
+    }
+    m.box(0, 16.3, 0, 9.2, 5.5, 3.3, '#986942');
+    m.box(0, 16.3, 3.3, 7.9, 4.3, 0.75, '#ec9637');
   },
   mine(m) {
-    for (const [x, y, r, h] of [
-      [-6, -3, 10, 12],
-      [3, -7, 8, 13],
-      [10, -2, 8, 8]
-    ])
-      stone(m, x, y, 0, r, r * 0.7, h, '#797c6e');
-    for (const x of [-5, 5]) m.box(x, 3.8, 0, 2.1, 4.4, 8.9, palette.timber);
-    m.box(0, 4, 8.5, 13.5, 5, 2.2, palette.timber);
-    m.box(0, 2.7, 0, 8.1, 1.5, 8.4, palette.dark);
-    for (const x of [-2, 2]) m.box(x, 8, 0.5, 0.55, 10, 0.7, palette.iron);
-    m.box(0, 10, 1.3, 5.7, 3.8, 2.3, palette.timber);
+    stone(m, -9, -5, 1.7, 12, 9, 12.5, '#6a5651');
+    stone(m, -14, 1.6, 1.4, 7.5, 6, 9.5, '#a85938');
+    stone(m, -4, -7.6, 1.1, 8, 7, 10, '#96563f');
+    // Sloping headframe and a dark portal over the ore-cart tracks.
+    const back = -5, front = 3.8;
+    for (const x of [-4.2, 7.2]) {
+      m.beam([x - 2, back - 5, 0], [x, back, 19.3], 1.25, palette.timber, 5);
+      m.beam([x, front + 1.9, 0], [x, back, 19.3], 1.25, palette.timber, 5);
+    }
+    m.box(1.5, back, 18.8, 14.7, 4.2, 2.6, '#c28855');
+    m.beam([-3, back, 21.8], [6, back, 21.8], 2.4, palette.iron, 8);
+    m.box(1.5, 0.4, 0, 9.8, 4.1, 9.3, palette.dark);
+    for (const x of [-4.2, 7.2]) m.box(x, front, 0, 2, 3.3, 9.6, '#a16c45');
+    m.box(1.5, front, 9.2, 14.1, 3.3, 2.2, '#bc8a59');
+    for (const y of [7, 11, 15]) m.box(1.5, y, 0.2, 10.5, 1.3, 0.8, palette.timber);
+    for (const x of [-1.5, 4.5]) m.box(x, 10.8, 1, 1, 15.2, 0.65, palette.iron);
+    m.box(1.5, 12.6, 1.75, 7.5, 5, 3.3, '#69594d');
+    stone(m, 1.5, 12.8, 5, 3, 2, 2.7, '#b9613a');
   },
   lumberCamp(m) {
-    house(m, -7, -4, 15, 9, 5.5, palette.timber, palette.slate);
-    evergreen(m, -14, 6, 14);
-    for (const [y, z] of [
-      [0, 2],
-      [4.5, 2],
-      [2.1, 5.1],
-      [9, 2]
-    ])
-      m.beam([1, y, z], [16, y, z], 2.15, palette.timber, 7);
-    m.box(4, -7, 0.3, 8, 4, 3, palette.brass);
+    house(m, -5, -7, 16, 10, 6.8, palette.timber, palette.slate);
+    evergreen(m, -16, -1.5, 19);
+    evergreen(m, -10.5, 4.6, 15, '#567753');
+    // The exposed pale cross-sections make the stack readable from either end.
+    for (const [y, z] of [[0, 2.9], [5.5, 2.9], [11, 2.9], [2.75, 7.35], [8.25, 7.35]]) {
+      m.beam([-1.3, y, z], [18.8, y, z], 2.55, '#e2ae6f', 7);
+      m.beam([-1, y, z], [18.5, y, z], 2.9, '#785136', 7);
+    }
   },
   quarry,
   fishery(m) {
-    walk(m, -13, -2, 3, 13, -2, 3, 4, false);
-    house(m, -9, -4, 8, 6, 4.7, palette.concrete, palette.blue, 2.8, 3);
-    for (const x of [-1, 11]) m.box(x, 4, 0, 0.85, 0.85, 8, palette.timber);
-    for (let i = 0; i < 5; i++) {
-      m.beam([-1, 4, 3 + i], [11, 4, 1.5 + i], 0.25, '#8aa198', 4);
-      m.beam([-1 + 3 * i, 4, 3 - i * 0.35], [-1 + 3 * i, 4, 7 - i * 0.35], 0.25, '#8aa198', 4);
+    walk(m, -17, -3.5, 3.5, 16, -3.5, 3.5, 5.4, false);
+    house(m, -8, -8.5, 11, 7.5, 6.4, palette.stucco, '#467a88', 3.8, 3.5);
+    // A floating seine pen has a teal net bed, a timber float line and buoys.
+    m.box(4.5, 5.2, 0.3, 19, 11.8, 0.5, '#3d777b');
+    for (const x of [-5, 14]) m.box(x, 5.2, 1.1, 1.2, 12.8, 1, palette.timber);
+    for (const y of [-0.7, 11.1]) m.box(4.5, y, 1.1, 19.8, 1.2, 1, palette.timber);
+    for (const x of [-5, 4.5, 14]) {
+      m.ellipsoid(x, 11.1, 2, 1.3, 1.3, 1.5, '#edbd73', 6, 2);
+      m.ellipsoid(x, -0.7, 2, 1.3, 1.3, 1.5, '#edbd73', 6, 2);
     }
-    m.ellipsoid(2, 8, 1.5, 5.6, 1.9, 1.3, palette.timber, 7, 3);
+    for (const [x,y] of [[0,3],[6.8,6.4]]) {
+      m.ellipsoid(x, y, 1, 3.5, 1.2, 1.3, '#d7e6da', 6, 2);
+      m.triangle([x - 2.3,y,1.2],[x - 5.8,y - 1.55,1.2],[x - 5.8,y + 1.55,1.2],'#bed8cf');
+    }
+    m.ellipsoid(-12.5, 5.5, 1.3, 2.3, 7.8, 1.8, '#c07950', 8, 3);
+    m.box(-12.5, 5.5, 2.7, 2.7, 7.4, 0.7, '#ebcd9a');
   }
 };
 export const naturalPlaces = {

@@ -85,6 +85,8 @@ A finished site stands on the terrain of its hex. Look for rows of trees in an o
 
 ## Improving, pillaging and repairing a tile
 
+[![The six surveyed resources on the map: grain, citrus, timber, stone, iron ore and fish shoals.](./docs/art/resource-field-guide.webp)](./docs/art/resource-field-guide.webp)
+
 Select a resource hex before committing a Builder charge. The tile inspector names the matching improvement, its benefit and the good the site can supply to its city. Citizen work and goods deliveries are listed separately. For example, one campaign showed that an orchard would add 3 food and one stored Citrus each harvest. The same tile offered 1 production and 2 science if a citizen took the job. A damaged orchard stops contributing its improvement and goods until it is repaired.
 
 During a war, move an armed unit onto a rival's developed parcel and choose **Pillage site**. The unit spends its remaining movement and receives the quoted gold once. The asset stays on the tile, with its yields and services suspended. A pillaged harbor loses its launch services and a pillaged wonder remains reserved. Clear hostile units to unlock repairs. The owning city can invest production over time or buy back the remaining work immediately at the current era's gold rate.

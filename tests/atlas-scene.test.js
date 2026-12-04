@@ -107,3 +107,42 @@ test('a high city roof remains in view and selects its parcel on each side of an
     assert.ok(pick.depth>=roof[2]-1e-4,'select the roof surface at the projected pixel');
   }
 });
+
+test('an owned citrus grove keeps its fruit and its elevated crowns select the resource hex from every direction',()=>{
+  const {cam,model,scene,collect,parcel,id,x,y}=survey();
+  model.board={[id]:{resource:'citrus'}};
+  const neutral=parcel(collect())[0].mesh;
+  model.board={[id]:{owner:0,level:2,resource:'citrus'}};
+  const shown=parcel(collect());
+  assert.equal(shown.length,1,'a discovered deposit takes precedence over a decorative village');
+  assert.equal(shown[0].mesh,neutral);
+  // Read the orange fruit faces from the rendered parcel, independently of the
+  // picker. At this pitch the crowns can project past any side of their hex.
+  const fruit=[],v=neutral.vertices;
+  for(let i=0;i<v.length;i+=27){
+    if(v[i+6]<.99 || v[i+7]>.8 || v[i+8]>.4)continue;
+    fruit.push([x+(v[i]+v[i+9]+v[i+18])/3,y+(v[i+1]+v[i+10]+v[i+19])/3,(v[i+2]+v[i+11]+v[i+20])/3]);
+  }
+  fruit.sort((a,b)=>b[2]-a[2]);
+  assert.ok(fruit.length>0);
+  const samples=[];
+  for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2,-.83]){
+    cam.yaw=yaw;collect();
+    let found;
+    for(const crown of fruit){
+      const screen=cameraProject(cam,...crown),ground=scene.terrainAt(cam,...screen);
+      if(!ground || ground===id)continue;
+      const world=cameraUnproject(cam,...screen),pick=scene.siteAt(cam,...world,ground);
+      assert.equal(pick?.tile,id);
+      assert.ok(pick.depth>=crown[2]-1e-5);
+      found={yaw,world,ground};break;
+    }
+    assert.ok(found,'an orange crown extends above an adjacent parcel at bearing '+yaw);
+    samples.push(found);
+  }
+  model.board={[id]:{resource:'citrus'}};model.showResources=false;
+  for(const {yaw,world,ground} of samples){
+    cam.yaw=yaw;collect();
+    assert.equal(scene.siteAt(cam,...world,ground),null,'undisplayed fruit has no pick target');
+  }
+});

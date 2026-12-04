@@ -2,7 +2,7 @@
 // command UI. Only tiles intersecting the current camera acquire model instances.
 import {cameraGroundBounds} from './map-camera.js';
 import {W,H,ROW,dX,dY,adjacent,idFor,pos,chartHit} from './hex-survey.js';
-import {buildTerrainApron,buildTerrainMesh,pickTerrainTile,terrainHeightAt,terrainSurface} from './terrain-meshes.js';
+import {buildDepositMesh,buildTerrainApron,buildTerrainMesh,pickTerrainTile,terrainHeightAt,terrainSurface} from './terrain-meshes.js';
 import {buildSiteMesh} from './site-meshes.js';
 import {buildUnitMesh} from './unit-meshes.js';
 import {makeMesh} from './scene-mesh.js';
@@ -184,7 +184,8 @@ export function createAtlasScene(model,colorOf) {
     for(const id of campByTile.keys())occupied.add(id);
     if(territories)for(const [id,holding] of Object.entries(model.board)){
       const t=model.byId.get(id);
-      if(t && visible(t) && !t.landmark && holding?.owner!=null && holding.level>0)occupied.add(id);
+      const hasDeposit=model.showResources && holding?.resource;
+      if(t && visible(t) && !t.landmark && !hasDeposit && holding?.owner!=null && holding.level>0)occupied.add(id);
     }
     eras=model.players.map(p=>p?.era?.id||p?.era||eraFor(p?.technologies||[],p?.civics||[]).id);
     crossings=[];mappedLandmarks=new Set();
@@ -216,7 +217,8 @@ export function createAtlasScene(model,colorOf) {
     const resource=isKnown&&!isBuilt&&model.showResources?holding?.resource:null;
     const params={region:model.region?.id||'la',occupied:isBuilt,unknown:!isKnown,resource,shoreMask,outerMask,detail};
     const [x,y]=pos(tile.q,tile.r),light=isKnown&&!isLive?.65:1;
-    const terrain={mesh:buildTerrainMesh(mappedLandmarks.has(tile.id)?{...tile,landmark:null}:tile,params),x,y,z:0,light};
+    const terrainTile=mappedLandmarks.has(tile.id)?{...tile,landmark:null}:tile;
+    const terrain={mesh:buildTerrainMesh(terrainTile,params),x,y,z:0,light};
     let site=isBuilt?model.sites.get(tile.id):null;
     if(!site && campByTile.has(tile.id))site={kind:'camp',item:'camp'};
     if(!site && isBuilt)site={kind:'settlement',item:'village',owner:holding?.owner};
@@ -228,7 +230,10 @@ export function createAtlasScene(model,colorOf) {
     const gridMesh=edging(63,false,!isKnown?'#354953':water(tile)?'#56858a':'#94957a');
     const grid={mesh:gridMesh,x,y,z:0,light};
     const border=frontier?{mesh:edging(frontier,true,colorOf(holding.owner)),x,y,z:0}:null;
-    const entry={terrain,building,grid,border};cells.set(key,entry);return entry;
+    // A raw deposit is already drawn with the ground. Its raised silhouette
+    // needs the same ray test as a roof when it projects over the next hex.
+    const target=building || (resource && {mesh:buildDepositMesh(terrainTile,resource,detail),x,y,z:0,tile:tile.id});
+    const entry={terrain,building,target,grid,border};cells.set(key,entry);return entry;
   }
   return {
     army,contactShadow,
@@ -261,10 +266,11 @@ export function createAtlasScene(model,colorOf) {
           const dx=W/2+(q+shift)*W-camera.cx,depth=dx*sin+dy*cos;
           if(Math.abs(dx*cos-dy*sin)>halfWidth || depth < -halfDepth || depth>farDepth)continue;
           const tile=model.byId.get(idFor(q,r));if(!tile)continue;
-          const {terrain,building,grid,border}=cell(tile,detail,territories);instances.push(terrain);
+          const {terrain,building,target,grid,border}=cell(tile,detail,territories);instances.push(terrain);
           if(showGrid)instances.push(grid);
           if(border)instances.push(border);
-          if(building){instances.push(building);siteHits.push(building);}
+          if(building)instances.push(building);
+          if(target)siteHits.push(target);
         }
       }
       instances.push(...crossings);
