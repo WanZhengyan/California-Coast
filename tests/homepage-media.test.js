@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync} from 'node:fs';
 import test from 'node:test';
+import {NATURAL_WONDERS} from '../docs/natural-wonders.js';
 
 const site = new URL('../docs/', import.meta.url);
 const staticHome = new URL('index.html', site);
@@ -152,6 +153,27 @@ test('each homepage screen opens its full capture and matches the player guide i
         assert.ok(playerGuides[language].includes('](' + detail + ')](' + map + ')'));
         assert.ok(existsSync(new URL(url.replace('turn-orders', 'turn-orders-detail'), site)));
       }
+    }
+  }
+});
+
+test('every campaign card illustrates a landmark from its region and links to that campaign', () => {
+  const regions = [...homepage.matchAll(/<article class="region" data-region="([^"]+)">([\s\S]*?)<\/article>/g)];
+  assert.ok(regions.some(([, region]) => region === 'channel-islands'));
+  for (const [, region, panel] of regions) {
+    const picture = panel.match(/<img\b[^>]+>/)[0];
+    const src = attribute(picture, 'src');
+    const landmark = NATURAL_WONDERS[new URL(src, site).pathname.split('/').pop().replace(/\.webp$/, '')];
+    assert.equal(landmark?.region, region, src);
+    assert.deepEqual(imageSize(readFileSync(new URL(src, site))), [680, 300]);
+    assert.match(attribute(picture, 'data-zh-alt'), /[\u3400-\u9fff]/u);
+    const caption = panel.match(/<figcaption\b([^>]*)>([^<]+)<\/figcaption>/);
+    assert.equal(caption?.[2], landmark.name);
+    assert.ok(attribute(caption[0], 'data-zh'));
+    assert.ok(panel.includes('game.html?setup=solo&amp;region=' + region + '&amp;'));
+    if (region === 'channel-islands') {
+      const mapLink = panel.match(/<a\b[^>]+href="\.\/art\/channel-islands-overview\.webp[^>]*>/)[0];
+      checkLocalizedCaptures([attribute(mapLink, 'href'), attribute(mapLink, 'data-zh-href')]);
     }
   }
 });

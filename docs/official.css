@@ -92,8 +92,8 @@ h2 { font-size: clamp(2.35rem, 4.25vw, 4.1rem); letter-spacing: -.047em; }
 .game-figure { aspect-ratio: 3 / 2; background: #202e32; }
 [data-screen="civics"] .game-figure { background: #302b32; }
 [data-screen="setup"] .game-figure { background: #e6e4da; }
-.game-figure > a, .region figure > a { display: block; height: 100%; }
-.game-figure > a:focus-visible, .region figure > a:focus-visible { outline-offset: -4px; }
+.game-figure > a { display: block; height: 100%; }
+.game-figure > a:focus-visible { outline-offset: -4px; }
 .game-figure img { width: 100%; height: 100%; object-fit: contain; }
 .screen-copy h3 { font-size: clamp(1.85rem, 3vw, 3.05rem); letter-spacing: -.04em; }
 .screen-copy p { margin-top: .7rem; color: #435153; line-height: 1.6; }
@@ -117,8 +117,6 @@ h2 { font-size: clamp(2.35rem, 4.25vw, 4.1rem); letter-spacing: -.047em; }
 .region-switch input:focus-visible + span, .screen-switch input:focus-visible + span { outline: 3px solid #ae620f; outline-offset: 2px; }
 .region figure { aspect-ratio: 2 / 1; background: #526c5c; }
 .region img { width: 100%; height: 100%; object-fit: cover; }
-.region[data-region="channel-islands"] figure { background: #377a83; }
-.region[data-region="channel-islands"] img { object-fit: contain; }
 .region figcaption { position: absolute; left: .7rem; bottom: .7rem; color: #f7efdb; background: #152826eb; padding: .2rem .6rem; font: .95rem/1.5 var(--serif); }
 .region h3 { font-size: clamp(1.9rem, 3.1vw, 3.2rem); letter-spacing: -.045em; }
 .region-copy p { margin-top: .7rem; color: var(--muted); font-size: clamp(1rem, 1.25vw, 1.1rem); }
