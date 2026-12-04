@@ -1,5 +1,5 @@
 // Source values are for Census Bureau geographies. The game board is schematic.
-export const regions = {la:['Los Angeles','洛杉矶'],sf:['San Francisco Bay','旧金山湾'],sd:['San Diego','圣迭戈'],catalina:['Catalina Archipelago','卡塔利娜群岛']};
+export const regions = {la:['Los Angeles','洛杉矶'],sf:['San Francisco Bay','旧金山湾'],sd:['San Diego','圣迭戈'],'channel-islands':['Channel Islands of California','加州海峡群岛'],catalina:['Catalina Archipelago','卡塔利娜群岛']};
 export const counties = [
   {id:'la-county',region:'la',name:['Los Angeles County','洛杉矶县'],pop:10014009,slug:'losangelescountycalifornia',scope:['County of Los Angeles','洛杉矶县全境']},
   {id:'sf-county',region:'sf',name:['San Francisco County','旧金山县'],pop:873965,slug:'sanfranciscocountycalifornia',scope:['City and County of San Francisco. Oakland and the East Bay are outside its boundary.','旧金山市县范围。奥克兰与东湾位于县界外。']},
@@ -37,6 +37,38 @@ export const landArea={
   coronado:7.81,'chula-vista':49.64
 };
 
+// Each island's mainland distance and field note come from its linked NPS profile.
+const islandProfiles=[
+  ['san-miguel','San Miguel Island','圣米格尔岛',26,
+    'At the west end of San Miguel, seals and sea lions gather on the beaches of Point Bennett to breed.',
+    '在圣米格尔岛西端，海豹与海狮聚集在贝内特角的沙滩上繁殖。'],
+  ['santa-rosa','Santa Rosa Island','圣罗莎岛',26.5,
+    'The pines above Bechers Bay belong to one of just two wild Torrey pine populations. The other grows near San Diego.',
+    '比彻斯湾上方的托里松林是仅存的两处野生种群之一。另一处生长在圣迭戈附近。'],
+  ['santa-cruz','Santa Cruz Island','圣克鲁斯岛',20,
+    'Two mountain ranges cross Santa Cruz, the largest of the islands. Diablo Peak is the highest point in the archipelago.',
+    '两列山脉横贯八岛中面积最大的圣克鲁斯岛。岛上的迪亚布洛峰是整个群岛的最高点。'],
+  ['anacapa','Anacapa Island','阿纳卡帕岛',14,
+    'A lighthouse built in 1932 guided ships past Anacapa. Coast Guard families lived on the island until the light was automated.',
+    '1932 年建成的灯塔为经过阿纳卡帕岛的船只导航。灯塔实现自动化前，海岸警卫队员与家人就住在岛上。'],
+  ['santa-barbara','Santa Barbara Island','圣巴巴拉岛',38,
+    'This small island has its own subspecies of horned lark, orange-crowned warbler and house finch.',
+    '角百灵、橙顶虫森莺和家朱雀在这座小岛上各有一个特有亚种。'],
+  ['san-nicolas','San Nicolas Island','圣尼古拉斯岛',61,
+    'San Nicolas lies farther offshore than any of its seven neighbors. The U.S. Navy manages the island.',
+    '圣尼古拉斯岛是八座岛屿中距大陆最远的一座。该岛由美国海军管理。'],
+  ['santa-catalina','Santa Catalina Island','圣卡塔利娜岛',22,
+    'A film crew brought American bison to Catalina. Descendants of those animals still live on the island.',
+    '一支电影摄制组曾将美洲野牛带到卡塔利娜岛。它们的后代至今仍生活在岛上。'],
+  ['san-clemente','San Clemente Island','圣克利门蒂岛',41,
+    'The island bears the name given by Sebastián Vizcaíno, who sighted it on the feast of Saint Clement.',
+    '塞巴斯蒂安·比斯开诺在圣克莱门特纪念日望见此岛，并以这位圣人的名字为岛命名。']
+].map(([slug,en,zh,miles,note,translation])=>({
+  id:'isle-'+slug,region:'channel-islands',island:slug,anchor:en,name:[en,zh],measure:[miles+' miles',miles+' 英里'],
+  date:['Distance from the California mainland','距加州大陆的距离'],context:[note,translation],
+  publisher:['National Park Service','美国国家公园管理局'],url:'https://www.nps.gov/subjects/islandofthebluedolphins/'+slug+'.htm'
+}));
+
 export const landmarks=[
   {id:'orizaba',region:'catalina',anchor:'Mount Orizaba',name:['Mount Orizaba','奥里萨巴山'],
     measure:['2,102 feet','2,102 英尺'],date:['Summit elevation on the Conservancy trail map','保护协会步道图标注的山顶海拔'],
@@ -58,7 +90,8 @@ export const landmarks=[
     date:['Construction period','建造时期'],publisher:['National Park Service','美国国家公园管理局'],url:'https://www.nps.gov/places/fort-point.htm'},
   {id:'lighthouse',region:'sd',anchor:'Cabrillo Point',name:['Old Point Loma Lighthouse','洛马角旧灯塔'],measure:['1855–1891','1855–1891 年'],
     context:['The original light guided ships approaching San Diego. Its campaign anchor is the Cabrillo headland.','这座旧灯塔曾为驶近圣迭戈的船只导航。在战役中对应卡布里约岬角。'],
-    date:['Original light in service','原灯塔服役时期'],publisher:['National Park Service','美国国家公园管理局'],url:'https://www.nps.gov/articles/cabrillo.htm'}
+    date:['Original light in service','原灯塔服役时期'],publisher:['National Park Service','美国国家公园管理局'],url:'https://www.nps.gov/articles/cabrillo.htm'},
+  ...islandProfiles
 ];
 
 export const coastalWorks=[
@@ -82,6 +115,15 @@ export const regionalEconomy={
 };
 
 export const fieldTrips={
+  'channel-islands':{name:['Across the eight Channel Islands','寻访海峡八岛'],stops:[
+    ['isle-san-miguel','Begin at the western end of the northern chain and find Point Bennett.','从北部岛链的西端出发，找到贝内特角。'],
+    ['isle-santa-rosa','Look for the Torrey pine grove inland from Bechers Bay.','在比彻斯湾内陆寻找托里松林。'],
+    ['isle-santa-cruz','Trace the north shore of the largest island to Painted Cave.','沿群岛中最大岛屿的北岸寻找彩绘海蚀洞。'],
+    ['isle-anacapa','Continue east and compare the island’s mainland distance with San Miguel’s.','继续东行，比较此岛和圣米格尔岛各自距大陆多远。'],
+    ['isle-santa-barbara','Cross to the southern group and read about this small island’s birds.','渡海进入南部岛群，了解这座小岛上的鸟类。'],
+    ['isle-san-nicolas','Find the island farthest from the mainland.','找到距大陆最远的岛屿。'],
+    ['isle-santa-catalina','Find Little Harbor on Catalina’s Pacific-facing shore.','在卡塔利娜岛面向太平洋的一侧找到小港湾。'],
+    ['isle-san-clemente','Finish at the southernmost island and learn how it got its name.','在最南端的岛屿结束旅程，了解岛名的由来。']]},
   catalina:{name:['From the island ridge to the far shore','从岛上山脊到海峡对岸'],stops:[
     ['orizaba','Find Santa Catalina’s highest ridge on the trail map.','在步道图上找到圣卡塔利娜岛的最高山脊。'],
     ['little-harbor','Follow the trail down to the Pacific shore.','沿步道下行，到达太平洋岸边。'],

@@ -8,7 +8,7 @@
   "version": "7.4.0",
   "private": true,
   "type": "module",
-  "description": "California Coast is a bilingual turn-based strategy game set along the California coast and in the Catalina Archipelago.",
+  "description": "California Coast is a bilingual turn-based strategy game set along the California coast and among the eight Channel Islands.",
   "engines": {
     "node": ">=22.13.0"
   },

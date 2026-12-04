@@ -118,3 +118,26 @@ test('district inspectors can open every related real place and never provide no
   const body=gazetteerContent(v,'zh-CN',campaign).body;
   assert.match(body,/data-act="gaz-work-coronado-bridge"/);assert.match(body,/data-act="gaz-place-coronado"/);
 });
+
+test('the bilingual archipelago field trip covers all eight islands and only locates charted land',()=>{
+  const region='channel-islands',map=getMap({mapId:region,mapSize:'grand'});
+  const view=newGazetteer(region),campaign={mapId:region,mapSize:'grand',intel:{seat:0,explored:[]}};
+  gazetteerAction(view,'section-trips');gazetteerAction(view,'save-trip');
+  assert.equal(new Set(view.pins).size,8);
+  for(const lang of ['en','zh-CN'])assert.equal(gazetteerContent(view,lang,campaign).body.match(/<li>/g).length,8);
+  for(const id of view.pins){
+    const stop=map.tiles.find(tile=>tile.island===id.slice(5) && tile.terrain==='coast');
+    assert.ok(stop);
+    assert.equal(gazetteerAction(view,'locate-'+id,campaign),null);
+    campaign.intel.explored.push(stop.id);
+    assert.equal(gazetteerAction(view,'locate-'+id,campaign),stop.id);
+    assert.ok(districtProfiles(campaign,stop.id).some(p=>p.id===id));
+    gazetteerAction(view,'site-'+id);
+    const record=gazetteerContent(view,'zh-CN',campaign).body;
+    assert.match(record,/距加州大陆的距离/);
+    assert.ok(record.includes('https://www.nps.gov/subjects/islandofthebluedolphins/'+id.slice(5)+'.htm'));
+  }
+  assert.equal(surveyProgress(campaign).known.length,8);
+  gazetteerAction(view,'section-trips');
+  assert.match(gazetteerContent(view,'zh-CN',campaign).body,/全部地点均已探索/);
+});

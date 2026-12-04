@@ -1,7 +1,13 @@
 import {districtLocality,localGround} from './district-geography.js';
+import {hexDistance} from './hex-distance.js';
 // Inclusive column spans, north to south on the atlas's odd-row hex grid.
 // Disjoint spans on one row represent separate headlands of the same region.
 const footprints = {
+  'channel-islands':[
+    [1,25],[0,27],[0,28],[0,29],[0,30],[0,30],[0,31],[1,31],
+    [1,31],[2,31],[2,31],[3,31],[3,31],[3,31],[3,31],[4,31],
+    [5,31],[6,31],[7,31],[9,31],[11,30],[13,29],[15,28],[17,27]
+  ],
   catalina:[
     [2,13], [1,14], [0,15], [0,16], [0,16], [0,16], [0,16],
     [0,16], [0,16], [1,16], [1,16], [2,15], [4,14]
@@ -45,17 +51,18 @@ export function crossingIndex(crossings) {
   return byTile;
 }
 
-export function campaignChart(source, adjacency, regional) {
+export function campaignChart(source, regional) {
   const tiles = regional ? source.tiles.filter(({q,r}) => {
     const spans = footprints[source.id][r];
     for (let i=0;i<spans.length;i+=2) if (q>=spans[i] && q<=spans[i+1]) return true;
     return false;
   }) : source.tiles;
   const byId = regional ? Object.fromEntries(tiles.map(tile => [tile.id,tile])) : source.byId;
-  const edges = Object.fromEntries(tiles.map(({id}) => [id,adjacency[id].filter(next=>Object.hasOwn(byId,next))]));
+  const edges = Object.fromEntries(tiles.map(({id,q,r}) => [id,neighborCoordinates(q,r)
+    .map(([col,row])=>col+','+row).filter(next=>Object.hasOwn(byId,next))]));
   const crossings=[...(source.crossings || []),...(regional ? source.regionalCrossings || [] : [])];
   return {...source, tiles, byId, crossings, bridgesByTile:crossingIndex(crossings),
-    mapSize:'standard', scaleFactor:1, columns:17, rowsCount:13, terrainAtlas:source.tiles, neighbors:id=>edges[id] || []};
+    mapSize:'standard', scaleFactor:1, columns:source.columns, rowsCount:source.rowsCount, terrainAtlas:source.tiles, neighbors:id=>edges[id] || []};
 }
 
 // Fine hexes fall either on a surveyed center or halfway between two centers.
@@ -90,6 +97,24 @@ function nearestSurveyTile(q,r,source,scale) {
   return nearest[(q+r+Math.floor(q/2))%nearest.length];
 }
 
+// Surveying an island at a finer scale can leave the original ferry point
+// inland. Move its landing to the nearest beach, facing the other island.
+function waterfrontLanding(origin,destination,byId,edges) {
+  const island=byId[origin].island,seen=new Set([origin]);
+  let sites=[origin];
+  while(sites.length){
+    const shore=sites.filter(id=>edges[id].some(next=>byId[next].terrain==='ocean'));
+    if(shore.length)return shore.reduce((best,id)=>hexDistance(id,destination)<hexDistance(best,destination) ? id : best);
+    const nextSites=[];
+    for(const id of sites)for(const next of edges[id]){
+      if(seen.has(next) || byId[next].island!==island)continue;
+      seen.add(next);nextSites.push(next);
+    }
+    sites=nextSites;
+  }
+  return origin;
+}
+
 export function largeCampaignChart(standard,mapSize='large',scale=2) {
   const fineCoordinates=coord=>surveyCoordinates(coord,scale);
   const fineId=id=>fineCoordinates(id.split(',').map(Number)).join(',');
@@ -111,7 +136,7 @@ export function largeCampaignChart(standard,mapSize='large',scale=2) {
     }
     const name=center || parent.terrain==='ocean' ? parent.name :
       district+' · '+(locality||districtDirection(q,r,cx,cy));
-    const tile={id:q+','+r,q,r,terrain:localGround(locality,parent.terrain,scale),name,namedCenter:center,district,locality:locality||null,
+    const tile={id:q+','+r,q,r,...(parent.island && {island:parent.island}),terrain:localGround(locality,parent.terrain,scale),name,namedCenter:center,district,locality:locality||null,
       landmark:center ? parent.landmark : null,capitalFor:center ? parent.capitalFor : null};
     terrainAtlas.push(tile);
     if (standard.byId[parent.id]) { tiles.push(tile); byId[tile.id]=tile; }
@@ -132,6 +157,7 @@ export function largeCampaignChart(standard,mapSize='large',scale=2) {
   })[mapSize];
   const crossings=standard.crossings.map(({largeLandings,...link})=>{
     const [a,b]=landings?.[link.name] || (scale===2 && largeLandings) || [fineId(link.a),fineId(link.b)];
+    if(standard.id==='channel-islands')return {...link,a:waterfrontLanding(a,b,byId,edges),b:waterfrontLanding(b,a,byId,edges)};
     if(landings?.[link.name])for(const id of [a,b]){
       const tile=byId[id];
       if(tile.terrain==='ocean'){tile.terrain='coast';tile.name=link.name+' landing';}

@@ -1,5 +1,9 @@
 # Development notes
 
+## Sailing between the eight Channel Islands
+
+The Large Channel Islands map has 2,536 playable hexes. In a two-governor campaign at seed 410612 (Normal, regional coast), the first 3,100 orders reached round 60. Ships moved 401 times and attacked 81 times. Land units used ferry crossings 21 times. To replay it, choose `channel-islands` and `large`, then apply each governor order. The map tests also check that all eight islands have coastal starts and that fleet scouting reveals the far bank before a land crossing.
+
 ## A fleet campaign in the Catalina Archipelago
 
 Two Normal computer players ran for 60 rounds on the Large Catalina chart at seed 410612. Their fleets made 326 moves and 56 attacks. Land units crossed ferry passages four times. To replay the opening, create the two computer seats with `mapId: 'catalina'`, `mapSize: 'large'`, `waterLayout: 'coast'` and the same seed, then apply each governor order through round 60.

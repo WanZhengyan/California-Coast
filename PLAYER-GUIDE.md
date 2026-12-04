@@ -6,7 +6,9 @@
 
 In a new tutorial, your settler starts in East Los Angeles, five hexes inside the playable map. Every civilization starts at least five hexes from the nearest map edge, including the edges of irregular regions. One Easy computer rival already has a city elsewhere on the Los Angeles map. Found your capital, choose a technology and a civic, and start your first project. When you end your turn, the rival plays automatically. The tutorial has its own save, so you can return to it or keep exploring after the last lesson. If you already played the older solo tutorial, choose **Game menu → Restart tutorial** to start over with the rival.
 
-For a naval campaign, choose **Catalina Archipelago** in solo or room setup. The islands share open sea, and ferries connect specific landings. On the Los Angeles, San Francisco and San Diego maps, choose **Water layout → Large lakes and rivers** for a seeded inland water network. Each game keeps its waterways when you save or reconnect.
+For a naval campaign, choose **Channel Islands of California** in solo or room setup. The chart spans the four northern islands of San Miguel, Santa Rosa, Santa Cruz and Anacapa, and the southern islands of Santa Barbara, San Nicolas, Santa Catalina and San Clemente. Survey the landing across a channel with a ship before sending troops by ferry. On the Los Angeles, San Francisco and San Diego maps, choose **Water layout → Large lakes and rivers** for a seeded inland water network. Each game keeps its waterways when you save or reconnect.
+
+[View all eight islands on the campaign map](./docs/art/channel-islands-overview.webp)
 
 Three decisions will get you through the opening.
 

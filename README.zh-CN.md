@@ -1,6 +1,6 @@
 # ![加州海岸（California Coast）](./media/california-coast-banner.webp)
 
-一款中英双语的回合制 4X 网页游戏。在洛杉矶、旧金山湾、圣迭戈或卡塔利娜群岛选择起点，从一名开拓者起步，建城、探索，靠科研或征服赢下这局。
+一款中英双语的回合制 4X 网页游戏。在洛杉矶、旧金山湾、圣迭戈或加州海峡群岛选择起点，从一名开拓者起步，建城、探索，靠科研或征服赢下这局。
 
 **[开始游戏](https://wanzhengyan.github.io/California-Coast/)** · [新手教程](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [English](./README.md)
 
@@ -16,7 +16,7 @@
 
 跟着开拓者的篷车走进山间，或拉近镜头，看工坊的锯齿形屋顶。点选一格土地，就能查看它的地形和设施。在洛杉矶的山地建起威尔逊山天文台后，同城的研究实验室还能提高它的科研产出。换张地图，也能争建旧金山的缆车动力站，或圣迭戈的洛马角老灯塔。
 
-想打海战，可以去卡塔利娜群岛侦察海峡、争夺渡口。大陆上的三张地图也可以在开局时选择「大湖与河流」，让舰船驶入内陆。[前往卡塔利娜群岛](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo&region=catalina)
+想打海战，可以选择加州海峡群岛。八座岛屿都能登陆，在北部群岛建港后，可以向南侦察通往圣卡塔利娜岛的渡口。大陆上的三张地图也可以在开局时选择「大湖与河流」，让舰船驶入内陆。[前往加州海峡群岛](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo&region=channel-islands)
 
 [中文玩家指南](./PLAYER-GUIDE.zh-CN.md) · [观看科技与市政树演示（MP4）](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough-zh.mp4)
 

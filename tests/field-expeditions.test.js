@@ -202,3 +202,22 @@ test('a normal solo game recruits a scout, funds a notebook, travels, records an
   if(!unit().moves)act({type:'end'});const prior=s.players[0].science;
   field('file',2);assert.equal(s.players[0].science,prior+6);assert.ok(s.players[0].fieldReports.transect);
 });
+
+test('the island shore survey requires two different islands before the sponsor pays',()=>{
+  const region='channel-islands',study='islandPassage';
+  let state=start(region);
+  const {tiles}=getMap(state),home=state.cities[0].tile;
+  const shore=tiles.filter(tile=>tile.terrain==='coast');
+  const first=shore[0],same=shore.find(tile=>tile.id!==first.id && tile.island===first.island);
+  const other=shore.find(tile=>tile.island!==first.island);
+  assert.equal(read(state).open.some(([id])=>id==='islandRidge'),false);
+  state=order(state,'start',study);
+  state=order(travel(state,first.id),'sample',study);
+  assert.throws(()=>order(travel(state,same.id),'sample',study));
+  state=order(travel(state,other.id),'sample',study);
+  const before=state.players[0];
+  state=order(travel(state,home),'file',study);
+  assert.equal(state.players[0].science,before.science+6);
+  assert.equal(state.players[0].capital,before.capital+5);
+  assert.equal(read(start('catalina')).open.some(([id])=>id===study),false);
+});

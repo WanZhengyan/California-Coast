@@ -59,8 +59,31 @@ function surfaceRows(tiles){
 export function geographicSurvey(region,tiles){
   const land=tiles.filter(t=>t.terrain!=='ocean');
   const features=[];
+  if(region.islandLabels){
+    const islands=new Map();
+    for(const tile of land){
+      if(!tile.island)continue;
+      if(!islands.has(tile.island))islands.set(tile.island,[]);
+      islands.get(tile.island).push(tile);
+    }
+    // The text may reach out over a narrow island's surveyed shore, while
+    // its anchor always belongs to a piece of that island the player knows.
+    const rows=surfaceRows(tiles);
+    for(const [island,landTiles] of islands){
+      const id=region.islandLabels[island];
+      if(!id)continue;
+      const home=region.byId[region.anchorId ? region.anchorId(id) : id];
+      if(!home)continue;
+      const [homeX,homeY]=pos(home.q,home.r);
+      const centers=landTiles.map(tile=>{
+        const [x,y]=pos(tile.q,tile.r);
+        return {x,y,distance:Math.hypot(x-homeX,y-homeY)};
+      }).sort((a,b)=>a.distance-b.distance);
+      features.push({kind:'island',name:home.name,rows,centers,homeX,homeY});
+    }
+  }
   for(const [kind,spec] of [['water',region.oceanLabel],['ridge',region.ridgeLabel],['inlet',region.bayLabel]]){
-    if(!spec)continue;
+    if(!spec || (kind==='ridge' && region.islandLabels))continue;
     const [q,r,name]=spec,[homeX,homeY]=pos(q,r);
     const ridge=kind==='ridge',radius=(region.scaleFactor || 1)*W*2.8;
     const candidates=tiles.filter(tile=>{
@@ -88,7 +111,7 @@ function anchorOptions(feature,half,height){
     // Nearby sites get several offsets each. A fleet or shoal symbol can
     // occupy the center while another position on the same water remains clear.
     if(groups.length>=14 && center.distance>groups.at(-1)[0].score+W)break;
-    const offsets=[[0,0],[-W*.45,0],[W*.45,0],[-W/4,0],[W/4,0],[0,-ROW/4],[0,ROW/4],[-W/4,ROW/4],[W/4,-ROW/4]];
+    const offsets=feature.kind==='island'?[[0,0]]:[[0,0],[-W*.45,0],[W*.45,0],[-W/4,0],[W/4,0],[0,-ROW/4],[0,ROW/4],[-W/4,ROW/4],[W/4,-ROW/4]];
     const options=[];
     for(const [dx,dy] of offsets){
       const x=center.x+dx,y=center.y+dy,rect=box(x,y,0);
@@ -113,14 +136,16 @@ export function cartographicFont(point,language,italic=true){
 // selected relief pitch, halo, and breathing room from shore or fog.
 export function geographicLayout(g,survey,scale,pitch,language,yaw=0){
   const size=s=>Math.round(clamp(s/scale,s*.67,s*1.46)*2)/2;
-  const key=[size(16),size(13),pitch,language,yaw].join('|');
+  const islandSize=Math.round(clamp(12/scale,10,52)*2)/2;
+  const key=[size(16),size(13),islandSize,pitch,language,yaw].join('|');
   if(survey.layouts.has(key))return survey.layouts.get(key);
   const names=[];
   g.save();
   for(const feature of survey.features){
     const major=feature.kind==='water',ridge=feature.kind==='ridge';
-    const text=translate(feature.name,language),point=size(major?16:13);
-    const font=cartographicFont(point,language,!ridge);
+    const island=feature.kind==='island';
+    const text=translate(feature.name,language),point=island?islandSize:size(major?16:13);
+    const font=cartographicFont(point,language,!ridge&&!island);
     g.font=font;g.textAlign='center';g.textBaseline='middle';
     const metrics=g.measureText(text);
     const half=Math.max(metrics.width/2,metrics.actualBoundingBoxLeft || 0,metrics.actualBoundingBoxRight || 0)+4;

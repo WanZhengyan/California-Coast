@@ -6,8 +6,18 @@ import {trainingTranslations} from './combat-training.js';
 import {positionTranslations} from './field-position.js';
 import {serviceTranslations} from './unit-service-copy.js';
 import {catalinaCopy} from './catalina.js';
+import {channelIslandsCopy} from './channel-islands.js';
 export const catalog = new Map();
 section(catalinaCopy);
+section(channelIslandsCopy);
+section(`
+Pacific swells reach deep inside Santa Cruz Island. Patches of lichen and algae color the rock at the cave mouth.|海浪深入圣克鲁斯岛的海蚀洞，成片的地衣与藻类在洞口的岩石上留下斑斓色彩。
+Island Torrey pines grow in the fog above Bechers Bay on Santa Rosa Island.|圣罗莎岛的比彻斯湾上方，海雾滋养着坡上的岛生托里松。
+Painted Cave Tide Station|彩绘海蚀洞潮位站
+Measure the sea surge for 3 science and 2 gold per turn.|监测洞口涌浪，每回合获得 3 科研和 2 金币。
+Island Pine Nursery|海岛松树苗圃
+Tend seedlings from the island grove for 2 science and 2 culture per turn.|培育岛生托里松的树苗，每回合获得 2 科研和 2 文化。
+`);
 for(let number=1;number<=8;number++){
   section(`
 Play in seat ${number}|加入 ${number} 号参战席
@@ -429,7 +439,8 @@ Launch a satellite to survey California from orbit. Completing this city project
 Unlocks the Orbital Survey city project for a science victory.|解锁城市项目「轨道勘测计划」，可取得科技胜利。
 Open City production and choose Orbital Survey.|打开城市生产，选择「轨道勘测计划」。
 Research Radio Networks and Motorization to unlock Rocketry.|研究无线电网络和机械化，即可解锁火箭技术。
-Pick a region, map size and water layout. Each combination has its own solo save. Choose a civilization, a victory condition and up to seven opponents. In a multiplayer room, the host chooses the map for everyone.|选择地区、地图大小和水系。每种组合都有独立的单人存档。你可以选择文明、胜利条件和最多七名对手。联机时由房主为所有人选择地图。
+Four-island Catalina save|卡塔利娜四岛存档
+Choose among Los Angeles, San Francisco Bay, San Diego and the eight Channel Islands of California. Each region, map size and water layout has its own solo save. Choose a civilization, a victory condition and up to seven opponents. In a multiplayer room, the host chooses the map for everyone.|可选择洛杉矶、旧金山湾、圣迭戈，或包含八座岛屿的加州海峡群岛。地区、地图大小和水系的每种组合都有独立的单人存档。你可以选择文明、胜利条件和最多七名对手。多人房间的地图由房主选择。
 Your side wins by controlling every original capital or by being the last side with a surviving civilization.|己方控制所有初始首都，或成为唯一仍有文明存续的一方，即可获胜。
 Your team wins when every opposing civilization is eliminated. A rival that loses its capital stays in the game as long as it has another city or a settler.|所有敌方文明被淘汰后，己方队伍即获胜。对手失去首都后，只要还有其他城市或开拓者，就能继续参战。
 Research Radio Networks and Motorization, then Rocketry. In City production, choose Orbital Survey. Finish it in one city to win for your entire side.|先研究无线电网络和机械化，再研究火箭技术。打开城市生产，选择「轨道勘测计划」。在一座城市完成该项目即可为整个阵营赢得胜利。

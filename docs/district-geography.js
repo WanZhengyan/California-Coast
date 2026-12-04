@@ -31,7 +31,7 @@ const survey = {
   }
 };
 export function districtLocality(region,parent,dx,dy) {
-  const sites=survey[region]?.[parent.name];
+  const sites=survey[region==='channel-islands' ? 'catalina' : region]?.[parent.name];
   if(!sites||parent.terrain==='ocean')return null;
   let nearest, distance=Infinity;
   for(const [x,y,name] of sites){

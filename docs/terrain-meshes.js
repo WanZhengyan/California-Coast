@@ -6,6 +6,7 @@ import {sculptDepositGroup} from './deposit-meshes.js';
 
 const bark='#735b42', tau=Math.PI*2;
 const palette={
+  'channel-islands':{plains:'#bbb27e',urban:'#c9bba1',forest:'#8b9c74',hills:'#af9e73',mountains:'#af9b85',coast:'#e4cd97',ocean:'#377d8b',river:'#62999b',lake:'#609a9d'},
   catalina:{plains:'#beb282',urban:'#c6b49f',forest:'#87966c',hills:'#b3a273',mountains:'#b7a28b',coast:'#deca98',ocean:'#397e88',river:'#62999b',lake:'#609a9d'},
   la:{plains:'#b5b57f',urban:'#beafa0',forest:'#829a72',hills:'#b0a77d',mountains:'#c2b197',coast:'#d5c08d',ocean:'#447f89',river:'#5e999b',lake:'#5a9696'},
   sf:{plains:'#a8b789',urban:'#b6b3a5',forest:'#789578',hills:'#a8ae88',mountains:'#b6b4a0',coast:'#d0c69d',ocean:'#497e88',river:'#629a9a',lake:'#629b9d'},

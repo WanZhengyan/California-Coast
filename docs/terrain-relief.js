@@ -13,6 +13,7 @@ const COLORS = {
   ocean:[37,116,139]
 };
 const REGION_STYLE={
+  'channel-islands':{density:.57,pine:.25,height:[8,18],leaf:[[72,109,77],[147,153,91]],colors:{plains:[177,174,121],forest:[116,140,97],hills:[175,159,112],mountains:[175,156,127],coast:[228,205,151],ocean:[42,114,135]}},
   catalina:{density:.50,pine:.14,height:[7,15],leaf:[[81,112,69],[151,154,90]],colors:{plains:[176,174,114],forest:[115,137,85],hills:[177,163,109],mountains:[176,157,124],coast:[223,201,150],ocean:[39,126,142]}},
   la:{density:.82,pine:.30,height:[10,23],leaf:[[51,113,66],[137,157,77]],colors:{}},
   sf:{density:.94,pine:.64,height:[13,26],leaf:[[36,105,70],[104,150,78]],colors:{plains:[137,170,103],forest:[88,140,88],hills:[146,166,108],mountains:[158,167,149],coast:[207,201,153],ocean:[34,112,134]}},

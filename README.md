@@ -1,6 +1,6 @@
 # ![California Coast](./media/california-coast-banner.webp)
 
-A turn-based 4X browser game set along the California coast, from San Francisco Bay to the Catalina Archipelago. Start with a settler, build a coastal empire, and win through science or conquest.
+A turn-based 4X browser game set along the California coast, from San Francisco Bay to the Channel Islands. Start with a settler, build a coastal empire, and win through science or conquest.
 
 **[Play in your browser](https://wanzhengyan.github.io/California-Coast/)** · [Tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [简体中文](./README.zh-CN.md)
 
@@ -19,7 +19,7 @@ A turn-based 4X browser game set along the California coast, from San Francisco 
 
 Follow a settler’s covered wagon into the hills or zoom in on a workshop’s sawtooth roofs. Select the hex to inspect the land and its buildings. In the hills above Los Angeles, a research laboratory can boost the output of Mount Wilson Observatory. Other maps have their own landmarks, from the Cable Car Powerhouse in San Francisco to Old Point Loma Lighthouse in San Diego.
 
-For a naval campaign, open the Catalina Archipelago, scout the channels and secure the ferry landings. On any mainland map, choose **Large lakes and rivers** in setup to give inland cities access to navigable water. [Set up Catalina](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo&region=catalina)
+For a naval campaign, choose the Channel Islands of California. All eight islands are playable. Establish a harbor in the northern chain and scout the ferry landings toward Santa Catalina. On any mainland map, choose **Large lakes and rivers** in setup to give inland cities access to navigable water. [Play the Channel Islands](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo&region=channel-islands)
 
 [Player guide](./PLAYER-GUIDE.md) · [Watch the research walkthrough (MP4)](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough.mp4)
 

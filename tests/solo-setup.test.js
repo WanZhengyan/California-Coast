@@ -912,20 +912,60 @@ test('a room carries the selected water layout through creation, launch and reco
   assert.ok(gallery.waterways.lake.length);
 });
 
-test('Catalina setup keeps the island channels when arriving from a mainland lake preset',async t=>{
+test('mainland and old island setup links reach the eight-island chart with its fixed ocean passages',async()=>{
   const base='https://example.test/California-Coast/game.html';
   const setup=await openPage(base+'?setup=host&region=sf&waterLayout=lakes',new Map());
   assert.match(setup.dialog.innerHTML,/name="waterLayout" value="lakes" checked/);
-  setup.select('mapId','catalina');
+  assert.doesNotMatch(setup.dialog.innerHTML,/name="mapId" value="catalina"/);
+  setup.select('mapId','channel-islands');
   assert.match(setup.dialog.innerHTML,/<strong>Island channels<\/strong>/);
   assert.doesNotMatch(setup.dialog.innerHTML,/name="waterLayout"/);
   assert.equal(setup.location.searchParams.get('waterLayout'),'coast');
   const direct=await openPage(base+'?setup=solo&region=catalina&waterLayout=lakes',new Map());
-  assert.match(direct.dialog.innerHTML,/name="mapId" value="catalina" checked/);
+  assert.match(direct.dialog.innerHTML,/name="mapId" value="channel-islands" checked/);
+  assert.equal(direct.location.searchParams.get('region'),'channel-islands');
   assert.match(direct.dialog.innerHTML,/<strong>Island channels<\/strong>/);
+});
+
+test('both island charts retain their own campaigns when starting and resuming from the expanded setup',async()=>{
+  const base='https://example.test/California-Coast/game.html';
+  const previous=createGame([{name:'Local'},{name:'Rival'}],'catalina',{mapSize:'large',seed:372});
+  const storage=new Map([[SOLO_KEY,JSON.stringify(previous)]]);
+  const page=await openPage(base+'?setup=solo&region=catalina',storage);
+  assert.match(page.dialog.innerHTML,/data-act="load-catalina-large"/);
+  page.select('rivals',0);page.click('start-configured');
+  assert.equal(page.view.state.mapId,'channel-islands');
+  const expanded=JSON.parse(storage.get(SOLO_KEY));
+  assert.equal(JSON.parse(storage.get(soloSlotKey('catalina','large'))).seed,previous.seed);
+  const chooser=await openPage(base+'?setup=solo&region=channel-islands',storage);
+  chooser.click('load-catalina-large');
+  assert.equal(chooser.view.state.mapId,'catalina');
+  assert.equal(chooser.view.session,previous.seed);
+  assert.deepEqual(JSON.parse(storage.get(SOLO_KEY)).board,previous.board);
+  const active=await openPage(base+'#campaign',storage);
+  assert.equal(active.view.state.mapId,'catalina');
+  const latest=await openPage(base+'?setup=solo',storage);
+  latest.click('load-region');
+  assert.equal(latest.view.state.mapId,'channel-islands');
+  assert.equal(latest.view.session,expanded.seed);
+});
+
+test('island rooms preserve their actual chart on launch and seat or spectator reconnect',async t=>{
   const fixture=roomFixture(t);
-  await fixture.call('POST',{op:'create',name:'Host',mapId:'catalina',waterLayout:'lakes'},null,400);
-  const {room}=await fixture.call('POST',{op:'create',name:'Host',mapId:'catalina'},null,201);
-  assert.equal(room.mapId,'catalina');
-  assert.equal(room.waterLayout,'coast');
+  for(const mapId of ['channel-islands','catalina']){
+    await fixture.call('POST',{op:'create',name:'Host',mapId,waterLayout:'lakes'},null,400);
+    const host=await fixture.call('POST',{op:'create',name:'Host',mapId,spectatorSeats:[true,false]},null,201);
+    const code=host.room.code;
+    assert.equal(host.room.mapId,mapId);
+    const guest=await fixture.call('POST',{op:'join',name:'Guest',code});
+    const watcher=await fixture.call('POST',{op:'watch',name:'Viewer',code});
+    await fixture.launch(code,host.token);
+    for(const person of [host,guest,watcher]){
+      const {room}=await fixture.call('GET',{code},person.token);
+      assert.equal(room.mapId,mapId);
+      assert.equal(room.game.mapId,mapId);
+      assert.equal(room.waterLayout,'coast');
+      assert.ok(!room.game.waterways);
+    }
+  }
 });

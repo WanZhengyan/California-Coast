@@ -1,7 +1,9 @@
+import {isIslandMap} from './water-layout.js';
+
 // Legacy dry-map saves used unrestricted fishing range checks and carried no
 // fleet logistics. The archipelago was introduced with modern naval rules.
 export function usesNavalRules(state) {
-  return Boolean(state.waterways) || state.mapId==='catalina';
+  return Boolean(state.waterways) || isIslandMap(state.mapId);
 }
 
 export function waterKind(tile) {

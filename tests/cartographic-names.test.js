@@ -120,3 +120,23 @@ test('upright lettering avoids a tall deposit across map bearings and camera til
     model.showResources=true;
   }
 });
+
+test('the archipelago names each charted island and anchors its name on its own surveyed land',()=>{
+  const map=getMap('channel-islands','large'),g=brush();
+  const islandName=id=>map.byId[map.anchorId(map.islandLabels[id])].name;
+  const known=map.tiles.filter(t=>!t.island || t.island==='santa-rosa');
+  for(const [tiles,count] of [[map.tiles,8],[known,1],[known.filter(t=>!t.island),0]]){
+    const survey=geographicSurvey(map,tiles),seen=new Set(tiles.map(t=>t.id));
+    for(const yaw of [0,.84]){
+      const names=geographicLayout(g,survey,.24,.8,'en',yaw).filter(f=>f.kind==='island');
+      assert.equal(names.length,count);
+      for(const name of names){
+        const p=name.positions[0],cos=Math.cos(yaw),sin=Math.sin(yaw);
+        const tile=map.byId[chartHit(cos*p.x+sin*p.y,-sin*p.x+cos*p.y,id=>seen.has(id))];
+        assert.ok(tile?.island);
+        assert.equal(name.text,islandName(tile.island));
+        assert.ok(surveyedBox(p.rect,id=>seen.has(id),yaw));
+      }
+    }
+  }
+});

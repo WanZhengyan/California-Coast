@@ -18,7 +18,7 @@ test('the preview changes with the water preset and both setup languages describ
   const lakes=mapPicker('sf',false,'large','lakes');
   assert.notEqual(lakes,coast);
   assert.equal(mapPicker('sf',false,'large','lakes'),lakes);
-  for(const [id,selected] of [['sf','lakes'],['catalina','coast']]){
+  for(const [id,selected] of [['sf','lakes'],['channel-islands','coast'],['catalina','coast']]){
     const fields=waterLayoutPicker(id,selected);
     for(const [,text] of fields.matchAll(/<(?:legend|small|strong|span)>([^<]+)<\//g))
       assert.notEqual(translate(text,'zh-CN'),text);

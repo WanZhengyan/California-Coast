@@ -185,3 +185,14 @@ test('a blocked survey center falls back to a local hex and repeated placement p
   placeNaturalWonders(state,map);
   assert.deepEqual(sites(state),[['5,10','ballonaWetlands']]);
 });
+
+test('each Channel Islands wonder stays on its own island at every chart scale',()=>{
+  const islands={paintedCave:'santa-cruz',torreyPinesGrove:'santa-rosa',littleHarbor:'santa-catalina'};
+  for(const mapSize of ['standard','large','grand','epic'])for(const seed of [17,83]){
+    const state=createGame(Array.from({length:8},(_,seat)=>'Seat '+seat),'channel-islands',{seed,mapSize});
+    const map=getMap(state),found=sites(state);
+    assert.deepEqual(Object.fromEntries(found.map(([hex,id])=>[id,map.byId[hex].island])),islands);
+    for(const [hex] of found)assert.ok(!state.units.some(unit=>unit.tile===hex));
+  }
+  assert.deepEqual(sites(createGame(['A','B'],'catalina',{seed:17})).map(([,id])=>id).sort(),['islandSignalPeak','littleHarbor','mountOrizaba']);
+});

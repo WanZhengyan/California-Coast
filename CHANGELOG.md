@@ -2,6 +2,8 @@
 
 ## v7.4.0 — Barracks, navigation and war support
 
+- Channel Islands of California expands the naval campaign to all eight islands. The northern chain adds new shores, ferry landings and two natural wonders. Existing four-island Catalina campaigns keep their geography and progress.
+
 - Units can sleep across turns. A sleeping unit keeps watch and stays out of the orders queue until its owner wakes it or gives it another order.
 - At the edge of the board, scouts and coastal cities can see the surrounding landscape within their sight range. Explored shores stay on the chart after the observer leaves.
 - The Catalina Archipelago adds four islands, ferry landings and three discoverable natural wonders. On the three mainland maps, solo players and room hosts can choose Large lakes and rivers to generate two navigable inland basins.

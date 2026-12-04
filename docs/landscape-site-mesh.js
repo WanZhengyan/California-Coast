@@ -212,6 +212,17 @@ export const improvements = {
   }
 };
 export const naturalPlaces = {
+  paintedCave(m) {
+    pool(m,0,4,17,13,'#599895');
+    stone(m,-12,0,0,8,8,15,'#928274');stone(m,12,0,0,8,8,16,'#746b66');
+    stone(m,.2,-1,12,15,7.5,8,'#918476');
+    stone(m,-2,-7,2,10,4,12,'#4b4d51');
+    for(const [x,y,z] of [[-14,5,8],[10,6,9],[5,3,17]])stone(m,x,y,z,2.4,1.5,1.6,'#c6a467');
+  },
+  torreyPinesGrove(m) {
+    stone(m,2,-2,0,16,8,5,'#a09a6e');
+    torrey(m,-12,4,15);torrey(m,0,-4,23);torrey(m,11,4,18);
+  },
   mountOrizaba(m) {
     m.cone(-6, -2, 0, 17, 16, '#9c9568', 7);
     m.cone(6, 0, 0, 14, 24, '#aea275', 6);
@@ -292,6 +303,19 @@ export const naturalPlaces = {
   }
 };
 export const scenicProjects = {
+  paintedCaveGauge(m) {
+    pool(m,0,4,16,9,'#63a39e');house(m,10,-5,11,8,6,palette.stucco,palette.green,3);
+    walk(m,-14,6,3,9,2,3,4.5,false);
+    m.cylinder(-10,6,1,1.15,13,palette.limestone,6);
+    for(const z of [5,8,11])m.cylinder(-10,6,z,1.2,1.4,'#ac604b',6);
+  },
+  islandPineNursery(m) {
+    for(const y of [-5,3]) {
+      m.box(-5,y,1,19,5,1.3,'#967853');
+      for(const x of [-12,-5,2])torrey(m,x,y,7);
+    }
+    house(m,11,4,10,8,6,palette.stucco,palette.green,3);
+  },
   orizabaSurvey(m) {
     stone(m,-10,-3,0,11,8,9,'#ac9c71');house(m,7,1,14,10,9,palette.stucco,palette.blue,4);
     for(const [x,y] of [[-14,1],[-5,3],[-9,-7]])m.beam([x,y,4],[-10,-2,17],.75,palette.timber,5);
