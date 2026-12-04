@@ -73,7 +73,9 @@ Two world wonders give cities different reasons to compete for a site. The **Cal
 
 ## Reading the 3D map
 
-Use the **3D** angle selector on the map toolbar. **25°** gives you a view closer to overhead for comparing borders and planning a route. Switch to **60°** to see the sides of buildings, the slopes of hills and the shape of a ship's hull. **45°** is the default. The spectator map has the same control. [Watch the four-second camera tilt (MP4)](https://wanzhengyan.github.io/California-Coast/film/coast-in-3d.mp4)
+Tilt the map to see how a road crosses the hills or get a clearer view over a city wall. Hold **Shift** and drag up or down on the map, or drag with the **right mouse button**. On a touchscreen, slide **two fingers** up or down together to tilt. Spread or pinch them to zoom.
+
+Open **3D** on the map toolbar to drag the slider to a specific angle between **15° and 60°**. With the slider focused, use the arrow keys for one-degree adjustments. The shortcuts return you to **25°**, **45°** (the default) or **60°**. You can also tilt the spectator map while it follows the action. [Watch the four-second camera tilt (MP4)](https://wanzhengyan.github.io/California-Coast/film/coast-in-3d.mp4)
 
 A finished site stands on the terrain of its hex. Look for rows of trees in an orchard, stepped rock faces in a quarry or the sawtooth roofs of a workshop. Select the hex to read the names of the site and its terrain. Select a city center for the list of buildings there.
 

@@ -516,3 +516,70 @@ test('three camera angles keep the current focus, compact the troop plate and pr
   }
   h.atlas.restoreCamera(viewed);assert.equal(h.atlas.get3DTilt(),45);
 });
+
+test('right and Shift drags change tilt without selecting, panning or leaving spectator follow',t=>{
+  const changes=[],manual=[];
+  const h=harness(t,{width:640,height:480,pixelRatio:2,cameraOptions:{
+    centerZoom:()=>true,onNavigate:()=>manual.push(true),onTilt:(...args)=>changes.push(args)
+  }});
+  h.atlas.focus('3,3',true);h.flush();
+  const at=h.atlas.cameraView();
+  function point(name,y,extra={}){h.emit(name,{clientX:300,clientY:y,...extra});}
+  point('pointerdown',220,{button:2});point('pointermove',188);
+  point('pointerup',188,{button:2});h.flush();
+  assert.deepEqual(changes,[[53,'drag']]);assert.equal(h.captures.size,0);
+  point('pointerdown',175,{shiftKey:true});point('pointermove',239);point('pointerup',239);h.flush();
+  assert.equal(h.atlas.get3DTilt(),37);
+  const after=h.atlas.cameraView();
+  assert.ok(Math.hypot(at.x-after.x,at.y-after.y)<1e-8);assert.equal(at.zoom,after.zoom);
+  point('pointerdown',220,{button:2});point('pointermove',-2000);point('pointermove',-2100);
+  point('pointermove',-2080);point('pointercancel',-2080);
+  assert.deepEqual(changes.slice(1),[[37,'drag'],[60,'drag'],[55,'drag']]);
+  point('pointerdown',220,{button:0,shiftKey:true});point('lostpointercapture',220);
+  point('pointermove',230);point('pointerup',230);
+  assert.deepEqual(manual,[]);assert.deepEqual(h.selected,[]);
+  h.atlas.restoreCamera({...at,tilt:32});h.atlas.set3DTilt(11);h.atlas.set3DTilt(NaN);h.flush();
+  assert.deepEqual(changes.slice(-2),[[32,'restore'],[15,'control']]);
+  let menuBlocked=false;
+  h.emit('contextmenu',{button:2,preventDefault(){menuBlocked=true;}});assert.equal(menuBlocked,true);
+  menuBlocked=false;h.emit('contextmenu',{button:0,preventDefault(){menuBlocked=true;}});assert.equal(menuBlocked,false);
+  h.click(h.view.x,h.view.y);assert.equal(h.selected.at(-1)[0],'3,3');
+});
+
+test('sliding two fingers tilts only once both move together, and released fingers never select a hex',t=>{
+  const changes=[],manual=[];
+  const h=harness(t,{width:390,height:700,cameraOptions:{
+    onNavigate:()=>manual.push(true),onTilt:(...args)=>changes.push(args)
+  }});
+  h.atlas.focus('3,3',true);h.flush();
+  const start=h.atlas.cameraView();
+  function touch(type,id,x,y){h.emit(type,{pointerType:'touch',pointerId:id,clientX:x,clientY:y});}
+  // Even vertically staggered fingers are delivered one pointermove at a time.
+  touch('pointerdown',1,145,300);touch('pointerdown',2,170,400);
+  const zoomCalls=h.zooms.length;
+  touch('pointermove',1,146,268);
+  assert.equal(h.atlas.get3DTilt(),45);assert.equal(h.zooms.length,zoomCalls);
+  touch('pointermove',2,172,368);touch('pointerup',1,146,268);
+  touch('pointermove',2,190,310);touch('pointerup',2,190,310);h.flush();
+  assert.deepEqual(changes,[[53,'drag']]);assert.equal(h.zooms.length,zoomCalls);
+  const after=h.atlas.cameraView();
+  assert.ok(Math.hypot(start.x-after.x,start.y-after.y)<1e-8);
+  assert.equal(start.zoom,after.zoom);assert.deepEqual(manual,[]);assert.deepEqual(h.selected,[]);
+  assert.equal(h.captures.size,0);
+});
+
+test('a third finger pauses multi-touch and rebases the surviving pair for a fresh drag or pinch',t=>{
+  const h=harness(t,{width:440,height:540});h.flush();
+  function touch(type,id,x,y){h.emit(type,{pointerType:'touch',pointerId:id,clientX:x,clientY:y});}
+  touch('pointerdown',1,90,180);touch('pointerdown',2,190,180);
+  touch('pointermove',1,90,140);touch('pointermove',2,190,140);
+  assert.equal(h.atlas.get3DTilt(),55);
+  touch('pointerdown',3,290,140);
+  touch('pointermove',2,190,190);touch('pointermove',3,290,190);assert.equal(h.atlas.get3DTilt(),55);
+  touch('pointercancel',1,90,140);
+  const before=h.atlas.cameraView();
+  touch('pointermove',2,150,190);touch('pointermove',3,330,190);
+  touch('pointerup',2,150,190);touch('pointerup',3,330,190);h.flush();
+  assert.equal(h.atlas.get3DTilt(),55);assert.ok(h.atlas.cameraView().zoom>before.zoom);
+  assert.equal(h.selected.length,0);assert.equal(h.captures.size,0);
+});

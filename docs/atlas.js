@@ -23,7 +23,7 @@ import {geographicSurvey,geographicLayout,surveyedBox,clearOfMapSymbols,cartogra
 import {createAtlasScene,armySilhouette,armyHit} from './atlas-scene.js';
 import {createMeshRenderer,projectMeshPoint} from './scene-mesh.js';
 import {surroundExtent,perimeterTiles,surroundSurvey,exteriorPath,createSurroundPlate} from './chart-surround.js';
-import {cameraProject,cameraUnproject,centeredCamera,zoomedCamera,pannedCamera,mapFitZoom} from './map-camera.js';
+import {cameraProject,cameraUnproject,centeredCamera,zoomedCamera,pannedCamera,mapFitZoom,minMapTilt,maxMapTilt,normalizeMapTilt} from './map-camera.js';
 /* Illustrated, pointy-top, odd-row-offset California campaign maps. */
 const places = {
   griffith: 'Griffith Observatory', hollywood: 'Hollywood', pier: 'Santa Monica',
@@ -1110,8 +1110,7 @@ export function createAtlas(host, options = {}) {
   let replay=null,returnCamera=null,lastCameraInput=-Infinity,spectatorSpeed=1;
   function manualCamera(){returnCamera=null;lastCameraInput=performance.now();}
   let background=null,boxW=1,boxH=1,base=1,zoom=1,cx=0,cy=0,request=0,resizeFrame=0,tween=0;
-  const limitTilt=value=>Math.max(15,Math.min(60,value));
-  let reliefView=options.reliefView!==false,tilt=limitTilt(Number.isFinite(options.tilt)?options.tilt:45);
+  let reliefView=options.reliefView!==false,tilt=normalizeMapTilt(options.tilt);
   const pitch=()=>reliefView?Math.cos(tilt*Math.PI/180):1;
   const scene=createAtlasScene(model,seat=>factionColor(model,seat));
   let renderer=null;
@@ -1266,7 +1265,13 @@ export function createAtlas(host, options = {}) {
     shadow.addColorStop(0,'#13212700');shadow.addColorStop(1,reliefView?'#15283222':'#15283236');ctx.fillStyle=shadow;ctx.fillRect(0,0,boxW,boxH);
   }
   function schedule(){if(!request&&!disposed)request=requestAnimationFrame(draw);}
-  document.addEventListener('civitas-language',schedule,{signal:input.signal});
+  function updateTiltHelp(){
+    canvas.setAttribute('aria-description',!reliefView?'':getLanguage()==='zh-CN'
+      ? '按住鼠标右键或按住 Shift 键拖动可调整倾角。触屏上用双指一起上下滑动。向上拖动可增大倾角。'
+      : 'Right-drag or hold Shift and drag to tilt. On a touchscreen, slide two fingers up or down together. Drag up for a steeper angle.');
+  }
+  updateTiltHelp();
+  document.addEventListener('civitas-language',()=>{updateTiltHelp();schedule();},{signal:input.signal});
   function clearView(){
     return chartViewport(boxW,boxH,options.viewInsets?.());
   }
@@ -1370,41 +1375,113 @@ export function createAtlas(host, options = {}) {
     tween=requestAnimationFrame(tick);
   }
   function on(name,fn,extra={}){canvas.addEventListener(name,fn,{...extra,signal:input.signal});}
+  function setTilt(degrees,source){
+    if(!Number.isFinite(degrees))return;
+    const next=normalizeMapTilt(degrees);
+    if(next===tilt)return;
+    const view=clearView(),point=toWorld(view.x,view.y),previousZoom=zoom;
+    tilt=next;model.pitch=pitch();cityCamera=null;model.hitUnits=[];
+    base=referenceScale();zoom=clampZoom(zoom);centerAt(...point);schedule();
+    if(zoom!==previousZoom)options.onZoom?.(Math.round(zoom*100));
+    options.onTilt?.(tilt,source);
+  }
+  function beginPair(){
+    const [a,b]=pointers.values(),mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    gesture={kind:'pair',touch:true,mode:reliefView?'pending':'pinch',a,b,mid,startY:mid[1],
+      dist:Math.max(2,Math.hypot(a[0]-b[0],a[1]-b[1])),initialZoom:zoom,initialTilt:tilt};
+  }
+  function dragTilt(y){
+    const target=gesture.initialTilt+(gesture.startY-y)/4;
+    setTilt(target,'drag');
+    // At the end of the range, allow an immediate change of direction.
+    if(target<minMapTilt || target>maxMapTilt){gesture.startY=y;gesture.initialTilt=tilt;}
+  }
+  function updatePair(finishing=false){
+    const [a,b]=pointers.values(),g=gesture;
+    const dxA=a[0]-g.a[0],dyA=a[1]-g.a[1],dxB=b[0]-g.b[0],dyB=b[1]-g.b[1];
+    const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+    const distance=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(g.mode==='pending'){
+      const vertical=Math.abs((dyA+dyB)/2), horizontal=Math.abs((dxA+dxB)/2);
+      const spread=Math.abs(distance-g.dist);
+      const bothMoving=Math.min(Math.hypot(dxA,dyA),Math.hypot(dxB,dyB))>=3;
+      const together=dyA*dyB>0 && Math.abs(dyA-dyB)<=Math.max(6,vertical*.55);
+      if(bothMoving && together && vertical>=6 && vertical>horizontal*1.5 && spread<=Math.max(5,vertical*.35)){
+        g.mode='tilt';
+      }else{
+        // Touch hardware dispatches an event for each finger separately. A
+        // one-sided sample of a parallel slide must not look like a pinch.
+        const now=performance.now();g.firstMove??=now;
+        if(!bothMoving && !finishing && now-g.firstMove<100)return;
+        if(spread<6 && horizontal<6 && !finishing)return;
+        g.mode='pinch';
+        manualCamera();
+      }
+    }
+    if(g.mode==='tilt'){dragTilt(my);return;}
+    setZoom(g.initialZoom*distance/g.dist,...g.mid);
+    if(!options.centerZoom?.()){cx+=(g.mid[0]-mx)/(base*zoom);cy+=(g.mid[1]-my)/(base*zoom*pitch());}
+    g.mid=[mx,my];bound();schedule();
+  }
   on('pointerdown',e=>{
-    if(e.button!==0 && e.pointerType==='mouse')return;
-    manualCamera();cancelAnimationFrame(tween);const xy=local(e);pointers.set(e.pointerId,xy);
-    canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';hoverTile(null);
-    if(pointers.size===1){didDrag=false;gesture={start:xy,center:[cx,cy]};}
-    else if(pointers.size===2){didDrag=true;const [a,b]=[...pointers.values()];gesture={dist:Math.max(2,Math.hypot(a[0]-b[0],a[1]-b[1])),initial:zoom,mid:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
+    const mouse=e.pointerType==='mouse';
+    const tiltDrag=mouse && reliefView && (e.button===2 || (e.button===0 && e.shiftKey));
+    if(mouse && e.button!==0 && !tiltDrag)return;
+    // Don't combine mouse/stylus button gestures with a touch already in progress.
+    if(pointers.size && (e.pointerType!=='touch' || !gesture?.touch))return;
+    const xy=local(e);pointers.set(e.pointerId,xy);cancelAnimationFrame(tween);
+    canvas.setPointerCapture(e.pointerId);hoverTile(null);
+    if(pointers.size===1){
+      didDrag=tiltDrag;
+      gesture=tiltDrag?{kind:'tilt',startY:xy[1],initialTilt:tilt}
+        :{kind:'pan',start:xy,center:[cx,cy],touch:e.pointerType==='touch'};
+      canvas.style.cursor=tiltDrag?'ns-resize':'grabbing';
+    }else{
+      didDrag=true;
+      if(pointers.size===2)beginPair();
+      else gesture={kind:'paused',touch:true};
+    }
   });
   on('pointermove',e=>{
     const xy=local(e);
     if(!pointers.has(e.pointerId)){
+      if(pointers.size)return;
       const {id}=pointerTarget(...xy);if(model.hoverId!==id){hoverTile(id);canvas.style.cursor=id?'pointer':'grab';}return;
     }
     pointers.set(e.pointerId,xy);
-    if(pointers.size===2 && gesture?.dist) {
-      const [a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
-      setZoom(gesture.initial*d/gesture.dist,...gesture.mid);
-      if(!options.centerZoom?.()){cx+=(gesture.mid[0]-mx)/(base*zoom);cy+=(gesture.mid[1]-my)/(base*zoom*pitch());}
-      gesture.mid=[mx,my];bound();schedule();
-    } else if(pointers.size===1 && gesture?.start){
+    if(gesture?.kind==='tilt')dragTilt(xy[1]);
+    else if(gesture?.kind==='pair')updatePair();
+    else if(gesture?.kind==='pan'){
       const dx=xy[0]-gesture.start[0],dy=xy[1]-gesture.start[1];
-      if(Math.hypot(dx,dy)>4 && !gesture.panning){gesture.panning=true;didDrag=true;options.onNavigate?.();}
-      if(didDrag && (gesture.panning || !options.centerZoom?.())){const next=pannedCamera({...camera(),cx:gesture.center[0],cy:gesture.center[1]},dx,dy);cx=next.cx;cy=next.cy;bound();schedule();}
+      if(Math.hypot(dx,dy)>4 && !gesture.panning){
+        gesture.panning=true;didDrag=true;manualCamera();options.onNavigate?.();
+      }
+      if(gesture.panning){
+        const next=pannedCamera({...camera(),cx:gesture.center[0],cy:gesture.center[1]},dx,dy);
+        cx=next.cx;cy=next.cy;bound();schedule();
+      }
     }
   });
-  function finishPointer(e,allowSelect) {
+  function finishPointer(e,allowSelect){
     if(!pointers.has(e.pointerId))return;
+    if(gesture?.kind==='pair' && gesture.mode==='pending' && allowSelect)updatePair(true);
     if(!didDrag && allowSelect && pointers.size===1){
+      manualCamera();
       const {id,unit,city}=pointerTarget(...local(e));
       if(id){model.selectedId=id;schedule();options.onSelect?.(id,unit?.id,city,e.pointerType);if(unit)options.onUnitSelect?.(unit.id,id);}
     }
+    const wasTilting=gesture?.mode==='tilt';
     pointers.delete(e.pointerId);
-    if(pointers.size===1)gesture={start:[...pointers.values()][0],center:[cx,cy]};else if(!pointers.size){gesture=null;canvas.style.cursor='grab';}
+    if(pointers.size===2)beginPair();
+    else if(pointers.size===1){
+      gesture=wasTilting?{kind:'paused',touch:true}
+        :{kind:'pan',start:[...pointers.values()][0],center:[cx,cy],touch:true};
+    }else if(!pointers.size){gesture=null;canvas.style.cursor='grab';}
     if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
   }
   on('pointerup',e=>finishPointer(e,true));on('pointercancel',e=>finishPointer(e,false));
+  on('lostpointercapture',e=>finishPointer(e,false));
+  on('contextmenu',e=>{if(reliefView && e.button===2 && (!e.pointerType || e.pointerType==='mouse'))e.preventDefault();});
   on('pointerleave',()=>hoverTile(null));
   on('wheel',e=>{e.preventDefault();manualCamera();const xy=local(e);cancelAnimationFrame(tween);setZoom(zoom*Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.0019),...xy);},{passive:false});
   on('keydown',e=>{
@@ -1594,7 +1671,7 @@ export function createAtlas(host, options = {}) {
     restoreCamera(view){
       if(!Number.isFinite(view?.zoom) || view.zoom<=0)return;
       cancelAnimationFrame(tween);
-      if(Number.isFinite(view.tilt))api.set3DTilt(view.tilt);
+      setTilt(view.tilt,'restore');
       const area=clearView();
       setZoom(view.zoom,area.x,area.y);
       if(Number.isFinite(view.x) && Number.isFinite(view.y))centerAt(view.x,view.y);
@@ -1604,19 +1681,13 @@ export function createAtlas(host, options = {}) {
       const next=Boolean(show);if(next===reliefView)return;
       manualCamera();cancelAnimationFrame(tween);
       const view=clearView(),point=toWorld(view.x,view.y);
-      reliefView=next;model.pitch=pitch();model.scene=next?scene:null;
+      reliefView=next;model.pitch=pitch();model.scene=next?scene:null;updateTiltHelp();
       forgetBackground();cityCamera=null;model.hitUnits=[];
       base=referenceScale();zoom=clampZoom(zoom);centerAt(...point);
       options.onZoom?.(Math.round(zoom*100));schedule();
     },
     get3DTilt(){return tilt;},
-    set3DTilt(degrees){
-      if(!Number.isFinite(degrees))return;
-      const next=limitTilt(degrees);if(next===tilt)return;
-      const view=clearView(),point=toWorld(view.x,view.y);
-      tilt=next;model.pitch=pitch();cityCamera=null;model.hitUnits=[];
-      base=referenceScale();zoom=clampZoom(zoom);centerAt(...point);schedule();
-    },
+    set3DTilt(degrees){setTilt(degrees,'control');},
     setGrid(show){grid=Boolean(show);schedule();},
     setLabels(show){labels=Boolean(show);schedule();},
     setTerritories(show){territories=Boolean(show);schedule();},
