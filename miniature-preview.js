@@ -3,6 +3,7 @@ import { atlasSites } from './atlas-sites.js';
 import { wildAt } from './barbarians.js';
 import { createMeshRenderer } from './scene-mesh.js';
 import { buildSiteMesh, hasSiteModel } from './site-meshes.js';
+import {unitMapModel} from './embarkation-ui.js';
 import { buildUnitMesh } from './unit-meshes.js';
 
 const defaultColor = '#638caf',
@@ -33,7 +34,7 @@ export function inspectMapModel(state, tile, mapById, unit = null) {
     mapSites.set(state, cached);
   }
   const visible = !cached.fog || cached.fog.visible.has(tile.id);
-  if (unit && visible) return { kind: 'unit', item: unit.type, owner: unit.seat };
+  if (unit && visible) return { kind: 'unit', item: unitMapModel(unit,tile), owner: unit.seat };
   const site = cached.sites.get(tile.id);
   if (site) return site;
   if (!visible) return null;

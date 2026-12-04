@@ -1,3 +1,4 @@
+import {unitMapModel} from './embarkation-ui.js';
 import {unitRank} from './combat-training.js';
 import {attackMode,witnessedMode} from './attack-mode.js';
 import {onMapResolutionChange,standardMapResolution} from './map-resolution.js';
@@ -745,7 +746,7 @@ function unitPoses(model,now) {
   for(const u of data.values()) {
     if(model.fog && !model.fog.visible.has(u.tile))continue;
     const figure=unitFigure(model,u);if(!figure)continue;
-    let xy=figure.anchor;
+    let xy=figure.anchor,poseTile=u.tile;
     let stride=0,strike=0,facing=(u.seat%2===0?1:-1);
     const active=motion.find(e=>e.unit.id===u.id);
     if(active){
@@ -757,6 +758,7 @@ function unitPoses(model,now) {
         const path=active.path.map((id,i)=>i===active.path.length-1?end:unitAnchor(model,id)).filter(Boolean);
         if(path.length>=2){
           const step=f*(path.length-1),j=Math.min(path.length-2,Math.floor(step)),local=step-j;
+          poseTile=active.path[local<.5?j:j+1];
           const p=path[j],next=path[j+1];xy=[p[0]+(next[0]-p[0])*local,p[1]+(next[1]-p[1])*local];
           facing=next[0]>=p[0]?1:-1;stride=f*Math.PI*2.0*(path.length-1)*1.46;
           xy[1]-=Math.abs(Math.sin(stride))*.9;
@@ -777,7 +779,7 @@ function unitPoses(model,now) {
       const hit=motion.find(e=>e.kind==='attack' && (e.defender?.id===u.id || e.garrison?.includes(u.id)));
       if(hit){const f=(now-hit.start)/(hit.end-hit.start);if(f>.43&&f<.67)xy[0]+=Math.sin((f-.43)*62)*3.8*(1-(f-.43)/.24);}
     }
-    paint.push({u,xy,stride,strike,facing,factor:figure.factor,side:figure.side});
+    paint.push({u,modelKind:unitMapModel(u,model.byId.get(poseTile)),xy,stride,strike,facing,factor:figure.factor,side:figure.side});
   }
   paint.sort((a,b)=>(a.xy[0]-b.xy[0])*model.sinYaw+(a.xy[1]-b.xy[1])*model.cosYaw);
   return {paint,effects,paths,faded,active:motion.length>0};
@@ -822,7 +824,7 @@ function spatialUnits(model,poses,now,cam) {
   const instances=[];
   for(const pose of poses.paint) {
     const {u,factor,xy:[x,y],facing,stride}=pose;
-    const step=Math.sin(stride),mesh=scene.army(u.type,pose.color,Math.abs(step)>.33?Math.sign(step):0);
+    const step=Math.sin(stride),mesh=scene.army(pose.modelKind || u.type,pose.color,Math.abs(step)>.33?Math.sign(step):0);
     if(!mesh)continue;
     const defeated=poses.faded.get(u.id);
     const progress=defeated ? Math.max(0,(now-defeated.start)/(defeated.end-defeated.start)) : 0;
@@ -858,7 +860,7 @@ function paintUnits(g,model,scale,now,poses) {
     path.forEach(([x,y],i)=>{const p=elevatedPoint(model,x,y);if(i)g.lineTo(...p);else g.moveTo(...p);});
     g.strokeStyle='#dce7b9aa';g.lineWidth=1.5;g.setLineDash([3,4]);g.stroke();g.restore();
   }
-  for(const {u,xy,stride,strike,facing,factor,side,z,replayOnly,layout} of paint){
+  for(const {u,modelKind,xy,stride,strike,facing,factor,side,z,replayOnly,layout} of paint){
     if(replayOnly)continue;
     const [x,y]=elevatedPoint(model,...xy,z),selected=u.id===model.selectedUnitId,colour=factionColor(model,u.seat);
     g.save();
@@ -869,13 +871,13 @@ function paintUnits(g,model,scale,now,poses) {
       if(selected){
         g.save();g.beginPath();g.ellipse(x,y+1,17.3,6.1,0,0,Math.PI*2);g.lineWidth=2.4;g.strokeStyle='#ffdc87';g.stroke();g.restore();
       }
-      upright(g,x,y,pitch,()=>drawUnitArt(g,u.type,x,y,{color:colour,facing,stride,strike,scale:factor}));
+      upright(g,x,y,pitch,()=>drawUnitArt(g,modelKind || u.type,x,y,{color:colour,facing,stride,strike,scale:factor}));
     }
     const badgeScale=layout?.badgeScale??Math.max(1,Math.min(1.4,1.04/scale));
     const bx=layout?.bx??(x+side*13.2*factor),by=layout?.by??(y-29*factor/pitch);
     const rank=unitRank(model.state,u,UNIT_TYPES[u.type]);
     upright(g,bx,by,pitch,()=>shield(g,bx,by,colour,UNIT_INSIGNIA[u.type]||'U',selected,u.hp,u.maxHp,badgeScale,rank,side));
-    if(!defeated)model.hitUnits.push({id:u.id,tile:u.tile,x,y,layout,width:16*factor,height:40*factor/pitch,shieldBounds:shieldBounds(bx,by,badgeScale,pitch,rank?side:0)});
+    if(!defeated)model.hitUnits.push({id:u.id,tile:u.tile,x,y,layout,width:(modelKind==='troopTransport'||modelKind==='civilTransport'?19:16)*factor,height:40*factor/pitch,shieldBounds:shieldBounds(bx,by,badgeScale,pitch,rank?side:0)});
     g.restore();
   }
   for(const [e,f] of effects)battleFX(g,e,model,f);

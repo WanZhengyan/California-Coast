@@ -1,4 +1,5 @@
 import {buildingWorks} from './operating-buildings.js';
+import {isIslandMap} from './water-layout.js';
 import {trainedAs} from './unit-service.js';
 import {allowsScience,FINAL_SCIENCE_TECH} from './victory-rules.js';
 // Technology IDs are persisted with each civilization. The branch catalog also
@@ -68,7 +69,8 @@ export function nextTechnology(state, seat, threatened, tree) {
     threatened && 'tactics',
     ...(state.victoryMode==='science' ? ['industry','steam','radio','tactics','ballistics','motorization','rocketry'] : []),
     !known.size && opening,
-    ...(fleet ? ['navigation','celestialNavigation','hydrography','shipbuilding'] : []),
+    ...(fleet || isIslandMap(state.mapId) ? ['navigation','celestialNavigation'] : []),
+    ...(fleet ? ['hydrography','shipbuilding'] : []),
     ...(threatened ? ['militaryEngineering'] : []),
     ...(cities.length>=3 && threatened ? ['aerialSurvey'] : []),
     ...(cities.some(c=>buildingWorks(c,'foundry')) ? ['powerDistribution'] : []),

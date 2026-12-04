@@ -362,6 +362,24 @@ function deckGun(m,x,z,length) {
 
 function vessel(m,kind,coat) {
   switch(kind) {
+  case 'troopTransport': case 'civilTransport': {
+    const troops=kind==='troopTransport';
+    hull(m,31.5,13.4,4.3,'#635746',coat);
+    for(const y of [-5.8,5.8])m.box(-1,y,4.2,22,.7,.9,linen);
+    for(const x of [-7,0,7])m.box(x,0,4.26,1.6,9.4,.65,timber);
+    const seats=troops?[[-6,-2],[0,-2],[6,-2],[-4,2.7],[3,2.7]]:[[-5,-2.2],[2,2.7]];
+    for(const [x,y] of seats){
+      m.ellipsoid(x,y,6.5,1.65,1.35,2.2,coat,7,3);
+      m.ellipsoid(x,y,9.4,1.28,1.18,1.45,skin,7,3);
+      m.ellipsoid(x,y,10.25,troops?1.6:1.85,1.55,.83,troops?steel:brass,7,3);
+    }
+    if(!troops)for(const x of [5.8,10]){
+      m.box(x,-1.1,4.3,3.6,4.2,3.5,leather);
+      m.box(x,-1.1,4.4,.65,4.4,3.5,linen);
+    }
+    pole(m,-10,0,4.3,17.4,coat);
+    break;
+  }
   case 'workboat':
     hull(m,22.5,8,3.5,timber,coat);
     for(const x of [-4,4])m.box(x,0,3.5,1.35,6.25,.7,timber);
@@ -444,7 +462,7 @@ const models={
   settler:coveredWagon,scout:infantry,builder:infantry,melee:infantry,ranged:infantry,cavalry:horse,
   riflemen:infantry,artillery:fieldArtillery,armor:(m,c)=>tank(m,c,false),tankDestroyer:(m,c)=>tank(m,c,true),
   crossbow:infantry,sappers:infantry,signals:infantry,skirmisher:infantry,pikes:infantry,
-  workboat:vessel,cutter:vessel,frigate:vessel,ironclad:vessel,corvette:vessel,destroyer:vessel,
+  troopTransport:vessel,civilTransport:vessel,workboat:vessel,cutter:vessel,frigate:vessel,ironclad:vessel,corvette:vessel,destroyer:vessel,
   lookout:infantry,raider:infantry,camp:encampment
 };
 

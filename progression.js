@@ -79,7 +79,7 @@ const stagedTechs=stagedTree({
   militaryEngineering:{name:'Military Engineering',era:'frontier',requires:['tactics'],cost:12,
     description:'Unlocks Barracks and Crossbow Companies. Barracks train combat units 25% faster.'},
   celestialNavigation:{name:'Celestial Navigation',era:'frontier',requires:['navigation'],cost:13,
-    description:'Ships and fishing crews can see three hexes away, including vessels already in service.'},
+    description:'Soldiers and civilians can embark from shore onto open sea. Ships and fishing crews can see three hexes away.'},
   shipbuilding:{name:'Naval Architecture',era:'industrial',requires:['steam','celestialNavigation'],cost:16,
     description:'Allows a city with a shipyard to train Coastal Corvettes for fast attacks on enemy ships.'},
   powerDistribution:{name:'Regional Power Grids',era:'industrial',requires:['electricity'],cost:16,
