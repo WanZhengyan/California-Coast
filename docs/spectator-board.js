@@ -1,3 +1,4 @@
+import {createFullscreenControl} from './fullscreen-control.js';
 import {createMapTiltControl,preferredMapTilt} from './map-tilt-control.js';
 import {unitRank,rankLabel} from './combat-training.js';
 import {onMapResolutionChange,setStandardMapResolution,standardMapResolution} from './map-resolution.js';
@@ -208,7 +209,9 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   title.setAttribute('aria-live','polite');
   const language=button('watch-button','',()=>setLanguage(getLanguage()==='en'?'zh-CN':'en'));
   const controls=button('watch-button','',openRoom);
-  header.append(identity,turn,language,controls);
+  const fullscreen=createFullscreenControl('watch-fullscreen');
+  fullscreen.element.classList.add('watch-button');
+  header.append(identity,turn,language,fullscreen.element,controls);
   const roster=make('nav','watch-roster');
   const map=make('div','watch-map');
   const notice=make('aside','watch-notice'), noticeMeta=make('small'), noticeTitle=make('strong'), noticeDetail=make('span');
@@ -461,7 +464,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   }
   function leave(){
     if(!last)return;
-    rememberCamera();tiltControl.close();
+    rememberCamera();tiltControl.close();fullscreen.leave();
     root.hidden=true;document.body.classList.remove('watching-game');atlas?.destroy();atlas=null;
     clearTimeout(holdTimer);playback.clear();last=null;selected=null;following=true;featured=null;featureTile=null;notice.hidden=true;
     actionTile=null;controlsKey='';logKey='';signature='';chronicle.open=false;receivedAt=0;resumeOnSnapshot=false;liveSpeed=1;

@@ -73,6 +73,8 @@ Two world wonders give cities different reasons to compete for a site. The **Cal
 
 ## Reading the 3D map
 
+Select the four-corner **Enter fullscreen** button beside the game menu, or beside **Room** when spectating. Select it again or press **Esc** to return. On devices that offer **Expand map**, the button folds away the side panels to give the map more room.
+
 Tilt the map to see how a road crosses the hills or get a clearer view over a city wall. Hold **Shift** and drag up or down on the map, or drag with the **right mouse button**. On a touchscreen, slide **two fingers** up or down together to tilt. Spread or pinch them to zoom.
 
 Open **3D** on the map toolbar to drag the slider to a specific angle between **15° and 60°**. With the slider focused, use the arrow keys for one-degree adjustments. The shortcuts return you to **25°**, **45°** (the default) or **60°**. You can also tilt the spectator map while it follows the action. [Watch the four-second camera tilt (MP4)](https://wanzhengyan.github.io/California-Coast/film/coast-in-3d.mp4)

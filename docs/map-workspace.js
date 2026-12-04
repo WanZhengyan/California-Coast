@@ -11,7 +11,7 @@ function node(tag, className, value) {
 
 function applyPanels() {
   for (const [key, {panel, trigger, pinned}] of panels) {
-    const fixed=pinned && !compactScreen.matches;
+    const fixed=pinned && !overlayDrawers();
     const open=fixed || current===key;
     panel.hidden=!open;
     trigger.hidden=fixed;
@@ -38,12 +38,16 @@ export function compactMap() {
   return Boolean(compactScreen?.matches);
 }
 
+function overlayDrawers() {
+  return compactMap() || document.documentElement.classList.contains('game-map-expanded');
+}
+
 export function displayMapOnMobile() {
-  if (compactScreen?.matches) closeMapPanel();
+  if (overlayDrawers()) closeMapPanel();
 }
 
 export function inspectMapOnMobile() {
-  if (compactScreen?.matches) showMapPanel('command');
+  if (overlayDrawers()) showMapPanel('command');
 }
 
 export function mountMapWorkspace() {
@@ -91,7 +95,9 @@ export function mountMapWorkspace() {
   panels.get('command').trigger.before(reports);
   reports.addEventListener('click',()=>closeMapPanel());
   app.querySelector('.chronicle').hidden=true;
-  compactScreen.addEventListener('change',()=>{current='';applyPanels();});
+  function resetDrawers(){current='';applyPanels();}
+  compactScreen.addEventListener('change',resetDrawers);
+  document.addEventListener('coast-map-layout',resetDrawers);
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && current && !document.querySelector('dialog[open]'))closeMapPanel(true);
   });
@@ -112,8 +118,8 @@ export function chartViewInsets() {
   // so opening the orders sheet never causes a spontaneous camera movement.
   const placement=document.querySelector('#production-modal[open]') || app.querySelector('.work-sitebar:not([hidden])');
   const left=placement ? bounds(placement).right-viewport.left+6 :
-    compactScreen.matches ? 0 : bounds(panels.get('plan').panel).right-viewport.left;
-  const right=compactScreen.matches ? 0 : viewport.right-bounds(panels.get('command').panel).left;
+    overlayDrawers() ? 0 : bounds(panels.get('plan').panel).right-viewport.left;
+  const right=overlayDrawers() ? 0 : viewport.right-bounds(panels.get('command').panel).left;
   const top=bounds(app.querySelector('.map-heading')).bottom-viewport.top+4;
   const bottom=viewport.bottom-bounds(dock).top+8;
   return {left,right,top,bottom};

@@ -2,6 +2,7 @@
 
 ## v7.4.0 — Barracks, navigation and war support
 
+- The game and spectator map have a fullscreen control. The homepage, game and credits share a gold palm-and-coast tab icon.
 - The campaign map now draws terrain, units, buildings, improvements and wonders as lit 3D models. Settlers travel with covered wagons, cavalry ride horses and ships have hulls, rigs and superstructures.
 - Players and spectators can drag the map to adjust its tilt between 15° and 60°. The 3D toolbar includes a slider and shortcuts for 25°, 45° and 60°. The device remembers the chosen angle.
 - The game is now called **California Coast** in English and **加州海岸** in Chinese.

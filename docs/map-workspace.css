@@ -384,3 +384,42 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
     scrollbar-width:thin;
   }
 }
+
+/* Both game views keep the display switch in their header and share its state. */
+.game-display-toggle {
+  box-sizing:border-box;display:inline-grid;place-items:center;flex:none;
+  width:36px;height:36px;min-width:0;padding:0;
+  color:#e8d3a8;border:1px solid #68736d;border-radius:5px;background:#263438;cursor:pointer;
+}
+.game-display-toggle svg {width:19px;height:19px;pointer-events:none}
+.game-display-toggle:hover,.game-display-toggle[aria-pressed=true] {background:#40534b;color:#ffe5b4}
+.game-display-toggle:focus-visible {outline:2px solid #f1d398;outline-offset:2px}
+.game-display-toggle[aria-pressed=false] .exit-display,.game-display-toggle[aria-pressed=true] .enter-display {display:none}
+.map-workspace .masthead .nav-inner {padding-left:max(var(--gutter),env(safe-area-inset-left));padding-right:max(var(--gutter),env(safe-area-inset-right))}
+@media(max-width:600px) {
+  .map-workspace .game-display-toggle {width:32px;height:32px}
+}
+
+/* Browsers with no document fullscreen can still dedicate more space to the map.
+   The existing dock opens either side panel, including its usual commands. */
+.game-map-expanded .map-workspace .drawer-plan>.drawer-close,
+.game-map-expanded .map-workspace .drawer-command>.drawer-close {display:grid}
+.game-map-expanded .map-workspace .drawer-plan .campaign-name,
+.game-map-expanded .map-workspace .drawer-command .panel-head {padding-right:34px}
+@media(min-width:821px) and (min-height:511px) {
+  .game-map-expanded .map-workspace .map-dock {left:max(var(--gutter),env(safe-area-inset-left));transform:none}
+  .game-map-expanded .map-workspace .chart-coordinate {bottom:68px}
+  .game-map-expanded .map-workspace .atlas-north {bottom:94px}
+}
+@media(max-width:600px) {
+  .game-map-expanded body:not(.on-title) .map-workspace {--top:48px}
+  .game-map-expanded .map-workspace .masthead .nav-inner {display:flex;gap:4px}
+  .game-map-expanded .map-workspace .brand-mark {display:block;width:21px;height:26px}
+  .game-map-expanded .map-workspace .brand>div {display:none}
+  .game-map-expanded .map-workspace .masthead .resources {
+    flex:1;align-items:center;display:flex;align-self:stretch;border:0;width:auto;overscroll-behavior-x:contain;
+  }
+  .game-map-expanded .map-workspace .masthead .resources .resource {flex:none;min-height:40px;padding-inline:5px}
+  .game-map-expanded .map-workspace .masthead .resources .resource-label {font-size:10px;line-height:1}
+  .game-map-expanded .map-workspace .masthead .resources .resource-value {flex-direction:row;align-items:baseline;gap:3px}
+}

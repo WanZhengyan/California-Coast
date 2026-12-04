@@ -1,3 +1,4 @@
+import {createFullscreenControl} from './fullscreen-control.js';
 import {createMapTiltControl,preferredMapTilt} from './map-tilt-control.js';
 import {onMapResolutionChange,setStandardMapResolution,standardMapResolution} from './map-resolution.js';
 import {tileEconomyRows,tileEconomyMarkup,siteItemNames,offlineInstallationRows} from './tile-economy-ui.js';
@@ -1132,10 +1133,11 @@ function locateTutorialOrder(lesson){
     displayMapOnMobile();el("atlas").querySelector("canvas")?.focus({preventScroll:true});
   }
 }
-let turnResults,spectatorBoard;
+let turnResults,spectatorBoard,playerFullscreen;
 let expansionForecasts = new Map();
 function paint(next){
   if(next.spectating){
+    playerFullscreen.leave();
     captureDecision.leave();
     economicHud(el('economy-total'),null,getLanguage());
     paintDiplomacy(next,null);
@@ -1152,6 +1154,7 @@ function paint(next){
   const key=regionKey+':'+mode+':'+(room?.code||next.session||'')+':'+seat;
   const focusOpening=key!==matchKey||!selectedTile||(state.round===1&&!explored.has(selectedTile));
   if(key!==matchKey){
+    if(matchKey)playerFullscreen.leave();
     if(productionCity!=null)closeProduction();
     for(const track of Object.keys(councilGoals)){councilGoals[track]="";delete councilViews[track];delete routeOrigins[track];}
   }
@@ -1374,6 +1377,8 @@ function nextReady(){
 function showRoster(type){activeRoster=type;roster()}
 function toggleLayers(open){el("layers-menu").hidden=!open;el("layers").setAttribute("aria-expanded",String(open))}
 function mount(){
+  playerFullscreen=createFullscreenControl('game-fullscreen');
+  document.querySelector('.head-actions .menu').before(playerFullscreen.element);
   spectatorBoard=mountSpectatorBoard(el('spectator-board'),()=>Game.open('multiplayer'),Game.setWatchSpeed);
   const tiltControl=createMapTiltControl('map-tilt',angle=>atlas.set3DTilt(angle));
   atlas=createAtlas(el("atlas"),{tilt:preferredMapTilt(),onTilt:tiltControl.sync,viewInsets:chartViewInsets,onSelect:onMapSelect,onHover:updateHint,onZoom:percent=>text("map-zoom",Math.round(percent)+"%")});
