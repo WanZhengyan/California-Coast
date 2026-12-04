@@ -6,6 +6,8 @@
 
 [![旧金山半岛上分布着火炮和工坊。金门大桥的红色桥塔立在海峡中，一侧是港口起重机，另一侧是林木覆盖的马林山丘。](./docs/art/coast-in-3d-zh.webp)](./docs/art/coast-in-3d-zh.webp)
 
+让巡逻舰沿浅水航行，陆军也能沿同一片河岸推进。组队时，只要队友还在行动，你就能重新打开自己的回合，和队友一起安排登陆。[查看本次玩法更新](https://wanzhengyan.github.io/California-Coast/#whats-new)
+
 ## 选一种玩法
 
 - **单人战役。** 新手教程从东洛杉矶开始，地图上有一名简单难度的电脑对手。自由开局可以自己选地图，与最多七名电脑对手交锋。[开始单人游戏](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo)

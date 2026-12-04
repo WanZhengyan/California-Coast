@@ -59,6 +59,11 @@ test('the homepage, campaign setup and project READMEs identify the same release
   }
   assert.ok(homepage.includes('aria-label="Release notes for ' + release + '"'));
   assert.ok(homepage.includes('data-zh-label="查看 ' + release + ' 版本更新"'));
+  assert.match(homepage, /class="version-link" href="#whats-new"/);
+  const highlights = homepage.match(/<section id="whats-new"[^>]*>([\s\S]*?)<\/section>/)[1];
+  assert.ok(highlights.includes(release));
+  assert.ok(highlights.includes('/blob/main/CHANGELOG.md'));
+  for (const readme of readmes) assert.ok(readme.includes(gameHome + '#whats-new'));
   for (const readme of readmes) assert.ok(readme.includes('[' + release + ' '));
   assert.ok(notes.match(/^## .+$/m)[0].startsWith('## ' + release + ' '));
 });
