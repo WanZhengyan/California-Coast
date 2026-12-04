@@ -3,6 +3,18 @@ import {seededRandom,shuffled} from './opening.js';
 // Each candidate is in the named feature's local valley, shore or headland.
 // Locations enter the campaign board at setup, never the public map template.
 export const NATURAL_WONDERS = {
+  mountOrizaba:{
+    region:'catalina',name:'Mount Orizaba',bonus:[0,1,1],effect:'Each adjacent worked district gains 1 production and 1 science.',
+    description:'A dry spine of chaparral rises above the coves of Santa Catalina Island.'
+  },
+  islandSignalPeak:{
+    region:'catalina',name:'Signal Peak',bonus:[0,0,2],effect:'Each adjacent worked district gains 2 science.',
+    description:'Grassland crowns the sea cliffs at the summit of Santa Barbara Island.'
+  },
+  littleHarbor:{
+    region:'catalina',name:'Little Harbor',bonus:[1,0,1],effect:'Each adjacent worked district gains 1 food and 1 science.',
+    description:'Twin coves open onto the Pacific shore of Santa Catalina, sheltered by rocky headlands.'
+  },
   laBrea: {
     region:'la', name:'La Brea Tar Pits',
     bonus:[0,0,2], effect:'Each adjacent worked district gains 2 science.',
@@ -51,6 +63,9 @@ export const NATURAL_WONDERS = {
 };
 
 const candidateSites={
+  mountOrizaba:['12,5','11,4','12,4','13,5'],
+  islandSignalPeak:['5,3','4,2','5,2','4,3'],
+  littleHarbor:['10,5','9,5','8,4','11,6'],
   laBrea:['9,6','9,7','10,6','8,7'],
   topanga:['2,3','3,4','2,4','2,2'],
   mountTam:['3,1','4,2','4,0','3,0'],
@@ -63,6 +78,7 @@ const candidateSites={
 };
 
 const siteTerrain={
+  mountOrizaba:['mountains','hills'],islandSignalPeak:['hills','plains'],littleHarbor:['coast'],
   ballonaWetlands:['coast','plains'],
   muirWoods:['forest','hills'],
   missionGorge:['hills','forest']

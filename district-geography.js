@@ -11,6 +11,9 @@ const survey = {
       [-.43,-.26,'Westwood Hills'],[-.17,-.38,'UCLA Hill'],[.27,-.34,'UCLA North Campus'],
       [.23,.05,'UCLA South Campus'],[-.06,.33,'Westwood Village'],[.43,.29,'Wilshire Corridor']
     ]
+  }, catalina:{
+    'Avalon':[[.24,-.2,'Avalon Bay'],[-.3,-.28,'Descanso Beach'],[-.24,.32,'Avalon Canyon']],
+    'Two Harbors':[[.18,-.32,'Isthmus Cove'],[-.28,.2,'Banning House']]
   }, sf:{
     'San Francisco':[[.17,-.35,'Ferry Building'],[-.30,-.20,'Chinatown'],[.29,.12,'Embarcadero'],[-.15,.33,'South of Market']],
     'Golden Gate Park':[[-.39,-.13,'Spreckels Lake'],[-.05,.18,'Blue Heron Lake'],[.27,.03,'Music Concourse'],[.43,.19,'Conservatory of Flowers']],

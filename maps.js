@@ -1,5 +1,7 @@
 // Fixed scenario geometry is shared by the renderer, solo rules and room server.
 // The grids are schematic. Each initial entry is [capital, settler, militia].
+import {CATALINA} from './catalina.js';
+
 export const LOS_ANGELES = {
   id: 'la', name: 'The Los Angeles Basin', shortName: 'Los Angeles',
   coordinates: '34°03′ N   118°15′ W',
@@ -119,7 +121,7 @@ function chart(config) {
   return {...config, tiles, byId:Object.fromEntries(tiles.map(tile=>[tile.id,tile]))};
 }
 
-export const regionalMaps = {sf:chart(BAY_AREA),sd:chart(SAN_DIEGO)};
+export const regionalMaps = {sf:chart(BAY_AREA),sd:chart(SAN_DIEGO),catalina:chart(CATALINA)};
 export const CAMPAIGN_MAPS = [LOS_ANGELES, ...Object.values(regionalMaps)];
 export function validMapId(id) { return CAMPAIGN_MAPS.some(map=>map.id===id); }
 export const MAP_SCALES=Object.freeze({standard:1,large:2,grand:3,epic:4});

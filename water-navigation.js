@@ -1,3 +1,9 @@
+// Legacy dry-map saves used unrestricted fishing range checks and carried no
+// fleet logistics. The archipelago was introduced with modern naval rules.
+export function usesNavalRules(state) {
+  return Boolean(state.waterways) || state.mapId==='catalina';
+}
+
 export function waterKind(tile) {
   if (tile?.terrain!=='ocean') return null;
   return tile.waterway==='river' || tile.waterway==='lake' ? tile.waterway : 'sea';

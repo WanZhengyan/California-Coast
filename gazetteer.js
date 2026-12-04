@@ -122,7 +122,9 @@ function profile(view,lang,campaign) {
   const place=current.find(p=>p.id===view.place) || current[0];
   const list=current.map(p=>choice('place-'+p.id,tr(p.name,lang),p===place)).join('');
   const tabs=Object.entries(regions).map(([key,names])=>choice('region-'+key,tr(names,lang),key===view.region)).join('');
-  return '<div class="gaz-switch" role="group" aria-label="'+tr(['Region','地区'],lang)+'" >'+tabs+'</div><div class="gaz-places" role="group" aria-label="'+tr(['County or city','县或城市'],lang)+'">'+list+'</div>'+
+  const regionTabs='<div class="gaz-switch" role="group" aria-label="'+tr(['Region','地区'],lang)+'" >'+tabs+'</div>';
+  if(!place)return regionTabs+sites(view,lang,campaign,true);
+  return regionTabs+'<div class="gaz-places" role="group" aria-label="'+tr(['County or city','县或城市'],lang)+'">'+list+'</div>'+
     '<article class="gaz-place"><h3>'+esc(tr(place.name,lang))+'</h3><p>'+esc(tr(place.scope,lang))+'</p>'+
     '<dl class="gaz-facts">'+fact(tr(['Residents · 1 April 2020','常住人口 · 2020 年 4 月 1 日'],lang),number(place.pop,lang))+fact(tr(['Residents · 1 April 2010','常住人口 · 2010 年 4 月 1 日'],lang),number(census2010[place.id],lang))+fact(tr(['Change over the decade','十年净变化'],lang),number(place.pop-census2010[place.id],lang))+
     fact(tr(['Land area · 2020','土地面积 · 2020 年'],lang),number(area(place,view.unit),lang)+' '+areaUnit(view.unit,lang))+'</dl>'+
@@ -189,9 +191,10 @@ function coast(view,lang,campaign) {
     (previous?'<p>'+tr(['Years after the preceding project','距上一个工程的年数'],lang)+' · '+(p.year-previous.year)+'</p>':'')+
     link(p.url,tr(p.publisher,lang))+pinControl(view,p,lang)+mapControl(p,lang,campaign)+'</article>';
 }
-function sites(view,lang,campaign) {
-  const selected=landmarks.find(p=>p.id===view.site) || landmarks.find(p=>p.region===view.region);
-  const list=landmarks.map(p=>choice('site-'+p.id,tr(p.name,lang),p===selected)).join('');
+function sites(view,lang,campaign,regionOnly=false) {
+  const entries=regionOnly?landmarks.filter(p=>p.region===view.region):landmarks;
+  const selected=entries.find(p=>p.id===view.site) || entries.find(p=>p.region===view.region);
+  const list=entries.map(p=>choice('site-'+p.id,tr(p.name,lang),p===selected)).join('');
   return '<div class="gaz-places">'+list+'</div><article class="gaz-place"><h3>'+esc(tr(selected.name,lang))+
     '</h3><p>'+esc(tr(regions[selected.region],lang))+'</p><dl class="gaz-facts">'+
     fact(tr(selected.date,lang),tr(selected.measure,lang))+'</dl><p>'+esc(tr(selected.context,lang))+'</p>'+

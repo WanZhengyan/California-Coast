@@ -6,6 +6,7 @@ import {sculptDepositGroup} from './deposit-meshes.js';
 
 const bark='#735b42', tau=Math.PI*2;
 const palette={
+  catalina:{plains:'#beb282',urban:'#c6b49f',forest:'#87966c',hills:'#b3a273',mountains:'#b7a28b',coast:'#deca98',ocean:'#397e88',river:'#62999b',lake:'#609a9d'},
   la:{plains:'#b5b57f',urban:'#beafa0',forest:'#829a72',hills:'#b0a77d',mountains:'#c2b197',coast:'#d5c08d',ocean:'#447f89',river:'#5e999b',lake:'#5a9696'},
   sf:{plains:'#a8b789',urban:'#b6b3a5',forest:'#789578',hills:'#a8ae88',mountains:'#b6b4a0',coast:'#d0c69d',ocean:'#497e88',river:'#629a9a',lake:'#629b9d'},
   sd:{plains:'#c6b881',urban:'#c8b39d',forest:'#99a675',hills:'#c0ac7e',mountains:'#c8b198',coast:'#e2c994',ocean:'#42858d',river:'#649da0',lake:'#60a0a1'}
@@ -291,59 +292,10 @@ function sculptTerrain(tile,options){
   return m.finish();
 }
 
-// A finite, solid survey base runs below the playable coastline. Only the
-// already-sanitized perimeter survey supplies its material gradient.
-const apronSwatches={
-  ocean:[77,119,129],river:[91,135,141],lake:[91,135,141],coast:[170,166,132],
-  forest:[116,140,118],plains:[152,159,128],urban:[149,153,137],
-  hills:[151,147,125],mountains:[160,152,138]
-};
-const mistSwatch=[76,95,103];
-function apronColor(samples,x,y,gain){
-  const closest=[];
-  for(const sample of samples){
-    const dx=x-sample.point[0],dy=y-sample.point[1],d=dx*dx+dy*dy;
-    if(closest.length===3 && d>=closest[2].d)continue;
-    let index=closest.findIndex(p=>d<p.d);if(index<0)index=closest.length;
-    closest.splice(index,0,{d,color:apronSwatches[sample.terrain]||mistSwatch});
-    if(closest.length>3)closest.pop();
-  }
-  if(!closest.length)return '#4c5f67';
-  const rgb=[0,0,0];let total=0;
-  for(const p of closest){
-    const w=1/(p.d+500);total+=w*w;
-    for(let i=0;i<3;i++)rgb[i]+=w*w*p.color[i];
-  }
-  return '#'+rgb.map(c=>Math.min(255,Math.round(c*gain/total)).toString(16).padStart(2,'0')).join('');
-}
-export function buildTerrainApron(rect,samples=[]){
-  const mesh=makeMesh(),width=rect.right-rect.left,height=rect.bottom-rect.top;
-  if(!(width>0 && height>0))return mesh.finish();
-  const cols=Math.max(2,Math.min(40,Math.ceil(width/125))),rows=Math.max(2,Math.min(40,Math.ceil(height/125)));
-  const column=width/cols,row=height/rows;
-  function vertex(i,j){
-    const edge=i===0||j===0||i===cols||j===rows;
-    return [rect.left+i*column,rect.top+j*row,edge?-12.4:-10.2-.8*(1+Math.sin(i*2.3+j*3.7))];
-  }
-  function side(a,b){
-    const at=(p,z)=>[p[0],p[1],z];
-    quad(mesh,a,at(a,-15),at(b,-15),b,'#a19b86');
-    quad(mesh,at(a,-15),at(a,-20),at(b,-20),at(b,-15),'#756f63');
-  }
-  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-    const a=vertex(i,j),b=vertex(i+1,j),c=vertex(i+1,j+1),d=vertex(i,j+1);
-    const ink=apronColor(samples,(a[0]+c[0])/2,(a[1]+c[1])/2,1+.022*Math.sin(.83*i+1.7*j));
-    mesh.triangle(a,b,d,ink);mesh.triangle(b,c,d,ink);
-    if(j===0)side(a,b);if(i===cols-1)side(b,c);
-    if(j===rows-1)side(c,d);if(i===0)side(d,a);
-  }
-  return mesh.finish();
-}
-
 // At a fixed screen pixel, depth increases with Z along an orthographic ray.
 // Its ground intersection and maximum possible relief bound the few candidate
 // hexes without scanning a region. Projected facets handle self-occluding ridges.
-export function pickTerrainTile(camera,sx,sy,byId,{isExplored,isOccupied}={}){
+export function pickTerrainTile(camera,sx,sy,byId,{isExplored,isOccupied,scenery}={}){
   const pitch=camera.pitch??1,scale=camera.scale;
   if(!(pitch>0 && scale>0) || !byId)return null;
   const yaw=camera.yaw||0,cos=Math.cos(yaw),sin=Math.sin(yaw);
@@ -357,9 +309,12 @@ export function pickTerrainTile(camera,sx,sy,byId,{isExplored,isOccupied}={}){
     const offset=(r&1)*.5;
     const minCol=Math.ceil(left/W-1-offset),maxCol=Math.floor(right/W-offset);
     for(let q=minCol;q<=maxCol;q++){
-      const id=idFor(q,r),tile=byId instanceof Map?byId.get(id):byId[id];if(!tile)continue;
+      const id=idFor(q,r),parcel=byId instanceof Map?byId.get(id):byId[id];
+      const tile=parcel || scenery?.get(id);if(!tile)continue;
       const [cx,cy]=pos(q,r);
-      const faces=isExplored && !isExplored(tile)?capTerrain('unknown',0,false):terrainFaces(tile,isOccupied?.(tile));
+      // A mountain outside the survey can occlude a playable slope. It takes
+      // part in the depth comparison without ever becoming a tile order.
+      const faces=parcel && isExplored && !isExplored(parcel)?capTerrain('unknown',0,false):terrainFaces(tile,parcel && isOccupied?.(tile));
       const projected=new Map();
       function project(p){
         if(!projected.has(p))projected.set(p,projectMeshPoint(camera,cx+p[0],cy+p[1],p[2]));
@@ -368,7 +323,7 @@ export function pickTerrainTile(camera,sx,sy,byId,{isExplored,isOccupied}={}){
       for(const [a,b,c] of faces){
         const w=weights(project(a),project(b),project(c),sx,sy);if(!w)continue;
         const z=w[0]*a[2]+w[1]*b[2]+w[2]*c[2];
-        if(z>front+1e-7){front=z;hit=id;}
+        if(z>front+1e-7){front=z;hit=parcel?id:null;}
       }
     }
   }

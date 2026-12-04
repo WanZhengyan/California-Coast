@@ -41,6 +41,51 @@ export function openingEdgeDepths(map) {
   return depth;
 }
 
+// Start on a habitable shore with a working harbor site on the first city
+// ring. Spread the first wave across islands before assigning another seat to
+// the same shore. The existing seeded shuffle breaks equally good ties.
+function islandHomes(map,candidates,count,distance) {
+  const islandOf=new Map();
+  for(const [landing] of map.starts) {
+    if(islandOf.has(landing))continue;
+    const land=new Set([landing]);
+    for(const id of land){
+      islandOf.set(id,landing);
+      for(const next of map.neighbors(id))if(habitable(map.byId[next].terrain))land.add(next);
+    }
+  }
+  const coast=candidates.filter(id=>islandOf.has(id) && map.neighbors(id).some(next=>map.byId[next].terrain==='ocean'));
+  const minimum=count>4?3:4*(map.scaleFactor||1)+1;
+  if(count<=map.starts.length){
+    if(new Set(coast.map(id=>islandOf.get(id))).size<count)return null;
+    function choose(coasts,homes) {
+      if(homes.length===count)return homes;
+      for(let i=0;i<coasts.length;i++){
+        const home=coasts[i],island=islandOf.get(home);
+        const remaining=coasts.slice(i+1).filter(id=>islandOf.get(id)!==island && distance(home,id)>=minimum);
+        if(remaining.length<count-homes.length-1)continue;
+        const result=choose(remaining,[...homes,home]);
+        if(result)return result;
+      }
+      return null;
+    }
+    return choose(coast,[]);
+  }
+  const homes=[],seats=new Map();
+  while(homes.length<count){
+    let best=null,least=Infinity,widest=-1;
+    for(const id of coast){
+      const used=seats.get(islandOf.get(id))||0;
+      if(used>least)continue;
+      const gap=homes.length?Math.min(...homes.map(home=>distance(home,id))):Infinity;
+      if(gap>=minimum && (used<least || gap>widest)){best=id;least=used;widest=gap;}
+    }
+    if(best===null)return null;
+    homes.push(best);seats.set(islandOf.get(best),least+1);
+  }
+  return homes;
+}
+
 export function selectStarts(map, count, seed, neighbors, distance, firstHomeNear) {
   // Use the same crossings as land movement. An island without a bridge
   // cannot host a capital that every faction is expected to be able to take.
@@ -77,7 +122,10 @@ export function selectStarts(map, count, seed, neighbors, distance, firstHomeNea
   // For big rosters a full search over every possible site is exponential.
   // Fill the largest remaining gap, using the seeded shuffle to break ties.
   let homes;
-  if(count>4){
+  if(map.islandStarts){
+    homes=islandHomes(map,interior,count,distance);
+    if(homes && count>1 && !firstHomeNear)homes=shuffled(homes,seededRandom(seed,map.id+'/island-seats'));
+  }else if(count>4){
     homes=[interior[0]];
     const nearest=new Map(interior.map(id=>[id,Infinity]));
     while(homes.length<count){

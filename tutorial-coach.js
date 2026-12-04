@@ -69,7 +69,7 @@ export function tutorialLesson(view) {
   if (state.phase==='playing' && state.turn!==seat) return null;
   const city=state.cities.find(c=>c.seat===seat);
   const units=state.units.filter(u=>u.seat===seat);
-  const mobile=units.filter(u=>u.hp>0 && u.moves>0 && !u.fortified && u.skippedRound!==state.round);
+  const mobile=units.filter(u=>u.hp>0 && u.moves>0 && !u.fortified && !u.sleeping && u.skippedRound!==state.round);
   const fieldUnit=mobile.find(u=>trainedAs(u,'scout')) || mobile[0];
   const player=state.players[seat];
   const done=[

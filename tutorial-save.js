@@ -25,7 +25,7 @@ export function restoreTutorial(saved) {
   if (game.practice) {
     // Keep an old player's orders, including an unlogged Skip on the first turn.
     const untouched=game.phase==='playing' && game.round===1 && game.log.length===1 && game.log[0]?.type==='start'
-      && game.cities.length===0 && game.units.length===1 && game.units[0]?.type==='settler' && game.units[0].skippedRound==null
+      && game.cities.length===0 && game.units.length===1 && game.units[0]?.type==='settler' && game.units[0].skippedRound==null && !game.units[0].sleeping
       && Object.keys(progress).every(key=>key==='collapsed');
     return {id:saved.id, game:untouched ? tutorialOpening() : game, progress};
   }
@@ -45,7 +45,7 @@ export function tutorialProgressAfter(progress, before, action) {
   if (lesson) changes[lesson] = true;
   const hasCity = before.cities.some(city=>city.seat === 0);
   if (action.type === 'end' && hasCity) changes.endedTurn = true;
-  if (action.type === 'move' || action.type === 'skipUnit') {
+  if (action.type === 'move' || action.type === 'skipUnit' || action.type === 'sleepUnit') {
     if (hasCity) changes.mobileUnitOrder = true;
     if (trainedAs(before.units.find(unit=>unit.id === action.unit),'scout')) {
       changes[action.type === 'move' ? 'movedScout' : 'skippedScout'] = true;

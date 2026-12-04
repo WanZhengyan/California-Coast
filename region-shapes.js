@@ -2,6 +2,10 @@ import {districtLocality,localGround} from './district-geography.js';
 // Inclusive column spans, north to south on the atlas's odd-row hex grid.
 // Disjoint spans on one row represent separate headlands of the same region.
 const footprints = {
+  catalina:[
+    [2,13], [1,14], [0,15], [0,16], [0,16], [0,16], [0,16],
+    [0,16], [0,16], [1,16], [1,16], [2,15], [4,14]
+  ],
   // San Fernando Valley and San Gabriel foothills feed the basin. Santa
   // Monica Bay opens westward, then the chart narrows toward the South Bay.
   la: [

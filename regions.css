@@ -17,6 +17,9 @@
 .setup-setting strong,.setup-setting small{display:block}
 .setup-setting strong{font-size:1rem}.setup-setting small{font-size:.875rem;color:#c4cecb}
 
+.water-layout-options{container-type:inline-size}
+.water-layout-options small{margin-top:.2rem;line-height:1.4}
+@container (max-width:24rem){.water-layout-options>div{flex-direction:column}}
 .solo-options{container-type:inline-size}
 .solo-options>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
 .solo-rivals>div{grid-template-columns:repeat(2,minmax(0,1fr))}

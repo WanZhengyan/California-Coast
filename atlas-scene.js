@@ -2,7 +2,7 @@
 // command UI. Only tiles intersecting the current camera acquire model instances.
 import {cameraGroundBounds} from './map-camera.js';
 import {W,H,ROW,dX,dY,adjacent,idFor,pos,chartHit} from './hex-survey.js';
-import {buildDepositMesh,buildTerrainApron,buildTerrainMesh,pickTerrainTile,terrainHeightAt,terrainSurface} from './terrain-meshes.js';
+import {buildDepositMesh,buildTerrainMesh,pickTerrainTile,terrainHeightAt,terrainSurface} from './terrain-meshes.js';
 import {buildSiteMesh} from './site-meshes.js';
 import {buildUnitMesh} from './unit-meshes.js';
 import {makeMesh} from './scene-mesh.js';
@@ -164,7 +164,7 @@ export function createAtlasScene(model,colorOf) {
     return {mesh,x:tx,y:ty,z:0};
   }
   let ring;
-  let apron,apronSurvey,apronExtent,siteHits=[];
+  let siteHits=[];
   const explored=t=>!model.fog||model.fog.explored.has(t.id);
   const visible=t=>!model.fog||model.fog.visible.has(t.id);
   const accurateHeight=(tile,x,y)=>{
@@ -173,7 +173,7 @@ export function createAtlasScene(model,colorOf) {
     return terrainHeightAt(tile,x-cx,y-cy,occupied.has(tile.id)||Boolean(tile.landmark&&!mappedLandmarks.has(tile.id)));
   };
   function synchronize(territories) {
-    const refs=[model.byId,model.region,model.fog,model.sites,model.board,model.showResources,model.players,model.state?.barbarians,territories];
+    const refs=[model.byId,model.region,model.fog,model.sites,model.board,model.showResources,model.players,model.state?.barbarians,model.scenery,territories];
     if(refs.length===references.length && refs.every((item,i)=>item===references[i]))return;
     references=refs;cells.clear();occupied=new Set();
     for(const [id,site] of model.sites) {
@@ -205,17 +205,20 @@ export function createAtlasScene(model,colorOf) {
     if(cells.has(key))return cells.get(key);
     const isKnown=explored(tile),isLive=visible(tile),isBuilt=occupied.has(tile.id);
     const holding=model.board[tile.id];
-    let shoreMask=0,outerMask=0,frontier=0;
+    let shoreMask=0,frontier=0;
     for(let i=0;i<6;i++) {
-      const next=model.byId.get(idFor(...adjacent(tile.q,tile.r,i)));
-      if(!next)outerMask|=1<<i;
+      const id=idFor(...adjacent(tile.q,tile.r,i)),next=model.byId.get(id);
+      if(!next){
+        const fringe=model.scenery?.get(id);
+        if(fringe && water(fringe))shoreMask|=1<<i;
+      }
       else {
         if(isKnown && explored(next) && water(next))shoreMask|=1<<i;
         if(territories && isLive && holding?.owner!=null && visible(next) && model.board[next.id] && model.board[next.id].owner!==holding.owner)frontier|=1<<i;
       }
     }
     const resource=isKnown&&!isBuilt&&model.showResources?holding?.resource:null;
-    const params={region:model.region?.id||'la',occupied:isBuilt,unknown:!isKnown,resource,shoreMask,outerMask,detail};
+    const params={region:model.region?.id||'la',occupied:isBuilt,unknown:!isKnown,resource,shoreMask,detail};
     const [x,y]=pos(tile.q,tile.r),light=isKnown&&!isLive?.65:1;
     const terrainTile=mappedLandmarks.has(tile.id)?{...tile,landmark:null}:tile;
     const terrain={mesh:buildTerrainMesh(terrainTile,params),x,y,z:0,light};
@@ -247,10 +250,9 @@ export function createAtlasScene(model,colorOf) {
       }
       ring=m.finish();return ring;
     },
-    collect(camera,territories,showGrid,extent,survey,replayingParty=null) {
+    collect(camera,territories,showGrid,replayingParty=null) {
       synchronize(territories);
-      if(apronSurvey!==survey||apronExtent!==extent){apron=buildTerrainApron(extent,survey);apronSurvey=survey;apronExtent=extent;}
-      const instances=[apron],detail=camera.scale>.65,maxHeight=112;
+      const instances=[],detail=camera.scale>.65,maxHeight=112;
       const bounds=cameraGroundBounds(camera,maxHeight);
       const top=bounds.top-H,bottom=bounds.bottom+H,left=bounds.left-W,right=bounds.right+W;
       const cos=Math.cos(camera.yaw||0),sin=Math.sin(camera.yaw||0);
@@ -258,14 +260,35 @@ export function createAtlasScene(model,colorOf) {
       const halfDepth=camera.height/(2*camera.scale*camera.pitch)+margin;
       const farDepth=halfDepth+maxHeight*Math.sqrt(1-camera.pitch**2)/camera.pitch;
       siteHits=[];
-      for(let r=Math.max(0,Math.floor((top-H/2)/ROW));r<=Math.ceil((bottom-H/2)/ROW);r++) {
+      for(let r=Math.floor((top-H/2)/ROW);r<=Math.ceil((bottom-H/2)/ROW);r++) {
         const shift=(r&1)/2,dy=H/2+r*ROW-camera.cy;
-        for(let q=Math.max(0,Math.floor((left-W/2)/W-shift));q<=Math.ceil((right-W/2)/W-shift);q++) {
+        for(let q=Math.floor((left-W/2)/W-shift);q<=Math.ceil((right-W/2)/W-shift);q++) {
           // A rotated viewport's world AABB also contains offscreen corners.
           // Cull those cells before generating their meshes and site hit tests.
           const dx=W/2+(q+shift)*W-camera.cx,depth=dx*sin+dy*cos;
           if(Math.abs(dx*cos-dy*sin)>halfWidth || depth < -halfDepth || depth>farDepth)continue;
-          const tile=model.byId.get(idFor(q,r));if(!tile)continue;
+          const id=idFor(q,r),tile=model.byId.get(id);
+          if(!tile){
+            const shoreline=model.scenery?.get(id);
+            if(shoreline){
+              const key=id+'s'+Number(detail);
+              let ground=cells.get(key);
+              if(!ground){
+                let shoreMask=0;
+                for(let k=0;k<6;k++){
+                  const near=idFor(...adjacent(q,r,k)),parcel=model.byId.get(near);
+                  const adjacentGround=model.scenery.get(near) || (parcel && explored(parcel) && parcel);
+                  if(adjacentGround && water(adjacentGround))shoreMask|=1<<k;
+                }
+                const [x,y]=pos(q,r);
+                ground={x,y,z:0,light:shoreline.remembered?.65:.93,mesh:buildTerrainMesh(shoreline,{region:model.region?.id,shoreMask,detail})};
+                cells.set(key,ground);
+              }
+              instances.push(ground);
+            }
+            continue;
+          }
+          if(!explored(tile))continue;
           const {terrain,building,target,grid,border}=cell(tile,detail,territories);instances.push(terrain);
           if(showGrid)instances.push(grid);
           if(border)instances.push(border);
@@ -287,7 +310,7 @@ export function createAtlasScene(model,colorOf) {
       return accurateHeight(model.byId.get(id),x,y);
     },
     terrainAt(camera,sx,sy) {
-      return pickTerrainTile(camera,sx,sy,model.byId,{isExplored:explored,isOccupied:tile=>occupied.has(tile.id)||Boolean(tile.landmark&&!mappedLandmarks.has(tile.id))});
+      return pickTerrainTile(camera,sx,sy,model.byId,{scenery:model.scenery,isExplored:explored,isOccupied:tile=>occupied.has(tile.id)||Boolean(tile.landmark&&!mappedLandmarks.has(tile.id))});
     },
     siteAt(camera,wx,wy,groundId) {
       const k=Math.sqrt(1-camera.pitch**2)/camera.pitch,ground=model.byId.get(groundId);
