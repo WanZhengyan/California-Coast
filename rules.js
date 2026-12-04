@@ -558,6 +558,7 @@ export function getWonderSites(state,cityId,item) {
     if (item==='pointLomaLighthouse') return beside(tile=>waterKind(tile)==='sea');
     if (item==='cableCarPowerhouse') return terrain==='hills' || beside(tile=>tile.terrain==='hills');
     if (item==='mountWilsonObservatory') return terrain==='hills' || beside(tile=>tile.terrain==='hills' || tile.terrain==='mountains');
+    if (item==='ridgeLookout') return terrain==='hills' || beside(tile=>tile.terrain==='mountains');
     if (item!=='californiaAqueduct') return true;
     return map.neighbors(id).some(near=>{
       if (!explored.has(near)) return false;

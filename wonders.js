@@ -38,7 +38,19 @@ export const CIVIL_WONDERS = {
   hollywoodBowl:{name:'Hollywood Bowl',era:'modern',civic:'exposition',required:36,grant:10,
     terrain:['hills'],yields:{culture:5},
     siteHint:'Choose an open hill within two hexes of the city.',
-    description:'Earns 5 culture per harvest. While this city hosts a festival, earn another 3 culture and 2 influence per harvest.'}
+    description:'Earns 5 culture per harvest. While this city hosts a festival, earn another 3 culture and 2 influence per harvest.'},
+  liveOakGrove:{name:'Coast Live Oak Grove',naturePreserve:true,era:'frontier',civic:'publicWorks',required:16,grant:3,
+    terrain:['urban','coast','forest','plains','hills'],yields:{food:1,culture:1},
+    siteHint:'Choose any open land within two hexes of the city.',
+    description:'The grove provides 1 food and 1 culture per harvest.'},
+  poppyReserve:{name:'California Poppy Reserve',naturePreserve:true,era:'frontier',tech:'agronomy',required:18,grant:3,
+    terrain:['plains'],yields:{food:2,culture:1},
+    siteHint:'Choose open plains within two hexes of the city.',
+    description:'The flowering meadow provides 2 food and 1 culture per harvest.'},
+  ridgeLookout:{name:'Ridge Lookout Trail',naturePreserve:true,era:'frontier',tech:'civics',required:20,grant:4,
+    terrain:['urban','coast','forest','plains','hills'],yields:{science:2,production:1},
+    siteHint:'Choose open foothills, or open land beside a charted mountain, within two hexes of the city.',
+    description:'Ridge surveys generate 2 science and 1 production per harvest.'}
 };
 export const WORLD_WONDERS={...WONDERS,...CIVIL_WONDERS};
 

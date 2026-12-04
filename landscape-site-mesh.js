@@ -302,7 +302,79 @@ export const naturalPlaces = {
     pool(m, 0, 5, 4.2, 12, palette.water);
   }
 };
+// The live oak spreads out on bent limbs, unlike the upright orchard trees.
+function liveOak(m, x, y, s) {
+  const point = (dx, dy, z) => [x + dx * s, y + dy * s, z * s];
+  m.beam(point(0, 0, 0), point(-1, 1, 7), 2.25 * s, '#684e39', 7);
+  for (const [dx, dy, z, tint] of [
+    [-7, 1, 12, '#526e45'], [5, -4, 15, '#496544'],
+    [6, 4, 11, '#68804c'], [-2, -3, 17, '#738653']
+  ]) {
+    m.beam(point(-1, 1, 6), point(dx, dy, z), 1.25 * s, '#78583f', 6);
+    m.ellipsoid(...point(dx, dy, z), 7.3 * s, 6 * s, 4.4 * s, tint, 8, 4);
+  }
+}
+
+function grassTuft(m, x, y, h) {
+  for (const [dx, dy, tint] of [[1, 0, '#83925f'], [-0.6, 0.8, '#9aa368'], [-0.4, -0.9, '#708055']])
+    m.triangle([x - dy, y + dx, 0.5], [x + dy, y - dx, 0.5], [x + dx * 2, y + dy * 2, h], tint);
+}
+
+function poppy(m, x, y, h, radius) {
+  m.beam([x - 0.7, y, 0.4], [x, y, h], 0.4, '#68814e', 4);
+  // Each cup has four folded, open petals around a golden center.
+  for (let i = 0; i < 4; i++) {
+    const tip = (angle, r, z) => [x + r * Math.cos(angle), y + r * Math.sin(angle), z];
+    const a = i * Math.PI / 2 + 0.3;
+    const lip = tip(a, radius, h + radius * 0.82);
+    const left = tip(a - 0.65, radius * 0.9, h + radius * 0.71);
+    const right = tip(a + 0.65, radius * 0.9, h + radius * 0.68);
+    m.triangle([x, y, h], left, lip, '#ffae32');
+    m.triangle([x, y, h], lip, right, '#ef862d');
+  }
+  m.ellipsoid(x, y, h + radius * 0.34, radius * 0.38, radius * 0.38, radius * 0.23, '#ffd663', 5, 2);
+}
+
 export const scenicProjects = {
+  liveOakGrove(m) {
+    m.ellipsoid(-1, -1, 0.65, 18, 13, 1.3, '#839165', 9, 3);
+    liveOak(m, -5, -4, 1.1);
+    liveOak(m, 9, 4, 0.77);
+    for (const [x, y] of [[-13, 4], [-9, 8], [-2, 7], [3, 4], [12, -6], [14, 0]]) grassTuft(m, x, y, 3.4);
+    for (const [x, y] of [[-12, 7], [5, -9], [-3, 9]])
+      stone(m, x, y, 0.3, 2.7, 2.1, 1.8, '#ad9b79');
+  },
+  poppyReserve(m) {
+    m.ellipsoid(0, 0, 0.85, 19, 14, 1.5, '#8a975c', 10, 3);
+    for (const [x, y, r] of [[-9, -5, 7], [2, -7, 6], [10, -2, 5], [-2, 2, 8], [8, 6, 6], [-10, 6, 4]])
+      m.ellipsoid(x, y, 1.9, r, r * 0.66, 0.85, '#ada25b', 8, 4);
+    for (const [x, y] of [[-14, -1], [-8, -9], [-3, -5], [3, -4], [10, -7], [14, 2], [6, 9], [-3, 9], [-10, 1]])
+      grassTuft(m, x, y, 4.5);
+    for (const [x, y, h] of [[-10, -5, 3], [-8, -2, 4], [0, -7, 4], [1, -3, 3], [8, -2, 4], [11, 2, 3], [5, 4, 4], [-1, 1, 4], [-9, 5, 3], [-6, 6, 4]])
+      poppy(m, x, y, h, 1.75);
+    for (const [x, y, h, r] of [
+      [-12, -4, 5, 2.9], [-5, -7, 7, 3.5], [3, -8, 5, 3.1], [11, -3, 6, 3.2],
+      [-12, 5, 4, 2.7], [-4, 2, 5.5, 3.3], [2, 5, 7, 3.6], [10, 7, 4.5, 2.9]
+    ]) poppy(m, x, y, h, r);
+  },
+  ridgeLookout(m) {
+    m.ellipsoid(-2, -1.5, 2, 19, 12, 6, '#8d9368', 9, 4);
+    m.ellipsoid(-5, -4, 6, 13, 9, 10, '#a39279', 7, 5);
+    m.ellipsoid(7, 1, 4, 10, 8, 5, '#b7a789', 7, 4);
+    stone(m, -14, 1, 0, 6, 5, 9, '#9a8e77');
+    stone(m, -7, 8, 0, 4.5, 3, 4, '#baab91');
+    evergreen(m, -12, -6.5, 15, '#526f4f');
+    walk(m, -14, 11, 1, 12, 7, 6, 3.8, false);
+    walk(m, 12, 7, 6, -4, 0, 15.1, 3.8, false);
+    m.box(-5, -3, 15.2, 10, 7.5, 1.2, '#b79467');
+    for (const x of [-9.5, -0.5]) {
+      m.box(x, -6.3, 14.5, 0.9, 0.9, 4.8, palette.timber);
+      m.box(x, 0.3, 14.5, 0.9, 0.9, 4.8, palette.timber);
+      m.beam([x, -6.3, 19], [x, 0.3, 19], 0.55, palette.limestone, 4);
+    }
+    m.beam([-9.5, -6.3, 19], [-0.5, -6.3, 19], 0.55, palette.limestone, 4);
+    evergreen(m, 13.5, -5, 10, '#647858');
+  },
   paintedCaveGauge(m) {
     pool(m,0,4,16,9,'#63a39e');house(m,10,-5,11,8,6,palette.stucco,palette.green,3);
     walk(m,-14,6,3,9,2,3,4.5,false);

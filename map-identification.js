@@ -11,6 +11,7 @@ import {translate} from './i18n.js';
 
 function buildingKind(id){
   if(WONDERS[id])return 'University wonder';
+  if(CIVIL_WONDERS[id]?.naturePreserve)return 'Nature preserve';
   if(CIVIL_WONDERS[id])return 'World wonder';
   if(SCENIC_WORKS[id])return 'Natural wonder project';
   if(id==='harbor')return 'Harbor district';
