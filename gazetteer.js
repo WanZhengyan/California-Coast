@@ -1,3 +1,4 @@
+import {translate} from './i18n.js';
 import {trainedAs} from './unit-service.js';
 import {counties,cities,places,regions,sourceOf,census2010,landArea,landmarks,coastalWorks,regionalEconomy,fieldTrips} from './gazetteer-data.js';
 
@@ -8,20 +9,21 @@ export function knownAnchor(place,campaign) {
   const map=getMap(campaign);
   const surveyed=campaign.intel.explored.map(id=>map.byId[id]).filter(Boolean);
   return surveyed.find(tile=>tile.name===place.anchor || tile.locality===place.anchor)?.id ||
-    surveyed.find(tile=>tile.district===place.anchor)?.id || null;
+    surveyed.find(tile=>tile.district===place.anchor)?.id ||
+    (place.island && surveyed.find(tile=>tile.island===place.island)?.id) || null;
 }
 export function districtProfiles(campaign,tileId) {
   if(!campaign?.intel?.explored?.includes(tileId))return [];
   const tile=getMap(campaign).byId[tileId];
   if(!tile)return [];
   return catalogue.filter(p=>p.region===(campaign.mapId||'la') && p.anchor &&
-    (p.anchor===tile.name || p.anchor===tile.district || p.anchor===tile.locality));
+    (p.anchor===tile.name || p.anchor===tile.district || p.anchor===tile.locality || (p.island && p.island===tile.island)));
 }
 function districtNotes(view,lang,campaign) {
   const records=districtProfiles(campaign,view.district);
   if(!records.length)return '<p>'+tr(['No charted district selected.','尚未选择已探索地区。'],lang)+'</p>';
   const tile=getMap(campaign).byId[view.district];
-  return '<h3>'+esc(tile.name)+'</h3><p>'+tr(['These real places correspond to the selected campaign district. Choose a record to inspect its geographic coverage and public source.','这些现实地点与选中的战役地区相对应。选择档案可查看地理范围与公开来源。'],lang)+'</p>'+indexRows(records,lang);
+  return '<h3>'+esc(translate(tile.name,lang))+'</h3><p>'+tr(['These real places correspond to the selected campaign district. Choose a record to inspect its geographic coverage and public source.','这些现实地点与选中的战役地区相对应。选择档案可查看地理范围与公开来源。'],lang)+'</p>'+indexRows(records,lang);
 }
 function mapControl(place,lang,campaign) {
   if(!place.anchor)return '';
@@ -97,13 +99,17 @@ function survey(view,lang,campaign) {
     '<progress max="'+total+'" value="'+known.length+'"></progress></label><p>'+tr(['Each distinct campaign district counts once, including districts that have several real-world profiles.','每个战役地区只计一次；同一地区可关联多个现实地点。'],lang)+'</p>'+
     known.map(area=>'<article class="gaz-place"><h4>'+esc(tr(area.places[0].name,lang))+'</h4>'+indexRows(area.places,lang)+mapControl(area.places[0],lang,campaign)+'</article>').join('');
 }
+function regionChoices(view,lang,campaign) {
+  return Object.entries(regions).filter(([id])=>id!=='catalina' || campaign?.mapId===id || view.region===id)
+    .map(([id,names])=>choice('region-'+id,tr(names,lang),id===view.region)).join('');
+}
 function trip(view,lang,campaign) {
   const route=fieldTrips[view.region];
   const records=route.stops.map(([id,en,zh])=>({place:catalogue.find(p=>p.id===id),task:[en,zh]}));
   const onMap=campaign?.intel && view.region===(campaign.mapId||'la');
   const next=onMap?records.find(stop=>!knownAnchor(stop.place,campaign)):null;
-  return '<div class="gaz-switch">'+Object.entries(regions).map(([id,r])=>choice('region-'+id,tr(r,lang),id===view.region)).join('')+'</div>'+
-    '<h3>'+esc(tr(route.name,lang))+'</h3><p>'+tr(['Three suggested stops. Open each profile to examine its source and charted district.','三个建议停靠点。打开各处档案，查看来源与已探索地区。'],lang)+'</p>'+
+  return '<div class="gaz-switch">'+regionChoices(view,lang,campaign)+'</div>'+
+    '<h3>'+esc(tr(route.name,lang))+'</h3><p>'+tr(['Open a stop to see its source and find it on your chart.','打开一处停靠点，查看资料来源并在已探索的地图上定位。'],lang)+'</p>'+
     (onMap?'<p role="status">'+(next?tr(['Next uncharted stop','下一个待探索地点'],lang)+' · '+esc(tr(next.place.name,lang)):tr(['All stops charted','全部地点均已探索'],lang))+'</p>':'')+
     '<ol>'+records.map(({place,task})=>'<li>'+choice(entryAction(place),tr(place.name,lang))+'<p>'+
       esc(tr(task,lang))+'</p></li>').join('')+'</ol>'+
@@ -121,7 +127,7 @@ function profile(view,lang,campaign) {
   const current=places.filter(p=>p.region===view.region);
   const place=current.find(p=>p.id===view.place) || current[0];
   const list=current.map(p=>choice('place-'+p.id,tr(p.name,lang),p===place)).join('');
-  const tabs=Object.entries(regions).map(([key,names])=>choice('region-'+key,tr(names,lang),key===view.region)).join('');
+  const tabs=regionChoices(view,lang,campaign);
   const regionTabs='<div class="gaz-switch" role="group" aria-label="'+tr(['Region','地区'],lang)+'" >'+tabs+'</div>';
   if(!place)return regionTabs+sites(view,lang,campaign,true);
   return regionTabs+'<div class="gaz-places" role="group" aria-label="'+tr(['County or city','县或城市'],lang)+'">'+list+'</div>'+

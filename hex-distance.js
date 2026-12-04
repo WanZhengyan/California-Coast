@@ -1,4 +1,4 @@
-import {MAP_SCALES} from './maps.js';
+import {MAP_SCALES,regionalMaps} from './maps.js';
 
 export const COLUMNS=17;
 export const ROWS=13;
@@ -7,7 +7,10 @@ export const ROWS=13;
 // campaign starts, independent of the region, footprint or current view.
 const distanceGrid=Object.create(null);
 const maxMapScale=Math.max(...Object.values(MAP_SCALES));
-for(let r=0;r<ROWS*maxMapScale;r++) for(let q=0;q<COLUMNS*maxMapScale;q++) {
+const charts=Object.values(regionalMaps);
+const width=maxMapScale*Math.max(COLUMNS,...charts.map(map=>map.columns));
+const height=maxMapScale*Math.max(ROWS,...charts.map(map=>map.rowsCount));
+for(let r=0;r<height;r++) for(let q=0;q<width;q++) {
   distanceGrid[q+','+r]={x:q-Math.floor(r/2),z:r};
 }
 export function hexDistance(a, b) {

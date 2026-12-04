@@ -11,7 +11,7 @@ import {installSoundtrack,soundtrackControls} from './music-controls.js';
 import {fishingGuide,inlandGuide,freightGuide,voyageGuide} from './maritime-guide.js';
 import {canAdjustWatchSpeed,captureRoomOrder,isComputerActing,recoveryMessage,roomSeatTurn,spectatorPollDelay,teamMemberStatus} from './room-turn.js';
 import {waterLayoutFor,validWaterLayout} from './water-layout.js';
-import {DEFAULT_MAP_SIZE,validNewMapSize} from './maps.js';
+import {CAMPAIGN_SIZES,DEFAULT_MAP_SIZE,setupMapId,validMapSize,validNewMapSize} from './maps.js';
 import {advancementGuide,recoveryGuide,formationLogText} from './unit-service-copy.js';
 import {naturalWonderArt} from './natural-wonder-art.js';
 import {SCENIC_WORKS} from './scenic-works.js';
@@ -106,7 +106,7 @@ function campaignSave(mapId, size, layout=selectedWaterLayout) {
   return matches(saved) ? restoreSolo(saved) : null;
 }
 function selectCampaignSettings(state) {
-  selectedMap = getMap(state).id;
+  selectedMap = setupMapId(getMap(state).id);
   selectedWaterLayout=waterLayoutFor(selectedMap,state?.waterLayout);
   selectedSize=validNewMapSize(state?.mapSize)?state.mapSize:DEFAULT_MAP_SIZE;
   selectedRivals = state?.players ? state.players.length - 1 : 3;
@@ -174,7 +174,7 @@ function getState() {
   return renderedView;
 }
 const currentSeat = () => mode === 'online' && room ? room.you : 0;
-const regionArtwork = {la:'topanga', sf:'southBayMarsh', sd:'torreyPines', catalina:'littleHarbor'};
+const regionArtwork = {la:'topanga', sf:'southBayMarsh', sd:'torreyPines', catalina:'littleHarbor', 'channel-islands':'paintedCave'};
 let gameDialogParent;
 
 function setupPageVisible() {
@@ -1042,13 +1042,14 @@ function soloSettingsSummary(rivals,victory,difficulty,legacyTarget) {
   return `<span>Computer opponents</span> ${rivals}${rivals ? ' · <span>'+difficultyLabel(difficulty)+'</span>' : ''} · ${victory?'<span>'+modeLabels[victory]+'</span>':'<span>Legacy civic rules</span> · '+legacyTarget+' <span>civic points</span>'}`;
 }
 
-function savedCampaignCard(saved,resumable) {
+function savedCampaignCard(saved,resumable,action='load-region') {
   if (!saved) return '';
   const locality = campaignSummary(getMap(saved),saved.mapSize,saved.waterLayout);
   const settings = soloSettingsSummary(saved.players.length-1,saved.victoryMode,saved.difficulty,getScoreTarget(saved));
   const oldCoastline = saved.mapShape !== 'regional' ? muted('This save uses the original map. Start a new campaign here to play the regional coastline.') : '';
-  return '<section class="solo-save-card"><div class="solo-save-heading"><h3>Saved campaign</h3>'+
-    (resumable ? button('load-region','Resume campaign') : '')+'</div>'+muted(locality)+
+  const title=saved.mapId==='catalina' ? 'Four-island Catalina save' : 'Saved campaign';
+  return '<section class="solo-save-card"><div class="solo-save-heading"><h3>'+title+'</h3>'+
+    (resumable ? button(action,'Resume campaign') : '')+'</div>'+muted(locality)+
     '<p><span>Round '+escapeHTML(saved.round)+'</span> · '+settings+'</p>'+oldCoastline+'</section>';
 }
 
@@ -1063,7 +1064,7 @@ const guideSections = {
       ? 'Units normally see two hexes. Celestial Navigation gives ships and fishing crews a third ring of sight. Dark tiles are uncharted. Shaded tiles show remembered terrain and hide enemy units.'
       : 'Each unit sees two hexes in every direction. Dark tiles are uncharted. Shaded tiles keep the terrain you explored, but enemies there are hidden.'],
     ['Survey for deposits', 'Resources are hidden at the start. Choose Survey resources on your settler to spend one movement point and reveal deposits in sight. Founding your first city also unlocks surveying. Deposits you have seen remain marked as your units move on.'],
-    ['Choose your map', 'Pick a region, map size and water layout. Each combination has its own solo save. Choose a civilization, a victory condition and up to seven opponents. In a multiplayer room, the host chooses the map for everyone.'],
+    ['Choose your map', 'Choose among Los Angeles, San Francisco Bay, San Diego and the eight Channel Islands of California. Each region, map size and water layout has its own solo save. Choose a civilization, a victory condition and up to seven opponents. In a multiplayer room, the host chooses the map for everyone.'],
     ['Give your capital a project', 'Open Cities in the Empire roster, select your capital and choose production. Your cities add food and production when you end your turn.'],
     ['Choose research', 'Open Technology and Civics beside the map. Choose a project in each council. Once you found your first city, your faction earns science and culture separately every turn.'],
     ['Fund a government program', 'In Civics, open Government policy. Municipal Charter unlocks Public lectures. Public Works unlocks Public contracts. Compare the gain with the cost in each city, then ratify a program. Select Full tree to see which civics unlock future policies and universities.'],
@@ -1344,11 +1345,13 @@ function content() {
   }
   if (modal === 'campaign-atlas') {
     const saved=campaignSave(selectedMap,selectedSize);
+    const earlierIslands=selectedMap==='channel-islands' ? ['standard',...CAMPAIGN_SIZES].map(size=>
+      savedCampaignCard(campaignSave('catalina',size,'coast'),true,'load-catalina-'+size)).join('') : '';
     const archived=campaignSave(selectedMap,'standard');
     const classic=archived?'<section class="solo-classic-save"><h3>Classic campaign</h3>'+
       muted(campaignSummary(getMap(archived),'standard'))+actions(button('load-classic','Resume classic map'))+'</section>':'';
     return {kicker:translate('California Coast'), title:'Solo game setup',
-      body:savedCampaignCard(saved,true)+classic+'<section class="solo-new-setup"><h3>New campaign settings</h3>'+
+      body:savedCampaignCard(saved,true)+classic+earlierIslands+'<section class="solo-new-setup"><h3>New campaign settings</h3>'+
         rivalPicker(selectedRivals)+(selectedRivals ? difficultyField(selectedDifficulty) : '')+modePicker('soloVictoryMode',selectedMode,selectedRivals===0)+civilizationPicker('soloCivilization',selectedCivilization)+compareCivilizations()+sizePicker(selectedMap,selectedSize)+
         mapPicker(selectedMap,false,selectedSize,selectedWaterLayout)+waterLayoutPicker(selectedMap,selectedWaterLayout)+actions(button('start-configured',saved?'Start new campaign':'Start campaign','primary'))+
         '</section>'};
@@ -1524,7 +1527,11 @@ function modalAction(act) {
   else if (['ready-up','cancel-ready'].includes(act) && room?.readyCheck && room.phase==='lobby' && (room.you!=null || canReadyFromGallery()))mutate('ready',{ready:act==='ready-up'});
   else if (act === 'start') mutate('start');
   else if (act === 'campaign-atlas') open('campaign-atlas');
-  else if ((act==='load-region'||act==='load-classic') && modal==='campaign-atlas') {
+  else if (modal==='campaign-atlas' && act.startsWith('load-catalina-') && validMapSize(act.slice('load-catalina-'.length))) {
+    const saved=campaignSave('catalina',act.slice('load-catalina-'.length),'coast');
+    if (saved) enterSoloCampaign(saved);
+    else drawDialog();
+  } else if ((act==='load-region'||act==='load-classic') && modal==='campaign-atlas') {
     const saved=campaignSave(selectedMap,act==='load-classic'?'standard':selectedSize);
     if (saved) enterSoloCampaign(saved);
     else drawDialog();
@@ -1696,7 +1703,7 @@ async function init({ render, locate, toast: showToast }) {
   if (entry.screen === 'about') open('about');
   if (entry.screen === 'setup') {
     selectCampaignSettings(solo);
-    if (entry.region) selectedMap=entry.region;
+    if (entry.region) selectedMap=setupMapId(entry.region);
     if (entry.mapSize) selectedSize=entry.mapSize;
     selectedWaterLayout=waterLayoutFor(selectedMap,entry.waterLayout ?? (entry.region?'coast':selectedWaterLayout));
     if (entry.mode === 'solo') open('campaign-atlas');

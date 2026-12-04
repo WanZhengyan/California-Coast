@@ -231,10 +231,10 @@ for (let r = 0; r < ROWS; r++) {
 for (const {id, q, r} of TILES) {
   adjacent[id] = neighborCoordinates(q,r).map(([x,y])=>x+','+y).filter(key=>TILE_BY_ID[key]);
 }
-const losAngeles = {...LOS_ANGELES, tiles:TILES, byId:TILE_BY_ID, starts:STARTING_TERRITORY};
+const losAngeles = {...LOS_ANGELES, columns:COLUMNS, rowsCount:ROWS, tiles:TILES, byId:TILE_BY_ID, starts:STARTING_TERRITORY};
 const sources = [losAngeles,...Object.values(regionalMaps)];
-const classicCharts = Object.fromEntries(sources.map(map=>[map.id,campaignChart(map,adjacent,false)]));
-const regionalCharts = Object.fromEntries(sources.map(map=>[map.id,campaignChart(map,adjacent,true)]));
+const classicCharts = Object.fromEntries(sources.map(map=>[map.id,campaignChart(map,false)]));
+const regionalCharts = Object.fromEntries(sources.map(map=>[map.id,campaignChart(map,true)]));
 const largeCharts = new Map();
 export function getMap(stateOrId, mapSize='standard') {
   const isState = stateOrId && typeof stateOrId === 'object';

@@ -1,6 +1,7 @@
 // Fixed scenario geometry is shared by the renderer, solo rules and room server.
 // The grids are schematic. Each initial entry is [capital, settler, militia].
 import {CATALINA} from './catalina.js';
+import {CHANNEL_ISLANDS} from './channel-islands.js';
 
 export const LOS_ANGELES = {
   id: 'la', name: 'The Los Angeles Basin', shortName: 'Los Angeles',
@@ -99,16 +100,18 @@ function chart(config) {
   const cityIds = config.starts.map(start => start[0]);
   const named = Object.entries(config.places).map(([id,[name]]) => {
     const [q,r] = id.split(',').map(Number);
-    return {q,r,name};
+    return {q,r,name,island:config.islandByTile?.[id]};
   });
   const tiles = config.rows.flatMap((row,r) => Array.from(row,(symbol,q) => {
     const id = q+','+r, terrain = terrainKey[symbol], site = config.places[id];
+    const island = config.islandByTile?.[id];
     let name = site?.[0];
     if (!name) {
       if (terrain === 'ocean') name = config.oceanName(q,r);
       else {
         let best = Infinity, nearest;
         for (const place of named) {
+          if (island && place.island!==island) continue;
           const distance = (q+(r%2)*.5-place.q-(place.r%2)*.5)**2 + .75*(r-place.r)**2;
           if (distance < best) { nearest=place.name; best=distance; }
         }
@@ -116,14 +119,16 @@ function chart(config) {
       }
     }
     const seat = cityIds.indexOf(id);
-    return {id,q,r,name,terrain,landmark:site?.[1]||null,capitalFor:seat<0?null:seat};
+    return {id,q,r,name,terrain,...(island && {island}),landmark:site?.[1]||null,capitalFor:seat<0?null:seat};
   }));
-  return {...config, tiles, byId:Object.fromEntries(tiles.map(tile=>[tile.id,tile]))};
+  return {...config,columns:config.rows[0].length,rowsCount:config.rows.length,tiles,byId:Object.fromEntries(tiles.map(tile=>[tile.id,tile]))};
 }
 
-export const regionalMaps = {sf:chart(BAY_AREA),sd:chart(SAN_DIEGO),catalina:chart(CATALINA)};
-export const CAMPAIGN_MAPS = [LOS_ANGELES, ...Object.values(regionalMaps)];
-export function validMapId(id) { return CAMPAIGN_MAPS.some(map=>map.id===id); }
+export const regionalMaps = {sf:chart(BAY_AREA),sd:chart(SAN_DIEGO),catalina:chart(CATALINA),
+  [CHANNEL_ISLANDS.id]:chart(CHANNEL_ISLANDS)};
+export const CAMPAIGN_MAPS = [LOS_ANGELES, regionalMaps.sf, regionalMaps.sd, regionalMaps[CHANNEL_ISLANDS.id]];
+export function validMapId(id) { return id===LOS_ANGELES.id || Object.hasOwn(regionalMaps,id); }
+export function setupMapId(id) { return id===CATALINA.id ? CHANNEL_ISLANDS.id : id; }
 export const MAP_SCALES=Object.freeze({standard:1,large:2,grand:3,epic:4});
 export const CAMPAIGN_SIZES=Object.freeze(['large','grand','epic']);
 export const DEFAULT_MAP_SIZE=CAMPAIGN_SIZES[0];

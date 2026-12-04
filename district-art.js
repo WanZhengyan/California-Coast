@@ -193,6 +193,16 @@ function telescopeDome(g,x,y,r){
   stroke(g,[x-r,base,x+r,base],'#687c79',1.1);
 }
 const projects={
+  paintedCaveGauge(g){
+    pool(g,-4,7,18,6);deck(g,[-20,1,-7,3,12,6]);deckHut(g,10,1);
+    stroke(g,[-6,5,-6,-10],'#e9e2be',2.4);
+    for(const y of [-8,-4,0])stroke(g,[-6,y,-3,y],'#ad5941',1.6);
+  },
+  islandPineNursery(g){
+    face(g,[-22,2,-3,-7,23,-1,6,12],'#ab9167');
+    for(const [x,y] of [[-11,-1],[-4,-3],[3,-5],[-3,4],[4,2],[11,0]])torreyPine(g,x,y,.34);
+    deckHut(g,13,5);stroke(g,[-22,2,6,12,22,4],'#826948',1.7);
+  },
   orizabaSurvey(g){
     boulder(g,-13,8,11,10,'#b59d65','#877753');block(g,8,0,12,7,11,'#e1ca93','#b79468','#9d7956');
     roof(g,8,-9,13,8,6,'#7b8989','#53666c');stroke(g,[-14,0,-12,-14,-9,0],'#795d47',1.6);
@@ -348,6 +358,16 @@ function marshBird(g,x,y,s) {
   stroke(g,[x,y+s,x-.8*s,y+3.3*s],'#69705b',.75*s);
 }
 const naturalSites={
+  paintedCave(g){
+    pool(g,0,8,21,7);
+    face(g,[-22,5,-17,-10,-9,-18,8,-20,19,-9,23,5,12,7,8,-3,3,-9,-3,-8,-9,-2,-12,7],'#9c8274','#635e57');
+    face(g,[-12,7,-9,-2,-3,-8,3,-9,8,-3,12,7,6,8,4,-1,-2,-3,-6,1,-7,8],'#5c5356');
+    stroke(g,[-17,0,-13,-8,-9,-10],'#d2a461',2);arc(g,0,8,10,3,.1,2.8,'#a1d4c7',1.6);
+  },
+  torreyPinesGrove(g){
+    boulder(g,-2,7,23,6,'#b7ae79','#918966');
+    torreyPine(g,-12,-1,.8);torreyPine(g,2,1,1.15);torreyPine(g,15,5,.78);
+  },
   mountOrizaba(g){
     boulder(g,-10,5,16,15,'#a6a16d','#8f8459');boulder(g,5,4,17,23,'#b4a676','#8c895e');
     for(const [x,y] of [[-18,4],[-11,2],[10,7],[15,3]])oval(g,x,y,3.6,2,'#76845d');

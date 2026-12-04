@@ -1124,14 +1124,18 @@ function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes,vi
   const occupied=[...cityBoxes,...unitBoxes,...labelBounds];
   for(const name of geographicLayout(g,model.nameSurvey,scale,pitch,language,model.yaw)){
     if(printedWater.has(name.text))continue;
-    const anchor=name.positions.find(({rect})=>inView(rect) && !occupied.some(b=>boxesOverlap(rect,b,3/scale)) && clearOfMapSymbols(rect,model,pitch));
+    // At archipelago scale a single island name spans many tiny resource
+    // models. Units, city plates and other labels still get their own space.
+    const overviewIsland=name.kind==='island' && scale<=.65;
+    const anchor=name.positions.find(({rect})=>inView(rect) && !occupied.some(b=>boxesOverlap(rect,b,3/scale)) && (overviewIsland || clearOfMapSymbols(rect,model,pitch)));
     if(!anchor)continue;
-    const {x,y,rect}=anchor,water=name.kind!=='ridge';
+    const {x,y,rect}=anchor,water=name.kind==='water' || name.kind==='inlet';
     upright(g,x,y,pitch,()=>{
       g.save();g.font=name.font;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
-      g.strokeStyle=water?'#285d69c9':'#485846b8';g.lineWidth=water?1.75:1.65;
+      g.strokeStyle=overviewIsland?'#fff2cd':water?'#285d69c9':'#485846b8';
+      g.lineWidth=overviewIsland?2.4/scale:water?1.75:1.65;
       g.strokeText(name.text,x,y);
-      g.fillStyle=water?'#e0eee0':'#f2e8c8';g.fillText(name.text,x,y);g.restore();
+      g.fillStyle=overviewIsland?'#253c35':water?'#e0eee0':'#f2e8c8';g.fillText(name.text,x,y);g.restore();
     });
     occupied.push(rect);
   }

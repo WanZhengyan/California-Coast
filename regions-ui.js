@@ -1,6 +1,7 @@
 import {CAMPAIGN_SIZES,DEFAULT_MAP_SIZE} from './maps.js';
 import {MAX_PLAYERS} from './civilizations.js';
 import {CAMPAIGN_MAPS, SCORE_TARGETS, TARGET_SCORE, getMap} from './rules.js';
+import {isIslandMap} from './water-layout.js';
 import {planWaterways,waterwayChart} from './waterways.js';
 import {chartPerimeter} from './hex-survey.js';
 
@@ -50,18 +51,18 @@ function setupThumbnail(id,size,previewLakes) {
 export function mapPicker(selected,disabled=false,mapSize=DEFAULT_MAP_SIZE,waterLayout='coast') {
   return '<fieldset class="region-picker"><legend>Campaign map</legend>'+CAMPAIGN_MAPS.map(choice=>{
     const active=choice.id===selected;
-    return '<label class="region-choice"><input type="radio" name="mapId" value="'+choice.id+'" '+(active?'checked ':'')+(disabled?'disabled':'')+'>'+setupThumbnail(choice.id,mapSize,active && choice.id!=='catalina' && waterLayout==='lakes')+
+    return '<label class="region-choice"><input type="radio" name="mapId" value="'+choice.id+'" '+(active?'checked ':'')+(disabled?'disabled':'')+'>'+setupThumbnail(choice.id,mapSize,active && !isIslandMap(choice.id) && waterLayout==='lakes')+
       '<span class="region-details"><strong>'+choice.shortName+'</strong><small>'+choice.description+'</small></span></label>';
   }).join('')+'</fieldset>';
 }
 
 export function waterLayoutName(mapId,layout) {
-  if (mapId==='catalina') return 'Island channels';
+  if (isIslandMap(mapId)) return 'Island channels';
   return layout==='lakes' ? 'Large lakes and rivers' : 'Regional coast';
 }
 
 export function waterLayoutPicker(mapId,selected='coast',disabled=false) {
-  if (mapId==='catalina')
+  if (isIslandMap(mapId))
     return '<p class="room-rule"><strong>Island channels</strong> · <span>Open sea and ferry crossings link the island settlements.</span></p>';
   const choices=[
     ['coast','Play along the regional coastline and its local waterways.'],

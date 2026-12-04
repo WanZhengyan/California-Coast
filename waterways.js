@@ -1,3 +1,4 @@
+import {isIslandMap} from './water-layout.js';
 import {crossingIndex} from './region-shapes.js';
 import {seededRandom} from './opening.js';
 
@@ -209,7 +210,7 @@ function lakeCountry(map,seed) {
 }
 
 export function planWaterways(map,seed,layout='coast') {
-  if(map.id==='catalina')return null;
+  if(isIslandMap(map.id))return null;
   const survey=layout==='lakes' ? lakeCountry : basinSurvey;
   // Each shipped region has a known connected fallback for both layouts.
   const plan=survey(map,seed) || survey(map,0);

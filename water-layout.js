@@ -1,6 +1,10 @@
-// Catalina's sea lanes are part of its authored island geography.
+// Both island charts use their authored ocean passages in every campaign.
+export function isIslandMap(mapId) {
+  return mapId === 'channel-islands' || mapId === 'catalina';
+}
+
 export function validWaterLayout(mapId, layout) {
-  return layout === 'coast' || (mapId !== 'catalina' && layout === 'lakes');
+  return layout === 'coast' || (!isIslandMap(mapId) && layout === 'lakes');
 }
 
 export function waterLayoutFor(mapId, layout) {
