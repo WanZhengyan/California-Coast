@@ -1085,7 +1085,8 @@ const guideSections = {
     ['Build a world wonder', 'Open the Wonders journal to see which wonders your region offers. Each entry lists its council unlock, eligible land and harvest bonuses. Multiple cities can commission the same wonder. The first city to finish keeps it, and rivals recover their construction deposits.'],
     ['Change production or buy', 'Switching projects keeps your invested production. Gold finishes the remaining share of a project at its current price. The standard rates are 4, 8, 14 and 22 gold across the eras. Industrial facilities and the Research Laboratory have longer construction schedules. For example, half of a 68-point laboratory costs half of its full gold price. An Integrated Defense Grid costs 16 gold per remaining point. Each additional city raises building and wonder costs by 10%. Wonders and scenic works require city production. Pillaged sites use a separate repair rate.'],
     ['Choose a building', 'Build a Granary for food or a Monument for influence from the start. Research Workshop Engineering for a Workshop, Land Surveying for a Shop or Topographic Mapping for an Academy. Each city can build one of each.'],
-    ['Make room for recruits', 'Each tile holds one friendly combat unit and one civilian. Select either miniature or its name in the tile panel. To buy a combat unit, first move the military garrison out of the city center. Buying a combat ship also requires a free combat slot at the harbor. Training takes production and can deploy into an adjacent eligible tile.']
+    ['Make room for recruits', 'Each tile holds one friendly combat unit and one civilian. Select either miniature or its name in the tile panel. To buy a combat unit, first move the military garrison out of the city center. Buying a combat ship also requires a free combat slot at the harbor. Training takes production and can deploy into an adjacent eligible tile.'],
+    ['Establish a nature preserve', 'Open City production and choose Nature preserves after learning the listed technology or civic. Select a highlighted parcel belonging to that city. Each preserve can be completed once worldwide.']
   ]},
   formations: {label:'Unit handbook'},
   battle: {label:'Field tactics', entries:[
@@ -1227,12 +1228,16 @@ function wonderJournal(state) {
   });
   const intro=state && !state.naturalWonderVersion ? 'Start a new campaign to discover natural wonders. This save keeps its original terrain.' :
     'Explore to record natural wonders here. Work a district next to a discovered site to gain its local bonus.';
-  return '<h3 class="journal-heading">Natural wonders</h3>'+desc(intro)+
+  const works=civilWonderTopics(state);
+  const workList=(heading,group,note='')=>group.length?'<h3 class="journal-heading">'+heading+'</h3>'+note+'<ul class="wonder-journal">'+group.map(work=>
+    '<li class="journal-entry" tabindex="-1" data-guide-target="'+work.key+'"><img src="./art/'+work.item+'.webp" width="72" height="72" loading="lazy" alt=""><div><strong>'+
+    escapeHTML(work.title)+'</strong><small>'+work.body+'</small></div></li>').join('')+'</ul>':'';
+  return workList('Nature preserves',works.filter(work=>CIVIL_WONDERS[work.item].naturePreserve),
+    desc('Choose an empty parcel belonging to the city. Deposits and improvements occupy their parcels. Each preserve can be completed once worldwide.'))+
+    '<h3 class="journal-heading">Natural wonders</h3>'+desc(intro)+
     (discoveries.some(site=>scenicProjectFor(state,site.id))?muted(scenicSiteHint):'')+
     (entries.length?'<ul class="wonder-journal">'+entries.join('')+'</ul>':'')+
-    '<h3 class="journal-heading">World wonders</h3><ul class="wonder-journal">'+civilWonderTopics(state).map(work=>
-      '<li class="journal-entry" tabindex="-1" data-guide-target="'+work.key+'"><img src="./art/'+work.item+'.webp" width="72" height="72" alt=""><div><strong>'+
-      escapeHTML(work.title)+'</strong><small>'+work.body+'</small></div></li>').join('')+'</ul>'+
+    workList('World wonders',works.filter(work=>!CIVIL_WONDERS[work.item].naturePreserve))+
     '<h3 class="journal-heading">University wonders</h3>';
 }
 function countLabel(n, singular, plural = singular + 's') {

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyAction,createGame,getResearchOptions,getCivicOptions,getStats,BUILDINGS,UNIT_TYPES} from '../docs/rules.js';
-import {WONDERS} from '../docs/wonders.js';
+import {CIVIL_WONDERS,WONDERS} from '../docs/wonders.js';
 import {POLICIES} from '../docs/policy.js';
 import {councilOverview,initialCouncilView,matchesCouncilView,navigateCouncilButtons,renderCouncilBrowser} from '../docs/research-catalog.js';
-import {setLanguage} from '../docs/i18n.js';
+import {setLanguage,translate} from '../docs/i18n.js';
 import {renderCouncilPath} from '../docs/council-path.js';
 import {councilGraphRows,councilEdgePath} from '../docs/council-graph.js';
 
@@ -182,4 +182,23 @@ test('focused branch includes prior steps and direct requirements, and excludes 
     assert.doesNotMatch(first,/data-traced="true"/);
     assert.ok(card(first,root).includes('No prerequisites.'));
   }
+});
+
+test('a Frontier council card identifies each preserve, its terrain and its yields before discovery',()=>{
+  const state=opening();
+  const entries={...catalog,buildings:{},civilWonders:CIVIL_WONDERS};
+  globalThis.document={documentElement:{},dispatchEvent(){}};
+  try{
+    for(const locale of ['en','zh-CN']){
+      setLanguage(locale);
+      for(const work of Object.values(CIVIL_WONDERS).filter(work=>work.naturePreserve)){
+        const c=council(state,work.tech?'research':'civic'),gate=work.tech || work.civic;
+        const section=card(renderCouncilBrowser(c,{...full,selected:gate},entries,true),gate);
+        for(const value of ['Nature preserve',work.name,work.description,work.siteHint]){
+          assert.ok(section.includes(translate(value,locale)),value);
+        }
+        assert.equal(section.split(translate(work.name,locale)).length-1,1);
+      }
+    }
+  }finally{setLanguage('en');delete globalThis.document;}
 });

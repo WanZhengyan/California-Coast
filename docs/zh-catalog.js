@@ -145,6 +145,21 @@ No agent seats are open.|没有可加入的智能体席位。
 Choose a valid controller.|请选择有效的玩家类型。
 Choose a valid host role.|请选择有效的房主身份。
 The next turn is about to begin.|即将切换回合。
+Nature preserve|自然保护地奇观
+Nature preserves|自然保护地奇观
+Choose an empty parcel belonging to the city. Deposits and improvements occupy their parcels. Each preserve can be completed once worldwide.|请在本城空地上建设保护地，有资源或改良设施的地块不可用。每种保护地在全世界只能建成一处。
+Nature preserve established|自然保护地建成
+Establish a nature preserve|建设自然保护地奇观
+Open City production and choose Nature preserves after learning the listed technology or civic. Select a highlighted parcel belonging to that city. Each preserve can be completed once worldwide.|解锁对应科技或市政后，打开城市生产菜单，选择「自然保护地奇观」，再从地图上高亮的本城地块中选址。每种保护地在全世界只能建成一处。
+Coast Live Oak Grove|海岸常绿栎林
+Choose any open land within two hexes of the city.|选择距市中心两格以内、适合建造的任意本城空地。
+The grove provides 1 food and 1 culture per harvest.|栎林每回合提供 1 点粮食和 1 点文化。
+California Poppy Reserve|加州罂粟保护区
+Choose open plains within two hexes of the city.|选择距市中心两格以内的一块本城低地空地。
+The flowering meadow provides 2 food and 1 culture per harvest.|盛开的花田每回合提供 2 点粮食和 1 点文化。
+Ridge Lookout Trail|山脊观景步道
+Choose open foothills, or open land beside a charted mountain, within two hexes of the city.|选择距市中心两格以内的本城空地，地形须为丘陵或与已探明的山脉相邻。
+Ridge surveys generate 2 science and 1 production per harvest.|在山脊开展测绘，每回合获得 2 点科研和 1 点生产力。
 Natural wonder project|自然奇观工程
 Natural wonder projects|自然奇观工程
 Natural wonders|自然奇观

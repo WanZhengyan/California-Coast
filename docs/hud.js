@@ -855,7 +855,8 @@ function productionOptions(){
     ["Victory project",list.filter(x=>x.kind==="project")],
     ["Train a unit",list.filter(x=>x.kind==="unit"&&!isSeaUnit(x.item))],
     ["Construct a building",list.filter(x=>x.kind==="building"&&!portBuildings.has(x.item)&&!WORLD_WONDERS[x.item]&&!SCENIC_WORKS[x.item])],
-    ["World wonders",list.filter(x=>CIVIL_WONDERS[x.item])],
+    ["Nature preserves",list.filter(x=>CIVIL_WONDERS[x.item]?.naturePreserve)],
+    ["World wonders",list.filter(x=>CIVIL_WONDERS[x.item] && !CIVIL_WONDERS[x.item].naturePreserve)],
     ["Natural wonder projects",list.filter(x=>SCENIC_WORKS[x.item])],
     ["University wonders",list.filter(x=>WONDERS[x.item])],
     ["Port and fleet",list.filter(x=>isSeaUnit(x.item)||portBuildings.has(x.item))]
@@ -1246,7 +1247,8 @@ function showCampusOpening(state,seat,key){
   if(!host?.parentNode)return;
   const banner=document.createElement("aside");
   banner.id="campus-opening";banner.className="campus-banner";banner.setAttribute("aria-live","polite");
-  banner.innerHTML='<img alt="" src="./art/'+recent.item+'.webp"><div><small>'+(CIVIL_WONDERS[recent.item]?'World wonder completed':'University opened')+'</small><strong>'+esc(WORLD_WONDERS[recent.item].name)+'</strong><small>'+esc(WORLD_WONDERS[recent.item].description)+'</small></div><button type="button" aria-label="'+(CIVIL_WONDERS[recent.item]?'Dismiss world wonder notice':'Dismiss campus notice')+'">×</button>';
+  const opening=WORLD_WONDERS[recent.item].naturePreserve?'Nature preserve established':CIVIL_WONDERS[recent.item]?'World wonder completed':'University opened';
+  banner.innerHTML='<img alt="" src="./art/'+recent.item+'.webp"><div><small>'+opening+'</small><strong>'+esc(WORLD_WONDERS[recent.item].name)+'</strong><small>'+esc(WORLD_WONDERS[recent.item].description)+'</small></div><button type="button" aria-label="'+(CIVIL_WONDERS[recent.item]?'Dismiss world wonder notice':'Dismiss campus notice')+'">×</button>';
   banner.querySelector("button").onclick=()=>{hiddenCampusNotice=id;banner.remove()};
   old?.remove();host.before(banner);campusNoticeKey=id;
 }

@@ -120,6 +120,18 @@ On a high-density screen, open **Layers → Standard map resolution (1×)** to d
 
 Reserve a highlighted parcel in the commissioning city. Each wonder can be completed once per campaign. A rival can interrupt its benefits by raiding the finished site. Repairing it restores its original benefits.
 
+## Build a nature preserve in the Frontier era
+
+Every map offers three nature preserves from the first tier of the research trees. Choose a site within two hexes of the city center on land that belongs to that city. The parcel must be free of resources, improvements and other construction. You can plan a preserve before your scouts have found any of the map’s natural landmarks.
+
+| Preserve | Unlock | Where to build | Production + gold deposit¹ | Yield per turn |
+| --- | --- | --- | --- | --- |
+| <img src="./docs/art/liveOakGrove.webp" width="112" alt=""><br>Coast Live Oak Grove | Public Works (civic) | Any eligible land parcel | 16 + 3 gold | +1 food, +1 culture |
+| <img src="./docs/art/poppyReserve.webp" width="112" alt=""><br>California Poppy Reserve | Agronomy (technology) | Plains (Lowlands on the map) | 18 + 3 gold | +2 food, +1 culture |
+| <img src="./docs/art/ridgeLookout.webp" width="112" alt=""><br>Ridge Lookout Trail | Land Surveying (technology) | Foothills, or eligible land next to a charted mountain | 20 + 4 gold | +2 science, +1 production |
+
+¹ Prices are for a civilization with one city. Each preserve can be completed once per campaign. Open city production after unlocking one and choose a highlighted hex.
+
 ## Build beside a natural wonder
 
 Scout the coast of Los Angeles for the **Ballona Wetlands**. A citizen working land next to the marsh earns 1 extra food and 1 extra science each harvest. Adopt **Irrigation Districts** and a city near the wetlands can build a boardwalk for another 2 food and 2 culture per turn. Every region has three discoverable landscapes, each with its own project.

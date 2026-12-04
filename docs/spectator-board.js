@@ -101,6 +101,7 @@ export function spectatorNotice(state,event,locale) {
     const complete=event.type==='complete';
     if(unit)title=zh?(complete?'部队训练完成':'开始训练部队'):(complete?'Unit trained':'Training started');
     else if(building?.landmark)title=zh?(complete?'景点工程完工':'景点工程开工'):(complete?'Scenic work completed':'Scenic work started');
+    else if(building?.naturePreserve)title=zh?(complete?'自然保护地建成':'开始建设自然保护地'):(complete?'Nature preserve established':'Nature preserve started');
     else if(Object.hasOwn(CIVIL_WONDERS,event.item))title=zh?(complete?'世界奇观建成':'开始建造世界奇观'):(complete?'World wonder completed':'World wonder construction started');
     else if(Object.hasOwn(WONDERS,event.item))title=zh?(complete?'大学建成':'开始建设大学'):(complete?'University completed':'University construction started');
     else if(building)title=zh?(complete?'建筑建成':'开始建造'):(complete?'Building completed':'Construction started');

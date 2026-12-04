@@ -193,6 +193,32 @@ function telescopeDome(g,x,y,r){
   stroke(g,[x-r,base,x+r,base],'#687c79',1.1);
 }
 const projects={
+  liveOakGrove(g){
+    oval(g,0,6,23,8,'#8c985f');
+    for(const [x,y,s] of [[-8,1,1.1],[9,6,.8]]){
+      stroke(g,[x,y+3,x-1,y-5*s,x-6*s,y-10*s],'#6f543d',3*s);
+      stroke(g,[x-1,y-5*s,x+8*s,y-13*s],'#7b5d42',2.5*s);
+      oval(g,x-6*s,y-12*s,8*s,5*s,'#587246');
+      oval(g,x+4*s,y-15*s,10*s,6*s,'#6b8251');
+      oval(g,x+9*s,y-10*s,6*s,4*s,'#506a43');
+    }
+  },
+  poppyReserve(g){
+    oval(g,0,4,23,10,'#8e9a62',-.14);
+    for(const [x,y] of [[-12,-1],[2,-4],[12,0],[-4,6],[9,7]])oval(g,x,y,8,3,'#dc963c',-.2);
+    for(const [x,y,h] of [[-14,0,5],[-5,-2,8],[4,-3,6],[14,0,7],[-12,7,5],[-2,7,7],[7,8,5]]){
+      stroke(g,[x-1,y+1,x,y-h],'#687d4c',1.3);
+      face(g,[x-3,y-h-2,x-1,y-h-1.5,x+.5,y-h-3,x+3.5,y-h-2,x+1.5,y-h+1,x,y-h+1.9,x-1.7,y-h+.8],'#ffac30');
+      oval(g,x,y-h-.3,1.1,.7,'#ffda6c');
+    }
+  },
+  ridgeLookout(g){
+    boulder(g,0,8,20,22,'#b4a485','#887963');
+    boulder(g,-11,9,10,13,'#ad9979','#95846c');
+    deck(g,[-18,10,15,5,-2,-10],false);
+    deck(g,[-7,-11,3,-13],true);
+    pine(g,15,3,14);
+  },
   paintedCaveGauge(g){
     pool(g,-4,7,18,6);deck(g,[-20,1,-7,3,12,6]);deckHut(g,10,1);
     stroke(g,[-6,5,-6,-10],'#e9e2be',2.4);

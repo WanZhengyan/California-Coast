@@ -39,10 +39,12 @@ function projectDetails(option,catalog,track,options) {
   const gate=track==='research'?'tech':'civic';
   const matches=entries=>Object.values(entries).filter(def=>def[gate]===option.item).map(def=>def.name);
   const links=researchLinks(option.item,options,catalog.units,gate);
+  const worldWonders=Object.values(catalog.civilWonders || {});
+  const preserves=worldWonders.filter(work=>work.naturePreserve && work[gate]===option.item);
   const lines=[
     [L('Buildings','建筑'),matches(catalog.buildings)],
     [L('Universities','大学奇观'),matches(catalog.universities)],
-    [L('World wonders','世界奇观'),matches(catalog.civilWonders || {})],
+    [L('World wonders','世界奇观'),matches(worldWonders.filter(work=>!work.naturePreserve))],
     [L('Natural wonder projects','自然奇观工程'),matches(catalog.scenic || {})],
     [L('Units','单位'),links.formations],
     [L('Policies','施政方针'),matches(catalog.policies)],
@@ -50,10 +52,12 @@ function projectDetails(option,catalog,track,options) {
   ];
   const unlocks=lines.filter(([,names])=>names.length).map(([label,names])=>
     '<div><dt>'+label+'</dt><dd>'+names.map(txt).join(L(', ','、'))+'</dd></div>').join('');
+  const sites=preserves.map(work=>'<div><dt>'+L('Nature preserve','自然保护地奇观')+'</dt><dd><strong>'+txt(work.name)+'</strong><br>'+
+    txt(work.siteHint)+'<br>'+txt(work.description)+'</dd></div>').join('');
   const successors=links.successors;
   const next=successors.length?'<div class="project-next"><dt>'+L('Leads to','后续项目')+'</dt><dd>'+successors.map(next=>
     '<button type="button" data-plan-item="'+esc(next.item)+'">'+txt(next.label)+'</button>').join('')+'</dd></div>':'';
-  return unlocks||next?'<dl class="project-links">'+unlocks+next+'</dl>':'';
+  return unlocks||sites||next?'<dl class="project-links">'+unlocks+sites+next+'</dl>':'';
 }
 
 // Project portraits reuse the campaign's illustrated buildings, units and terrain.
