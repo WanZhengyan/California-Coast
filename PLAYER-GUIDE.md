@@ -75,9 +75,9 @@ Two world wonders give cities different reasons to compete for a site. The **Cal
 
 Select the four-corner **Enter fullscreen** button beside the game menu, or beside **Room** when spectating. Select it again or press **Esc** to return. On devices that offer **Expand map**, the button folds away the side panels to give the map more room.
 
-Tilt the map to see how a road crosses the hills or get a clearer view over a city wall. Hold **Shift** and drag up or down on the map, or drag with the **right mouse button**. On a touchscreen, slide **two fingers** up or down together to tilt. Spread or pinch them to zoom.
+To look around a hill or city wall, hold **Shift** and drag, or drag with the **right mouse button**. Drag left or right to rotate the map through **360°**, up or down to tilt, or diagonally to do both. On a touchscreen, slide **two fingers together** in the same direction. Pinch or spread them to zoom.
 
-Open **3D** on the map toolbar to drag the slider to a specific angle between **15° and 60°**. With the slider focused, use the arrow keys for one-degree adjustments. The shortcuts return you to **25°**, **45°** (the default) or **60°**. You can also tilt the spectator map while it follows the action. [Watch the four-second camera tilt (MP4)](https://wanzhengyan.github.io/California-Coast/film/coast-in-3d.mp4)
+Open **3D** for separate rotation and tilt sliders. Use the arrow keys for one-degree adjustments, or choose **North up** to restore the map’s original direction. The tilt ranges from **15° to 60°**, with shortcuts for **25°**, **45°** and **60°**. You can change either angle while the spectator camera follows the action. [Watch the four-second camera demo (MP4)](https://wanzhengyan.github.io/California-Coast/film/coast-in-3d.mp4)
 
 A finished site stands on the terrain of its hex. Look for rows of trees in an orchard, stepped rock faces in a quarry or the sawtooth roofs of a workshop. Select the hex to read the names of the site and its terrain. Select a city center for the list of buildings there.
 

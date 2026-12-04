@@ -1,9 +1,11 @@
 import {RESOURCES} from './resources.js';
 
 const badgeX=17,badgeY=11,badgeRadius=7.2;
-export function resourceBadgeBounds(x,y,pitch){
+export function resourceBadgeBounds(x,y,pitch,yaw=0){
   const r=badgeRadius+.55;
-  return [x+badgeX-r,y+(badgeY-r)/pitch,x+badgeX+r,y+(badgeY+r)/pitch];
+  const cos=Math.cos(yaw),sin=Math.sin(yaw);
+  const u=x+cos*badgeX-sin*badgeY/pitch,v=y+sin*badgeX+cos*badgeY/pitch;
+  return [u-r,v-r/pitch,u+r,v+r/pitch];
 }
 
 // Small geology-map medallions; each remains recognizable without color.

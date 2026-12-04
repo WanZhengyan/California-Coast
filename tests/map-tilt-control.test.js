@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createMapTiltControl, preferredMapTilt} from '../docs/map-tilt-control.js';
+import {setLanguage} from '../docs/i18n.js';
+import {createMapTiltControl, preferredMapBearing, preferredMapTilt} from '../docs/map-tilt-control.js';
 
 function storage(t, value = null) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -28,12 +29,23 @@ test('the camera accepts a saved custom inclination and existing preset values',
   }
 });
 
+test('the camera restores a saved clockwise or counterclockwise bearing independently of tilt', t => {
+  const items = storage(t, '23');
+  const key = 'california-coast.camera-bearing';
+  assert.equal(preferredMapBearing(), 0);
+  for (const [input, expected] of [['-123',-123], ['90',90], ['180',-180], ['-180',-180], ['',0], ['184',0], ['oops',0]]) {
+    items.set(key,input);
+    assert.equal(preferredMapBearing(),expected);
+    assert.equal(preferredMapTilt(),23);
+  }
+});
+
 test('dragging, sliding and restoring keep the displayed value, presets and preference in sync', t => {
   const items = storage(t, '32');
   class Element extends EventTarget {
     nodes = [];
     attrs = new Map();
-    style = {};
+    style = {setProperty(key,value){this[key]=value;}};
     classList = {toggle(){}};
     constructor(tagName){super();this.tagName=tagName;}
     setAttribute(name,value){this.attrs.set(name,value);}
@@ -49,6 +61,7 @@ test('dragging, sliding and restoring keep the displayed value, presets and pref
   globalThis.document = doc;
   globalThis.window = new EventTarget();
   t.after(()=>{
+    setLanguage('en');
     if (originalWindow===undefined) delete globalThis.window; else globalThis.window=originalWindow;
     if (originalDocument===undefined) delete globalThis.document; else globalThis.document=originalDocument;
   });
@@ -56,9 +69,9 @@ test('dragging, sliding and restoring keep the displayed value, presets and pref
   const control = createMapTiltControl('map-tilt', angle=>{
     changes.push(angle);
     control.sync(angle,'control');
-  });
+  }, angle=>control.syncBearing(angle,'control'));
   const [trigger,panel] = control.element.nodes;
-  const [,range,presets] = panel.nodes;
+  const [,range,presets,rotationRow,rotation,north] = panel.nodes;
   assert.equal(trigger.textContent,'3D · 32°');
   trigger.onclick();
   assert.equal(doc.activeElement,range);
@@ -75,6 +88,32 @@ test('dragging, sliding and restoring keep the displayed value, presets and pref
   control.sync(23,'restore');
   assert.equal(range.value,'23');
   assert.equal(items.get('california-coast.camera-tilt'),'41');
+
+  assert.equal(rotationRow.nodes[0].textContent,'Horizontal rotation');
+  rotation.value='90';rotation.oninput();
+  assert.equal(preferredMapBearing(),90);
+  assert.equal(preferredMapTilt(),41);
+  assert.equal(control.compass.style['--north-angle'],'90deg');
+  rotation.value='180';rotation.oninput();
+  assert.equal(rotation.value,'180');
+  assert.equal(rotationRow.nodes[1].textContent,'+180°');
+  rotation.value='-180';rotation.oninput();
+  assert.equal(rotationRow.nodes[1].textContent,'-180°');
+  control.syncBearing(-35,'restore');
+  assert.equal(preferredMapBearing(),-180);
+  assert.equal(rotation.value,'-35');
+  control.syncBearing(61,'drag');
+  const yaw=61*Math.PI/180, pitch=Math.cos(23*Math.PI/180);
+  assert.equal(parseFloat(control.compass.style['--north-angle']),Math.atan2(Math.sin(yaw),Math.cos(yaw)*pitch)*180/Math.PI);
+  setLanguage('zh-CN');
+  assert.equal(rotationRow.nodes[0].textContent,'左右旋转');
+  assert.equal(rotation.attrs.get('aria-valuetext'),'顺时针 61 度');
+  assert.equal(north.textContent,'北向朝上');
+  north.onclick();
+  assert.equal(preferredMapBearing(),0);
+  assert.equal(rotation.value,'0');
+  assert.equal(control.compass.style['--north-angle'],'0deg');
+  assert.equal(range.value,'23');
 
   const escape=new Event('keydown',{cancelable:true});
   Object.defineProperty(escape,'key',{value:'Escape'});

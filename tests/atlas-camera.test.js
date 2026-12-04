@@ -583,3 +583,78 @@ test('a third finger pauses multi-touch and rebases the surviving pair for a fre
   assert.equal(h.atlas.get3DTilt(),55);assert.ok(h.atlas.cameraView().zoom>before.zoom);
   assert.equal(h.selected.length,0);assert.equal(h.captures.size,0);
 });
+
+test('diagonal right drag and horizontal Shift drag orbit around the same district without interrupting follow',t=>{
+  const manual=[];
+  const h=harness(t,{width:640,height:480,cameraOptions:{centerZoom:()=>true,onNavigate:()=>manual.push(true)}});
+  h.atlas.update({selectedId:'3,3'});h.atlas.focus('3,3',true);h.flush();
+  const start=h.atlas.cameraView();
+  const mouse=(name,x,y,state)=>h.emit(name,{clientX:x,clientY:y,...state});
+  mouse('pointerdown',220,190,{button:2});mouse('pointermove',490,150);mouse('pointerup',490,150,{button:2});h.flush();
+  const angled=h.atlas.cameraView();
+  assert.equal(angled.bearing,90);assert.equal(angled.tilt,55);assert.equal(angled.zoom,start.zoom);
+  assert.ok(Math.hypot(start.x-angled.x,start.y-angled.y)<1e-8);
+  h.emit('keydown',{key:'ArrowRight'});
+  const next=h.tiles.find(t=>t.id===h.hovered.at(-1));
+  const neighbor=h.project(...pos(next.q,next.r)),focus=h.project(...pos(3,3));
+  assert.ok(neighbor[0]-focus[0]>Math.abs(neighbor[1]-focus[1]),'arrow right moves rightward on the rotated screen');
+  manual.length=0;
+  mouse('pointerdown',420,220,{shiftKey:true});mouse('pointermove',150,220);mouse('pointerup',150,220);h.flush();
+  assert.equal(h.atlas.cameraView().bearing,0);assert.equal(h.atlas.cameraView().tilt,55);
+  assert.deepEqual(h.selected,[]);assert.deepEqual(manual,[]);assert.equal(h.captures.size,0);
+});
+
+test('parallel two-finger drags turn and tilt the map while a spread zooms about the moving midpoint at that bearing',t=>{
+  const h=harness(t,{width:550,height:650,insets:{top:20,bottom:20}});
+  h.atlas.focus('3,3',true);h.flush();
+  const start=h.atlas.cameraView();
+  const touch=(name,id,x,y)=>h.emit(name,{pointerType:'touch',pointerId:id,clientX:x,clientY:y});
+  touch('pointerdown',1,120,260);touch('pointerdown',2,210,300);
+  touch('pointermove',1,300,240);assert.equal(h.atlas.cameraView().bearing,0);
+  touch('pointermove',2,390,280);touch('pointerup',1,300,240);
+  touch('pointermove',2,400,290);touch('pointerup',2,400,290);h.flush();
+  const rotated=h.atlas.cameraView();
+  assert.equal(rotated.bearing,60);assert.equal(rotated.tilt,50);assert.equal(rotated.zoom,start.zoom);
+  assert.ok(Math.hypot(start.x-rotated.x,start.y-rotated.y)<1e-8);
+  const [x,y]=h.project(...pos(3,3));
+  touch('pointerdown',1,x-45,y);touch('pointerdown',2,x+45,y);
+  touch('pointermove',1,x-60,y+20);touch('pointermove',2,x+80,y+20);
+  touch('pointerup',2,x+80,y+20);touch('pointerup',1,x-60,y+20);h.flush();
+  assert.equal(h.atlas.cameraView().bearing,60);assert.ok(h.atlas.cameraView().zoom>start.zoom);
+  const [px,py]=h.project(...pos(3,3));
+  assert.ok(Math.hypot(px-x-10,py-y-20)<1e-8,'pinch tracks the visible center in screen space');
+  assert.deepEqual(h.selected,[]);assert.equal(h.captures.size,0);
+});
+
+test('a full orbit preserves a hillside focus and keeps both stacked troop plates upright and targetable',t=>{
+  const h=harness(t,{width:640,height:520,insets:{left:28,right:120,top:30,bottom:45}});
+  h.tiles.find(tile=>tile.id==='3,3').terrain='hills';
+  const tile='3,3',units=[
+    {id:'guard',type:'melee',seat:0,tile,hp:70,maxHp:100,combatXP:16},
+    {id:'crew',type:'builder',seat:0,tile,hp:55,maxHp:55}
+  ];
+  h.atlas.update({tiles:h.tiles,units,players:[{color:'#e8c46b'}],selectedId:tile,selectedUnitId:'guard'});
+  h.atlas.focus(tile,true);h.flush();
+  const original=h.atlas.cameraView();
+  for(const bearing of [45,90,135,-180,-135,-90,-45,0]){
+    h.atlas.set3DBearing(bearing);h.flush();
+    const view=h.atlas.cameraView();
+    assert.equal(view.bearing,bearing);assert.equal(view.tilt,original.tilt);assert.equal(view.zoom,original.zoom);
+    assert.ok(Math.hypot(view.x-original.x,view.y-original.y)<1e-8);
+    for(const [name,id] of [['M','guard'],['B','crew']]){
+      const badge=h.calls.find(call=>call.kind==='text' && call.text===name);
+      assert.ok(badge);
+      assert.ok(Math.abs(badge.matrix[1])+Math.abs(badge.matrix[2])<1e-8 && badge.matrix[0]>0 && badge.matrix[3]>0);
+      h.click(...badge.point);assert.equal(h.selected.at(-1)[1],id,'selected '+id+' at '+bearing+'°');
+    }
+  }
+  h.atlas.set3DBearing(113);h.atlas.set3DTilt(56);
+  const saved=h.atlas.cameraView();
+  h.atlas.setReliefView(false);h.flush();
+  assert.equal(h.matrix()[1],0);assert.equal(h.matrix()[2],0);
+  h.atlas.setReliefView(true);h.atlas.set3DBearing(-90);
+  h.atlas.restoreCamera({...original,bearing:undefined});assert.equal(h.atlas.get3DBearing(),-90);
+  h.atlas.restoreCamera(saved);h.flush();
+  const restored=h.atlas.cameraView();
+  for(const key of ['x','y','zoom','bearing','tilt'])assert.ok(Math.abs(restored[key]-saved[key])<1e-7,key);
+});

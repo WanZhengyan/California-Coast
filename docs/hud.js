@@ -1,5 +1,5 @@
 import {createFullscreenControl} from './fullscreen-control.js';
-import {createMapTiltControl,preferredMapTilt} from './map-tilt-control.js';
+import {createMapTiltControl,preferredMapTilt,preferredMapBearing} from './map-tilt-control.js';
 import {onMapResolutionChange,setStandardMapResolution,standardMapResolution} from './map-resolution.js';
 import {tileEconomyRows,tileEconomyMarkup,siteItemNames,offlineInstallationRows} from './tile-economy-ui.js';
 import {cityRepairs,repairChoices,repairOrderFromControl} from './site-orders-ui.js';
@@ -1380,9 +1380,10 @@ function mount(){
   playerFullscreen=createFullscreenControl('game-fullscreen');
   document.querySelector('.head-actions .menu').before(playerFullscreen.element);
   spectatorBoard=mountSpectatorBoard(el('spectator-board'),()=>Game.open('multiplayer'),Game.setWatchSpeed);
-  const tiltControl=createMapTiltControl('map-tilt',angle=>atlas.set3DTilt(angle));
-  atlas=createAtlas(el("atlas"),{tilt:preferredMapTilt(),onTilt:tiltControl.sync,viewInsets:chartViewInsets,onSelect:onMapSelect,onHover:updateHint,onZoom:percent=>text("map-zoom",Math.round(percent)+"%")});
+  const tiltControl=createMapTiltControl('map-tilt',angle=>atlas.set3DTilt(angle),angle=>atlas.set3DBearing(angle));
+  atlas=createAtlas(el("atlas"),{tilt:preferredMapTilt(),bearing:preferredMapBearing(),onTilt:tiltControl.sync,onBearing:tiltControl.syncBearing,viewInsets:chartViewInsets,onSelect:onMapSelect,onHover:updateHint,onZoom:percent=>text("map-zoom",Math.round(percent)+"%")});
   el('inspect-map').after(tiltControl.element);
+  el('map-frame').append(tiltControl.compass);
   captureDecision=mountCaptureDecision({current:()=>view,submit:Game.doAction,locate:tile=>{
     endPlacement();closeProduction();closeMapPanel();openMapOnMobile();
     select(tile,null,true);redraw();atlas.focus(tile);

@@ -81,3 +81,23 @@ test('small map names share Latin italic and upright Chinese typography with the
   }
   assert.doesNotMatch(cartographicFont(13,'en',false),/italic/);
 });
+
+test('upright names stay within surveyed water when the map rotates through south',()=>{
+  const map=getMap('sf','large'),survey=geographicSurvey(map,map.tiles),g=brush();
+  const knownWater=id=>map.byId[id]?.terrain==='ocean' && !map.byId[id].waterway && map.byId[id].name==='San Francisco Bay';
+  for(const degrees of [45,90,137,180,-90]){
+    const yaw=degrees*Math.PI/180,cos=Math.cos(yaw),sin=Math.sin(yaw);
+    const sea=geographicLayout(g,survey,1,.65,'en',yaw).find(feature=>feature.kind==='water');
+    assert.ok(sea,'bay name visible at '+degrees+'°');
+    for(const candidate of sea.positions.slice(0,4)){
+      const [l,t,r,b]=candidate.rect;
+      for(let i=0;i<=10;i++)for(let j=0;j<=4;j++){
+        const u=l+(r-l)*i/10,v=t+(b-t)*j/4;
+        assert.ok(chartHit(cos*u+sin*v,cos*v-sin*u,knownWater));
+      }
+      assert.ok(surveyedBox(candidate.rect,knownWater,yaw));
+      const tile=chartHit(cos*candidate.x+sin*candidate.y,cos*candidate.y-sin*candidate.x,knownWater);
+      assert.equal(surveyedBox(candidate.rect,id=>knownWater(id)&&id!==tile,yaw),false);
+    }
+  }
+});

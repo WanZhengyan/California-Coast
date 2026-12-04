@@ -4,7 +4,7 @@
 
 - The game and spectator map have a fullscreen control. The homepage, game and credits share a gold palm-and-coast tab icon.
 - The campaign map now draws terrain, units, buildings, improvements and wonders as lit 3D models. Settlers travel with covered wagons, cavalry ride horses and ships have hulls, rigs and superstructures.
-- Players and spectators can drag the map to adjust its tilt between 15° and 60°. The 3D toolbar includes a slider and shortcuts for 25°, 45° and 60°. The device remembers the chosen angle.
+- Players and spectators can now rotate the 3D map through 360° and tilt it between 15° and 60°. Drag horizontally to turn and vertically to tilt. The 3D toolbar offers both sliders, tilt presets and a North up reset. Each device remembers both angles.
 - The game is now called **California Coast** in English and **加州海岸** in Chinese.
 - Every city parcel supplies current sight to the owning team, including detached holdings. A private map reconciles current sight and explored land when loading a room snapshot.
 - Each era has one city-center wall. Cities can build the current tier directly or credit an older wall and its investments toward an upgrade. Industrial bastions strengthen passive defense. Modern and Future fortifications also provide a city battery.

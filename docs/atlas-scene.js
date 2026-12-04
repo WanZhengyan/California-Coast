@@ -1,5 +1,6 @@
 // Assemble the physical survey from the same seat-filtered holdings used by the
 // command UI. Only tiles intersecting the current camera acquire model instances.
+import {cameraGroundBounds} from './map-camera.js';
 import {W,H,ROW,dX,dY,adjacent,idFor,pos,chartHit} from './hex-survey.js';
 import {buildTerrainApron,buildTerrainMesh,pickTerrainTile,terrainHeightAt,terrainSurface} from './terrain-meshes.js';
 import {buildSiteMesh} from './site-meshes.js';
@@ -86,6 +87,9 @@ export function armySilhouette(mesh,yaw,pitch) {
     left=Math.min(left,x);right=Math.max(right,x);bottom=Math.max(bottom,y);
     if(y<top){top=y;head=x;}
   }
+  // Two facing directions can share a mesh in one frame. An orbit should
+  // release its old triangle arrays as the player turns the camera.
+  if(cache.byYaw.size>=2)cache.byYaw.delete(cache.byYaw.keys().next().value);
   const outline={left,top,right,bottom,head,points};cache.byYaw.set(yaw,outline);return outline;
 }
 
@@ -104,20 +108,23 @@ export function armyHit(hit,wx,wy) {
   return best;
 }
 
-// Intersect a vertical-plane projected triangle with the camera ray. The
-// highest Z at this pixel is closest to the camera for every supported tilt.
-function pickSite(instance,wx,wy,k) {
-  const {mesh,x,y,z}=instance,px=wx-x,py=wy-y+k*z;
+// Intersect the screen ray with triangles in the site's own XY coordinates.
+// (kx,ky) gives the XY distance along the ray per unit of world height.
+function pickSite(instance,wx,wy,kx,ky) {
+  const {mesh,x,y,z}=instance,px=wx-x+kx*z,py=wy-y+ky*z;
   const [l,t,b,r,f,h]=mesh.bounds;
-  if(px<l || px>r || py<t-k*h || py>f-k*b)return -Infinity;
+  if(px<l-Math.max(kx*b,kx*h) || px>r-Math.min(kx*b,kx*h) ||
+     py<t-Math.max(ky*b,ky*h) || py>f-Math.min(ky*b,ky*h))return -Infinity;
   const v=mesh.vertices;
   let best=-Infinity;
   for(let i=0;i<v.length;i+=27) {
-    const ax=v[i],ay=v[i+1]-k*v[i+2],bx=v[i+9]-ax,by=v[i+10]-k*v[i+11]-ay;
-    const cx=v[i+18]-ax,cy=v[i+19]-k*v[i+20]-ay,denom=bx*cy-by*cx;
+    const az=v[i+2],bz=v[i+11]-az,cz=v[i+20]-az;
+    const ax=v[i]-kx*az,ay=v[i+1]-ky*az;
+    const bx=v[i+9]-v[i]-kx*bz,by=v[i+10]-v[i+1]-ky*bz;
+    const cx=v[i+18]-v[i]-kx*cz,cy=v[i+19]-v[i+1]-ky*cz,denom=bx*cy-by*cx;
     if(Math.abs(denom)<1e-7)continue;
     const dx=px-ax,dy=py-ay,u=(dx*cy-dy*cx)/denom,w=(bx*dy-by*dx)/denom;
-    if(u>=0&&w>=0&&u+w<=1)best=Math.max(best,z+v[i+2]+u*(v[i+11]-v[i+2])+w*(v[i+20]-v[i+2]));
+    if(u>=0&&w>=0&&u+w<=1)best=Math.max(best,z+az+u*bz+w*cz);
   }
   return best;
 }
@@ -238,14 +245,21 @@ export function createAtlasScene(model,colorOf) {
     collect(camera,territories,showGrid,extent,survey,replayingParty=null) {
       synchronize(territories);
       if(apronSurvey!==survey||apronExtent!==extent){apron=buildTerrainApron(extent,survey);apronSurvey=survey;apronExtent=extent;}
-      const instances=[apron],detail=camera.scale>.65;
-      const hw=camera.width/(2*camera.scale)+W,hh=camera.height/(2*camera.scale*camera.pitch);
-      const top=camera.cy-hh-H,bottom=camera.cy+hh+H+112*Math.sqrt(1-camera.pitch**2)/camera.pitch;
-      const left=camera.cx-hw,right=camera.cx+hw;
+      const instances=[apron],detail=camera.scale>.65,maxHeight=112;
+      const bounds=cameraGroundBounds(camera,maxHeight);
+      const top=bounds.top-H,bottom=bounds.bottom+H,left=bounds.left-W,right=bounds.right+W;
+      const cos=Math.cos(camera.yaw||0),sin=Math.sin(camera.yaw||0);
+      const margin=Math.max(W,H),halfWidth=camera.width/(2*camera.scale)+margin;
+      const halfDepth=camera.height/(2*camera.scale*camera.pitch)+margin;
+      const farDepth=halfDepth+maxHeight*Math.sqrt(1-camera.pitch**2)/camera.pitch;
       siteHits=[];
       for(let r=Math.max(0,Math.floor((top-H/2)/ROW));r<=Math.ceil((bottom-H/2)/ROW);r++) {
-        const shift=(r&1)/2;
+        const shift=(r&1)/2,dy=H/2+r*ROW-camera.cy;
         for(let q=Math.max(0,Math.floor((left-W/2)/W-shift));q<=Math.ceil((right-W/2)/W-shift);q++) {
+          // A rotated viewport's world AABB also contains offscreen corners.
+          // Cull those cells before generating their meshes and site hit tests.
+          const dx=W/2+(q+shift)*W-camera.cx,depth=dx*sin+dy*cos;
+          if(Math.abs(dx*cos-dy*sin)>halfWidth || depth < -halfDepth || depth>farDepth)continue;
           const tile=model.byId.get(idFor(q,r));if(!tile)continue;
           const {terrain,building,grid,border}=cell(tile,detail,territories);instances.push(terrain);
           if(showGrid)instances.push(grid);
@@ -271,12 +285,13 @@ export function createAtlasScene(model,colorOf) {
     },
     siteAt(camera,wx,wy,groundId) {
       const k=Math.sqrt(1-camera.pitch**2)/camera.pitch,ground=model.byId.get(groundId);
+      const kx=k*Math.sin(camera.yaw||0),ky=k*Math.cos(camera.yaw||0);
       let result=null,front=0;
       for(const site of siteHits){
-        const z=pickSite(site,wx,wy,k);
+        const z=pickSite(site,wx,wy,kx,ky);
         if(z>front){front=z;result=site.tile;}
       }
-      if(result && ground && result!==groundId && front+.3<accurateHeight(ground,wx,wy+k*front))return null;
+      if(result && ground && result!==groundId && front+.3<accurateHeight(ground,wx+kx*front,wy+ky*front))return null;
       return result?{tile:result,depth:front}:null;
     }
   };

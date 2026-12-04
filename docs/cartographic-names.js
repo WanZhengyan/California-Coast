@@ -1,5 +1,6 @@
 import {H,W,ROW,idFor,pos} from './hex-survey.js';
 import {translate} from './i18n.js';
+import {cameraFootprint} from './map-camera.js';
 import {resourceBadgeBounds} from './resource-art.js';
 import {boxesOverlap} from './city-labels.js';
 
@@ -18,7 +19,16 @@ function coversRows([left,top,right,bottom],covers){
   return true;
 }
 
-export function surveyedBox(rect,includesHex){
+// Labels stay horizontal in the camera plane. Protect the entire ink and halo
+// by checking the enclosing ground rectangle against explored terrain.
+export function surveyedBox(rect,includesHex,yaw=0){
+  if(yaw){
+    const [left,top,right,bottom]=rect,cos=Math.cos(yaw),sin=Math.sin(yaw);
+    const u=(left+right)/2,v=(top+bottom)/2;
+    const x=cos*u+sin*v,y=cos*v-sin*u;
+    const span=cameraFootprint((right-left)/2,(bottom-top)/2,yaw);
+    rect=[x-span.width,y-span.height,x+span.width,y+span.height];
+  }
   return coversRows(rect,(r,first,last)=>{
     for(let q=first;q<=last;q++)if(!includesHex(idFor(q,r),q,r))return false;
     return true;
@@ -100,9 +110,9 @@ export function cartographicFont(point,language,italic=true){
 
 // Measured in upright screen lettering. World-space boxes include the
 // selected relief pitch, halo, and breathing room from shore or fog.
-export function geographicLayout(g,survey,scale,pitch,language){
+export function geographicLayout(g,survey,scale,pitch,language,yaw=0){
   const size=s=>Math.round(clamp(s/scale,s*.67,s*1.46)*2)/2;
-  const key=[size(16),size(13),pitch,language].join('|');
+  const key=[size(16),size(13),pitch,language,yaw].join('|');
   if(survey.layouts.has(key))return survey.layouts.get(key);
   const names=[];
   g.save();
@@ -114,7 +124,15 @@ export function geographicLayout(g,survey,scale,pitch,language){
     const metrics=g.measureText(text);
     const half=Math.max(metrics.width/2,metrics.actualBoundingBoxLeft || 0,metrics.actualBoundingBoxRight || 0)+4;
     const height=(Math.max(point*.58,metrics.actualBoundingBoxAscent || 0,metrics.actualBoundingBoxDescent || 0)+3)/pitch;
-    const positions=anchorOptions(feature,half,height);
+    const span=cameraFootprint(half,height,yaw);
+    const positions=anchorOptions(feature,span.width,span.height);
+    if(yaw){
+      const cos=Math.cos(yaw),sin=Math.sin(yaw);
+      for(const anchor of positions){
+        const u=cos*anchor.x-sin*anchor.y,v=sin*anchor.x+cos*anchor.y;
+        anchor.x=u;anchor.y=v;anchor.rect=[u-half,v-height,u+half,v+height];
+      }
+    }
     if(positions.length)names.push({kind:feature.kind,text,font,positions});
   }
   g.restore();
@@ -127,13 +145,13 @@ export function geographicLayout(g,survey,scale,pitch,language){
 // Only nearby, charted symbols can displace lettering. Unseen deposits and
 // installations cannot influence a private map's choice of anchor.
 export function clearOfMapSymbols(rect,model,pitch){
-  const [l,t,r,b]=rect;
+  const [l,t,r,b]=rect,yaw=model.yaw||0,cos=Math.cos(yaw),sin=Math.sin(yaw);
   return surveyedBox([l-34,t-26/pitch,r+34,b+40/pitch],(id,q,row)=>{
     if(model.fog && !model.fog.explored.has(id))return true;
     const site=model.sites.get(id),resource=model.showResources && !site && model.board[id]?.resource;
     if(!site && !resource)return true;
-    const [x,y]=pos(q,row);
-    const bounds=site?[x-29,y-27/pitch,x+29,y+14/pitch]:resourceBadgeBounds(x,y,pitch);
+    const [wx,wy]=pos(q,row),x=cos*wx-sin*wy,y=sin*wx+cos*wy;
+    const bounds=site?[x-29,y-27/pitch,x+29,y+14/pitch]:resourceBadgeBounds(x,y,pitch,yaw);
     return !boxesOverlap(rect,bounds,3);
-  });
+  },yaw);
 }

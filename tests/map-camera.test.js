@@ -3,7 +3,7 @@ import test from 'node:test';
 import {getMap} from '../docs/rules.js';
 import {chartExtent,chartHit,chartPerimeter,chartViewport,pos} from '../docs/hex-survey.js';
 import {cityLabelAt,planCityLabels} from '../docs/city-labels.js';
-import {cameraProject,cameraUnproject,centeredCamera,zoomedCamera,pannedCamera,mapFitZoom} from '../docs/map-camera.js';
+import {cameraProject,cameraUnproject,centeredCamera,zoomedCamera,pannedCamera,mapFitZoom,cameraGroundBounds,normalizeMapBearing} from '../docs/map-camera.js';
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} must match ${b}`);
 const samePoint=(actual,expected)=>actual.forEach((value,i)=>close(value,expected[i]));
@@ -32,8 +32,8 @@ test('tilted and flat maps pick every regional district after pan and zoom',()=>
 });
 
 test('zoom and two-finger translation retain the intended ground anchor in both views',()=>{
-  for(const screen of screens)for(const pitch of [.7,1]) {
-    const camera={...screen,cx:850,cy:630,scale:.85,pitch};
+  for(const screen of screens)for(const pitch of [.7,1])for(const yaw of [0,1.2,-2.4,Math.PI]) {
+    const camera={...screen,cx:850,cy:630,scale:.85,pitch,yaw};
     for(const cursor of [[20,35],[screen.width*.37,screen.height*.61]]) {
       const point=cameraUnproject(camera,...cursor);
       for(const scale of [.3,1.8,2.7]) {
@@ -85,6 +85,30 @@ test('city names stay upright and selectable in the tilted view while orders pas
       assert.equal(cityLabelAt(marks,x,y,tile.id,model),tile.id);
       for(const order of ['move','attack'])assert.equal(cityLabelAt(marks,x,y,order,model),null);
       assert.equal(cityLabelAt(marks,x,y,tile.id,{...model,fog:{visible:new Set()}}),null);
+    }
+  }
+});
+
+test('bearings wrap across north and south, and rotated maps fit an offset portrait viewport',()=>{
+  assert.deepEqual([0,180,181,359,360,-181,-720,NaN].map(normalizeMapBearing),[0,-180,-179,-1,0,179,0,0]);
+  const map=getMap('sf','epic'),extent=chartExtent(map.tiles);
+  const view=chartViewport(390,844,{top:122,bottom:90,left:30,right:10});
+  for(const angle of [0,37,90,135,180,-90,-53]){
+    const yaw=angle*Math.PI/180,pitch=.54;
+    const camera={width:390,height:844,yaw,pitch,scale:mapFitZoom(view,extent,1,pitch,yaw)};
+    Object.assign(camera,centeredCamera(camera,(extent.left+extent.right)/2,(extent.top+extent.bottom)/2,view));
+    const corners=[[extent.left,extent.top],[extent.right,extent.top],[extent.left,extent.bottom],[extent.right,extent.bottom]];
+    for(const corner of corners){
+      const [x,y]=cameraProject(camera,...corner);
+      assert.ok(x>=view.left+13.99 && x<=view.left+view.width-13.99);
+      assert.ok(y>=view.top+13.99 && y<=view.top+view.height-13.99);
+      samePoint(cameraUnproject(camera,x,y),corner);
+    }
+    const bounds=cameraGroundBounds(camera,95);
+    for(const z of [0,95])for(const x of [0,390])for(const y of [0,844]){
+      const ground=cameraUnproject(camera,x,y+camera.scale*z*Math.sqrt(1-pitch*pitch));
+      assert.ok(ground[0]>=bounds.left-1e-7 && ground[0]<=bounds.right+1e-7);
+      assert.ok(ground[1]>=bounds.top-1e-7 && ground[1]<=bounds.bottom+1e-7);
     }
   }
 });

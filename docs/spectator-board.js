@@ -1,5 +1,5 @@
 import {createFullscreenControl} from './fullscreen-control.js';
-import {createMapTiltControl,preferredMapTilt} from './map-tilt-control.js';
+import {createMapTiltControl,preferredMapTilt,preferredMapBearing} from './map-tilt-control.js';
 import {unitRank,rankLabel} from './combat-training.js';
 import {onMapResolutionChange,setStandardMapResolution,standardMapResolution} from './map-resolution.js';
 import {tileEconomyRows} from './tile-economy-ui.js';
@@ -227,8 +227,9 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   resolution.dataset.mapResolution='standard';
   resolution.setAttribute('aria-pressed',String(standardMapResolution()));
   onMapResolutionChange(enabled=>resolution.setAttribute('aria-pressed',String(enabled)));
-  const tiltControl=createMapTiltControl('watch-tilt',angle=>atlas?.set3DTilt(angle));
+  const tiltControl=createMapTiltControl('watch-tilt',angle=>atlas?.set3DTilt(angle),angle=>atlas?.set3DBearing(angle));
   tiltControl.trigger.classList.add('watch-button');
+  map.append(tiltControl.compass);
   const zoomOut=button('watch-button','−',()=>atlas.zoomBy(.8));
   const zoomIn=button('watch-button','+',()=>atlas.zoomBy(1.25));
   const magnification=make('span','watch-zoom');
@@ -272,6 +273,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     selected=!following && getMap(last.state).byId[stored?.selected] ? stored.selected : null;
     atlas.restoreCamera(Number.isFinite(stored?.zoom) && stored.zoom>0 ? stored : {zoom:.85});
     tiltControl.sync(atlas.get3DTilt());
+    tiltControl.syncBearing(atlas.get3DBearing());
   }
   function updateMap(){
     atlas.update({state:displayed(),campaignKey:last.room.code,selectedId:selected,showResources:true,cityLabelPicking:true});
@@ -410,7 +412,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     const previous=last?.state;
     const newSnapshot=fresh || last.room.revision!==next.room.revision;
     last=next;
-    if(!atlas)atlas=createAtlas(map,{spectatorPlayback:true,tilt:preferredMapTilt(),onTilt:tiltControl.sync,onSelect:tile=>inspect(tile,false),onNavigate:manualCamera,
+    if(!atlas)atlas=createAtlas(map,{spectatorPlayback:true,tilt:preferredMapTilt(),bearing:preferredMapBearing(),onTilt:tiltControl.sync,onBearing:tiltControl.syncBearing,onSelect:tile=>inspect(tile,false),onNavigate:manualCamera,
       centerZoom:()=>following,onZoom:percent=>write(magnification,percent+'%')});
     const {state,room}=next,locale=lang(),status=spectatorStatus(state,room,locale);
     if(state.phase!=='finished')liveSpeed=room.watchSpeed===2 || room.watchSpeed===4 ? room.watchSpeed : 1;

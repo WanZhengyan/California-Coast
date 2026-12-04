@@ -148,3 +148,15 @@ test('software scanlines cover narrow, horizontal and reversed triangle edges', 
         }
     }
 });
+
+test('orbiting behind two buildings reverses their visible overlap in the software renderer', () => {
+  const red = { mesh: makeMesh().box(0, 0, 0, 16, 2, 22, '#ff0000').finish(), y: 5 };
+  const blue = { mesh: makeMesh().box(0, 0, 0, 16, 2, 22, '#0000ff').finish(), y: -5 };
+  const pixel = (frame, x, y) => frame.data.subarray((y * 64 + x) * 4, (y * 64 + x + 1) * 4);
+  for (const order of [[red, blue], [blue, red]]) {
+    const front = drawSoftware(order, { ...identity, yaw: 0, pitch: 0.6 });
+    const back = drawSoftware(order, { ...identity, yaw: Math.PI, pitch: 0.6 });
+    assert.ok(pixel(front, 32, 20)[0] > 80 && pixel(front, 32, 20)[2] === 0);
+    assert.ok(pixel(back, 32, 20)[2] > 80 && pixel(back, 32, 20)[0] === 0);
+  }
+});

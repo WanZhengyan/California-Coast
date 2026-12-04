@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createAtlasScene} from '../docs/atlas-scene.js';
+import {cameraProject,cameraUnproject} from '../docs/map-camera.js';
 import {W,H,chartExtent,pos} from '../docs/hex-survey.js';
 import {perimeterTiles,surroundExtent,surroundSurvey} from '../docs/chart-surround.js';
 
@@ -78,4 +79,31 @@ test('a replaying wild patrol appears exactly once and a city roof can be picked
     if(ground!==id && scene.siteAt(cam,wx,wy,ground)?.tile===id)roof={wx,wy};
   }
   assert.ok(roof,'visible roof selects its city even when bare ground picking would give a different parcel');
+});
+
+test('a high city roof remains in view and selects its parcel on each side of an orbit',()=>{
+  const {cam,model,scene,collect,id}=survey();
+  model.sites=new Map([[id,{kind:'city',item:'cityCenter',owner:0,city:{population:15},wall:'futureWalls'}]]);
+  const site=collect().find(i=>i.tile===id),v=site.mesh.vertices;
+  let roof=[0,0,-Infinity];
+  for(let i=0;i<v.length;i+=27){
+    const z=site.z+(v[i+2]+v[i+11]+v[i+20])/3;
+    if(z>roof[2])roof=[site.x+(v[i]+v[i+9]+v[i+18])/3,site.y+(v[i+1]+v[i+10]+v[i+19])/3,z];
+  }
+  assert.ok(roof[2]>20);
+  cam.pitch=.5;cam.width=22;cam.height=22;cam.scale=3;
+  for(const yaw of [0,.81,Math.PI/2,Math.PI,-2.3,-Math.PI/2]){
+    cam.yaw=yaw;
+    const k=Math.sqrt(1-cam.pitch*cam.pitch)/cam.pitch;
+    cam.cx=roof[0]-roof[2]*k*Math.sin(yaw);
+    cam.cy=roof[1]-roof[2]*k*Math.cos(yaw);
+    const screen=cameraProject(cam,...roof);
+    assert.ok(Math.abs(screen[0]-11)<1e-7 && Math.abs(screen[1]-11)<1e-7);
+    assert.ok(collect().some(instance=>instance.tile===id),'collect a skyline even when its base is off screen');
+    const ground=scene.terrainAt(cam,...screen);
+    assert.notEqual(ground,id);
+    const pick=scene.siteAt(cam,...cameraUnproject(cam,...screen),ground);
+    assert.equal(pick?.tile,id);
+    assert.ok(pick.depth>=roof[2]-1e-4,'select the roof surface at the projected pixel');
+  }
 });
