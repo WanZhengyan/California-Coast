@@ -1290,9 +1290,13 @@ function content() {
     const guideState=mode==='home'?null:state;
     const influenceLink=guideTab==='influence' && state && mode!=='home'
       ? '<button type="button" class="modal-primary" data-influence-open>'+ (getLanguage()==='zh-CN'?'使用影响力':'Spend influence')+'</button>' : '';
+    const resourceKey=guideTab==='start' ? '<details class="guide-resource-key"><summary>'+
+      (getLanguage()==='zh-CN'?'辨认地图上的六种资源':'Identify the six map resources')+
+      '</summary><img loading="lazy" width="1080" height="642" src="./art/resource-field-guide.webp" alt="'+
+      (getLanguage()==='zh-CN'?'谷物、柑橘、木材、石料、铁矿和鱼群的实机地块对照。':'Map tiles showing grain, citrus, timber, stone, iron ore and fish shoals.')+'"></details>' : '';
     const guides=guideTab==='formations' ? armyHandbook(escapeHTML) :
       list(guideTopics(guideTab,getLanguage(),guideState).filter(topic=>!topic.inJournal).map(({title,body,key})=>
-        row('<span tabindex="-1" data-guide-target="'+key+'">'+title+'</span>',body)));
+        row('<span tabindex="-1" data-guide-target="'+key+'">'+title+'</span>',body,'',title==='Survey for deposits'?resourceKey:'')));
     return {kicker:'Field guide', title:'How to play', body:actions(button('gazetteer',getLanguage()==='zh-CN'?'加州地名志':'California gazetteer'))+guideSearchBox(getLanguage())+'<div data-guide-chapter>'+tabs +
       (influenceLink ? actions(influenceLink) : '') +
       (guideTab==='start' && (!guideState || guideState.civilizationTraits===1) ? compareCivilizations() : '')+

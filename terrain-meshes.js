@@ -2,8 +2,9 @@ import {W,H,ROW,dX,dY,idFor,pos} from './hex-survey.js';
 import {cameraUnproject} from './map-camera.js';
 import {makeMesh,projectMeshPoint} from './scene-mesh.js';
 import {sculptLandmark} from './terrain-landmarks.js';
+import {sculptDepositGroup} from './deposit-meshes.js';
 
-const amber='#d8b66d', cream='#e4d5b1', bark='#735b42', tau=Math.PI*2;
+const bark='#735b42', tau=Math.PI*2;
 const palette={
   la:{plains:'#b5b57f',urban:'#beafa0',forest:'#829a72',hills:'#b0a77d',mountains:'#c2b197',coast:'#d5c08d',ocean:'#447f89',river:'#5e999b',lake:'#5a9696'},
   sf:{plains:'#a8b789',urban:'#b6b3a5',forest:'#789578',hills:'#a8ae88',mountains:'#b6b4a0',coast:'#d0c69d',ocean:'#497e88',river:'#629a9a',lake:'#629b9d'},
@@ -199,25 +200,17 @@ function scenery(m,tile,type,region,k,detail){
   }
 }
 
-function deposits(m,type,z){
-  const x=15,y=8;
-  switch(type){
-    case 'grain':
-      for(let i=0;i<4;i++){
-        const a=x+(i%2)*3,b=y+Math.floor(i/2)*2.7;m.beam([a,b,z],[a+.5,b,z+5],.37,amber);
-        for(let j=0;j<3;j++)octa(m,a+(j%2?1:-.5),b,z+2+j,.85,.55,1.8,'#ddbb66');
-      }break;
-    case 'citrus':
-      oak(m,x,y,z,10,'#81935e');for(const [dx,dy,h] of [[-1,2,6],[2,1,7],[0,-2,8]])octa(m,x+dx,y+dy,z+h,1.15,1.15,1.65,'#e8a044');break;
-    case 'timber':pine(m,x,y,z,11,'#53745b');pine(m,x+4,y-3,z,9,'#648369');break;
-    case 'stone':case 'iron':
-      for(const [dx,dy,h] of [[0,0,5],[-3,3,3.2],[4,-1,3.6]])octa(m,x+dx,y+dy,z,3.3,2.8,h,type==='iron'?'#ae8472':'#bcb59e');break;
-    case 'fish':
-      for(let i=0;i<3;i++){
-        const xx=x+i*3-4,yy=y+(i%2)*3;octa(m,xx,yy,z+.1,2.3,.8,1.2,'#acc5bc');
-        m.triangle([xx-1.5,yy,z+.7],[xx-3.4,yy-1.1,z+.6],[xx-3.4,yy+1.1,z+.6],cream);
-      }break;
-  }
+// Camera picking reuses the very same raised geometry drawn above each hex.
+const depositMeshes=new Map();
+export function buildDepositMesh(tile,resource,detail=true){
+  const variant=variantOf(tile),landmark=Boolean(tile.landmark);
+  const key=[kindOf(tile),variant,landmark,resource,detail].join('|');
+  if(depositMeshes.has(key))return depositMeshes.get(key);
+  const builder=makeMesh();
+  sculptDepositGroup(builder,resource,(x,y)=>terrainHeightAt(tile,x,y),variant,detail,landmark);
+  const mesh=builder.finish();
+  if(depositMeshes.size>=256)depositMeshes.delete(depositMeshes.keys().next().value);
+  depositMeshes.set(key,mesh);return mesh;
 }
 
 function water(m,type,mask,k,detail){
@@ -290,9 +283,10 @@ function sculptTerrain(tile,options){
   else if(wetEdges)shoreline(m,wetEdges,type,tile,graded);
   cutaway(m,outer,type);
   if(!occupied){
+    const deposit=options.resource && buildDepositMesh(tile,options.resource,detail);
     if(tile.landmark)sculptLandmark(m,tile.landmark,anchor);
-    else if(!isWater)scenery(m,tile,type,region,k,detail);
-    if(options.resource)deposits(m,options.resource,terrainHeightAt(tile,15,8,graded));
+    else if(!deposit?.triangleCount && !isWater)scenery(m,tile,type,region,k,detail);
+    if(deposit?.triangleCount)m.append(deposit);
   }
   return m.finish();
 }

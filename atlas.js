@@ -448,6 +448,9 @@ function renderAtlas(tiles,map,landmarkTiles,drawHistoricRiver=true,clearedTiles
       line(g,[x-2,y+2,x-2,y-8,x+1,y-9,x+1,y],bridge.color,1.6);
     }
   }
+  // Save the shoreline, roads and ground colors before the relief scenery is
+  // inked. Reuse the small pigment canvas so raw resources can replace scenery.
+  base.getContext('2d').drawImage(buffer,0,0,base.width,base.height);
   for(const t of landmarkTiles){
     if(clearedTiles?.has(t.id))continue;
     scene.push({y:pos(t.q,t.r)[1]+4,run:()=>printedLandmark(g,t)});
@@ -459,7 +462,10 @@ function renderAtlas(tiles,map,landmarkTiles,drawHistoricRiver=true,clearedTiles
     if(!clearedTiles?.size || !chartHit(x+4,y+5,id=>clearedTiles.has(id)))seaBoat(g,x+4,y+5,s);
   }
   g.restore();
-  if(typeof buffer.transferToImageBitmap==='function')return {buffer:buffer.transferToImageBitmap(),margin,resolution};
+  // Keep the small pigment layer for surveyed deposits. It lets the chart
+  // remove decorative roofs and trees from newly discovered parcels in place.
+  const ground={image:base,width:worldW+2*margin,height:worldH+2*margin};
+  if(typeof buffer.transferToImageBitmap==='function')return {buffer:buffer.transferToImageBitmap(),margin,resolution,ground};
   // Snapshot the vector painting on engines without transferable canvas bitmaps.
   // Raster rows cap the temporary pixel allocation when finalizing the large chart.
   const still=document.createElement('canvas');still.width=width;still.height=height;
@@ -467,7 +473,7 @@ function renderAtlas(tiles,map,landmarkTiles,drawHistoricRiver=true,clearedTiles
   for(let row=0;row<height;row+=192){
     ink.putImageData(g.getImageData(0,row,width,Math.min(192,height-row)),0,row);
   }
-  return {buffer:still,margin,resolution};
+  return {buffer:still,margin,resolution,ground};
 }
 
 function flag(g,x,y,color){
@@ -977,20 +983,40 @@ function inkBoardTerritory(g,tiles,model,scale,territories) {
   paintCitySiteBoundary(g,model.citySiteBoundary,scale,pitch);
 }
 
-function paintBoardPieces(g,tiles,model,scale,territories,sitesInView){
+function paintDepositGround(g,atlas,model,surveyed){
+  if(!model.showResources)return;
+  let layer=atlas.depositLayer;
+  if(!layer || layer.board!==model.board || layer.surveyed!==surveyed || layer.sites!==model.clearedTiles){
+    const mask=new Path2D();
+    let count=0;
+    for(const tile of surveyed){
+      if(tile.landmark || model.clearedTiles.has(tile.id) || !model.board[tile.id]?.resource)continue;
+      mask.addPath(hexPath(tile.q,tile.r));count++;
+    }
+    layer=atlas.depositLayer={mask,count,board:model.board,surveyed,sites:model.clearedTiles};
+  }
+  if(!layer.count)return;
+  g.save();g.clip(layer.mask);
+  g.drawImage(atlas.ground.image,-atlas.margin,-atlas.margin,atlas.ground.width,atlas.ground.height);
+  g.restore();
+}
+
+function paintBoardPieces(g,tiles,model,scale,territories,sitesInView,bounds){
   const pitch=model.pitch||1,piece=(tile,paint)=>upright(g,...pos(tile.q,tile.r),pitch,paint);
   for(const tile of tiles){
     if(model.clearedTiles.has(tile.id))continue;
     const holding=model.board[tile.id];
     if(!holding)continue;
     const [x,y]=pos(tile.q,tile.r);
-    if(territories && holding.owner!=null && holding.level>0 && !tile.landmark && (!model.fog || model.fog.visible.has(tile.id))){
+    if(x<bounds.left-W || x>bounds.right+W || y<bounds.top-H || y>bounds.bottom+H)continue;
+    if(model.showResources && holding.resource){
+      piece(tile,()=>drawResource(g,x,y,holding.resource,Boolean(tile.landmark)));
+    }else if(territories && holding.owner!=null && holding.level>0 && !tile.landmark && (!model.fog || model.fog.visible.has(tile.id))){
       piece(tile,()=>{
         town(g,x+1,y+5,5.5,5.3,5+holding.level*2,2,true);
         if(holding.level>1)town(g,x-5,y+8,4,4,5,3,true);
       });
     }
-    if(model.showResources && holding.resource)piece(tile,()=>drawResource(g,x,y,holding.resource));
   }
   for(const {tile,site} of sitesInView)
     paintAtlasSite(g,tile,site,{pitch,scale,color:site.owner==null?'#a49778':factionColor(model,site.owner)});
@@ -1008,15 +1034,16 @@ function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes,vi
   const surveyed=id=>model.byId.has(id) && (!model.fog || model.fog.explored.has(id));
   const inView=([left,top,right,bottom])=>left>=viewport[0] && top>=viewport[1] && right<=viewport[2] && bottom<=viewport[3];
   const clearChart=rect=>inView(rect) && surveyedBox(rect,surveyed,model.yaw);
-  function placeLabel(x,y,name){
+  function placeLabel(x,y,name,id){
     g.save();g.font='600 12.2px Georgia,serif';
     const half=(g.measureText(name).width+16)*labelScale/2,height=9.5*labelScale/pitch;g.restore();
     let best,minimum=Infinity;
-    for(const [dx,dy] of [[0,0],[12,-7],[-12,-7],[23,-4],[-23,-4],[9,11],[-9,11],[25,8],[-25,8],[0,-11]]){
+    for(const [dx,dy] of [[0,0],[12,-7],[-12,-7],[23,-4],[-23,-4],[9,11],[-9,11],[25,8],[-25,8],[0,-11],[0,18],[0,28]]){
       const [xx,yy]=model.yaw ? [x+dx,y+dy] : fitAtlasCaption(x+dx,y+dy,half,height,region);
       const rect=[xx-half,yy-height,xx+half,yy+height];
       if(!clearChart(rect) || cityBoxes.some(box=>boxesOverlap(rect,box,2/scale)))continue;
       let score=Math.abs(xx-x)*.7+Math.abs(yy-y);
+      if(!clearOfMapSymbols(rect,model,pitch,id))score+=1000;
       for(const box of unitBoxes.concat(labelBounds)){
         score+=Math.max(0,Math.min(rect[2],box[2])-Math.max(rect[0],box[0]))*
                Math.max(0,Math.min(rect[3],box[3])-Math.max(rect[1],box[1]))*2.4;
@@ -1034,7 +1061,7 @@ function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes,vi
     const name=translate(place.name);
     const lx=x+(place.landmark==='hollywood'?-22:place.landmark==='griffith'?15:0);
     const ly=y+(place.landmark==='hollywood'?18:place.landmark==='griffith'?28:24);
-    const point=placeLabel(lx,ly,name);
+    const point=placeLabel(lx,ly,name,t.id);
     if(point)upright(g,...point,pitch,()=>label(g,name,...point,owner!=null && territories?getFaction(owner):'#a5997a',labelScale));
   }
   if(scale>.45 && region.waterways){
@@ -1063,7 +1090,9 @@ function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes,vi
     const name=translate(text),height=(district?9:8)/pitch;
     g.save();g.font=cartographicFont(district?13:11,language);g.textAlign='center';g.textBaseline='middle';
     const half=g.measureText(name).width/2+2;
-    for(const dy of [district?14:15,-14,0]){
+    const hasDeposit=model.showResources && board[tile.id]?.resource;
+    const offsets=hasDeposit?[district?14:15,-14,0,-32/pitch,-48/pitch,32/pitch]:[district?14:15,-14,0];
+    for(const dy of offsets){
       const yy=y+dy,box=[x-half,yy-height,x+half,yy+height];
       if(!clearChart(box) || fixedBoxes.some(b=>boxesOverlap(box,b,2/scale)) ||
         labelBounds.some(b=>boxesOverlap(box,b,2/scale)) || !clearOfMapSymbols(box,model,pitch))continue;
@@ -1217,6 +1246,7 @@ export function createAtlas(host, options = {}) {
       const bh=Math.min(buffer.height/resolution+originY,cy+boxH/(2*sy)+2,visible.bottom+2)-by;
       if(bw>0&&bh>0)ctx.drawImage(buffer,(bx-originX)*resolution,(by-originY)*resolution,
         bw*resolution,bh*resolution,bx,by,bw,bh);
+      paintDepositGround(ctx,background,model,surveyed);
       const sitesInView=model.siteRows.filter(row=>Math.abs(row.x-cx)<boxW/(2*s)+W && Math.abs(row.y-cy)<boxH/(2*sy)+H*2);
       for(const {tile,site} of sitesInView)drawSiteFoundation(ctx,tile,atlasFoundationKind(site));
       if(model.region?.waterways){
@@ -1255,7 +1285,7 @@ export function createAtlas(host, options = {}) {
         ctx.restore();
       }
       if(model.fog){ctx.save();ctx.clip(model.fog.pieces,'evenodd');}
-      paintBoardPieces(ctx,surveyed,model,s,territories,sitesInView);
+      paintBoardPieces(ctx,surveyed,model,s,territories,sitesInView,bounds);
       if(model.fog)ctx.restore();
     }
     ctx.save();ctx.clip(frame);

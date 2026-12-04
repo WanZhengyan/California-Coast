@@ -12,3 +12,7 @@
 .guide-match span { color:#ced7d0; font-size:.83rem; line-height:1.4; }
 .guide-match strong { font-size:.95rem; }
 .guide-match:focus-visible,[data-guide-target]:focus-visible,.guide-search :focus-visible { outline:2px solid #e8be73; outline-offset:1px; }
+
+.guide-resource-key { margin-top:.6rem; }
+.guide-resource-key summary { width:fit-content; color:#e6cd93; cursor:pointer; }
+.guide-resource-key img { display:block; width:100%; max-width:46rem; height:auto; margin-top:.4rem; }
