@@ -184,7 +184,7 @@ test('focused branch includes prior steps and direct requirements, and excludes 
   }
 });
 
-test('a Frontier council card identifies each preserve, its terrain and its yields before discovery',()=>{
+test('each preserve’s council card identifies its project, its terrain and its yields before discovery',()=>{
   const state=opening();
   const entries={...catalog,buildings:{},civilWonders:CIVIL_WONDERS};
   globalThis.document={documentElement:{},dispatchEvent(){}};

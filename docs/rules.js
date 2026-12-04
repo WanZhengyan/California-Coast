@@ -546,11 +546,11 @@ function createCampaign(players,mapId,options,footprint) {
 function cityOrNull(state,id) { return state.cities.find(c=>c.id === id); }
 export function getWonderSites(state,cityId,item) {
   const city=cityOrNull(state,cityId), campus=WORLD_WONDERS[item];
-  if (!city || !campus || (state.intel && state.intel.seat!==city.seat) || !productionUnlocked(state,city.seat,campus)) return [];
+  if (!city || !campus || (state.intel && state.intel.seat!==city.seat) || !cityProjectUnlocked(state,city,item,campus)) return [];
   const map=getMap(state);
   const sites=surveyCampus(state,city,item,map,hexDistance);
   if (!CIVIL_WONDERS[item]) return sites;
-  if (campusStatus(state,item)==='complete' || missingProductionBuilding(city,campus)) return [];
+  if (campusStatus(state,item)==='complete') return [];
   const explored=getVision(state,city.seat).explored;
   return sites.filter(({id,terrain})=>{
     if (!campus.terrain.includes(terrain) || map.byId[id].landmark || state.board[id].fieldStation || wildAt(state,id)) return false;
@@ -1295,7 +1295,7 @@ function cityProjectUnlocked(state,city,item,definition,era) {
     return definition.era===eraNow.id && (!previous || definition.required>previous.required) &&
       (productionUnlocked(state,city.seat,definition,eraNow) || city.queue?.item===item || parkedProduction(city,item)>0);
   }
-  if ((item==='workshop' || item===SCIENCE_PROJECT.id) &&
+  if ((item==='workshop' || item===SCIENCE_PROJECT.id || definition.naturePreserve) &&
       (city.queue?.item===item || parkedProduction(city,item)>0)) return true;
   return productionUnlocked(state,city.seat,definition,era) && !missingProductionBuilding(city,definition);
 }

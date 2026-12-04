@@ -2,7 +2,7 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
-- The first tier of Frontier research now unlocks three map-wide nature preserves. Public Works opens the Coast Live Oak Grove on any eligible land, Agronomy opens the California Poppy Reserve on plains, and Land Surveying opens the Ridge Lookout Trail on foothills or beside a charted mountain. Each can be completed once per campaign.
+- Nature preserves unlock in stages on every map. Public Works opens the Coast Live Oak Grove on any eligible land. Its follow-up civic, Irrigation Districts, opens the California Poppy Reserve on plains. In the early Industrial era, Topographic Mapping follows Land Surveying and opens the Ridge Lookout Trail on foothills or beside a charted mountain. Each can be completed once per campaign.
 - Ships can follow the wet edge of a coastal or lakeside hex while land units use the bank. Both can also enter navigable river channels. Water drawn along each bank shows ships which way the shoreline continues. A dry strip between two bodies of water still separates them.
 - Use **Skip turn** to leave empty production queues idle and rest units that are waiting for orders. In a team room, choose **Resume turn** to make more moves while an ally is still playing. The team collects its yields once all allies finish.
 - **Standard** is the mode with both science and conquest victories. The five Future technologies are also available in **Conquest**. In that mode, researching the fifth discovery lets play continue until one team eliminates every rival civilization.

@@ -43,11 +43,11 @@ export const CIVIL_WONDERS = {
     terrain:['urban','coast','forest','plains','hills'],yields:{food:1,culture:1},
     siteHint:'Choose any open land within two hexes of the city.',
     description:'The grove provides 1 food and 1 culture per harvest.'},
-  poppyReserve:{name:'California Poppy Reserve',naturePreserve:true,era:'frontier',tech:'agronomy',required:18,grant:3,
+  poppyReserve:{name:'California Poppy Reserve',naturePreserve:true,era:'frontier',civic:'irrigationDistricts',required:18,grant:3,
     terrain:['plains'],yields:{food:2,culture:1},
     siteHint:'Choose open plains within two hexes of the city.',
     description:'The flowering meadow provides 2 food and 1 culture per harvest.'},
-  ridgeLookout:{name:'Ridge Lookout Trail',naturePreserve:true,era:'frontier',tech:'civics',required:20,grant:4,
+  ridgeLookout:{name:'Ridge Lookout Trail',naturePreserve:true,era:'industrial',tech:'cartography',required:20,grant:4,
     terrain:['urban','coast','forest','plains','hills'],yields:{science:2,production:1},
     siteHint:'Choose open foothills, or open land beside a charted mountain, within two hexes of the city.',
     description:'Ridge surveys generate 2 science and 1 production per harvest.'}
