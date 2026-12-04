@@ -46,8 +46,8 @@ const chapters = {
   ],
   coast: [
     ['Embark a land unit', '让陆地单位登船',
-      'After Coastal Navigation, research Celestial Navigation. Move a soldier or civilian from shore onto an adjacent open sea hex to embark. No harbor is needed. Boarding and landing each end movement. A unit that starts its turn at sea can sail up to two hexes. Move onto adjacent land to disembark. A transport can come under fire but cannot attack, so consider a naval escort. Marked ferries work even before research. For inland rivers and lakes, use marked crossings or go around.',
-      '完成「近海航行」后研究「天文航海术」。让士兵或平民从岸边移到相邻海洋格即可登船，无需港口。登船和登上相邻陆地都会耗尽本回合剩余移动力。在海上开始回合的单位最多可航行两格。运输船可能遭到攻击，船上的单位无法进攻，可派军舰护航。研究前就能使用地图上标出的渡线。通过内陆河流和湖泊时，仍需寻找标出的过河点或绕行。'],
+      'After Coastal Navigation, research Celestial Navigation. Move a soldier or civilian from shore onto an adjacent open sea hex to embark. No harbor is needed. Boarding and landing each end movement. A unit that starts its turn at sea can sail up to two hexes. Move onto adjacent land to disembark. A transport can come under fire but cannot attack, so consider a naval escort. Marked ferries work even before research. Both ships and land units can enter river channels and the shallow blue strip on a sea or lake shore from the start. A ship must follow connected water, so a narrow strip of dry land can separate two fleets.',
+      '完成「近海航行」后研究「天文航海术」。让士兵或平民从岸边移到相邻海洋格即可登船，无需港口。登船和登上相邻陆地都会耗尽本回合剩余移动力。在海上开始回合的单位最多可航行两格。运输船可能遭到攻击，船上的单位无法进攻，可派军舰护航。研究前就能使用地图上标出的渡线。开局时，舰船和陆地单位都能进入河道，以及海岸或湖岸上画有浅蓝色水带的地块。舰船只能沿相连的水面航行，即使两片水域之间只隔一道狭窄的陆地，也无法直接穿过。'],
     ['Carry freight between harbors', '在港口之间运粮',
       'At your harbor, a fishing crew can load 4 stored food once it knows a water route to another friendly port. Sail to the destination berth and unload for food and gold. For a longer voyage, provision a ship at your berth for 6 gold. Its next sailing turn gains two movement points.',
       '己方港口与另一座友方港口之间的水路探明后，渔船队可在本港装载 4 储粮，驶到另一港的泊位卸货并获得金币。需要远航时，可在本港花 6 金币补给；船只在下一个航行回合多出 2 点移动力。']

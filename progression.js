@@ -1,4 +1,4 @@
-import {ROCKETRY,FUTURE_TECHS,allowsScience} from './victory-rules.js';
+import {ROCKETRY,FUTURE_TECHS,validVictoryMode} from './victory-rules.js';
 import {appliedScience} from './applied-science.js';
 // Research projects share stable IDs with saved campaigns and room commands.
 export const ERAS = {
@@ -139,7 +139,7 @@ const extendedOriginalCivics={...originalCivics,...LEGACY_FUTURE_CIVICS};
 export function councilTree(state,focus) {
   const future=state.futureCouncil===1 || (state.phase!=='finished' && Boolean(state.victoryMode));
   if(focus==='research'){
-    const futureScience=future && allowsScience(state);
+    const futureScience=future && validVictoryMode(state.victoryMode);
     if(state.researchPace===2)return futureScience ? TECHS : (future ? municipalTechs : stagedTechs);
     return futureScience ? extendedOriginalTechs : (future ? originalMunicipalTechs : originalTechs);
   }

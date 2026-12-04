@@ -724,9 +724,11 @@ async function mutate(op, action, retry=null) {
 function doAction(type, tile) {
   if(spectating())return;
   const state = getState();
-  if (mode === 'home' || pending || (mode==='online' && (offline || unconfirmedOrder)) || !state || roomSeatTurn(state,currentSeat()) !== 'active') return;
+  if (mode === 'home' || pending || (mode==='online' && (offline || unconfirmedOrder)) || !state) return;
   if (type === 'end') tile = undefined;
   const action = typeof type === 'object' && type ? type : tile === undefined ? {type} : {type, tile};
+  const status=roomSeatTurn(state,currentSeat());
+  if(action.type==='resumeTurn' ? !(mode==='online' && status==='ready' && state.teamPhase?.resumeKey) : status!=='active')return;
   if (mode === 'online') {
     if (room?.phase === 'playing') return mutate('action', action);
     return;
@@ -1009,7 +1011,7 @@ function multiplayerContent() {
     const about=spectating() ? '<a class="modal-secondary" href="./game.html?setup=about" target="_blank" rel="noopener">'+
       (getLanguage()==='zh-CN'?'关于':'About')+'</a>' : '';
     const target=room.victoryMode ? muted('<span>Victory conditions</span> · <strong>'+modeLabels[room.victoryMode]+'</strong>') : room.configured ? muted('<span>Legacy civic rules</span> · '+'<span>Team civic target</span> · '+getScoreTarget(room.game || {teams:room.players.map(p=>p.team)})) : '';
-    const teamHelp=room.game?.teamPhase && room.phase==='playing' ? muted('Allies act together. Mark ready when you finish. The next team starts once every active ally is ready.') : '';
+    const teamHelp=room.game?.teamPhase && room.phase==='playing' ? muted('Allies act together. Mark ready when you finish. You can resume your turn while an ally is still playing. Once all allies are ready, the team collects its yields and play passes to the next team.') : '';
     const playerList=(room.unifiedLobby?'<h3>Playing seats</h3>':'')+list(roster);
     const release=!room.unifiedLobby && spectating() && !host?button('leave-watch','Leave spectator seat','secondary',pending):'';
     return { title: lobby || !room.game ? 'Room lobby' : 'Your room', kicker: 'Multiplayer', body:
@@ -1081,7 +1083,7 @@ const guideSections = {
     ['Assign citizens', 'Select your city and open Manage citizens. Food, industry and science priorities change which controlled districts are worked. Each citizen works one district or a specialist job in town. The same district cannot support two cities.'],
     ['Choose a construction tile', 'Choose a building in City production, then select one of the outlined map tiles and confirm. Municipal buildings can share the city center. Campuses need their own empty parcel. A harbor reserves a shore berth.'],
     ['Build a world wonder', 'Open the Wonders journal to see which wonders your region offers. Each entry lists its council unlock, eligible land and harvest bonuses. Multiple cities can commission the same wonder. The first city to finish keeps it, and rivals recover their construction deposits.'],
-    ['Change production or buy', 'Switching projects saves the work already done. To buy a unit or building, pay for its remaining production at your civilization’s current rate. With 10 points left, the price is 40 gold in Frontier, 80 in Industrial, 140 in Modern and 220 in Future. Each additional city raises the base cost of buildings, wonders and their deposits by 10%. Wonders and scenic works finish through city production. Pillaged sites have a separate repair rate.'],
+    ['Change production or buy', 'Switching projects keeps your invested production. Gold finishes the remaining share of a project at its current price. The standard rates are 4, 8, 14 and 22 gold across the eras. Industrial facilities and the Research Laboratory have longer construction schedules. For example, half of a 68-point laboratory costs half of its full gold price. An Integrated Defense Grid costs 16 gold per remaining point. Each additional city raises building and wonder costs by 10%. Wonders and scenic works require city production. Pillaged sites use a separate repair rate.'],
     ['Choose a building', 'Build a Granary for food or a Monument for influence from the start. Research Workshop Engineering for a Workshop, Land Surveying for a Shop or Topographic Mapping for an Academy. Each city can build one of each.'],
     ['Make room for recruits', 'Each tile holds one friendly combat unit and one civilian. Select either miniature or its name in the tile panel. To buy a combat unit, first move the military garrison out of the city center. Buying a combat ship also requires a free combat slot at the harbor. Training takes production and can deploy into an adjacent eligible tile.']
   ]},
@@ -1148,6 +1150,8 @@ function guideTopics(chapter, language, state) {
     if(!state || (!state.practice && state.victoryMode!=='science')) entries.push(['Conquest victory',historicalConquestResult(state)
       ? 'Your side wins by controlling every original capital or by being the last side with a surviving civilization.'
       : 'Your team wins when every opposing civilization is eliminated. A rival that loses its capital stays in the game as long as it has another city or a settler.']);
+    if(state?.victoryMode==='conquest' && councilTree(state,'research')[FINAL_SCIENCE_TECH]) entries.push(['Future technologies',
+      'Rocketry opens all five Future technologies in Conquest mode. After Interstellar Navigation, the campaign continues until your team eliminates every opposing civilization.']);
     if(!state || state.victoryMode!=='conquest') entries.push(['Science victory',
       state?.phase==='finished' && !state.futureCouncil ? 'Research Rocketry, then complete the Orbital Survey in one city.' :
       '<span>Rocketry opens Orbital Systems for 400 science. Each later discovery costs 50% more than the last. Completing Interstellar Navigation wins for your entire side.</span><ol>'+

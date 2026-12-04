@@ -19,7 +19,8 @@ export function isComputerActing(state) {
 }
 
 export function captureRoomOrder(room,action) {
-  const orderKey=room.game?.teamPhase?.orderKey;
+  const phase=room.game?.teamPhase;
+  const orderKey=action.type==='resumeTurn' ? phase?.resumeKey : phase?.orderKey;
   const forecast=orderKey && action.type==='attack' ? room.game.intel?.forecasts?.[action.unit]?.[action.tile] : null;
   const quote=siegeQuote(forecast);
   const order=forecast?.defenderId!=null ? {...action,defenderId:forecast.defenderId,...(quote && {siegeQuote:quote})} : action;
@@ -36,7 +37,7 @@ export function teamTurnLabels(state,seat) {
   if(!phase || state.phase!=='playing') return null;
   const status=roomSeatTurn(state,seat);
   if(status==='active') return {owner:'Your team is playing',button:'Mark ready'};
-  if(status==='ready') return {owner:'Ready for next team',button:'Waiting for allies…'};
+  if(status==='ready') return {owner:'Ready for next team',button:phase.resumeKey?'Resume turn':'Waiting for allies…'};
   return {owner:teamLabel(phase.team),button:'Waiting…'};
 }
 
@@ -47,8 +48,11 @@ export function teamMemberStatus(state,seat) {
 }
 
 export function mayResumeOrder(room,request) {
-  if(!request || room?.code!==request.code || room.phase!=='playing' ||
-     roomSeatTurn(room.game,room.you)!=='active') return false;
+  if(!request || room?.code!==request.code || room.phase!=='playing')return false;
+  if(request.action?.type==='resumeTurn') {
+    return Boolean(request.orderKey) && roomSeatTurn(room.game,room.you)==='ready' && room.game.teamPhase.resumeKey===request.orderKey;
+  }
+  if(roomSeatTurn(room.game,room.you)!=='active')return false;
   if(request.orderKey) return room.game?.teamPhase?.orderKey===request.orderKey;
   // Sequential rooms use an exact revision for their exclusive order window.
   return !!request.actionId && Array.isArray(room.orderReceipts) && room.revision===request.revision;

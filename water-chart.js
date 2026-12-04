@@ -1,6 +1,74 @@
 // Geographic overlays share the same hex centers as navigation and harbor siting.
-import {adjacent,chartPerimeter,idFor,pos} from './hex-survey.js';
+import {adjacent,chartPerimeter,dX,dY,idFor,pos} from './hex-survey.js';
 import {waterBasins} from './waterways.js';
+
+// Navigation numbers the east edge first. Map geometry starts at the northeast edge.
+export function shorelineMask(tile) {
+  if(!tile?.sharedWaterway || tile.terrain==='ocean')return 0;
+  const edges=tile.shoreEdges || 0;
+  return ((edges<<1) | (edges>>5)) & 63;
+}
+
+const shelfBands=[['#488b95',.62],['#73b2ac',.87],['#d9cda4',1]];
+const shelves=new Map();
+export function tidalShelf(mask) {
+  if(shelves.has(mask))return shelves.get(mask);
+  const edge=dX.flatMap((x,i)=>{
+    const j=(i+1)%6;
+    return [[x,dY[i]],[(x+dX[j])/2,(dY[i]+dY[j])/2]];
+  });
+  const shore=edge.map((_,i)=>{
+    const side=i>>1;
+    if(i%2)return mask & (1<<side) ? .64+.018*(side%3) : 1;
+    return (mask & (1<<side)) && (mask & (1<<((side+5)%6))) ? .76 : 1;
+  });
+  const bands=[];
+  const point=(i,t)=>edge[i].map(v=>v*(1-t*(1-shore[i])));
+  for(let i=0;i<12;i++){
+    if(!(mask & (1<<(i>>1))))continue;
+    const j=(i+1)%12;
+    let outer=0;
+    for(const [color,inner] of shelfBands){
+      bands.push({color,points:[point(i,outer),point(j,outer),point(j,inner),point(i,inner)]});
+      outer=inner;
+    }
+  }
+  // Berth vessels at the middle of the longest connected bank. A one-sided
+  // landing places the hull on the inlet even when a building occupies its land.
+  let quay=null;
+  for(let i=0;i<6 && mask;i++){
+    if(!(mask & (1<<i)) || (mask!==63 && (mask & (1<<((i+5)%6)))))continue;
+    let count=1;
+    while(count<6 && (mask & (1<<((i+count)%6))))count++;
+    const side=(i+Math.floor((count-1)/2))%6;
+    const [x,y]=edge[side*2+1];
+    const a=edge[side*2],b=edge[(side*2+2)%12];
+    quay={x:.88*x,y:.88*y,angle:Math.atan2(b[1]-a[1],b[0]-a[0])};
+    break;
+  }
+  const geometry={shore,bands,quay};shelves.set(mask,geometry);return geometry;
+}
+
+const bankPaths=new WeakMap();
+export function inkTidalShelves(g,surveyed) {
+  let paths=bankPaths.get(surveyed);
+  if(!paths){
+    paths=new Map();
+    for(const tile of surveyed){
+      const mask=shorelineMask(tile);if(!mask)continue;
+      const [x,y]=pos(tile.q,tile.r);
+      for(const {color,points} of tidalShelf(mask).bands){
+        if(!paths.has(color))paths.set(color,new Path2D());
+        const path=paths.get(color);
+        path.moveTo(x+points[0][0],y+points[0][1]);
+        for(let i=1;i<points.length;i++)path.lineTo(x+points[i][0],y+points[i][1]);
+        path.closePath();
+      }
+    }
+    bankPaths.set(surveyed,paths);
+  }
+  for(const [color,path] of paths){g.fillStyle=color;g.fill(path);}
+}
 
 function hexPoint(tile) {return pos(tile.q,tile.r);}
 function midpoint(a,b) {return [(a[0]+b[0])/2,(a[1]+b[1])/2];}

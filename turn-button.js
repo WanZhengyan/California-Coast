@@ -41,7 +41,9 @@ export function turnButtonState(view,lang=getLanguage()){
   if(state.phase==='finished')return plain('standings','Standings');
   if(view.roomStatus || view.busy)return plain('waiting',view.roomStatus || (mode==='solo'?'Rivals playing…':(zh?'正在同步指令…':'Updating orders…')),true);
   const team=teamTurnLabels(state,seat);
-  if(roomSeatTurn(state,seat)!=='active'){
+  const status=roomSeatTurn(state,seat);
+  if(mode==='online' && status==='ready' && state.teamPhase?.resumeKey)return plain('resume',team.button);
+  if(status!=='active'){
     const label=team?.button || (mode==='solo'?'Rivals playing…':state.players[state.turn]?.bot?'Computer playing…':'Waiting…');
     return plain('waiting',label,true);
   }
@@ -56,10 +58,19 @@ export function turnButtonState(view,lang=getLanguage()){
   return {kind:task.kind,task,label,title,count,disabled:false};
 }
 
-export function paintTurnButton(button,view){
+export function canSkipRemaining(view,decision=turnButtonState(view)) {
+  return !view.spectating && (view.mode!=='online' || view.state.intel?.skipRemaining===true)
+    && !decision.disabled && decision.count>0 && decision.kind!=='capture';
+}
+
+export function paintTurnButton(button,view,skipButton){
   const state=turnButtonState(view);
   const label=button.querySelector('#end-label'),count=button.querySelector('[data-turn-count]');
   if(label.textContent!==state.label)label.textContent=state.label;
+  if(skipButton){
+    skipButton.hidden=!canSkipRemaining(view,state);
+    skipButton.disabled=skipButton.hidden;
+  }
   button.dataset.turnKind=state.kind;
   button.disabled=state.disabled;
   button.title=state.title || state.label;

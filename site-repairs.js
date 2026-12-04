@@ -37,7 +37,7 @@ export function pillageOffer(state,unit,units,buildings,improvements){
   else if(state.warSupportRules===1 && !war?.active)reason='You must be at war with the owner to pillage this site.';
   else if(state.phase!=='playing' || state.players[unit.seat].eliminated || !seatMayOrder(state,unit.seat))reason='Wait for your turn.';
   else if(unit.hp<=0 || !unit.moves || unit.fortified || unit.skippedRound===state.round)reason='This unit must be ready to pillage.';
-  const base=site.items.reduce((n,id)=>n+(buildings[id]?.required || 8),0);
+  const base=site.items.reduce((n,id)=>n+(buildings[id]?.purchaseBase ?? buildings[id]?.required ?? 8),0);
   return {...site,enabled:!reason,reason,gold:Math.max(3,Math.min(12,Math.ceil(base/4)))};
 }
 

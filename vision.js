@@ -1,3 +1,4 @@
+import {getMap} from './rules.js';
 import {observedRank} from './combat-training.js';
 import {buildingWorks} from './operating-buildings.js';
 import {completedCityParcels} from './city-parcels.js';
@@ -252,7 +253,7 @@ export function projectForSeat(state,seat) {
     log:state.log.map(e=>observedEvent(e,seat,knownSeats)).filter(Boolean),intel:{seat,diplomacy,hasFoundedCapital,...(edgeChart.size && {edgeSight:[...edgeSight],edgeChart:[...edgeChart]}),...(state.teams ? {teamSurveyed:surveyed} : {}),visible:[...visible],explored:[...explored],battles:state.battleReports?.[seat] || []}};
   const scenicRegistry=observedScenicWorks(state,knownLandmarks);
   if (Object.keys(scenicRegistry).length) view.scenicRegistry=scenicRegistry;
-  if (state.waterways) view.waterways=chartedWaterways(state.waterways,explored);
+  if (state.waterways) view.waterways=chartedWaterways(state.waterways,explored,getMap(state));
   if (usesNavalRules(state)) {
     const occupied=state.cities.flatMap(city=>[city.portTile,city.queue?.portTile]);
     view.intel.visibleBerths=[...new Set(occupied.filter(id=>id && visible.has(id)))].sort();

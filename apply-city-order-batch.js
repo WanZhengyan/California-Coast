@@ -27,18 +27,23 @@ export function applyCityOrderBatch(state,seat,orders) {
 // scene per uninterrupted run. Battles, wonders, handoffs and map actions split it.
 export function groupCityWork(previous,next,seat) {
   const old=new Set(previous.log), labels=new Map();
-  let run=[],sequence=previous.cityOrderSequence?.[seat] || 0;
+  const harvestSeats=new Set([seat,...(previous.teamPhase?.readySeats || [])]);
+  const sequences={...previous.cityOrderSequence};
+  let run=[];
   const flush=()=>{
     if(run.length>1){
-      const marker=run[0].round+'-'+seat+'-'+(++sequence);
+      const owner=run[0].seat;
+      sequences[owner]=(sequences[owner] || 0)+1;
+      const marker=run[0].round+'-'+owner+'-'+sequences[owner];
       for(const event of run)labels.set(event,marker);
     }
     run=[];
   };
   for(const event of next.log){
     if(old.has(event))continue;
-    if(event.seat===seat && event.city && event.tile && ['produce','complete'].includes(event.type) && isOrdinaryCityProject(event.item)){
-      if(run.some(row=>row.city===event.city))flush();
+    const cityWork=event.type==='complete' ? harvestSeats.has(event.seat) : event.type==='produce' && event.seat===seat;
+    if(cityWork && event.city && event.tile && isOrdinaryCityProject(event.item)){
+      if(run.length && (run[0].seat!==event.seat || run.some(row=>row.city===event.city)))flush();
       run.push(event);
     }else if(galleryActionKind(event) || ['barbarian','end','victory','finish'].includes(event.type)){
       flush();
@@ -46,7 +51,7 @@ export function groupCityWork(previous,next,seat) {
   }
   flush();
   if(!labels.size)return next;
-  return {...next,cityOrderSequence:{...previous.cityOrderSequence,[seat]:sequence},log:next.log.map(event=>labels.has(event)?{...event,cityBatch:labels.get(event)}:event)};
+  return {...next,cityOrderSequence:sequences,log:next.log.map(event=>labels.has(event)?{...event,cityBatch:labels.get(event)}:event)};
 }
 
 export function advanceGovernorOrders(state,seat,first,limit=MAX_CITY_BATCH,difficulty=state.players[seat]?.difficulty || state.difficulty || 'normal') {

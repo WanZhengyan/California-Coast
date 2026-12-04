@@ -47,9 +47,19 @@ export function teamOrderKey(state,seat) {
   return [state.round,phase.team,seat,phase.sequence[seat]].join('.');
 }
 
+// Older saves may already have harvested a ready seat. Only a deferred
+// harvest belongs to a reversible turn, and its token is private to its owner.
+export function teamResumeKey(state,seat) {
+  const phase=state.teamPhase;
+  if(state.phase!=='playing' || !phase?.pendingEnds?.[seat] || state.players[seat]?.eliminated ||
+     !phase.readySeats.includes(seat) || !activeTeamSeats(state).length) return null;
+  return [state.round,phase.team,seat,phase.sequence[seat],'resume'].join('.');
+}
+
 export function publicTeamPhase(state,seat) {
+  const resumeKey=teamResumeKey(state,seat);
   return {team:state.teamPhase.team,activeSeats:activeTeamSeats(state),
-    readySeats:[...state.teamPhase.readySeats],orderKey:teamOrderKey(state,seat)};
+    readySeats:[...state.teamPhase.readySeats],orderKey:teamOrderKey(state,seat),...(resumeKey && {resumeKey})};
 }
 
 // Existing movement, city and policy rules operate on one actor. Give those

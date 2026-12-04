@@ -4,7 +4,8 @@ import {blockedUnitTiles} from './unit-occupancy.js';
 import {getFreightManifest,getMap,UNIT_TYPES} from './rules.js';
 import {seatMayOrder} from './team-turns.js';
 import {voyageAllowance} from './voyage-stores.js';
-import {waterDistances} from './water-navigation.js';
+import {sameTeam} from './teams.js';
+import {navigableStep,waterDistances} from './water-navigation.js';
 
 export function freightCourse(state,unit,berth,legalMoves) {
   if(!unit || !state.intel || state.intel.seat!==unit.seat)return null;
@@ -14,6 +15,7 @@ export function freightCourse(state,unit,berth,legalMoves) {
   const waters=new Set(state.intel.explored);
   const visible=new Set(state.intel.visible);
   const blocked=blockedUnitTiles(state,unit,UNIT_TYPES);
+  for(const city of state.cities)if(!sameTeam(state,unit.seat,city.seat))blocked.add(city.tile);
   for(const piece of [...(state.barbarians?.parties || []),...(state.barbarians?.camps || [])])blocked.add(piece.tile);
   for(const tile of blocked)if(tile!==unit.tile && visible.has(tile))waters.delete(tile);
   const map=getMap(state);
@@ -26,7 +28,7 @@ export function freightCourse(state,unit,berth,legalMoves) {
   course.path.push(current);
   while(current!==berth) {
     const nextSteps=distance.get(current)-1;
-    const candidates=map.neighbors(current).filter(id=>distance.get(id)===nextSteps);
+    const candidates=map.neighbors(current).filter(id=>distance.get(id)===nextSteps && navigableStep(map.byId[current],map.byId[id]));
     current=candidates.find(id=>moves.has(id)) || candidates[0];
     course.path.push(current);
     if(manifest.cargo && moves.has(current))course.leg=current;

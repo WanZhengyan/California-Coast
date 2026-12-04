@@ -30,6 +30,7 @@ export function chartedWaterSites(map,explored) {
 }
 
 const symbols={
+  shore:'<path d="M1 2h25v11H1z" fill="#b8b787"/><path d="M1 2h25v2c-8 0-11 9-25 6z" fill="#73b2ac"/><path d="M1 2h25c-10 1-13 8-25 6z" fill="#488b95"/>',
   river:'<path d="M1 11C7 11 7 3 14 4s9-1 12-2" fill="none" stroke="#74c7bc" stroke-width="4"/><path d="M3 11c4-.7 6-6 10-6" fill="none" stroke="#c4e4d8"/>',
   lake:'<path d="M2 8c0-3 5-6 9-5s5-2 10 0 4 6 0 8-5 1-10 2-9-1-9-5Z" fill="#6299af" stroke="#afcdd2"/><path d="M8 7h5m2 2h5" stroke="#d1e5e9"/>',
   sea:'<path d="M1 6q3-3 6 0t6 0 6 0 6 0M1 10q3-3 6 0t6 0 6 0 6 0" stroke="#8abbbd" stroke-width="1.6" fill="none"/>',
@@ -43,20 +44,21 @@ export function mountWaterKey(menu,select) {
   const summary=document.createElement('summary');
   summary.textContent='Waterway chart';details.append(summary);
   const swatches=document.createElement('div');swatches.className='water-swatches';
-  for(const [kind,label] of [['river','River channel'],['lake','Lake'],['sea','Sea or bay'],['bridge','Bridge']]){
+  for(const [kind,label] of [['shore','Navigable shore'],['river','River channel'],['lake','Lake'],['sea','Sea or bay'],['bridge','Bridge']]){
     const entry=document.createElement('span');entry.innerHTML=mark(kind);entry.append(label);swatches.append(entry);
   }
-  const note=document.createElement('p');note.textContent='Ships travel along connected water. Land units cross between bridgeheads.';
+  const note=document.createElement('p');note.textContent='Ships and land units can both enter navigable shores and river channels.';
   const sites=document.createElement('div');sites.className='charted-water-sites';
   details.append(swatches,note,sites);menu.append(details);
   sites.onclick=e=>{const button=e.target.closest('button');if(button)select(button.dataset.waterSite);};
   let previous;
   return (map,explored)=>{
-    details.hidden=!map.waterways;
+    details.hidden=!map.waterways && !map.tiles?.some(t=>t.sharedWaterway && explored.has(t.id));
     if(details.hidden)return;
-    const available=chartedWaterSites(map,explored),signature=JSON.stringify(available);
+    const available=chartedWaterSites(map,explored),signature=JSON.stringify([Boolean(map.waterways),available]);
     if(signature===previous)return;
     previous=signature;sites.replaceChildren();
+    if(!map.waterways)return;
     if(!available.length){const empty=document.createElement('p');empty.textContent='Explore inland water to chart its name and crossings.';sites.append(empty);return;}
     const heading=document.createElement('small');heading.textContent='Locate on map';sites.append(heading);
     for(const {id,name,kind} of available) {

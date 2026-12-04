@@ -115,7 +115,7 @@ export function roomSetupFields(config,disabled=false) {
   const sizes=new Map();
   for(const seat of config.seats) sizes.set(seat.team,(sizes.get(seat.team) || 0)+1);
   const unequal=new Set(sizes.values()).size>1;
-  const teamHelp=[...sizes.values()].some(count=>count>1) ? '<p class="room-rule">Allies act together. Mark ready when you finish. The next team starts once every active ally is ready.</p>' : '';
+  const teamHelp=[...sizes.values()].some(count=>count>1) ? '<p class="room-rule">Allies act together. Mark ready when you finish. You can resume your turn while an ally is still playing. Once all allies are ready, the team collects its yields and play passes to the next team.</p>' : '';
   const agents=config.seats.filter(s=>s.kind==='agent').length;
   const galleryNote=config.seats.every(seat=>seat.kind==='bot')
     ? '<p class="room-rule">In a computer-only game, the host takes a spectator seat and chooses Ready up in the lobby.</p>':'';

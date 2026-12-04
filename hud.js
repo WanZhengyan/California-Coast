@@ -28,7 +28,7 @@ import {productionCard,settlerPopulationCard} from './settler-population-card.js
 import {settlerPopulationReason, SETTLER_WAITING} from './population.js';
 import {mountTutorialCoach} from './tutorial-coach.js';
 import {mountTurnResults} from './turn-results.js';
-import {turnButtonState,paintTurnButton,pendingTurnTasks} from './turn-button.js';
+import {turnButtonState,paintTurnButton,pendingTurnTasks,canSkipRemaining} from './turn-button.js';
 import {districtProfiles} from './gazetteer.js';
 import {getLanguage,translate} from './i18n.js';
 import {mountInfluencePanel} from "./influence-panel.js";
@@ -381,6 +381,7 @@ function updateHint(id){
   if(crossings.length)hint+=" · "+crossings.map(b=>b.name).join(", ");
   const identified=tile && mapIdentification(view.state,tile);
   if(identified){
+    if(tile.sharedWaterway)hint+=' · '+translate('Land and naval passage',getLanguage());
     const names=identified.features.map(feature=>mapFeatureText(feature,getLanguage()));
     if(names.length)hint+=' · '+names.slice(0,2).join(' · ')+(names.length>2?' · +'+(names.length-2):'');
   }
@@ -492,6 +493,7 @@ function inspect(){
   const parcel=visible.has(tile.id) && parcelCityLabel(state,mapRegion,tile.id,view.seat,lang);
   if(parcel)context.push(parcel);
   context.push(translate(surface,lang));
+  if(tile.sharedWaterway)context.push(translate('Land and naval passage',lang));
   const otherFeatures=activeCity || activeUnit ? features : features.slice(1);
   context.push(...otherFeatures.map(feature=>mapFeatureText(feature,lang)));
   el("entity-location").translate=false;
@@ -873,7 +875,7 @@ function productionOptions(){
         race:race+(o.upgradeFrom?'<small><span>Upgrade from</span> · <span>'+esc(items[o.upgradeFrom])+'</span></small>':'')+trainingSummary(o)+(o.empireSurcharge ? '<small><span>Additional city costs</span> · +'+o.empireSurcharge+'%</small>' : ''),timing,upkeep:o.upkeep,controls:orderButtons(o,mayOrder(),growth),lock});
     }).join('')+'</div>'});
   el("production-options").innerHTML=repairChoices(c,cityRepairs(view.state,c),getLanguage(),mayOrder())+(c.queue?cityQueue(c)+'<p class="work-rules">Changing projects saves invested production in this city. Pausing a world wonder or university returns its deposit and releases its site.</p>':'')+
-    '<p class="work-rules"><span>Units and buildings use your current era’s rate for the production still needed.</span> '+purchaseRateMarkup(getEra(view.state,c.seat).id)+'</p>'+html.join('');
+    '<p class="work-rules"><span>Standard purchase rate. Select a project to see its gold quote after construction credit.</span> '+purchaseRateMarkup(getEra(view.state,c.seat).id)+'</p>'+html.join('');
 }
 function openProduction(city=cityAt(selectedTile)){
   if(!city || city.seat!==view.seat)return;
@@ -1051,6 +1053,7 @@ function handleTurnButton(){
   if(next.disabled)return;
   if(next.kind==="lobby"){Game.open("multiplayer");return;}
   if(next.kind==="standings"){Game.open("standings");return;}
+  if(next.kind==="resume"){Game.doAction("resumeTurn");return;}
   if(next.kind==="end"){
     moveDraft=null;order="";
     Game.doAction(next.checked?{type:"end",requireReady:true}:{type:"end"});
@@ -1216,8 +1219,8 @@ function paint(next){
   const trophy=el('score').closest('button');
   trophy.title=state.victoryMode?'Victory progress':'View faction standings';
   trophy.querySelector('.resource-label').textContent=state.victoryMode?'Victory':'Score';
-  text('score',state.victoryMode ? (state.practice?'Space race':({standard:'Two paths',conquest:'Conquest',science:'Space race'})[state.victoryMode]) : stats.score);
-  paintTurnButton(el("end-turn"),view);
+  text('score',state.victoryMode ? (state.practice?'Space race':({standard:'Standard',conquest:'Conquest',science:'Space race'})[state.victoryMode]) : stats.score);
+  paintTurnButton(el("end-turn"),view,el("skip-turn"));
   const event=state.log.at(-1);text("event-turn","TURN "+String(event?.round||1).padStart(2,"0"));text("event-text",event?Game.eventText(event):"");
   el("legend").innerHTML=contacts.map(p=>'<span class="legend-item"><i class="swatch" style="--swatch:'+FACTIONS[p.faction].color+'"></i><span>'+esc(names[p.faction])+'</span>'+(state.teams?' · <span>'+teamLabel(state.teams[p.seat])+'</span>':'')+'</span>').join('');
   const eventKey=event?JSON.stringify(event):"";
@@ -1484,6 +1487,11 @@ function mount(){
   document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>Game.open(b.dataset.open));
   el("board-nav").onclick=()=>{closeMapPanel();el("atlas").querySelector("canvas")?.focus({preventScroll:true})};
   el("end-turn").onclick=handleTurnButton;
+  el("skip-turn").onclick=()=>{
+    if(!view || !canSkipRemaining(view))return;
+    moveDraft=null;order="";endPlacement();
+    Game.doAction({type:'end',skipRemaining:true});
+  };
   el("zoom-out").onclick=()=>atlas.zoomBy(.8);el("zoom-in").onclick=()=>atlas.zoomBy(1.25);el("recenter").onclick=()=>atlas.reset();
   el("inspect-map").onclick=()=>{order=order==="inspect"?"":"inspect";hoverId=null;redraw()};
   el("layers").onclick=()=>toggleLayers(el("layers-menu").hidden);
@@ -1668,7 +1676,7 @@ function mount(){
     if(!view || !getResearchOptions(view.state,view.seat).some(o=>o.item===item))return;
     delete routeOrigins.research;openCouncil('research');showCouncilGoal(item);
   });
-  document.addEventListener('civitas-language',()=>{if(!view)return;paintCouncilBalances(view,getStats(view.state,view.seat));if(el('production-modal').open)productionOptions();paintTurnButton(el('end-turn'),view);roster();inspect();updateHint(hoverId);if(el('research-modal').open)paintResearch();else paintProjects()});
+  document.addEventListener('civitas-language',()=>{if(!view)return;paintCouncilBalances(view,getStats(view.state,view.seat));if(el('production-modal').open)productionOptions();paintTurnButton(el('end-turn'),view,el('skip-turn'));roster();inspect();updateHint(hoverId);if(el('research-modal').open)paintResearch();else paintProjects()});
   el("close-combat").onclick=closeCombat;el("cancel-combat").onclick=closeCombat;
   el("combat-modal").addEventListener("close",()=>{battle=null;updateMap()});
   el("combat-modal").onclick=e=>{if(e.target===el("combat-modal"))closeCombat()};

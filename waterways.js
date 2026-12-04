@@ -1,5 +1,6 @@
 import {isIslandMap} from './water-layout.js';
 import {crossingIndex} from './region-shapes.js';
+import {markSharedWaterways} from './water-navigation.js';
 import {seededRandom} from './opening.js';
 
 // These are schematic campaign basins. Preferred headwaters and estuaries use
@@ -243,8 +244,8 @@ export function waterwayChart(base,plan) {
     }
     const apply=tile=>updates.get(tile.id) || tile;
     const crossings=[...base.crossings,...plan.crossings],tiles=base.tiles.map(apply);
-    map={...base,tiles,terrainAtlas:base.terrainAtlas.map(apply),byId:Object.fromEntries(tiles.map(tile=>[tile.id,tile])),
-      crossings,bridgesByTile:crossingIndex(crossings),waterways:plan};
+    map=markSharedWaterways({...base,tiles,terrainAtlas:base.terrainAtlas.map(apply),byId:Object.fromEntries(tiles.map(tile=>[tile.id,tile])),
+      crossings,bridgesByTile:crossingIndex(crossings),waterways:plan},plan.surveyedBanks);
   }
   recentCharts.delete(key);recentCharts.set(key,map);
   if(recentCharts.size>12)recentCharts.delete(recentCharts.keys().next().value);
@@ -254,7 +255,7 @@ export function waterwayChart(base,plan) {
 
 // The published base atlas is common knowledge. A player's inland survey is
 // the explored difference from it, never a recipe for regenerating the map.
-export function chartedWaterways(plan,explored) {
+export function chartedWaterways(plan,explored,map) {
   if(plan?.version!==1)return null;
   function chart(basin) {
     const river=basin.river.filter(id=>explored.has(id)),lake=basin.lake.filter(id=>explored.has(id));
@@ -262,6 +263,16 @@ export function chartedWaterways(plan,explored) {
       mouth:explored.has(basin.mouth) && explored.has(basin.river.at(-1)) ? basin.mouth : null,lake};
   }
   const others=(plan.basins||[]).map(chart).filter(basin=>basin.river.length || basin.lake.length);
-  return {version:1,...chart(plan),...(others.length ? {basins:others} : {}),
+  // An observed bank reveals its own shoreline shape. Keep the adjoining
+  // unexplored water hex, its name, and the rest of its course off the chart.
+  const surveyedBanks={};
+  if(map)for (const basin of waterBasins(plan)) for (const id of [...basin.river,...basin.lake]) {
+    if(explored.has(id))continue;
+    for (const neighbor of map.neighbors(id)) {
+      const bank=map.byId[neighbor];
+      if(explored.has(neighbor) && bank.shoreEdges)surveyedBanks[neighbor]=bank.shoreEdges;
+    }
+  }
+  return {version:1,...chart(plan),...(others.length ? {basins:others} : {}),...(Object.keys(surveyedBanks).length && {surveyedBanks}),
     crossings:plan.crossings.filter(c=>explored.has(c.a) && explored.has(c.b) && explored.has(c.via))};
 }
