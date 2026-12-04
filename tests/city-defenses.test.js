@@ -107,7 +107,7 @@ test('the producing city offers only its era and gives full credit for completed
   assert.equal(state.cities[0].maxHp,170);assert.deepEqual(offered(state),[]);
   state.players[0].technologies.push('distributedInfrastructure');
   const [future]=offered(state);
-  assert.equal(future.item,'futureWalls');assert.equal(future.required,88-32);assert.equal(future.gold,(88-32)*22);
+  assert.equal(future.item,'futureWalls');assert.equal(future.required,88-32);assert.equal(future.gold,(88-32)*16);
   state.cities[0].hp=31;
   state=buy(state,'futureWalls');
   assert.equal(state.cities[0].maxHp,220);assert.equal(state.cities[0].hp,31);

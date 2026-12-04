@@ -27,9 +27,10 @@ test('old saved rules remain separate from new default standard',()=>{
 import {getProductionOptions,getResearchOptions} from '../docs/rules.js';
 import {SCIENCE_PROJECT,scienceProgress,FUTURE_TECH_IDS} from '../docs/victory-rules.js';
 
-test('Rocketry opens five fixed-price discoveries in active games across all saved research paces',()=>{
-  for(const researchPace of [0,1,2]){
-    let s=createGame(duo,'la',{seed:39,victoryMode:'science',researchPace});
+test('all three modes offer the same five discoveries across saved research paces; only Science and Standard award victory',()=>{
+  for(const victoryMode of ['science','standard','conquest'])for(const researchPace of [0,1,2]){
+    const scienceVictory=victoryMode!=='conquest';
+    let s=createGame(duo,'la',{seed:39,victoryMode,researchPace});
     delete s.futureCouncil;
     s=applyAction(s,0,{type:'found',unit:s.units[0].id});
     const city=s.cities[0].id;
@@ -48,13 +49,19 @@ test('Rocketry opens five fixed-price discoveries in active games across all sav
       s.players[0].science=available[0].cost+7;
       s=applyAction(s,0,{type:'research',item:id});
       assert.equal(s.players[0].science,7);
-      assert.equal(scienceProgress(campaignView(s,0),0).completedFuture,i+1);
+      assert(future(campaignView(s,0)).find(t=>t.item===id).completed);
+      if(scienceVictory)assert.equal(scienceProgress(campaignView(s,0),0).completedFuture,i+1);
       assert.equal(scienceProgress(campaignView(s,1),0),null);
-      assert.equal(s.phase,i===4?'finished':'playing');
+      assert.equal(s.phase,scienceVictory && i===4?'finished':'playing');
     }
-    assert.equal(s.victoryReason,'science');
-    assert.deepEqual(s.winners,[0]);
-    assert.equal(campaignView(s,1).scienceVictoryMethod,'future');
+    if(scienceVictory){
+      assert.equal(s.victoryReason,'science');
+      assert.deepEqual(s.winners,[0]);
+      assert.equal(campaignView(s,1).scienceVictoryMethod,'future');
+    }else{
+      assert.equal(applyAction(s,0,{type:'end'}).turn,1);
+      assert.equal(scienceProgress(s,0),null);
+    }
   }
 });
 
@@ -69,15 +76,19 @@ test('the final future discovery is individual and wins for every ally on its ha
   s=applyAction(s,2,{type:'research',item:'interstellarNavigation'});
   assert.equal(s.phase,'playing');
   s=applyAction(s,2,{type:'end'});
+  assert.equal(s.phase,'playing');
+  s=applyAction(s,0,{type:'end'});
   assert.equal(s.victoryReason,'science');assert.deepEqual(s.winners,[0,2]);
   assert.equal(s.log.at(-1).text,'Team A won a science victory.');
-  for(const settings of [{victoryMode:'conquest'},{legacyVictory:true}]){
-    let old=createGame(duo,'sf',{seed:7,...settings});old=applyAction(old,0,{type:'found',unit:old.units[0].id});
-    old.players[0].technologies.push('rocketry');
-    assert(!getProductionOptions(old,old.cities[0].id).some(x=>x.item==='orbitalSurvey'));
-    assert(!getResearchOptions(old,0).some(x=>x.item==='rocketry' || FUTURE_TECH_IDS.includes(x.item)));
-    assert.throws(()=>applyAction(old,0,{type:'research',item:'orbitalSystems'}));
-  }
+});
+
+test('legacy civic contests retain their original research catalog',()=>{
+  let old=createGame(duo,'sf',{seed:7,legacyVictory:true});
+  old=applyAction(old,0,{type:'found',unit:old.units[0].id});
+  old.players[0].technologies.push('rocketry');
+  assert(!getProductionOptions(old,old.cities[0].id).some(x=>x.item==='orbitalSurvey'));
+  assert(!getResearchOptions(old,0).some(x=>x.item==='rocketry' || FUTURE_TECH_IDS.includes(x.item)));
+  assert.throws(()=>applyAction(old,0,{type:'research',item:'orbitalSystems'}));
 });
 
 function addMilitia(state,seat,target) {

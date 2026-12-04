@@ -161,3 +161,55 @@ test('a spent unit may sleep without changing recovery or disclosing its stance 
   assert.equal(restored.resting,undefined);
   assert.ok(restored.sleeping);
 });
+
+test('skipping remaining orders leaves cities idle, banks council income and rests eligible units for one turn',()=>{
+  let state=newGame();
+  const settler=state.units.find(u=>u.seat===0);
+  state=applyAction(state,0,{type:'found',unit:settler.id});
+  const city=state.cities[0];
+  state.units.push({...settler,id:'wounded',type:'scout',tile:city.tile,hp:20,maxHp:70,moves:2,maxMoves:2});
+  const issued={type:'end',skipRemaining:true};
+  const getScout=s=>s.units.find(u=>u.id==='wounded');
+  assert.deepEqual(tasks(state).map(t=>t.kind),['research','civics','production','unit']);
+  const away=applyAction(state,0,issued);
+  assert.equal(away.turn,1);
+  assert.ok(!away.cities[0].queue && !away.players[0].research && !away.players[0].civic);
+  assert.ok(away.players[0].science>state.players[0].science && away.players[0].culture>state.players[0].culture);
+  assert.equal(getScout(away).moves,0);assert.equal(getScout(away).resting,true);
+  const back=applyAction(restoreSolo(JSON.parse(JSON.stringify(away))),1,{type:'end'});
+  assert.deepEqual([getScout(back).hp,getScout(back).moves,Boolean(getScout(back).resting)],[36,2,false]);
+  assert.deepEqual(tasks(back).map(t=>t.kind),['research','civics','production','unit']);
+  const occupied=structuredClone(state);
+  occupied.players[0].pendingCapture={city:city.id};
+  assert.throws(()=>applyAction(occupied,0,issued),/keep or raze/);
+});
+
+test('an allied skip rests units only at handoff and a resumed skip keeps their movement available',()=>{
+  const initial=createGame(['Oak','Reed','Pine'],'la',{seed:21895,teams:[0,0,1],simultaneousTeams:true});
+  const piece=initial.units.find(u=>u.seat===1);piece.hp=piece.maxHp-20;
+  const inspect=s=>s.units.find(u=>u.id===piece.id);
+  const skip={type:'end',skipRemaining:true};
+  const ready=applyAction(initial,1,skip);
+  assert.equal(inspect(ready).moves,piece.moves);assert.ok(!inspect(ready).resting);
+  const resumed=applyAction(ready,1,{type:'resumeTurn'});
+  assert.ok(tasks(resumed,1).some(task=>task.id===piece.id));
+  assert.equal(inspect(resumed).moves,piece.moves);
+  const committed=applyAction(applyAction(resumed,1,skip),0,{type:'end'});
+  assert.deepEqual([committed.turn,inspect(committed).moves,inspect(committed).resting],[2,0,true]);
+});
+
+test('skipping preserves work in progress and individual field orders already issued',()=>{
+  let state=newGame();
+  const settler=state.units.find(u=>u.seat===0);
+  state=applyAction(state,0,{type:'found',unit:settler.id});
+  const city=state.cities[0];
+  state=applyAction(state,0,{type:'produce',city:city.id,item:'granary'});
+  for (const [id,stance] of Object.entries({
+    sleeping:{sleeping:true},fortified:{fortified:true},skipped:{skippedRound:state.round},spent:{moves:0}
+  })) state.units.push({...settler,id,type:'scout',tile:city.tile,hp:20,maxHp:70,moves:2,...stance});
+  const ended=applyAction(state,0,{type:'end'});
+  const skipped=applyAction(state,0,{type:'end',skipRemaining:true});
+  assert.deepEqual(skipped.cities[0].queue,ended.cities[0].queue);
+  assert.ok(skipped.cities[0].queue.progress>0);
+  assert.deepEqual(skipped.units,ended.units);
+});

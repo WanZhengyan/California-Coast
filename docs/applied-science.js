@@ -39,7 +39,7 @@ export const appliedScience = {
 // depend only on holdings, formations and wounded units the governor can see.
 export function nextTechnology(state, seat, threatened, tree) {
   const known=new Set(state.players[seat].technologies);
-  if (tree[FINAL_SCIENCE_TECH] && (state.victoryMode==='science' || known.has('rocketry'))) {
+  if (allowsScience(state) && tree[FINAL_SCIENCE_TECH] && (state.victoryMode==='science' || known.has('rocketry'))) {
     if (threatened && !known.has('tactics')) return 'tactics';
     // Follow the actual launch dependencies. The available-project list alone
     // can send a governor through unrelated branches when its goal is locked.
@@ -84,5 +84,5 @@ export function nextTechnology(state, seat, threatened, tree) {
     ...(cities.length>1 ? ['civics','cartography','railways'] : []),
     'motorization','radio',allowsScience(state) && 'rocketry',...Object.keys(tree)
   ];
-  return priorities.find(id=>id && (id!=='rocketry' || allowsScience(state)) && !known.has(id) && tree[id]?.requires.every(key=>known.has(key)));
+  return priorities.find(id=>id && (id!=='rocketry' || tree[FINAL_SCIENCE_TECH]) && !known.has(id) && tree[id]?.requires.every(key=>known.has(key)));
 }

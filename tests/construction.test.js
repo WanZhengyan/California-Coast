@@ -195,7 +195,7 @@ test('inspectable building and worksite data remains limited to observed ground'
 });
 import {translate} from '../docs/i18n.js';
 test('Chinese construction prompts preserve costs, project carryover and placement rules',()=>{
- for(const k of ['Buy with gold','Confirm project change','Work saved if you switch','Choose a highlighted tile on the map.','Confirm site','Gold cost','Units and buildings use your current era’s rate for the production still needed.','Current purchase rate','gold per production point','University wonders require city production.','No deployment tile is available. Move a unit before buying.'])assert.match(translate(k,'zh-CN'),/\p{Script=Han}/u,k);
+ for(const k of ['Buy with gold','Confirm project change','Work saved if you switch','Choose a highlighted tile on the map.','Confirm site','Gold cost','Standard purchase rate. Select a project to see its gold quote after construction credit.','Current purchase rate','gold per production point','University wonders require city production.','No deployment tile is available. Move a unit before buying.'])assert.match(translate(k,'zh-CN'),/\p{Script=Han}/u,k);
 });
 test('old partially built city projects can be resumed, rushed and located without a migration',()=>{
  let s=fresh();const c=city(s);c.queue={item:'workshop',required:13,progress:5};s.players[0].capital=120;

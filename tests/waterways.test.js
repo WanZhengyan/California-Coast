@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {getMap} from '../docs/rules.js';
+import {getMap,hexDistance} from '../docs/rules.js';
 import {planWaterways} from '../docs/waterways.js';
 const regions=['la','sf','sd'], sizes=['standard','large','grand','epic'];
 test('seeded channels vary on every chart and reach the marine network without replacing landmarks or existing crossings',()=>{
@@ -97,7 +97,7 @@ test('online seats, computers and reconnects receive only surveyed water, names,
   for(let seat=0;seat<2;seat++){
     const view=campaignView(sample,seat),known=new Set(view.intel.explored),chart=getMap(view);
     assert.equal(view.seed,undefined);
-    assert.deepEqual(view.waterways,chartedWaterways(plan,known));
+    assert.deepEqual(view.waterways,chartedWaterways(plan,known,full));
     assert.equal(chart,getMap(JSON.parse(JSON.stringify(view))));
     for(const id of [...plan.river,...plan.lake]) {
       if(known.has(id))assert.deepEqual(chart.byId[id],full.byId[id]);
@@ -131,7 +131,7 @@ test('ships sail from the marine mouth up the river into the inland lake and gro
   assert.equal(map.byId[game.units[0].tile].waterway,'lake');
   const location=plan.crossings[0];
   Object.assign(game.units[0],{type:'settler',tile:location.a,moves:2,maxMoves:2});
-  assert.ok(!getUnitOptions(game,ship.id).moves.includes(location.via));
+  assert.equal(getUnitOptions(game,ship.id).moves.includes(location.via),map.byId[location.via].waterway==='river');
   const order=getRouteDetail(game,ship.id,location.b);
   assert.deepEqual(order,{path:[location.a,location.b],cost:2,crossings:[location.name]});
   game=applyAction(game,0,{type:'move',unit:ship.id,tile:location.b});
@@ -139,7 +139,7 @@ test('ships sail from the marine mouth up the river into the inland lake and gro
 });
 
 import {waterBasins} from '../docs/waterways.js';
-import {waterDistances} from '../docs/water-navigation.js';
+import {markSharedWaterways,navigableStep,waterDistances} from '../docs/water-navigation.js';
 import {waterGeometry} from '../docs/water-chart.js';
 import {chartedWaterSites} from '../docs/water-key.js';
 import {openingEdgeDepths,MIN_START_EDGE_DEPTH} from '../docs/opening.js';
@@ -198,4 +198,45 @@ test('lake-country startup, private exploration and reconnects retain the select
   const dry=createGame(['A','B'],'sf',{...options,waterways:false});
   assert.equal(dry.waterways,undefined);
   assert.deepEqual(createGame(['A','B'],'sf',{...options,waterLayout:'coast'}).waterways,planWaterways(getMap('sf','large'),78));
+});
+
+test('ships follow a continuous wet side at banks and cannot cross a one-hex isthmus or two opposing shorelines',()=>{
+  // A double-sided isthmus separates two lakes. The second dry hex touches
+  // the west lake only. An adjoining mountain never becomes a landing.
+  const terrain={'1,2':'lake','2,2':'plains','3,2':'lake','2,1':'plains','1,1':'mountains','1,3':'plains','2,3':'plains','3,3':'plains'};
+  const tiles=Object.entries(terrain).map(([id,kind])=>{
+    const [q,r]=id.split(',').map(Number);
+    return {id,q,r,terrain:kind==='lake'?'ocean':kind};
+  });
+  const byId=Object.fromEntries(tiles.map(t=>[t.id,t]));
+  const neighbors=id=>tiles.filter(t=>hexDistance(t.id,id)===1).map(t=>t.id);
+  const map=markSharedWaterways({tiles,terrainAtlas:tiles,byId,neighbors});
+  const isthmus=map.byId['2,2'],east=map.byId['3,2'],west=map.byId['1,2'];
+  assert.equal(isthmus.shoreEdges,1); // both shores are single edges; the east one wins the tie.
+  assert.equal(navigableStep(east,isthmus),true);
+  assert.equal(navigableStep(isthmus,west),false);
+  assert.equal(navigableStep(west,isthmus),false);
+  const basin=waterDistances(east.id,map.byId,neighbors);
+  assert.ok(basin.has(isthmus.id));
+  assert.ok(basin.has('2,1') && basin.has('2,3'));
+  assert.equal(navigableStep(isthmus,map.byId['2,1']),true);
+  assert.equal(navigableStep(west,map.byId['1,3']),true);
+  assert.equal(navigableStep(map.byId['1,3'],isthmus),false);
+  assert.ok(!basin.has(west.id) && !basin.has('1,3') && !basin.has('1,1'));
+  assert.ok(!map.byId['1,1'].sharedWaterway);
+});
+
+test('a surveyed bank keeps its own wet edge before its neighboring river or lake has been charted',()=>{
+  const state=createGame(['Sailor','Rival'],'la',{mapSize:'large',seed:31,waterways:true});
+  const map=getMap(state),base=getMap('la','large');
+  const bank=map.tiles.find(t=>t.shoreEdges && !base.byId[t.id].shoreEdges &&
+    map.neighbors(t.id).some(id=>map.byId[id].waterway));
+  const survey=chartedWaterways(state.waterways,new Set([bank.id]),map);
+  const projected=waterwayChart(base,JSON.parse(JSON.stringify(survey)));
+  assert.deepEqual(survey.lake,[]);assert.deepEqual(survey.river,[]);
+  assert.equal(survey.lakeName,null);assert.equal(survey.riverName,null);
+  assert.deepEqual(survey.surveyedBanks,{[bank.id]:bank.shoreEdges});
+  assert.equal(projected.byId[bank.id].shoreEdges,bank.shoreEdges);
+  assert.equal(projected.byId[bank.id].sharedWaterway,true);
+  assert.ok(map.neighbors(bank.id).every(id=>!projected.byId[id].waterway));
 });

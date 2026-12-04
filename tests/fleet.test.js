@@ -1,7 +1,8 @@
 import {createClassicGame} from './classic-game.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {applyAction, getProductionOptions, getUnitOptions, getMovePath, getPortSite, getCityYield, getStats, neighbors, TILE_BY_ID, UNIT_TYPES, combatPreview, chooseBotAction} from '../docs/rules.js';
+import {applyAction, getMap, getProductionOptions, getUnitOptions, getMovePath, getPortSite, getCityYield, getStats, neighbors, TILE_BY_ID, UNIT_TYPES, combatPreview, chooseBotAction} from '../docs/rules.js';
+import {navigableStep} from '../docs/water-navigation.js';
 const order=(s,a)=>applyAction(s,s.turn,a);
 function portGame() {
   const s=createClassicGame(['Interior','Coast']), c=s.cities[1];
@@ -40,16 +41,21 @@ test('a harbor launches ships into water only and a blocked launch waits rather 
   assert.equal(ship.tile,city.portTile);
   assert.equal(ship.moves,0);
   state=order(state,{type:'end'});
-  assert.deepEqual(getUnitOptions(state,ship.id).moves,[], 'the surrounding blockade also prevents sailing');
+  const map=getMap(state);
+  const shore=neighbors(city.portTile).filter(id=>map.byId[id].shoreEdges && navigableStep(map.byId[city.portTile],map.byId[id]));
+  assert.ok(shore.length);
+  state.units.push(...shore.filter(id=>!state.units.some(u=>u.tile===id && UNIT_TYPES[u.type].strength)).map((tile,i)=>vessel('blockshore'+i,1,'frigate',tile)));
+  assert.deepEqual(getUnitOptions(state,ship.id).moves,[],'a blockade covers the water and its navigable shoreline');
   state.units=state.units.filter(u=>!u.id.startsWith('block'));
   const destinations=getUnitOptions(state,ship.id).moves;
   assert.ok(destinations.length>2);
   for(const dest of destinations) {
     const path=getMovePath(state,ship.id,dest);
-    assert.ok(path.every(id=>TILE_BY_ID[id].terrain==='ocean'));
+    assert.ok(path.slice(1).every((to,i)=>navigableStep(map.byId[path[i]],map.byId[to])));
     assert.equal(byId(order(state,{type:'move',tile:dest,unit:ship.id}),ship.id).moves,ship.maxMoves-path.length+1);
   }
-  assert.throws(()=>order(state,{type:'move',unit:ship.id,tile:city.tile}),/reachable tile/);
+  const dry=map.tiles.find(t=>t.terrain!=='ocean' && !t.shoreEdges && t.id!==ship.tile);
+  assert.throws(()=>order(state,{type:'move',unit:ship.id,tile:dry.id}),/reachable tile/);
 });
 
 test('a fishing crew has two offshore charges which feed and fund its own harbor',()=>{

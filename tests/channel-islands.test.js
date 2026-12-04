@@ -14,7 +14,7 @@ test('each island is a distinct landmass with a named center and working ferry l
     const map=getMap(region,size),land=new Set();
     const sea=map.tiles.filter(tile=>tile.terrain==='ocean');
     const waters=waterDistances(sea[0].id,map.byId,map.neighbors);
-    assert.equal(waters.size,sea.length);
+    assert.ok(map.tiles.every(t=>waters.has(t.id)===(t.terrain==='ocean' || Boolean(t.shoreEdges))));
     const linked=new Map(islands.map(island=>[island,new Set()]));
     for(const [island,anchor] of Object.entries(map.islandLabels)){
       const center=map.anchorId?.(anchor) ?? anchor;

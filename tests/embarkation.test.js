@@ -110,6 +110,9 @@ test('transport respects stacking and private charts while true ships keep naval
   assert.equal(getRouteDetail(state,resident.id,beach),null);
   assert.ok(getUnitOptions(state,resident.id).moves.includes('12,3'));
   resident.type='workboat';
+  assert.ok(map.byId[beach].shoreEdges);
+  const docked=actions(state,resident,beach);
+  assert.deepEqual(docked.units.filter(u=>u.tile===beach).map(u=>u.type),['melee','workboat']);
   assert.ok(getRouteDetail(state,unit.id,firstSea));
   resident.seat=1;
   assert.equal(getRouteDetail(state,unit.id,firstSea),null);
@@ -119,16 +122,23 @@ test('transport respects stacking and private charts while true ships keep naval
   assert.equal(getRouteDetail(hidden,unit.id,firstSea),null);
 });
 
-test('inland rivers and lakes still require vessels or their existing overland crossings',()=>{
+test('ground units march along a navigable river before embarkation, but cannot walk into open lake water',()=>{
   const state=createGame(['One','Two'],'la',{mapSize:'large',seed:31,waterways:true}),map=getMap(state);
   const unit=state.units[0];
-  state.players[0].technologies=['celestialNavigation'];
   for(const kind of ['river','lake']){
     const water=map.tiles.find(t=>t.waterway===kind && map.neighbors(t.id).some(id=>['plains','coast','hills','forest','urban'].includes(map.byId[id].terrain)));
     const bank=map.neighbors(water.id).find(id=>!['ocean','mountains'].includes(map.byId[id].terrain));
     unit.tile=bank;
     assert.equal(isEmbarkationWater(water),false);
-    assert.equal(getRouteDetail(state,unit.id,water.id),null);
-    assert.throws(()=>actions(state,unit,water.id),/reachable/);
+    if(kind==='river'){
+      assert.equal(getRouteDetail(state,unit.id,water.id)?.cost,1);
+      const moved=actions(state,unit,water.id);
+      assert.equal(moved.units[0].tile,water.id);
+      assert.equal(isEmbarkedUnit(moved.units[0],map),false);
+    }else{
+      state.players[0].technologies=['celestialNavigation'];
+      assert.equal(getRouteDetail(state,unit.id,water.id),null);
+      assert.throws(()=>actions(state,unit,water.id),/reachable/);
+    }
   }
 });

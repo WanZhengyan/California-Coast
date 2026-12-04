@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {pos} from '../docs/hex-survey.js';
-import {waterGeometry,waterCaptions} from '../docs/water-chart.js';
+import {inkTidalShelves,shorelineMask,tidalShelf,waterGeometry,waterCaptions} from '../docs/water-chart.js';
 
 const tiles=[[1,1,'lake'],[2,1,'lake'],[3,1,'river'],[4,2,'river'],[5,2,undefined]].map(([q,r,waterway])=>({q,r,id:q+','+r,terrain:'ocean',waterway}));
 const map={tiles,byId:Object.fromEntries(tiles.map(t=>[t.id,t])),waterways:{lake:['1,1','2,1'],river:['3,1','4,2'],mouth:'5,2'}};
@@ -57,4 +57,25 @@ test('regional charts and seat projections paint reachable water and contain no 
     assert.ok(geometry2.courses.flat().every(([x,y])=>[...surveyed].some(id=>{const p=pos(live.byId[id].q,live.byId[id].r);return x===p[0]&&y===p[1];})));
     assert.ok(chartedWaterSites(partial,surveyed).every(site=>surveyed.has(site.id)));
   }
+});
+
+
+test('flat and relief charts use the same oriented shoreline geometry on surveyed navigable ground',t=>{
+  const center={id:'1,1',q:1,r:1,terrain:'plains',sharedWaterway:true,shoreEdges:1};
+  const east=shorelineMask(center),northEast=shorelineMask({...center,shoreEdges:32});
+  assert.equal(east,2);
+  assert.equal(northEast,1);
+  assert.equal(shorelineMask({...center,terrain:'ocean',waterway:'river'}),0);
+  assert.equal(shorelineMask({...center,sharedWaterway:false}),0);
+  const bands=tidalShelf(east).bands;
+  assert.ok(bands.every(b=>b.points.every(([x,y])=>x>20 && x<=36 && Math.abs(y)<=19)));
+  assert.equal(new Set(bands.map(b=>b.color)).size,3);
+  assert.ok(tidalShelf(east|northEast).shore[2]<1,'neighboring wet sides form a continuous cove');
+  const pathType=globalThis.Path2D;
+  globalThis.Path2D=class {moveTo(){} lineTo(){} closePath(){}};
+  t.after(()=>{if(pathType)globalThis.Path2D=pathType;else delete globalThis.Path2D;});
+  const colors=[],g={fill(){colors.push(this.fillStyle);}};
+  inkTidalShelves(g,[]);assert.equal(colors.length,0);
+  inkTidalShelves(g,[center]);assert.deepEqual(colors,[...new Set(bands.map(b=>b.color))]);
+  assert.equal(translate('Land and naval passage','zh-CN'),'陆地单位和舰船均可进入');
 });

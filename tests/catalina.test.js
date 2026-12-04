@@ -32,7 +32,7 @@ test('Catalina capitals have an opening harbor, fair edge clearance and distinct
     assert.ok(ports.every(id=>map.byId[id]?.terrain==='ocean' && !map.byId[id].waterway));
     const sea=waterDistances(ports[0],map.byId,map.neighbors);
     assert.ok(ports.every(id=>sea.has(id)));
-    assert.equal(sea.size,map.tiles.filter(t=>t.terrain==='ocean').length);
+    assert.ok(map.tiles.every(t=>sea.has(t.id)===(t.terrain==='ocean' || Boolean(t.shoreEdges))));
     assert.equal(map.mapSize,size);
     assert.equal(getMap(migrateGame(JSON.parse(JSON.stringify(state)))),map);
     assert.equal(getMap(campaignView(state,0)),map);

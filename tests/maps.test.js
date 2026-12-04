@@ -2,6 +2,7 @@ import {createClassicGame} from './classic-game.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {getMap, migrateGame, getUnitOptions, applyAction, neighbors, getPortSite, getRouteDetail, combatPreview} from '../docs/rules.js';
+import {navigableStep} from '../docs/water-navigation.js';
 import {mapPicker} from '../docs/regions-ui.js';
 
 function connectedWater(map,start,end) {
@@ -63,7 +64,11 @@ function checkRegionalFleet(mapId) {
   assert.equal(region.byId[ship.tile].terrain,'ocean');
   const options=getUnitOptions(state,ship.id);
   assert.ok(options.moves.length>1);
-  for(const id of options.moves) assert.equal(region.byId[id].terrain,'ocean');
+  for(const id of options.moves){
+    const {path,crossings}=getRouteDetail(state,ship.id,id);
+    assert.deepEqual(crossings,[]);
+    assert.ok(path.slice(1).every((to,i)=>navigableStep(region.byId[path[i]],region.byId[to])));
+  }
   const moved=applyAction(state,0,{type:'move',unit:ship.id,tile:options.moves[0]});
   assert.equal(moved.units.find(unit=>unit.id===ship.id).tile,options.moves[0]);
 }
@@ -119,6 +124,12 @@ test('the Golden Gate carries land units and its shipping channel remains naviga
   assert.ok(combatPreview(state,unit.id,bridge.b));
   unit.type='cutter';unit.tile='5,3';unit.moves=3;
   const vessel=getUnitOptions(state,unit.id);
-  assert.ok(vessel.moves.length && vessel.moves.every(id=>map.byId[id].terrain==='ocean'));
+  assert.ok(vessel.moves.some(id=>map.byId[id].terrain==='ocean'));
+  assert.ok(vessel.moves.some(id=>map.byId[id].shoreEdges));
+  for(const id of vessel.moves){
+    const {path,crossings}=getRouteDetail(state,unit.id,id);
+    assert.deepEqual(crossings,[]);
+    assert.ok(path.slice(1).every((to,i)=>map.neighbors(path[i]).includes(to) && navigableStep(map.byId[path[i]],map.byId[to])));
+  }
   assert.ok(connectedWater(map,'0,3','10,5'));
 });

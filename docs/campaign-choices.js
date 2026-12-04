@@ -1,7 +1,7 @@
 import {CIVILIZATIONS} from './civilizations.js';
 import {victoryModes} from './victory-rules.js';
 
-export const modeLabels={standard:'Standard victory',conquest:'Conquest victory',science:'Science victory'};
+export const modeLabels={standard:'Standard',conquest:'Conquest victory',science:'Science victory'};
 export const modeDetails={
   standard:'Eliminate every opposing civilization or complete all five Future Era technologies.',
   conquest:'Eliminate every civilization outside your team.',

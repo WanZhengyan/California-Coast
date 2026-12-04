@@ -1,5 +1,6 @@
 import {districtLocality,localGround} from './district-geography.js';
 import {hexDistance} from './hex-distance.js';
+import {markSharedWaterways} from './water-navigation.js';
 // Inclusive column spans, north to south on the atlas's odd-row hex grid.
 // Disjoint spans on one row represent separate headlands of the same region.
 const footprints = {
@@ -61,8 +62,8 @@ export function campaignChart(source, regional) {
   const edges = Object.fromEntries(tiles.map(({id,q,r}) => [id,neighborCoordinates(q,r)
     .map(([col,row])=>col+','+row).filter(next=>Object.hasOwn(byId,next))]));
   const crossings=[...(source.crossings || []),...(regional ? source.regionalCrossings || [] : [])];
-  return {...source, tiles, byId, crossings, bridgesByTile:crossingIndex(crossings),
-    mapSize:'standard', scaleFactor:1, columns:source.columns, rowsCount:source.rowsCount, terrainAtlas:source.tiles, neighbors:id=>edges[id] || []};
+  return markSharedWaterways({...source, tiles, byId, crossings, bridgesByTile:crossingIndex(crossings),
+    mapSize:'standard', scaleFactor:1, columns:source.columns, rowsCount:source.rowsCount, terrainAtlas:source.tiles, neighbors:id=>edges[id] || []});
 }
 
 // Fine hexes fall either on a surveyed center or halfway between two centers.
@@ -164,10 +165,10 @@ export function largeCampaignChart(standard,mapSize='large',scale=2) {
     }
     return {...link,a,b};
   });
-  return {...standard,mapSize,scaleFactor:scale,columns,rowsCount,tiles,byId,terrainAtlas,
+  return markSharedWaterways({...standard,mapSize,scaleFactor:scale,columns,rowsCount,tiles,byId,terrainAtlas,
     crossings,bridgesByTile:crossingIndex(crossings),neighbors:id=>edges[id] || [],
     starts:standard.starts.map(group=>group.map(fineId)), anchorId:fineId,
     oceanLabel:fineCoordinates(standard.oceanLabel),ridgeLabel:fineCoordinates(standard.ridgeLabel),
     ...(standard.bayLabel && {bayLabel:fineCoordinates(standard.bayLabel)}),
-    routes:standard.routes?.map(route=>route.map(fineCoordinates))};
+    routes:standard.routes?.map(route=>route.map(fineCoordinates))});
 }

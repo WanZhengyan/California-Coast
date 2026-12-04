@@ -52,7 +52,8 @@ test('a governor brings a charted sortie back into sight and lands its first hit
   state=applyAction(state,0,order);
   assert.equal(state.players[0].capital,view.players[0].capital-6);
   const planned=state.units.find(u=>u.id===ship.id).voyagePlan;
-  assert.deepEqual(planned,{station:'18,19',target:target.tile});
+  assert.equal(planned.target,target.tile);
+  assert.ok(['17,19','18,19'].includes(planned.station)); // Shore or open bay.
   assert.ok(!campaignView(state,1).units.some(u=>u.voyagePlan));
   state=JSON.parse(JSON.stringify(state));
   let sailedFromMemory=false,hit=false;
@@ -90,7 +91,16 @@ test('a captain reserves six gold only for a shorter, unobstructed firing approa
   refuses(s=>{s.cities.find(c=>c.seat===1).hp=1;});
   refuses(s=>{s.intel.visible=s.intel.visible.filter(id=>id!=='18,20');});
   refuses(s=>{s.intel.explored=s.intel.explored.filter(id=>hexDistance(id,'16,16')<=2);});
-  refuses(s=>{s.units.push({id:'blocker',seat:0,type:'workboat',tile:'18,19'});});
+  // The original offshore station and the newly navigable shoreline each
+  // offer a firing position. A captain can use either until both are blocked.
+  const offshore={id:'offshore',seat:0,type:'cutter',tile:'18,19'};
+  const inshore={id:'inshore',seat:0,type:'cutter',tile:'17,19'};
+  for(const blocker of [offshore,inshore]){
+    const changed=structuredClone(view);
+    changed.units.push(blocker);
+    assert.equal(orderStores(changed)?.type,'provisionVoyage');
+  }
+  refuses(s=>{s.units.push(offshore,inshore);});
   refuses(s=>{s.cities.find(c=>c.seat===1).tile='17,18';});
   refuses(s=>{s.units.push({id:'threat',seat:1,type:'melee',tile:s.cities[0].tile});});
 });

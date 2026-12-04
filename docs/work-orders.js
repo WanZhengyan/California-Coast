@@ -9,8 +9,8 @@ import {ERAS} from './progression.js';
 import {roundHarvest} from './harvest-math.js';
 
 function escape(value) { return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
-export function purchaseRateMarkup(eraId) {
-  return '<span>'+escape(ERAS[eraId].name)+'</span> · '+goldPerProduction[eraId]+' <span>gold per production point</span>';
+export function purchaseRateMarkup(eraId,rate=goldPerProduction[eraId]) {
+  return '<span>'+escape(ERAS[eraId].name)+'</span> · '+rate+' <span>gold per production point</span>';
 }
 export function draftOrder(city,option,buy) {
   return {type:buy?'buyProduction':city.queue?'switchProduction':'produce',city:city.id,item:option.item,
@@ -75,11 +75,14 @@ function workQuote(draft,city,option) {
   if (option.upgradeFrom) rows+=row('Upgrade from',FORTIFICATIONS[option.upgradeFrom].name);
   if (option.item==='settler') rows+=row('Current residents',city.population)+row('Residents leaving on deployment',SETTLER_RESIDENT_COST);
   if (purchase) {
-    const rate=goldPerProduction[option.purchaseEra];
-    const subtotal=remaining+' × '+rate;
-    const calculation=Number.isInteger(roundHarvest(remaining*rate)) ? subtotal : '⌈'+subtotal+'⌉';
+    const rate=option.purchaseRate ?? goldPerProduction[option.purchaseEra];
+    const prorated=option.purchaseBasis!=null && option.purchaseBasis!==option.required;
+    const subtotal=prorated ? option.fullGold+' × '+remaining+' / '+option.required : remaining+' × '+rate;
+    const exact=prorated ? (option.fullGold*Math.round(remaining*1000))%(option.required*1000)===0 : Number.isInteger(roundHarvest(remaining*rate));
+    const calculation=exact ? subtotal : '⌈'+subtotal+'⌉';
     rows+=row('Gold cost',calculation+' = '+draft.gold,'gold')+
-      '<div><dt>Current purchase rate</dt><dd>'+purchaseRateMarkup(option.purchaseEra)+'</dd></div>';
+      (prorated ? row('Full purchase price',option.fullGold,'gold') :
+        '<div><dt>Current purchase rate</dt><dd>'+purchaseRateMarkup(option.purchaseEra,rate)+'</dd></div>');
   } else {
     rows+=row('Production remaining',remaining);
     if (WORLD_WONDERS[option.item]) rows+=row(CIVIL_WONDERS[option.item]?'Construction deposit':'Charter fee',option.grant ?? WORLD_WONDERS[option.item].grant,'gold');

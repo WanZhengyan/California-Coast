@@ -135,3 +135,20 @@ test('ray picks remain aligned when orbiting, zooming or selecting a mountain fa
   assert.equal(pickTerrainTile(cam,sx,sy,cells),flat);
   assert.equal(pickTerrainTile(cam,sx,sy,cells,{scenery}),null,'an unplayable ridge occludes the playable hex behind it');
 });
+
+test('navigable banks join the water at sea level, retain dry terrain, and never change an unexplored mesh',()=>{
+  const dry=tile('hills'),shore={...dry,sharedWaterway:true,shoreEdges:1};
+  for(const occupied of [false,true]){
+    const opts={occupied,shoreMask:2},mesh=buildTerrainMesh(shore,opts);
+    assert.notEqual(fingerprint(mesh),fingerprint(buildTerrainMesh(dry,opts)));
+    assert.equal(terrainHeightAt(shore,34,0,occupied),0,'east bank slopes down to its water');
+    assert.ok(terrainHeightAt(shore,-32,0,occupied)>0,'opposite hillside keeps its relief');
+    assert.equal(terrainHeightAt(shore,0,0,occupied),terrainSurface(dry));
+    assert.ok(mesh.vertices.every(Number.isFinite));
+  }
+  const opposite={...shore,shoreEdges:8};
+  assert.notEqual(terrainMeshKey(shore),terrainMeshKey(opposite));
+  assert.notEqual(fingerprint(buildTerrainMesh(shore)),fingerprint(buildTerrainMesh(opposite)));
+  assert.notEqual(buildDepositMesh(shore,'stone'),buildDepositMesh(dry,'stone'));
+  assert.equal(buildTerrainMesh(shore,{unknown:true}),buildTerrainMesh(dry,{unknown:true}));
+});

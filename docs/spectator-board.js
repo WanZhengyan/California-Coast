@@ -169,6 +169,7 @@ export function spectatorInspection(state,id,locale) {
   if(!identity)return '';
   const title=city && city.name!==tile.name ? city.name : translate(tile.name,locale);
   const entries=[title,id,translate(identity.surface,locale),...identity.features.map(feature=>mapFeatureText(feature,locale))];
+  if(tile.sharedWaterway)entries.push(translate('Land and naval passage',locale));
   const owner=state.board?.[id]?.visibleBuildingSeat ?? state.board?.[id]?.owner ?? state.cities.find(c=>c.portTile===id)?.seat;
   const faction=CIVILIZATIONS[state.players[owner]?.faction];
   if(faction)entries.push(translate('Controlled by',locale)+(zh?'：':' ')+translate(faction.name,locale));

@@ -11,7 +11,7 @@ import {getPopulationReport} from './rules.js';
 import {SETTLER_MIN_POPULATION,SETTLER_RESIDENT_COST} from './population.js';
 import {getWonderSites,getProductionOptions} from './rules.js';
 import {WONDERS,campusStatus} from './wonders.js';
-import {waterDistances,waterKind} from './water-navigation.js';
+import {waterDistances,navigableTile} from './water-navigation.js';
 import {getUnitOptions} from './rules.js';
 import {scoutingRoutes} from './scout-routes.js';
 import {getCityExpansions,getBorderCharter} from './rules.js';
@@ -158,7 +158,7 @@ const lenses=[
       }
     }
     for(const id of known){
-      if(!waterKind(map.byId[id]))continue;
+      if(!navigableTile(map.byId[id]))continue;
       const ports=routes.get(id)||[];
       if(!ports.length){rows.set(id,reading(3,'No charted water route to a home berth. Explore further or commission a harbor.',
         '尚无通往己方泊位的已知水路。可继续勘探或建设港口。'));continue;}

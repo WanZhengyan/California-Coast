@@ -1,4 +1,5 @@
 import {W,H,ROW,dX,dY,idFor,pos} from './hex-survey.js';
+import {shorelineMask,tidalShelf} from './water-chart.js';
 import {cameraUnproject} from './map-camera.js';
 import {makeMesh,projectMeshPoint} from './scene-mesh.js';
 import {sculptLandmark} from './terrain-landmarks.js';
@@ -33,15 +34,16 @@ function shade(hex,factor){
 // worked parcels widen the platform to support an entire building footprint.
 export function terrainSurface(tile){return terrainAnchor[kindOf(tile)];}
 const surfaceCache=new Map();
-function capTerrain(type,variant,graded){
-  const key=type+'|'+variant+'|'+graded;if(surfaceCache.has(key))return surfaceCache.get(key);
+function capTerrain(type,variant,graded,shelf=0){
+  const key=type+'|'+variant+'|'+graded+'|'+shelf;if(surfaceCache.has(key))return surfaceCache.get(key);
   const z=terrainAnchor[type];
   const faces=[];
   if(!z){
     for(let i=0;i<6;i++)faces.push([[0,0,0],[...six[i],0],[...six[(i+1)%6],0]]);
   }else{
     const rocky=!graded && (type==='mountains'||type==='hills');
-    const ring=rocky?twelve:six;
+    const ring=rocky || shelf?twelve:six;
+    const shoreline=shelf && tidalShelf(shelf).shore;
     const rings=[[],[],[]];
     const peaks=type==='mountains'?[34,22,26,18]:[13,10,12,9];
     const primary=[11,1,8,0][variant],secondary=(primary+4+variant%2)%12;
@@ -53,6 +55,9 @@ function capTerrain(type,variant,graded){
         relief+=Math.max(peaks[variant]*Math.max(0,1-a/2.7),peaks[(variant+2)%4]*.72*Math.max(0,1-b/2.4));
       }
       const inner=graded?.83:.34,mid=graded?.92:rocky?.69:.72;
+      // Keep model anchors high and lower the ground to sea level along its navigable bank.
+      const land=shoreline ? shoreline[i] : 1;
+      x*=land;y*=land;
       rings[0].push([x*inner,y*inner,z]);
       rings[1].push([x*mid,y*mid,graded?z*.53:rocky?relief:z*(.68+.12*(i%2))]);
       rings[2].push([x,y,0]);
@@ -60,6 +65,9 @@ function capTerrain(type,variant,graded){
     for(let i=0;i<ring.length;i++){
       const j=(i+1)%ring.length;
       faces.push([[0,0,z],rings[0][i],rings[0][j]]);
+      if(shoreline && (shoreline[i]<1 || shoreline[j]<1)){
+        faces.push([rings[2][i],[...ring[i],0],[...ring[j],0]],[rings[2][i],[...ring[j],0],rings[2][j]]);
+      }
       for(let k=0;k<2;k++){
         const near=rings[k],far=rings[k+1];
         faces.push([near[i],far[i],far[j]],[near[i],far[j],near[j]]);
@@ -70,7 +78,7 @@ function capTerrain(type,variant,graded){
 }
 export function terrainFaces(tile,occupied=false){
   const kind=kindOf(tile);
-  return capTerrain(kind,kind==='unknown'?0:variantOf(tile),Boolean(occupied || tile?.landmark));
+  return capTerrain(kind,kind==='unknown'?0:variantOf(tile),Boolean(occupied || tile?.landmark),shorelineMask(tile));
 }
 
 // Returns barycentric weights inside a triangle projected onto XY. Using the
@@ -206,7 +214,7 @@ function scenery(m,tile,type,region,k,detail){
 const depositMeshes=new Map();
 export function buildDepositMesh(tile,resource,detail=true){
   const variant=variantOf(tile),landmark=Boolean(tile.landmark);
-  const key=[kindOf(tile),variant,landmark,resource,detail].join('|');
+  const key=[kindOf(tile),variant,landmark,shorelineMask(tile),resource,detail].join('|');
   if(depositMeshes.has(key))return depositMeshes.get(key);
   const builder=makeMesh();
   sculptDepositGroup(builder,resource,(x,y)=>terrainHeightAt(tile,x,y),variant,detail,landmark);
@@ -249,7 +257,7 @@ export function terrainMeshKey(tile,options={}){
   if(hidden)return 'mist|'+outer;
   const kind=kindOf(tile),occupied=Boolean(options.occupied),region=regionOf(options.region);
   const wetEdges=kind==='ocean'||kind==='lake'?0:(options.shoreMask||0)&63;
-  return [region,kind,variantOf(tile),occupied?1:0,wetEdges,outer,options.detail===false?0:1,
+  return [region,kind,variantOf(tile),occupied?1:0,wetEdges,shorelineMask(tile),outer,options.detail===false?0:1,
     occupied?'':tile.landmark||'',occupied?'':options.resource||''].join('|');
 }
 // The same coastal shelf or stand of trees is uploaded once and instanced by
@@ -282,7 +290,12 @@ function sculptTerrain(tile,options){
   }
   const wetEdges=(options.shoreMask||0)&63;
   if(isWater)water(m,type,wetEdges,k,detail && !occupied);
-  else if(wetEdges)shoreline(m,wetEdges,type,tile,graded);
+  else if(shorelineMask(tile)){
+    for(const {color,points} of tidalShelf(shorelineMask(tile)).bands){
+      const [a,b,c,d]=points.map(([x,y])=>[x,y,.10]);
+      quad(m,a,b,c,d,color);
+    }
+  }else if(wetEdges)shoreline(m,wetEdges,type,tile,graded);
   cutaway(m,outer,type);
   if(!occupied){
     const deposit=options.resource && buildDepositMesh(tile,options.resource,detail);

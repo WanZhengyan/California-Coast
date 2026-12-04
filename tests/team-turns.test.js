@@ -45,14 +45,15 @@ test('separated allies can found in either order without sharing a district budg
   s=applyAction(s,2,{type:'claim',tile:campaignView(s,2).intel.districtChoices[0]});
   assert.deepEqual(s.teamPhase.orders,[2,0,1]);assert.equal(s.players[0].capital,12);
 });
-test('Ready settles only the owner and advances one round after the last team',()=>{
+test('Ready defers allied harvests until commitment and advances one round after the last team',()=>{
   let s=opening();
   for(const seat of [0,2])s=applyAction(s,seat,{type:'found',unit:s.units.find(u=>u.seat===seat).id});
   const balances=s.players.map(p=>p.capital);
   s=applyAction(s,2,{type:'end'});assert.deepEqual(activeTeamSeats(s),[0]);
-  assert.equal(s.players[0].capital,balances[0]);assert(s.players[2].capital>balances[2]);
+  assert.deepEqual(s.players.map(p=>p.capital),balances);
   assert.throws(()=>applyAction(s,2,{type:'end'}));
   s=applyAction(s,0,{type:'end'});assert.equal(s.round,1);assert.deepEqual(activeTeamSeats(s),[1]);
+  for(const seat of [0,2])assert(s.players[seat].capital>balances[seat]);
   s=applyAction(s,1,{type:'end'});assert.equal(s.round,2);assert.deepEqual(activeTeamSeats(s),[0,2]);
 });
 test('each ally sees personal orders and active unit options, the enemy sees no command key',()=>{
@@ -80,11 +81,59 @@ test('a saved partial phase preserves Ready, each budget and personal recovery e
   for(const seat of [0,2])s=applyAction(s,seat,{type:'found',unit:s.units.find(u=>u.seat===seat).id});
   s=applyAction(s,2,{type:'claim',tile:campaignView(s,2).intel.districtChoices[0]});
   s.cities.forEach(c=>c.hp=40);
-  s=applyAction(s,0,{type:'end'});const paid=s.players[0].capital;
-  assert.deepEqual(s.cities.map(c=>c.hp),[60,40]);
+  const balance=s.players[0].capital;
+  s=applyAction(s,0,{type:'end'});
+  assert.deepEqual(s.cities.map(c=>c.hp),[40,40]);
   s=JSON.parse(JSON.stringify(s));
   assert.equal(campaignView(s,0).actionsLeft,0);assert.equal(campaignView(s,2).actionsLeft,1);
-  s=applyAction(s,2,{type:'end'});assert.equal(s.players[0].capital,paid);
+  s=applyAction(s,2,{type:'end'});assert(s.players[0].capital>balance);
+  const paid=s.players[0].capital;
   assert.deepEqual(s.cities.map(c=>c.hp),[60,60]);
   s=applyAction(s,1,{type:'end'});assert.deepEqual(s.cities.map(c=>c.hp),[60,60]);
+  assert.equal(s.players[0].capital,paid);
+});
+
+test('reopening a partial team turn preserves remaining orders and never grants a second harvest',()=>{
+  let state=opening();
+  state.players[2].capital=200;
+  state.players[2].influence=200;
+  state=applyAction(state,2,{type:'found',unit:state.units.find(u=>u.seat===2).id});
+  state=applyAction(state,2,{type:'claim',tile:campaignView(state,2).intel.districtChoices[0]});
+  const active=campaignView(state,2),balance=state.players[2].capital;
+  const ready=applyAction(state,2,{type:'end',skipRemaining:true});
+  const key=campaignView(ready,2).teamPhase.resumeKey;
+  assert.ok(key);
+  for(const seat of [0,1]) {
+    assert.equal(campaignView(ready,seat).teamPhase.resumeKey,undefined);
+    assert.throws(()=>applyAction(ready,seat,{type:'resumeTurn'}),/resumed/);
+  }
+  const snapshot=JSON.stringify(ready);
+  state=applyAction(JSON.parse(snapshot),2,{type:'resumeTurn'});
+  assert.equal(JSON.stringify(ready),snapshot);
+  assert.deepEqual(activeTeamSeats(state),[0,2]);
+  assert.equal(campaignView(state,2).actionsLeft,active.actionsLeft);
+  assert.notEqual(campaignView(state,2).teamPhase.orderKey,active.teamPhase.orderKey);
+  assert.deepEqual(state.units,ready.units);
+  assert.equal(state.players[2].capital,balance);
+  assert.throws(()=>applyAction(state,2,{type:'resumeTurn'}),/resumed/);
+  state=applyAction(state,2,{type:'claim',tile:campaignView(state,2).intel.districtChoices[0]});
+  state=applyAction(state,2,{type:'end'});
+  assert.notEqual(campaignView(state,2).teamPhase.resumeKey,key);
+  state=applyAction(state,0,{type:'end'});
+  assert.throws(()=>applyAction(state,2,{type:'resumeTurn'}),/resumed/);
+  assert.equal(state.log.filter(e=>e.type==='end' && e.seat===2).length,1);
+});
+
+test('an already harvested seat from an older team save stays closed until the next turn',()=>{
+  let state=opening();
+  state=applyAction(state,2,{type:'found',unit:state.units.find(u=>u.seat===2).id});
+  state.teamPhase.readySeats=[2];
+  state.teamPhase.orders[2]=0;
+  state.teamPhase.sequence[2]++;
+  state.players[2].capital=26;
+  assert.equal(campaignView(state,2).teamPhase.resumeKey,undefined);
+  assert.throws(()=>applyAction(state,2,{type:'resumeTurn'}),/resumed/);
+  state=applyAction(state,0,{type:'end'});
+  assert.equal(state.players[2].capital,26);
+  assert.deepEqual(activeTeamSeats(state),[1]);
 });

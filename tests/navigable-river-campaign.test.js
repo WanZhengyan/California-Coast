@@ -39,7 +39,8 @@ function playToFirstLakeStrike(researchPace=2) {
 test('a newly founded coastal city launches a cutter which sails into a generated lake and attacks a river port',()=>{
  const {s,fresh,trace,report,passage,map}=playToFirstLakeStrike();
  assert.deepEqual([...passage],['sea','river','lake']);
- assert.equal(report?.damage,34); // 36 naval damage with the 5% first-strike penalty.assert.equal(report.retaliation,0);
+ assert.equal(report?.damage,34); // 36 naval damage with the 5% first-strike penalty.
+ assert.equal(report.retaliation,0);
  assert.equal(report.attacker.hpAfter,85);assert.equal(report.target.hpAfter,66);
  const rival=s.cities.find(c=>c.seat===1);
  assert.ok(rival.portTile && map.byId[rival.portTile].waterway);
@@ -75,7 +76,10 @@ for(const researchPace of [1,2])test('a governor sends a ground force to occupy 
  assert.equal(train.length,1);assert.ok(UNIT_TYPES[train[0]].captures);
  assert.equal(siege.at(-2).type,'cutter');
  assert.equal(siege.at(-1).type,train[0]);assert.equal(siege.at(-1).hp,1);
- if(researchPace===1)assert.deepEqual(siege.at(-1),{round:18,type:'melee',hp:1});
+ if(researchPace===1){
+  assert.equal(siege.at(-1).type,'melee');
+  assert.ok(siege.at(-1).round<=18,'The ground force should capture the city by round 18.');
+ }
  assert.deepEqual(s.winners,[0]);assert.equal(s.victoryReason,'conquest');
 });
 

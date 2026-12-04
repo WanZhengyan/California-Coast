@@ -9,7 +9,7 @@ const neighbors=id=>edges[id];
 function fixture(){
   const board=Object.fromEntries(Object.keys(chart).map(id=>[id,{owner:null}]));
   board.town.owner=0;board.shore.owner=1;
-  return {board,cities:[{id:'riverport',seat:0,tile:'town',buildings:['harbor'],portTile:'mouth'}]};
+  return {board,players:[{},{}],cities:[{id:'riverport',seat:0,tile:'town',buildings:['harbor'],portTile:'mouth'}]};
 }
 test('harbors may launch on a river or lake, and boats cannot cross an intervening bank',()=>{
   const s=fixture(),city=s.cities[0];

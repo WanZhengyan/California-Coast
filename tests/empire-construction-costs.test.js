@@ -32,6 +32,7 @@ test('the same empire-wide percentage reaches every city, all buildings and wond
       const def=BUILDINGS[item];
       const actual=getConstructionCost(state,0,item);
       const expected={baseRequired:def.required,required:Math.ceil(def.required*(10+extraCities)/10),empireSurcharge:10*extraCities,grant:Math.ceil((def.grant || 0)*(10+extraCities)/10)};
+      if(def.purchaseBase) expected.purchaseBasis=Math.ceil(def.purchaseBase*(10+extraCities)/10);
       assert.deepEqual(actual,expected,item);
       assert.deepEqual(getConstructionCost(view,0,item),expected,item);
     }

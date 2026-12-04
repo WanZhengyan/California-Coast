@@ -11,7 +11,7 @@ export const SCIENCE_PROJECT=Object.freeze({
 });
 export const ROCKETRY=Object.freeze({
   name:'Rocketry',era:'modern',requires:['radio','motorization'],cost:30,
-  description:'Opens the five Future Era discoveries that lead to a science victory.',
+  description:'Opens Orbital Systems, the first of five Future Era technologies.',
 });
 
 export const FUTURE_TECHS=Object.freeze({
@@ -24,7 +24,7 @@ export const FUTURE_TECHS=Object.freeze({
   planetaryEngineering:{name:'Planetary Engineering',era:'future',tier:4,cost:1350,requires:['fusionPower'],
     description:'Prepare planetary habitats for Interstellar Navigation.'},
   interstellarNavigation:{name:'Interstellar Navigation',era:'future',tier:5,cost:2025,requires:['planetaryEngineering'],
-    description:'Complete the fifth future discovery to win a science victory for your side.'},
+    description:'Completes the five Future Era technologies. In Standard and Science modes, this discovery wins the game for your team.'},
 });
 export const FUTURE_TECH_IDS=Object.freeze(Object.keys(FUTURE_TECHS));
 export const FINAL_SCIENCE_TECH=FUTURE_TECH_IDS.at(-1);

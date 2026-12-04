@@ -165,7 +165,7 @@ test('coastal and inland forecasts survive save reload and observed occupancy ac
   }
 });
 
-test('allies expand once per ready order even when the later seat finishes first', () => {
+test('allied borders expand once at handoff even when the later seat finishes first', () => {
   let state=createGame(['Oak','Palm','Cedar'],'sf',{seed:21895,teams:[0,0,1],simultaneousTeams:true});
   for (const seat of [0,1]) {
     state=applyAction(state,seat,{type:'found',unit:state.units.find(u=>u.seat===seat).id});
@@ -173,11 +173,12 @@ test('allies expand once per ready order even when the later seat finishes first
   for (const city of state.cities) city.borderProgress=7;
   const [first,second]=state.cities.map(c=>getCityExpansion(state,c.id).tile);
   state=applyAction(state,1,{type:'end'});
-  assert.equal(state.board[second].owner,1);
+  assert.equal(state.board[second].owner,null);
   assert.equal(state.board[first].owner,null);
   assert.throws(()=>applyAction(state,1,{type:'end'}));
   state=applyAction(state,0,{type:'end'});
   assert.equal(state.board[first].owner,0);
+  assert.equal(state.board[second].owner,1);
   assert.equal(state.cities.find(c=>c.seat===1).borderClaims,1);
   assert.equal(state.log.filter(e=>e.type==='border').length,2);
 });

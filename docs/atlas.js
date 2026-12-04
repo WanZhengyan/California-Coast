@@ -5,7 +5,7 @@ import {onMapResolutionChange,standardMapResolution} from './map-resolution.js';
 import {paintCitySiteBoundary,updateCitySiteBoundary} from './city-site-boundary.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {paintCampaignLens} from './campaign-lenses.js';
-import {inkWaterways,inkRiverBridge,waterCaptions} from './water-chart.js';
+import {inkTidalShelves,shorelineMask,tidalShelf,inkWaterways,inkRiverBridge,waterCaptions} from './water-chart.js';
 import {battleMarkers,paintBattleReport} from './battle-overlay.js';
 import {boxesOverlap,cityFont,cityLabelAt,paintCityLabels,planCityLabels} from './city-labels.js';
 import {NATURAL_WONDERS} from './natural-wonders.js';
@@ -495,23 +495,28 @@ function factionColor(model,seat) {
   const player=model.players[seat];
   return player?.color || CIVILIZATIONS[player?.faction ?? seat]?.color || CIVILIZATIONS[0].color;
 }
-function unitAnchor(model,tile) {
+function unitAnchor(model,tile,unit,berthOffset=0) {
   const t=model.byId.get(tile);if(!t)return null;
   const [x,y]=pos(t.q,t.r);
+  if(UNIT_TYPES[unit?.type]?.domain==='sea' && shorelineMask(t)){
+    const quay=tidalShelf(shorelineMask(t)).quay;
+    return [x+quay.x+berthOffset*Math.cos(quay.angle),y+quay.y+berthOffset*Math.sin(quay.angle)];
+  }
   return model.cityTiles.has(tile) || model.clearedTiles?.has(tile) || t.landmark ? [x+17,y+17] : [x,y+16];
 }
 // Split the two miniatures and their shields around the same ground hex.
 function unitFigure(model,unit) {
-  const anchor=unitAnchor(model,unit.tile);
-  if(!anchor)return null;
   const stacked=model.stackedTiles?.has(unit.tile),selected=unit.id===model.selectedUnitId;
   const side=stacked && unitLayer(unit.type,UNIT_TYPES)==='combat'?-1:1;
-  if(stacked){
-    const cell=model.byId.get(unit.tile);
+  const cell=model.byId.get(unit.tile);
+  const quay=UNIT_TYPES[unit.type]?.domain==='sea' && shorelineMask(cell) ? tidalShelf(shorelineMask(cell)).quay : null;
+  const anchor=unitAnchor(model,unit.tile,unit,stacked?side*7:0);
+  if(!anchor)return null;
+  if(stacked && !quay){
     anchor[0]=pos(cell.q,cell.r)[0]+side*16;
     anchor[1]+=side*2+4;
   }
-  return {anchor,side,factor:stacked?(selected?1.13:.99):(selected?1.48:1.30)};
+  return {anchor,side,quay,factor:stacked?(selected?1.13:.99):(selected?1.48:1.30)};
 }
 function paintConstruction(g,x,y) {
   // Timber frames and a suspended beam keep the site legible before completion.
@@ -692,7 +697,7 @@ function shield(g,x,y,color,letter,selected,hp,maxHp,unitScale,rank,side) {
   g.restore();
 }
 function battleFX(g,e,model,f) {
-  const from=unitAnchor(model,e.from),to=unitAnchor(model,e.tile);if(!from||!to)return;
+  const from=unitAnchor(model,e.from,e.unit),to=unitAnchor(model,e.tile,e.defender);if(!from||!to)return;
   const [ax,ay]=elevatedPoint(model,...from),[bx,by]=elevatedPoint(model,...to),dx=bx-ax,dy=by-ay;
   if((['ranged','skirmisher','crossbow'].includes(e.unit.type)) && f>=.20 && f<.57) {
     const k=(f-.20)/.37,xx=ax+k*dx,yy=ay-19+k*dy-Math.sin(k*Math.PI)*15;
@@ -751,11 +756,11 @@ function unitPoses(model,now) {
     const active=motion.find(e=>e.unit.id===u.id);
     if(active){
       const f=Math.max(0,Math.min(1,(now-active.start)/(active.end-active.start)));
-      const start=unitAnchor(model,active.from),end=u.tile===active.tile?figure.anchor:unitAnchor(model,active.tile);
+      const start=unitAnchor(model,active.from,u),end=u.tile===active.tile?figure.anchor:unitAnchor(model,active.tile,active.kind==='move'?u:active.defender);
       if(!start||!end)continue;
       facing=end[0]>=start[0]?1:-1;
       if(active.kind==='move'){
-        const path=active.path.map((id,i)=>i===active.path.length-1?end:unitAnchor(model,id)).filter(Boolean);
+        const path=active.path.map((id,i)=>i===active.path.length-1?end:unitAnchor(model,id,u)).filter(Boolean);
         if(path.length>=2){
           const step=f*(path.length-1),j=Math.min(path.length-2,Math.floor(step)),local=step-j;
           poseTile=active.path[local<.5?j:j+1];
@@ -779,7 +784,7 @@ function unitPoses(model,now) {
       const hit=motion.find(e=>e.kind==='attack' && (e.defender?.id===u.id || e.garrison?.includes(u.id)));
       if(hit){const f=(now-hit.start)/(hit.end-hit.start);if(f>.43&&f<.67)xy[0]+=Math.sin((f-.43)*62)*3.8*(1-(f-.43)/.24);}
     }
-    paint.push({u,modelKind:unitMapModel(u,model.byId.get(poseTile)),xy,stride,strike,facing,factor:figure.factor,side:figure.side});
+    paint.push({u,modelKind:unitMapModel(u,model.byId.get(poseTile)),xy,stride,strike,facing,quay:active?null:figure.quay,factor:figure.factor,side:figure.side});
   }
   paint.sort((a,b)=>(a.xy[0]-b.xy[0])*model.sinYaw+(a.xy[1]-b.xy[1])*model.cosYaw);
   return {paint,effects,paths,faded,active:motion.length>0};
@@ -804,7 +809,7 @@ function arrangeReplay(model,poses,replay,now) {
   const {attacker,target}=replay.report,f=(now-replay.start)/replay.duration;
   if(f<0 || f>=.55 || !['unit','wild'].includes(attacker.kind))return;
   if(model.fog && !model.fog.explored.has(attacker.tile))return;
-  const from=unitAnchor(model,attacker.tile),to=unitAnchor(model,target.tile);
+  const from=unitAnchor(model,attacker.tile,attacker),to=unitAnchor(model,target.tile,target);
   if(!from||!to)return;
   const dx=to[0]-from[0],dy=to[1]-from[1],length=Math.hypot(dx,dy);
   if(!length)return;
@@ -830,7 +835,7 @@ function spatialUnits(model,poses,now,cam) {
     const progress=defeated ? Math.max(0,(now-defeated.start)/(defeated.end-defeated.start)) : 0;
     const z=scene.height(x,y),sinking=progress>.65?(progress-.65)*mesh.bounds[5]*2.6:0;
     // A unit on a hill follows its actual contact point throughout its march.
-    const yaw=(facing<0?Math.PI:0)-.25;
+    const yaw=(facing<0?Math.PI:0)+(pose.quay?.angle ?? -.25);
     const [baseX,baseY]=elevatedPoint(model,x,y,z-sinking);
     const outline=armySilhouette(mesh,yaw+cam.yaw,cam.pitch),badgeScale=Math.min(1.4,1.04/cam.scale);
     pose.layout={baseX,baseY,z:z-sinking,factor,outline,badgeScale,
@@ -1239,6 +1244,7 @@ export function createAtlas(host, options = {}) {
       paintDepositGround(ctx,background,model,surveyed);
       const sitesInView=model.siteRows.filter(row=>Math.abs(row.x-cx)<boxW/(2*s)+W && Math.abs(row.y-cy)<boxH/(2*sy)+H*2);
       for(const {tile,site} of sitesInView)drawSiteFoundation(ctx,tile,atlasFoundationKind(site));
+      inkTidalShelves(ctx,surveyed);
       if(model.region?.waterways){
         inkWaterways(ctx,model.region,{relief:false,pitch:1});
         for(const bridge of model.region.waterways.crossings || []){

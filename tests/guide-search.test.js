@@ -42,8 +42,8 @@ test('the sailing guide explains the research, landing and combat rules in both 
   assert.equal(english.chapter,'coast');
   assert.equal(english.key,chinese.key);
   const topic=current.find(entry=>entry.chapter===english.chapter && entry.key===english.key);
-  assert.match(topic.en.body,/Coastal Navigation.*Celestial Navigation.*open sea.*Boarding and landing each end movement.*two hexes.*cannot attack.*ferries.*inland rivers and lakes/);
-  assert.match(topic['zh-CN'].body,/近海航行.*天文航海术.*相邻海洋格.*登上相邻陆地.*剩余移动力.*两格.*无法进攻.*渡线.*内陆河流和湖泊/);
+  assert.match(topic.en.body,/Coastal Navigation.*Celestial Navigation.*open sea.*Boarding and landing each end movement.*two hexes.*cannot attack.*ferries.*ships and land units.*river channels.*sea or lake shore.*connected water/);
+  assert.match(topic['zh-CN'].body,/近海航行.*天文航海术.*相邻海洋格.*登上相邻陆地.*剩余移动力.*两格.*无法进攻.*渡线.*舰船和陆地单位.*河道.*海岸或湖岸.*相连的水面/);
   assert.ok(!searchGuide(gameGuideIndex({}),'embark','en').length);
 });
 
@@ -67,9 +67,9 @@ test('typing preserves the field, Escape clears it, and Enter opens the first ma
 
 test('building searches give the real city cost, prerequisites and benefit in the selected language',()=>{
   for (const [key,query,title,details] of [
-    ['academy','学院','Academy',/Topographic Mapping.*22 production.*2 science/],
+    ['academy','学院','Academy',/Topographic Mapping.*32 production.*2 science/],
     ['shop','商店','Shop',/Land Surveying.*12 production.*3 gold/],
-    ['foundry','铸造厂','Foundry',/Industrial Metallurgy.*Workshop.*27 production.*4 production/],
+    ['foundry','铸造厂','Foundry',/Industrial Metallurgy.*Workshop.*42 production.*4 production/],
   ]) {
     const [result]=searchGuide(index,query,'en');
     assert.equal(result.key,'building-'+key);

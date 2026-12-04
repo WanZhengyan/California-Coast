@@ -1,6 +1,7 @@
 import {buildingWorks} from './operating-buildings.js';
 import {blockedUnitTiles} from './unit-occupancy.js';
-import {waterKind,waterDistances} from './water-navigation.js';
+import {sameTeam} from './teams.js';
+import {navigableTile,navigableStep,waterKind,waterDistances} from './water-navigation.js';
 
 export function fleetBasin(state,city,berth,map) {
   const charted=new Set(state.intel.explored);
@@ -8,7 +9,7 @@ export function fleetBasin(state,city,berth,map) {
   const local=state.units.filter(u=>u.seat===city.seat && (u.launchedFrom===city.id || tiles.has(u.tile)));
   const count=type=>local.filter(u=>u.type===type).length+state.cities.filter(c=>c.seat===city.seat && c.queue?.item===type &&
     (c.id===city.id || tiles.has(c.portTile))).length;
-  const available=[...tiles.keys()].filter(id=>id!==berth && state.intel.visible.includes(id) &&
+  const available=[...tiles.keys()].filter(id=>id!==berth && waterKind(map.byId[id]) && state.intel.visible.includes(id) &&
     !state.intel.visibleBerths.includes(id) && !state.board[id].naturalWonder && !state.board[id].improvement &&
     (state.board[id].owner==null || state.board[id].owner===city.seat));
   const warships=['cutter','frigate','ironclad','destroyer'];
@@ -22,11 +23,12 @@ export function fleetBasin(state,city,berth,map) {
 export function sailTo(state,unit,moves,goals,map) {
   if(!goals.length || !moves.length || goals.includes(unit.tile))return null;
   const charted=new Set(state.intel.explored),cost=new Map(),search=[];
-  for(const id of goals)if(charted.has(id) && waterKind(map.byId[id]) && !cost.has(id)){cost.set(id,0);search.push(id);}
+  for(const city of state.cities)if(!sameTeam(state,unit.seat,city.seat))charted.delete(city.tile);
+  for(const id of goals)if(charted.has(id) && navigableTile(map.byId[id]) && !cost.has(id)){cost.set(id,0);search.push(id);}
   for(let i=0;i<search.length;i++){
     const here=search[i];
     for(const next of map.neighbors(here)){
-      if(cost.has(next)||!charted.has(next)||!waterKind(map.byId[next]))continue;
+      if(cost.has(next)||!charted.has(next)||!navigableStep(map.byId[here],map.byId[next]))continue;
       cost.set(next,cost.get(here)+1);search.push(next);
     }
   }

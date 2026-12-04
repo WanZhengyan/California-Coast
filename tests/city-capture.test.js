@@ -202,12 +202,15 @@ test('simultaneous allies cannot hit an occupied city or bypass the decision by 
   state=applyAction(state,2,{type:'end'});
   assert.equal(state.phase,'playing');
   assert.deepEqual(state.teamPhase.readySeats,[2]);
-  assert.equal(state.players[2].technologies.at(-1),FUTURE_TECH_IDS.at(-1));
+  assert.ok(!state.players[2].technologies.includes(FUTURE_TECH_IDS.at(-1)));
   assert.equal(state.log.some(e=>e.type==='finish'),false);
   assert.throws(()=>applyAction(state,0,{type:'end'}),/Decide whether/);
   assert.equal(getCaptureDecision(state,0).city,target.id);
-  const final=decide(state,target,'raze');
-  assert.equal(final.players[1].eliminated,true);
+  const razed=decide(state,target,'raze');
+  assert.equal(razed.players[1].eliminated,true);
+  assert.equal(razed.phase,'playing');
+  const final=applyAction(razed,0,{type:'end'});
+  assert.equal(final.players[2].technologies.at(-1),FUTURE_TECH_IDS.at(-1));
   assert.equal(final.phase,'finished');assert.equal(final.victoryReason,'science');
   assert.deepEqual(final.winners,[0,2]);
   assert.equal(final.log.filter(event=>event.type==='finish').length,1);

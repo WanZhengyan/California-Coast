@@ -5,7 +5,7 @@ import {hexDistance} from './hex-distance.js';
 import {waterKind,waterDistances} from './water-navigation.js';
 export const PORT_BUILDINGS = {
   harbor: {name: 'Harbor', required: 10, description: 'Earns 2 capital per turn. A city can reserve a water berth from its center or a connected shore parcel of its own within two hexes.'},
-  shipyard: {name: 'Shipyard', building:'harbor', era:'industrial', tech:'steam', required: 13, description: 'Adds 2 production per turn to this harbor city and equips it for larger vessels.'}
+  shipyard: {name: 'Shipyard', building:'harbor', era:'industrial', tech:'steam', required: 22, purchaseBase:13, description: 'Adds 2 production per turn to this harbor city and equips it for larger vessels.'}
 };
 
 // A slipway must touch the shore reached from the city via its owned land.

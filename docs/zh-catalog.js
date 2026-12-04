@@ -374,7 +374,6 @@ for (const civ of CIVILIZATIONS) {
 }
 section(`
 Victory conditions|胜利条件
-Standard victory|标准胜利
 Conquest victory|征服胜利
 Science victory|科技胜利
 Eliminate every opposing civilization or launch the Orbital Survey.|淘汰所有敌方文明，或率先发射轨道勘测卫星。
@@ -391,7 +390,6 @@ Teams are uneven. Each civilization controls its own cities and units.|队伍人
 Legacy civic rules|旧版市政积分规则
 Victory progress|胜利进度
 Victory|胜利
-Two paths|两种路线
 Space race|太空竞赛
 Production required|所需生产力
 Conquest|征服
@@ -418,12 +416,14 @@ Fusion Power|聚变能源
 Planetary Engineering|行星工程
 Interstellar Navigation|星际导航
 Finish this previously funded survey to gain 60 science.|完成此前已投入生产力的轨道勘测计划，可获得 60 科研点。
-Opens the five Future Era discoveries that lead to a science victory.|解锁通往科技胜利的五项未来科技。
+Future technologies|未来科技
+Rocketry opens all five Future technologies in Conquest mode. After Interstellar Navigation, the campaign continues until your team eliminates every opposing civilization.|征服模式也可以通过「火箭技术」解锁全部五项未来科技。完成「星际导航」后，战役会继续，直到己方阵营淘汰所有敌对文明。
+Opens Orbital Systems, the first of five Future Era technologies.|解锁第一项未来科技「轨道系统」。
 Build the orbital networks needed for Quantum Computing.|构建轨道网络，为研究量子计算打下基础。
 Model plasma confinement to open Fusion Power.|模拟等离子体约束，为研究聚变能源打下基础。
 Develop the energy supply needed for Planetary Engineering.|开发行星工程所需的能源。
 Prepare planetary habitats for Interstellar Navigation.|建造行星栖居地，为研究星际导航打下基础。
-Complete the fifth future discovery to win a science victory for your side.|完成第五项未来科技，为己方赢得科技胜利。
+Completes the five Future Era technologies. In Standard and Science modes, this discovery wins the game for your team.|完成全部五项未来科技。在标准和科技胜利模式下，这项发现为己方阵营赢得胜利。
 Eliminate every opposing civilization or complete all five Future Era technologies.|淘汰所有敌方文明，或完成全部五项未来科技。
 Research Rocketry, then complete five Future Era technologies. Interstellar Navigation wins the game.|研究火箭技术后，依次完成五项未来科技。完成星际导航即可获胜。
 In practice, neutral camps remain on the map. Complete all five Future Era technologies to win.|练习模式保留中立营地。完成全部五项未来科技即可获胜。
@@ -436,7 +436,7 @@ Estimated turns at current income|按当前收入预计所需回合
 Plan the science victory route|规划科技胜利路线
 Legacy Orbital Survey|原有轨道勘测计划
 Completing the survey grants 60 science.|完成勘测可获得 60 科研点。
-Switching projects saves the work already done. To buy a unit or building, pay for its remaining production at your civilization’s current rate. With 10 points left, the price is 40 gold in Frontier, 80 in Industrial, 140 in Modern and 220 in Future. Each additional city raises the base cost of buildings, wonders and their deposits by 10%. Wonders and scenic works finish through city production. Pillaged sites have a separate repair rate.|切换项目会保留已投入的生产力。购买单位或建筑时，按己方文明当前时代的单价支付剩余工程量。若还差 10 点生产力，拓荒时代需要 40 金币，工业时代 80 金币，现代 140 金币，未来时代 220 金币。从第二座城市起，每多一城，建筑、奇观及相关押金的费用各增加基础值的 10%。奇观和自然景观工程须由城市生产完成。被掠夺的设施另按修复单价结算。
+Switching projects keeps your invested production. Gold finishes the remaining share of a project at its current price. The standard rates are 4, 8, 14 and 22 gold across the eras. Industrial facilities and the Research Laboratory have longer construction schedules. For example, half of a 68-point laboratory costs half of its full gold price. An Integrated Defense Grid costs 16 gold per remaining point. Each additional city raises building and wonder costs by 10%. Wonders and scenic works require city production. Pillaged sites use a separate repair rate.|切换项目保留已投入的生产力。购买时只需支付当前全价中尚未完成的比例。四个时代的标准单价分别为 4、8、14、22 金币。工业设施与研究实验室的施工周期较长，例如基础造价 68 点生产力的实验室建成一半后，只需支付全价的一半。一体化防御网每点剩余生产力需 16 金币。每多一座城市，建筑和奇观造价增加单城基础值的 10%。奇观和自然景观工程须由城市生产完成。被掠夺的设施另按修复单价结算。
 Playing on|实际地图尺寸
 Additional city costs|城市数量加成
 Deposit refund|退还保证金
@@ -576,7 +576,8 @@ Construction site|施工地点
 gold|金币
 Specialty terrain|特色地形
 Changing projects saves invested production in this city. Pausing a world wonder or university returns its deposit and releases its site.|更换项目后，已投入的生产力仍保存在本城。暂停世界奇观或大学建设时会退还保证金并释放用地。
-Units and buildings use your current era’s rate for the production still needed.|购买单位或建筑时，按己方文明当前时代的单价结算剩余生产力。
+Standard purchase rate. Select a project to see its gold quote after construction credit.|当前时代的标准单价如下。选择项目可查看抵扣施工进度后的金币报价。
+Full purchase price|全额购买价
 Current purchase rate|当前时代的购买单价
 gold per production point|金币／点生产力
 Choose a construction tile|选择建造地块
@@ -944,6 +945,8 @@ Move unit|移动单位
 Show moves|显示可移动地块
 Select|选择
 Spent|已用尽
+Skip turn|跳过回合
+Leave unassigned cities idle and rest remaining units for this turn.|本回合不为闲置城市安排生产，尚可行动的单位原地休息。
 Skip this turn|跳过本回合
 Skipped this turn|本回合已跳过
 Sleep|休眠
@@ -1850,6 +1853,8 @@ This server cannot create the requested roster. Reload the game and try again.|�
 
 section(`
 Your team is playing|己方队伍行动中
+Resume turn|继续本回合
+This team turn can no longer be resumed.|本队回合已结束，无法继续行动。
 Mark ready|完成我的行动
 Ready for next team|已完成本轮行动
 Waiting for allies…|等待队友…
@@ -1870,7 +1875,7 @@ Income per turn|每回合收入
 section(`
 Taking orders|可下达指令
 Waiting for team turn|等待本队回合
-Allies act together. Mark ready when you finish. The next team starts once every active ally is ready.|队友可同时行动。完成操作后点击「完成我的行动」。待本队所有行动中的成员完成后，轮到下一队。
+Allies act together. Mark ready when you finish. You can resume your turn while an ally is still playing. Once all allies are ready, the team collects its yields and play passes to the next team.|队友可同时行动。完成操作后点击「完成我的行动」。只要还有队友正在行动，就可以点击「继续本回合」。全队准备好后统一结算收益，再轮到下一队。
 `);
 
 section(`
@@ -1971,6 +1976,9 @@ section(`
 Waterway chart|水道图
 Waterway|水道
 River channel|河道
+Navigable shore|可通航岸地
+Land and naval passage|陆地单位和舰船均可进入
+Ships and land units can both enter navigable shores and river channels.|陆地单位和舰船都可以进入可通航岸地和河道。
 Lake|湖泊
 Sea or bay|海洋与海湾
 Bridge|桥梁

@@ -32,10 +32,7 @@ test('city limits derive from era and cumulative individual completed projects i
       assert.equal(getCityCapacity(rival,0),null);
       assert.equal(getCityCapacity(galleryGame(s,[0]),0),null);
       assert.deepEqual(getCityCapacity(campaignView(s,0),0),getCityCapacity(s,0));
-      if(victoryMode==='conquest'){
-        assert.deepEqual(getResearchOptions(s,0).filter(o=>o.era==='future').map(o=>o.item),['distributedInfrastructure']);
-        assert(!FUTURE_TECH_IDS.includes('distributedInfrastructure'));
-      }
+      assert.deepEqual(getResearchOptions(s,0).filter(o=>o.era==='future').map(o=>o.item),['distributedInfrastructure',...FUTURE_TECH_IDS]);
     }
   }
 });

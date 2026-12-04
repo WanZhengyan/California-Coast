@@ -108,7 +108,11 @@ test('watched agent commits one revision/receipt and one 4-second hold; retries,
   for(const city of projects)city.queue.progress=city.queue.required-1;
   f.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(almostDone),code);
   t.mock.timers.tick(4000);
-  const harvested=(await send(proceed,0,{type:'end'},6)).room;
+  const ready=(await send(proceed,0,{type:'end'},6)).room;
+  assert.equal(ready.turnDelayMs,0);
+  assert.ok(!ready.game.log.some(event=>event.type==='complete'));
+  const lastAlly=await get(players[1].token);
+  const harvested=(await send(lastAlly,1,{type:'end'},7)).room;
   assert.equal(harvested.turnDelayMs,4000);
   const record=(await get(host.token)).game.log.filter(e=>e.type==='complete');
   assert.deepEqual(record.map(e=>e.city),projects.map(c=>c.id));

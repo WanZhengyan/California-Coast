@@ -1,6 +1,6 @@
 import {buildingWorks} from './operating-buildings.js';
 import {sameTeam} from './teams.js';
-import {waterDistances} from './water-navigation.js';
+import {navigableTile,waterDistances} from './water-navigation.js';
 
 const storesPrice=6;
 const sailingBonus=2;
@@ -58,6 +58,7 @@ export function chartSortie(state,unit,map,types,distance) {
   const water=new Set(state.intel.explored);
   for(const other of state.units)if(other.id!==unit.id)water.delete(other.tile);
   for(const other of [...(state.barbarians?.parties||[]),...(state.barbarians?.camps||[])])water.delete(other.tile);
+  for(const city of state.cities)if(!sameTeam(state,unit.seat,city.seat))water.delete(city.tile);
   const routes=waterDistances(unit.tile,map.byId,map.neighbors,maxSteps,water);
   // Water distances are in breadth-first order. The first possible shot is
   // the earliest, including shots at closer opponents along the route.
@@ -85,7 +86,7 @@ export function navalStoresOrder(state,unit,types,map,distance) {
     if(!state.intel.visible.includes(other.tile))return false;
     const gap=distance(unit.tile,other.tile);
     if(gap<=range || gap>range+quote.bonus)return false;
-    return map.byId[other.tile]?.terrain==='ocean' || state.cities.includes(other);
+    return navigableTile(map.byId[other.tile]) || state.cities.includes(other);
   });
   return reachableTarget?{type:'provisionVoyage',unit:unit.id}:null;
 }
