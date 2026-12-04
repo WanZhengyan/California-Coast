@@ -1,5 +1,13 @@
 # Development notes
 
+## Reconnecting with six incoming attacks
+
+At `658f149`, test whether opening the incoming battle journal at the earliest outstanding attack lets a returning player reach it immediately while keeping the newest attack within one tap. Use a 390 × 844 touch viewport and the two-player classic Los Angeles or San Francisco board. Clear units, cities, owners and barbarians, enable sight, and give seat 1 the first turn. In map tile order take six unused land pairs, each with the first available unused land neighbor. Place a full-health ranged attacker on the first tile and the defending militia on its neighbor. Attack once with each pair and end the turn. Resume as seat 0 with six fresh reports. In the Los Angeles room trial both players read their private snapshots and the defender rejoined by room code after the six orders and end turn.
+
+Open the journal from the incoming alert. With the shipping interface, the centers of replay buttons 6, 5 and 4 received taps on both maps. In the candidate, opening the journal focused and scrolled to the earliest recent incoming report above the existing dismissal watermark. On Los Angeles in Chinese, the list scrolled 325 CSS pixels. On San Francisco in English it scrolled 429. Buttons 4, 3, 2 and 1 then received taps. The authenticated Los Angeles room reproduced the same two sets after reconnect. Both interfaces preserved all six reports and their chronological replay order.
+
+Reverted the automatic scroll. It put the first attack within one tap but pushed the two newest attacks off screen, even when the player opened the list to inspect the latest alert. The dismissal watermark also cannot distinguish individual reports opened during a partial review. Next, test an explicit “Review from first outstanding attack” action that leaves the journal at its current position. Measure taps to both ends and how much map space the action takes on a phone.
+
 ## Army transports on the Channel Islands
 
 The embarkation governor test follows one militia company from Santa Rosa to Santa Cruz. Its civilization has Celestial Navigation, a coastal lookout and no warships. The company boards on round 2, crosses the strait, lands on round 6 and attacks the coastal city on round 7. The room test follows a separate scout through research, boarding, reconnect and landfall using a player, an external agent and a spectator.
