@@ -1375,10 +1375,9 @@ function showRoster(type){activeRoster=type;roster()}
 function toggleLayers(open){el("layers-menu").hidden=!open;el("layers").setAttribute("aria-expanded",String(open))}
 function mount(){
   spectatorBoard=mountSpectatorBoard(el('spectator-board'),()=>Game.open('multiplayer'),Game.setWatchSpeed);
-  atlas=createAtlas(el("atlas"),{tilt:preferredMapTilt(),viewInsets:chartViewInsets,onSelect:onMapSelect,onHover:updateHint,onZoom:percent=>text("map-zoom",Math.round(percent)+"%")});
-  const tiltControl=createMapTiltControl(angle=>atlas.set3DTilt(angle));
-  tiltControl.id='map-tilt';
-  el('inspect-map').after(tiltControl);
+  const tiltControl=createMapTiltControl('map-tilt',angle=>atlas.set3DTilt(angle));
+  atlas=createAtlas(el("atlas"),{tilt:preferredMapTilt(),onTilt:tiltControl.sync,viewInsets:chartViewInsets,onSelect:onMapSelect,onHover:updateHint,onZoom:percent=>text("map-zoom",Math.round(percent)+"%")});
+  el('inspect-map').after(tiltControl.element);
   captureDecision=mountCaptureDecision({current:()=>view,submit:Game.doAction,locate:tile=>{
     endPlacement();closeProduction();closeMapPanel();openMapOnMobile();
     select(tile,null,true);redraw();atlas.focus(tile);

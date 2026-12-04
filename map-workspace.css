@@ -26,12 +26,26 @@ body:not(.on-title) .map-workspace {
 .map-workspace .brand-mark {width:29px;height:35px}
 .map-workspace .chart-coordinate {top:auto;right:auto;bottom:34px;left:var(--gutter);border:0;background:#162126dd;color:#c6c3a8}
 .map-workspace .atlas-north {top:auto;right:auto;left:var(--gutter);bottom:62px;width:43px;height:48px;pointer-events:none}
-.map-workspace .map-heading {position:absolute;z-index:5;top:calc(var(--top) + env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);height:auto;min-height:0;padding:2px 5px;max-width:100%;border:1px solid var(--line);border-radius:6px;background:var(--glass);box-shadow:0 3px 15px #10171966}
+.map-workspace .map-heading {position:absolute;z-index:5;width:max-content;top:calc(var(--top) + env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);height:auto;min-height:0;padding:2px 5px;max-width:100%;border:1px solid var(--line);border-radius:6px;background:var(--glass);box-shadow:0 3px 15px #10171966}
 .map-workspace .map-heading>.section-label,.map-workspace .drag-hint {display:none}
 .map-workspace .map-head-tools {display:flex;align-items:center;gap:3px;position:static}
 .map-workspace .map-head-tools button {min-height:34px}
-.map-workspace .map-tilt {min-height:34px;cursor:pointer;max-width:6.3rem;padding:.2rem .25rem;color:#ecd9af;background:#303e3c;border:1px solid #676f61;border-radius:4px;font:inherit;font-size:.85rem;font-variant-numeric:tabular-nums}
-.map-tilt:focus-visible {outline:2px solid #f1d398;outline-offset:2px}
+.map-workspace #inspect-map,.map-workspace #layers {white-space:nowrap}
+.tilt-control {position:relative;flex:none;display:inline-flex;align-items:center}
+.map-workspace .map-tilt {min-height:34px;padding:.25rem .45rem;color:#ecd9af;background:#303e3c;border:1px solid #676f61;border-radius:4px;font:inherit;font-size:.85rem}
+.map-tilt {cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.map-tilt::after {content:"";display:inline-block;width:.34em;height:.34em;margin:0 .12em .18em .55em;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
+.map-tilt[aria-expanded="true"]::after {transform:rotate(225deg);margin-bottom:0}
+.tilt-control :focus-visible {outline:2px solid #f1d398;outline-offset:2px}
+.tilt-panel {position:absolute;z-index:10;top:calc(100% + 6px);left:0;box-sizing:border-box;width:min(16rem,calc(100vw - 16px));padding:.8rem .9rem;display:grid;gap:.42rem;border:1px solid #68746b;border-radius:7px;color:#f3ead4;background:#202e31;box-shadow:0 6px 18px #101a1dc9;font:400 .9rem/1.35 var(--sans,system-ui,sans-serif);text-align:left}
+.tilt-panel[hidden]{display:none}
+.tilt-panel.opens-up {top:auto;bottom:calc(100% + 6px)}
+.tilt-panel label {font-weight:650;color:#eee0b7}
+.tilt-panel input[type="range"] {display:block;width:100%;height:1.9rem;margin:0;padding:0;accent-color:#e9c37d;cursor:pointer;touch-action:pan-y}
+.tilt-presets {display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem}
+.tilt-control .tilt-presets button {width:auto;min-height:2.1rem;padding:.2rem .4rem;border:1px solid #65716b;border-radius:4px;background:#293b3d;color:#f2e9d2;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+.tilt-presets button:hover,.tilt-control .tilt-presets button[aria-pressed="true"] {background:#42574d;border-color:#c6ac74}
+.tilt-panel p {margin:.2rem 0 0;color:#c2ccc3;font-size:.82rem;line-height:1.35}
 .map-workspace .map-buttons {position:static;display:flex;margin-left:2px;padding:0 0 0 5px;gap:1px;border:0;border-left:1px solid #49514c;border-radius:0;background:none;box-shadow:none}
 .map-workspace .map-buttons button {width:28px}
 .map-workspace .layers-menu {z-index:8;min-width:230px;max-width:calc(100vw - 24px);max-height:62dvh;overflow:auto;background:#1e292c;box-shadow:0 5px 18px #111b1dcc}
@@ -149,9 +163,13 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   .map-workspace:has(.map-drawer:not([hidden])) .map-intel{visibility:hidden}
 }
 @media(max-width:600px){
-  .map-workspace .map-tilt {max-width:4.7rem;padding-inline:.1rem;font-size:.76rem}
+  .map-workspace .map-tilt {padding-inline:.3rem;font-size:.76rem}
 }
 @media(max-width:365px){
+  .map-workspace #inspect-map svg,.map-workspace #layers svg{display:none}
+  .map-workspace #inspect-map,.map-workspace #layers{padding-inline:4px}
+  .map-workspace .map-buttons button{width:26px}
+
   .map-workspace .brand-mark{display:none}
   .map-workspace .dock-button{min-width:38px;font-size:9px}
   .map-workspace .turn-panel{max-width:calc(100% - 198px - env(safe-area-inset-left) - env(safe-area-inset-right));flex-direction:column;align-items:stretch}
