@@ -5,7 +5,7 @@
     "type": "git",
     "url": "https://github.com/WanZhengyan/California-Coast.git"
   },
-  "version": "7.4.0",
+  "version": "7.4.1",
   "private": true,
   "type": "module",
   "description": "California Coast is a bilingual turn-based strategy game set along the California coast and among the eight Channel Islands.",

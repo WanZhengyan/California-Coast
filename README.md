@@ -30,7 +30,7 @@ From the repository root, run `npm run dev` with Node.js 22.13 or newer, then op
 <a id="publish-an-update"></a>
 <a id="host-your-own-room-service"></a>
 
-[Publish to GitHub Pages](./PLAYER-GUIDE.md#publish-an-update) · [Host a room service](./PLAYER-GUIDE.md#host-your-own-room-service) · [Development notes](./DEVELOPMENT.md) · [v7.4.0 release notes](./CHANGELOG.md)
+[Publish to GitHub Pages](./PLAYER-GUIDE.md#publish-an-update) · [Host a room service](./PLAYER-GUIDE.md#host-your-own-room-service) · [Development notes](./DEVELOPMENT.md) · [v7.4.1 release notes](./CHANGELOG.md)
 
 Found a bug or a confusing turn? [Open an issue](https://github.com/WanZhengyan/California-Coast/issues) with the map, turn number and what you saw.
 

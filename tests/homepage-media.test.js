@@ -57,6 +57,8 @@ test('the homepage, campaign setup and project READMEs identify the same release
     const header = page.match(/<header\b[\s\S]*?<\/header>/)[0];
     assert.ok(header.includes('>' + release + '</a>'));
   }
+  assert.ok(homepage.includes('aria-label="Release notes for ' + release + '"'));
+  assert.ok(homepage.includes('data-zh-label="查看 ' + release + ' 版本更新"'));
   for (const readme of readmes) assert.ok(readme.includes('[' + release + ' '));
   assert.ok(notes.match(/^## .+$/m)[0].startsWith('## ' + release + ' '));
 });

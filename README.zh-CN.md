@@ -24,7 +24,7 @@
 
 使用 Node.js 22.13 或更新版本，在仓库根目录运行 `npm run dev`，然后打开[本地游戏](http://127.0.0.1:8080/California-Coast/)。运行 `npm test` 可以检查游戏规则和联机功能。
 
-开发者可参考[本地运行说明](./PLAYER-GUIDE.zh-CN.md#本地运行)、[开发与试玩记录（英文）](./DEVELOPMENT.md)及 [v7.4.0 更新记录](./CHANGELOG.md)。
+开发者可参考[本地运行说明](./PLAYER-GUIDE.zh-CN.md#本地运行)、[开发与试玩记录（英文）](./DEVELOPMENT.md)及 [v7.4.1 更新记录](./CHANGELOG.md)。
 
 遇到问题，或有哪个回合让你摸不着头绪？欢迎[在 GitHub 反馈](https://github.com/WanZhengyan/California-Coast/issues)，附上地图、回合数和当时看到的情况。
 

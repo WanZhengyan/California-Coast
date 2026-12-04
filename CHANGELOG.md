@@ -1,10 +1,14 @@
 # Campaign updates
 
-## v7.4.0 — Barracks, navigation and war support
+## v7.4.1 — Shared shores, team turns and construction costs
 
-- Ships and land units share navigable river channels and the shallow edges of sea and lake shores. The map traces the water onto each accessible bank. Fleets can follow a continuous shore and cannot cut through a dry isthmus.
-- **Skip turn** leaves open city queues idle and rests units with orders outstanding. In team rooms, a player who has ended or skipped can select **Resume turn** while an ally is still playing. The team collects its yields once, when the last ally finishes.
-- **Standard** allows either science or conquest. All five Future technologies are available in Conquest too. Completing them there leaves the campaign running until all opposing civilizations are eliminated.
+- Ships can follow the wet edge of a coastal or lakeside hex while land units use the bank. Both can also enter navigable river channels. Water drawn along each bank shows ships which way the shoreline continues. A dry strip between two bodies of water still separates them.
+- Use **Skip turn** to leave empty production queues idle and rest units that are waiting for orders. In a team room, choose **Resume turn** to make more moves while an ally is still playing. The team collects its yields once all allies finish.
+- **Standard** is the mode with both science and conquest victories. The five Future technologies are also available in **Conquest**. In that mode, researching the fifth discovery lets play continue until one team eliminates every rival civilization.
+- Academies, grain mills, foundries, printing houses, produce exchanges, shipyards and research laboratories require more production. Their full gold prices stay the same. Completing half the work covers half the buyout. Existing active and paused orders keep their original production targets.
+- A single-city civilization can build an Integrated Defense Grid for 88 production or buy it for 1,408 gold. Upgrading Modern Fortifications takes 36 production or 576 gold. Work already invested and the usual extra-city construction costs apply.
+
+## v7.4.0 — Barracks, navigation and war support
 
 - Channel Islands of California expands the naval campaign to all eight islands. The northern chain adds new shores, ferry landings and two natural wonders. Existing four-island Catalina campaigns keep their geography and progress.
 - Celestial Navigation lets soldiers and civilians embark from shores onto open sea. Transports sail up to two hexes per turn. Boarding and landing each end movement. A transport can be attacked and must rely on an escort to fight at sea. Marked ferries remain available from the start.
@@ -35,7 +39,7 @@
 - Every claimed parcel belongs to one city. Construction, border growth, citizen jobs and resource supply use that city's territory.
 - Founding and retaining a conquered city each use a city slot. The four era bases are 5, 7, 9 and 11. One technology and one civic in each era can each add a permanent slot.
 - After a successful siege the attacker chooses whether to keep or raze the city. A first occupation halves its population and can release undeveloped, naturally grown land. Razing restores neutral terrain and reduces gold and influence income for three harvests.
-- Each city after the first adds 10% of base cost to buildings and wonders. Standard buying rates are 4, 8, 14 or 22 gold in Frontier, Industrial, Modern or Future. Academies, grain mills, foundries, printing houses, produce exchanges, shipyards and research laboratories take more production. Their full purchase prices stay the same, and partial construction saves the corresponding share of the gold. Integrated defense grids still take 88 production and cost 16 gold per remaining point. Pillaged sites retain their repair rates of 4, 6, 8 or 10 gold per point.
+- Each city after the first adds 10% of base cost to buildings and wonders. Buying units and buildings, including wall upgrades, now costs 4, 8, 14 or 22 gold per remaining production point in Frontier, Industrial, Modern or Future. Pillaged sites retain their repair rates of 4, 6, 8 or 10 gold per point.
 - Completed buildings and improvements fill their map hex in both relief and flat views. Each site has its own silhouette, and its foundation retains the original terrain. Selecting the tile identifies both the site and its terrain.
 - Settlers require five residents to train or buy. The production card shows the requirement before either action. Deployment uses one resident. Older orders retain their progress while the city grows.
 - Select **Assets** beside gold to compare current civilization asset value with gross economic output per turn. The account itemizes cities, infrastructure, formations, stored goods and recurring yields.

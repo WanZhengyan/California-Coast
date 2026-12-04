@@ -8,6 +8,7 @@ git log --format="%h %s" --grep="^v7[.]0[.]"
 
 | Version | Feature |
 | --- | --- |
+| 7.4.1 | Navigate shared shores, skip or resume team turns, research Future technologies in Conquest, and balance production and gold for late buildings |
 | 7.4.0 | Train combat units at a Barracks, grow to five before recruiting Settlers, track civilization assets and finish five Future discoveries for science victory |
 | 7.0.1 | Search the campaign's charted places and jump to a named hex from the map |
 | 7.0.2 | Find surveyed resource deposits and the exact works needed to use them |
