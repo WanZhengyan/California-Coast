@@ -81,6 +81,7 @@ export async function playRoomAgent({
   let retrySingle = null;
   let attempts = 0;
   let turn = '';
+  let idlePolls = 0;
   while (room.phase !== 'finished') {
     signal?.throwIfAborted();
     if (room.phase === 'lobby' && room.readyCheck && !room.players[room.you].ready) {
@@ -97,11 +98,13 @@ export async function playRoomAgent({
     }
     if (room.phase === 'lobby' || roomSeatTurn(room.game, room.you) !== 'active') {
       turn = '';
-      await wait(600);
+      await wait(Math.min(600,(room.agentPollMs || 600)*2**idlePolls));
       const update = await request(null, room.revision);
+      idlePolls=update ? 0 : Math.min(3,idlePolls+1);
       if (update) room = update.room;
       continue;
     }
+    idlePolls=0;
     if (room.turnDelayMs > 0) {
       await wait(Math.min(room.turnDelayMs, MAX_PACE_WAIT_MS));
       room = (await request()).room;

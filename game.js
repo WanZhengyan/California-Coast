@@ -9,7 +9,7 @@ import {newGazetteer,gazetteerContent,gazetteerAction,bindGazetteer,districtProf
 import {fieldGuideOrders} from './campaign-field-guide.js';
 import {installSoundtrack,soundtrackControls} from './music-controls.js';
 import {fishingGuide,inlandGuide,freightGuide,voyageGuide} from './maritime-guide.js';
-import {canAdjustWatchSpeed,captureRoomOrder,isComputerActing,recoveryMessage,roomSeatTurn,spectatorPollDelay,teamMemberStatus} from './room-turn.js';
+import {availableWatchSpeeds,canAdjustWatchSpeed,captureRoomOrder,isComputerActing,recoveryMessage,roomSeatTurn,spectatorPollDelay,teamMemberStatus} from './room-turn.js';
 import {waterLayoutFor,validWaterLayout} from './water-layout.js';
 import {CAMPAIGN_SIZES,DEFAULT_MAP_SIZE,setupMapId,validMapSize,validNewMapSize} from './maps.js';
 import {advancementGuide,recoveryGuide,formationLogText} from './unit-service-copy.js';
@@ -511,7 +511,7 @@ async function poll() {
     if (epoch !== roomEpoch) return;
     if (offline) { offline = false; emit(); toast?.('Reconnected to the room.'); }
     const previous=room;
-    if (data.unchanged)unchangedPolls=Math.min(3,unchangedPolls+1);
+    if (data.unchanged)unchangedPolls=Math.min(4,unchangedPolls+1);
     else syncRoom(data.room);
     if(foregroundCheck && foregroundCheck===foregroundGalleryCheck){
       foregroundGalleryCheck=null;
@@ -661,7 +661,7 @@ async function seatRequest(form) {
 }
 
 function setWatchSpeed(speed) {
-  if(!canAdjustWatchSpeed(room) || pending || offline || ![1,2,4].includes(speed) || speed===room.watchSpeed)return;
+  if(!canAdjustWatchSpeed(room) || pending || offline || !availableWatchSpeeds(room).includes(speed) || speed===room.watchSpeed)return;
   return mutate('watchSpeed',{speed});
 }
 async function mutate(op, action, retry=null) {
