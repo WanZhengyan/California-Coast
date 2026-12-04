@@ -283,9 +283,9 @@ test('the spectator atlas waits for queued motion, retimes a running march and p
   const report={id:1,attacker:{kind:'unit',seat:0,type:'scout',tile:'4,3'},target:{kind:'unit',seat:1,type:'melee',tile:'5,3'},
     outcome:'hit',damage:12,retaliation:4};
   h.atlas.playSpectatorAction({type:'attack'},report,arrived);
-  time+=100;h.atlas.setSpectatorSpeed(4);
-  time+=224;assert(h.drawOnce());
-  time+=1;assert.equal(h.drawOnce(),false,'the remaining 900 ms of battle played in 225 ms at 4×');
+  time+=100;h.atlas.setSpectatorSpeed(32);
+  time+=28;assert(h.drawOnce());
+  time+=1;assert.equal(h.drawOnce(),false,'the remaining 900 ms of battle ended between 28 and 29 ms at 32×');
   assert.deepEqual(h.atlas.cameraView(),camera);
 });
 

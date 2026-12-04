@@ -156,6 +156,21 @@ test('an agent rechecks a long presentation hold and replans from the board afte
   assert.equal(result.phase,'finished');
 });
 
+test('a waiting agent tracks fast handoffs and backs off while the board stays unchanged', async () => {
+  const code='ABC234', ticket='a'.repeat(48), waits=[];
+  const room={code,you:0,phase:'playing',revision:1,players:[{controller:'agent'}],
+    game:{phase:'playing',turn:1,round:1},agentPollMs:100};
+  const fetchImpl=async (url,options)=>{
+    const body=options.body && JSON.parse(options.body);
+    if(body?.op==='join')return Response.json({room,token:ticket});
+    if(waits.length<=4)return new Response(null,{status:204});
+    if(waits.length===5)return Response.json({room:{...room,revision:2}});
+    return Response.json({room:{...room,phase:'finished',game:{winners:[0]}}});
+  };
+  await playRoomAgent({server:'https://game.test',code,name:'Ally',ticket,fetchImpl,wait:async ms=>{waits.push(ms);}});
+  assert.deepEqual(waits,[100,200,400,600,600,100]);
+});
+
 test('contested spectator playback slots cannot exhaust the external agent’s per-turn order budget', async () => {
   const code='ABC234', ticket='a'.repeat(48);
   const room={code,you:0,phase:'playing',revision:4,players:[{controller:'agent'}],orderReceipts:[],

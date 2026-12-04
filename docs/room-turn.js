@@ -1,3 +1,4 @@
+import {WATCH_SPEEDS} from './spectator-actions.js';
 import {teamLabel} from './teams.js';
 import {siegeQuote} from './attack-mode.js';
 // Online games send a seat-specific view. Saved sequential campaigns continue
@@ -67,15 +68,21 @@ export function recoveryMessage(room,request) {
 }
 
 
+export function availableWatchSpeeds(room) {
+  // Older room services support the original three choices.
+  const advertised=room?.watchSpeeds || [1,2,4];
+  return WATCH_SPEEDS.filter(speed=>advertised.includes(speed));
+}
+
 export function canAdjustWatchSpeed(room) {
-  return room?.phase==='playing' && room.role==='spectator' && [1,2,4].includes(room.watchSpeed);
+  return room?.phase==='playing' && room.role==='spectator' && WATCH_SPEEDS.includes(room.watchSpeed);
 }
 
 // Respect the server's remaining hold, while still noticing a speed change from
 // the other spectator. A quiet external agent should not trigger rapid polling.
 export function spectatorPollDelay(speed,remainingHoldMs,unchangedPolls) {
-  if(![1,2,4].includes(speed))return 380;
-  if(remainingHoldMs>0)return Math.max(95,Math.min(750,remainingHoldMs+12));
-  const activeDelay=Math.ceil(380/speed);
-  return Math.min(750,activeDelay*2**Math.min(unchangedPolls,3));
+  if(!WATCH_SPEEDS.includes(speed))return 380;
+  if(remainingHoldMs>0)return Math.max(24,Math.min(750,Math.ceil(remainingHoldMs+4)));
+  const activeDelay=Math.max(48,Math.ceil(380/speed));
+  return Math.min(750,activeDelay*2**Math.min(unchangedPolls,4));
 }

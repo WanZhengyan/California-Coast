@@ -214,9 +214,10 @@ test('changing the first seat or spectator availability keeps other seats, teams
 });
 
 test('shared speed is reserved for an eligible live spectator and polling follows server hold deadlines',async()=>{
-  const {canAdjustWatchSpeed,spectatorPollDelay}=await import('../docs/room-turn.js');
+  const {availableWatchSpeeds,canAdjustWatchSpeed,spectatorPollDelay}=await import('../docs/room-turn.js');
   const live={phase:'playing',role:'spectator',watchSpeed:1};
-  for(const speed of [1,2,4])assert.equal(canAdjustWatchSpeed({...live,watchSpeed:speed}),true);
+  assert.deepEqual(availableWatchSpeeds(live),[1,2,4],'older servers expose three choices');
+  for(const speed of [1,2,4,8,16,32])assert.equal(canAdjustWatchSpeed({...live,watchSpeed:speed}),true);
   for(const phase of ['lobby','finished'])assert.equal(canAdjustWatchSpeed({...live,phase}),false);
   for(const role of ['organizer','visitor','player'])assert.equal(canAdjustWatchSpeed({...live,role}),false);
   for(const speed of [undefined,0,3,'4'])assert.equal(canAdjustWatchSpeed({...live,watchSpeed:speed}),false);
@@ -226,5 +227,7 @@ test('shared speed is reserved for an eligible live spectator and polling follow
   assert.ok(spectatorPollDelay(4,0,0)<120,'fast playback is not limited to the 380ms default');
   assert.ok(spectatorPollDelay(4,0,3)>=700,'idle rooms stop ticking rapidly');
   assert.ok(spectatorPollDelay(4,2400,0)>=700,'long server holds do not burn requests');
+  assert.ok(spectatorPollDelay(32,32,0)<45,'fast handoffs can be polled near the deadline');
+  assert.ok(spectatorPollDelay(32,0,4)>=700,'fast idle rooms back off the same way');
   assert.ok(spectatorPollDelay(4,150,3)<180,'the pending deadline takes precedence over backoff');
 });

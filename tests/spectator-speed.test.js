@@ -47,7 +47,8 @@ test('seated spectators share the speed and its remaining time only during play'
   assert.equal(visitor.watchSpeed,undefined);
   await m.speed(m.visitor,2,visitor.revision,403);
   await m.speed(null,2,visitor.revision,401);
-  for(const invalid of [0,3,8,'2',null])await m.speed(m.guest,invalid,m.live.revision,400);
+  assert.deepEqual(m.live.watchSpeeds,[1,2,4,8,16,32]);
+  for(const invalid of [0,3,64,'2',null])await m.speed(m.guest,invalid,m.live.revision,400);
   t.mock.timers.tick(1000);
   const fast=(await m.speed(m.guest,2,m.live.revision)).room;
   assert.equal(fast.watchSpeed,2);
@@ -91,27 +92,28 @@ test('remote-only spectators rescale the next order and retries cannot found or 
   assert.equal(actorView.watchSpeed,undefined);
   await m.speed(actor,4,actorView.revision,403);
   t.mock.timers.tick(250);
-  const fast=(await m.speed(m.guest,4,m.live.revision)).room;
+  const fast=(await m.speed(m.guest,32,m.live.revision)).room;
   const founding=await settleOrder(m,actor);
   const early=await m.f.call('POST',founding,actor,429);
   // An opening handoff of 1s had 750ms remaining at 1x.
-  assert.equal(early.retryAfterMs,188);
+  assert.equal(early.retryAfterMs,24);
   t.mock.timers.tick(early.retryAfterMs);
   const city=(await m.f.call('POST',founding,actor)).room;
   assert.equal(city.game.cities.filter(c=>c.seat===city.you).length,1);
   await m.f.call('POST',founding,actor,409);
   const watched=await m.read(m.host);
   assert.equal(watched.game.log.filter(e=>e.type==='found' && e.seat===city.you).length,1);
-  assert.equal(watched.botDelayMs,1000);
+  assert.equal(watched.botDelayMs,125);
+  assert.equal(city.agentPollMs,100);
   const production=captureRoomOrder(city,{type:'produce',city:city.game.cities.find(c=>c.seat===city.you).id,item:'scout'});
   const staleEnd=captureRoomOrder(city,{type:'end'});
   const earlyProduction=await m.f.call('POST',production,actor,429);
-  assert.equal(earlyProduction.retryAfterMs,1000);
-  t.mock.timers.tick(500);
+  assert.equal(earlyProduction.retryAfterMs,125);
+  t.mock.timers.tick(50);
   const slow=(await m.speed(m.host,2,watched.revision)).room;
-  assert.equal(slow.botDelayMs,1000);
+  assert.equal(slow.botDelayMs,1200);
   // Speed-only updates preserve the reviewed board and pending receipt.
-  t.mock.timers.tick(999);
+  t.mock.timers.tick(1199);
   assert.equal((await m.f.call('POST',production,actor,429)).retryAfterMs,1);
   assert(!(await m.read(actor)).orderReceipts.includes(production.actionId));
   t.mock.timers.tick(1);

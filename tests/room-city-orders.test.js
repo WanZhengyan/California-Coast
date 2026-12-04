@@ -146,11 +146,11 @@ test('separate combat, movement, special commissions and wild battles break harv
     assert.notEqual(next.log[3].cityBatch,next.log[0].cityBatch);
     assert.equal(next.log[2].cityBatch,undefined);
     assert.equal(log[0].cityBatch,undefined);
-    for(const speed of [1,2,4]){
+    for(const speed of [1,2,4,8,16,32]){
       const room={game:next,members:[{bot:true,watchSpeed:speed,audienceUntil:30000,spectators:[{enabled:true,hash:'viewer'}]},{bot:true}]};
       markBotPlayback(room,previous,100);
       const middle=cut.type==='barbarian'?0:cut.type==='move'?3000:4000;
-      assert.equal(remainingBotDelay(room,100),(8000+middle)/speed);
+      assert.equal(remainingBotDelay(room,100),Math.ceil((8000+middle)/speed));
     }
   }
   const first=complete(a),onlyPrivate={round:1,type:'focus',city:b.id,seat:0};

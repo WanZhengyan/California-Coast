@@ -3,6 +3,7 @@ const mapOrders=new Set(['move','claim','contest','train','upgrade']);
 
 export const SPECTATOR_HIGHLIGHT_MS=4000;
 export const SPECTATOR_MAP_MS=3000;
+export const WATCH_SPEEDS=Object.freeze([1,2,4,8,16,32]);
 
 export function galleryActionKind(event) {
   if(!event?.tile)return null;
@@ -36,7 +37,7 @@ export function createSpectatorPlayback({show,settle,now=()=>performance.now(),l
     get length(){return pending.length+Number(!!current);},
     append(frames){pending.push(...frames);if(!current && pending.length)advance();},
     setSpeed(value){
-      const next=value===2 || value===4 ? value : 1;
+      const next=WATCH_SPEEDS.includes(value) ? value : 1;
       if(next===speed)return;
       if(current){left=Math.max(0,left-(now()-started)*speed);cancel(timer);}
       speed=next;

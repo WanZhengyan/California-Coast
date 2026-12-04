@@ -32,7 +32,7 @@ const work={round:5,seat:0,type:'complete',city:'c1',tile:'0,0',item:'workshop'}
 const academy={...work,city:'c2',tile:'6,0',item:'academy'};
 const state={units:[{id:'u1',tile:'2,0'}],cities:[],board:{}};
 
-for(const speed of [1,2,4]){
+for(const speed of [1,2,4,8,16,32]){
   test(`at ${speed}× moves, attacks and simultaneous city completions each finish in order`,()=>{
     const {playback,history,timers,tick}=clock();
     playback.setSpeed(speed);

@@ -2,6 +2,7 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
+- Phone spectators can follow and zoom the map while the roster, city picker and action history sit under **More**. In computer and external-agent matches, spectators on phone and desktop can set the shared playback speed up to 32×.
 - Nature preserves unlock in stages on every map. Public Works opens the Coast Live Oak Grove on any eligible land. Its follow-up civic, Irrigation Districts, opens the California Poppy Reserve on plains. In the early Industrial era, Topographic Mapping follows Land Surveying and opens the Ridge Lookout Trail on foothills or beside a charted mountain. Each can be completed once per campaign.
 - Ships can follow the wet edge of a coastal or lakeside hex while land units use the bank. Both can also enter navigable river channels. Water drawn along each bank shows ships which way the shoreline continues. A dry strip between two bodies of water still separates them.
 - Use **Skip turn** to leave empty production queues idle and rest units that are waiting for orders. In a team room, choose **Resume turn** to make more moves while an ally is still playing. The team collects its yields once all allies finish.

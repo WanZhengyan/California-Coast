@@ -12,7 +12,7 @@ import {describeBattle} from './battle-history.js';
 import {mapIdentification,mapFeatureText} from './map-identification.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {getLanguage,setLanguage,translate} from './i18n.js';
-import {canAdjustWatchSpeed} from './room-turn.js';
+import {availableWatchSpeeds,canAdjustWatchSpeed} from './room-turn.js';
 import {BUILDINGS,getMap,IMPROVEMENTS,UNIT_TYPES} from './rules.js';
 import {SCIENCE_PROJECT} from './victory-rules.js';
 import {WONDERS,CIVIL_WONDERS} from './wonders.js';
@@ -22,6 +22,7 @@ const words={
   speed:['Match speed','对局速度'],speedHelp:['Changes the live pace for everyone watching this room.','调整本对局的实时速度，所有观众同步生效。'],
   cameraHelp:['Zoom while following the action. Drag the map to explore. Select Follow the action to resume.','跟随行动时也可缩放。拖动地图可自由浏览，选择“跟随行动”即可恢复跟随。'],
   watching:['Spectator','观战席'],room:['Room','房间'],round:['Round','回合'],
+  tools:['More','更多'],toolsLabel:['Spectator tools','观战工具'],followShort:['Follow','跟随'],
   controls:['Room controls','房间设置'],follow:['Follow the action','跟随行动'],
   world:['Whole map','全图'],city:['Locate a city','定位城市'],players:['Civilizations','文明'],
   zoomIn:['Zoom in','放大'],zoomOut:['Zoom out','缩小'],activity:['Recent actions','近期行动'],
@@ -214,14 +215,20 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   const controls=button('watch-button','',openRoom);
   const fullscreen=createFullscreenControl('watch-fullscreen');
   fullscreen.element.classList.add('watch-button');
-  header.append(identity,turn,language,fullscreen.element,controls);
+  const compact=window.matchMedia('(max-width: 720px), (max-width: 1000px) and (max-height: 540px)');
+  const panel=make('section','watch-panel'), panelContext=make('p','watch-panel-context');
+  panel.id='watch-tools-panel';
+  const more=button('watch-button watch-more','',()=>setPanel(panel.hidden));
+  more.setAttribute('aria-controls',panel.id);
+  const closePanel=button('watch-button watch-panel-close','×',()=>setPanel(false,true));
   const roster=make('nav','watch-roster');
   const map=make('div','watch-map');
   const notice=make('aside','watch-notice'), noticeMeta=make('small'), noticeTitle=make('strong'), noticeDetail=make('span');
   notice.setAttribute('role','status');notice.setAttribute('aria-atomic','true');notice.hidden=true;
   notice.append(noticeMeta,noticeTitle,noticeDetail);
   const dock=make('div','watch-dock'), actions=make('div','watch-tools');
-  const follow=button('watch-button','',()=>{
+  const follow=button('watch-button watch-follow','',()=>{
+    setPanel(false);
     following=!following;
     if(following){selected=null;updateMap();focusAction();}
     paintControls();
@@ -233,32 +240,81 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   const tiltControl=createMapTiltControl('watch-tilt',angle=>atlas?.set3DTilt(angle),angle=>atlas?.set3DBearing(angle));
   tiltControl.trigger.classList.add('watch-button');
   map.append(tiltControl.compass);
-  const zoomOut=button('watch-button','−',()=>atlas.zoomBy(.8));
-  const zoomIn=button('watch-button','+',()=>atlas.zoomBy(1.25));
+  const zoomOut=button('watch-button','−',()=>{setPanel(false);atlas.zoomBy(.8);});
+  const zoomIn=button('watch-button','+',()=>{setPanel(false);atlas.zoomBy(1.25);});
   const magnification=make('span','watch-zoom');
-  const reset=button('watch-button','',()=>{selected=null;updateMap();atlas.reset();paintControls();});
+  const reset=button('watch-button','',()=>{setPanel(false,true);selected=null;updateMap();atlas.reset();paintControls();});
   const cities=make('select','watch-button watch-cities');
   cities.onchange=()=>{if(cities.value)inspect(cities.value,true);};
-  const speedGroup=make('div','watch-speed'), speedLabel=make('span','watch-speed-label');
-  speedGroup.setAttribute('role','group');
+  const speedGroup=make('label','watch-speed'), speedLabel=make('span','watch-speed-label');
   speedGroup.hidden=true;
-  const speeds=[1,2,4].map(value=>button('watch-button',value+'×',()=>setWatchSpeed(value)));
-  speedGroup.append(speedLabel,...speeds);
-  actions.append(follow,cities,zoomOut,magnification,zoomIn,tiltControl.element,reset,resolution,speedGroup);
+  const speedSelect=make('select','watch-button watch-speed-select');
+  speedSelect.onchange=()=>{
+    if(last?.busy || last?.roomStatus){speedSelect.value=String(last.room.watchSpeed);return;}
+    setWatchSpeed(Number(speedSelect.value));
+  };
+  speedGroup.append(speedLabel,speedSelect);
+  const panelHeader=make('div','watch-panel-header'), panelTools=make('div','watch-panel-tools');
+  panelHeader.append(panelContext,closePanel);
+  const inspectionLink=button('watch-inspection-link','',()=>{
+    setPanel(true);
+    attention.focus({preventScroll:true});
+    attention.scrollIntoView({block:'nearest'});
+  });
+  inspectionLink.setAttribute('aria-controls',panel.id);
+  inspectionLink.hidden=true;
   const attention=make('p','watch-inspection');
   const chronicle=make('details','watch-chronicle'), summary=make('summary'), activity=make('strong');
   summary.append(activity);
   chronicle.ontoggle=()=>{if(last)paintLog();};
   const events=make('ol');
   chronicle.append(summary,events);
-  dock.append(notice,actions,attention,chronicle);
-  root.append(header,roster,map,dock);
+  attention.tabIndex=-1;
+  function setPanel(open,restoreFocus=false){
+    const show=open && compact.matches;
+    if(!show)tiltControl.close();
+    panel.hidden=!show;
+    more.setAttribute('aria-expanded',String(show));
+    if(show && last){
+      paintPickers(spectatorStatus(last.state,last.room,lang()));
+      paintControls();paintLog();
+    }
+    if(restoreFocus && compact.matches)more.focus({preventScroll:true});
+  }
+  function layout(){
+    const small=compact.matches;
+    const wasInPanel=panel.contains(document.activeElement);
+    setPanel(false);
+    root.classList.toggle('watch-compact',small);
+    if(small){
+      header.append(identity,turn,fullscreen.element,more);
+      actions.append(follow,zoomOut,magnification,zoomIn,speedGroup);
+      panelTools.append(cities,reset,tiltControl.element,resolution,language,controls);
+      panel.append(panelHeader,roster,panelTools,attention,chronicle);
+      dock.append(notice,inspectionLink,actions);
+      root.append(header,panel,map,dock);
+    }else{
+      more.remove();
+      header.append(identity,turn,language,fullscreen.element,controls);
+      actions.append(follow,cities,zoomOut,magnification,zoomIn,tiltControl.element,reset,resolution,speedGroup);
+      dock.append(notice,actions,attention,chronicle);
+      root.append(header,roster,map,dock,panel);
+    }
+    if(wasInPanel)(small?more:controls).focus({preventScroll:true});
+    if(last){paintPickers(spectatorStatus(last.state,last.room,lang()));paintControls();paintTurn();paintLog();}
+  }
+  compact.addEventListener('change',layout);
+  map.addEventListener('pointerdown',()=>setPanel(false));
+  root.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && !panel.hidden){event.preventDefault();setPanel(false,true);}
+  });
   const lang=()=>getLanguage();
   let last=null, atlas=null, following=true, selected=null, featured=null, featureTile=null;
   let signature='',holdUntil=0,holdTimer,actionTile=null,controlsKey='',logKey='';
   let receivedAt=0,resumeOnSnapshot=false,liveSpeed=1;
   const playback=createSpectatorPlayback({show:showAction,settle:finishActions});
   const displayed=()=>playback.current?.state || last.state;
+  layout();
 
   function manualCamera(){
     if(following){following=false;paintControls();}
@@ -274,7 +330,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     try {stored=JSON.parse(sessionStorage.getItem(storageKey(last.room.code)));} catch { /* First visit. */ }
     following=stored?.following!==false;
     selected=!following && getMap(last.state).byId[stored?.selected] ? stored.selected : null;
-    atlas.restoreCamera(Number.isFinite(stored?.zoom) && stored.zoom>0 ? stored : {zoom:.85});
+    atlas.restoreCamera(Number.isFinite(stored?.zoom) && stored.zoom>0 ? stored : {zoom:compact.matches?1.25:.85});
     tiltControl.sync(atlas.get3DTilt());
     tiltControl.syncBearing(atlas.get3DBearing());
   }
@@ -283,6 +339,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   }
   function inspect(tile,focus){
     if(!tile)return;
+    if(!panel.hidden)setPanel(false,true);
     manualCamera();selected=tile;
     if(focus)atlas.focus(tile);
     updateMap();
@@ -343,6 +400,10 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     const city=state.cities.find(c=>c.tile===selected);
     const inspection=spectatorInspection(state,selected,locale);
     write(attention,inspection);attention.hidden=!inspection;
+    write(follow,copy(compact.matches?'followShort':'follow',locale));
+    inspectionLink.hidden=!(compact.matches && inspection);
+    root.classList.toggle('watch-inspecting',!inspectionLink.hidden);
+    if(!inspectionLink.hidden)write(inspectionLink,copy('tile',locale)+' · '+translate(city?.name || getMap(state).byId[selected]?.name,locale));
     cities.value=city?.tile || '';
     for(const node of roster.children)node.setAttribute('aria-pressed',String(
       !following && Boolean(selected) && spectatorFocusTile(state,Number(node.dataset.seat))===selected));
@@ -355,11 +416,13 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     write(land,locale==='zh-CN'?'加州':'California ');
     write(coast,translate('Coast',locale));
     write(context,copy('watching',locale)+' · '+translate(getMap(state).shortName,locale)+' · '+copy('room',locale)+' '+room.code);
-    write(title,status.heading);
+    write(panelContext,context.textContent);
+    write(title,status.heading);title.title=status.heading;
     const phase=roomStatus ? copy('online',locale) : !featureTile && state.phase!=='finished' && performance.now()<holdUntil ? copy('handoff',locale) : '';
     write(turn,[locale==='zh-CN'?'第 '+active.round+' 回合':'Round '+active.round,phase].filter(Boolean).join(' · '));
   }
   function paintPickers(status) {
+    if(compact.matches && panel.hidden)return;
     const {state}=last,locale=lang();
     const key=JSON.stringify([locale,status.players,status.active,state.cities.map(c=>[c.id,c.name,c.tile,c.seat])]);
     if(key===controlsKey)return;
@@ -390,8 +453,9 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     cities.disabled=cities.options.length===1;
   }
   function paintLog(){
+    if(!chronicle.open || (compact.matches && panel.hidden))return;
     const {state}=last,locale=lang();
-    const recent=chronicle.open ? [...state.log].reverse() : state.log.slice(-24).reverse();
+    const recent=[...state.log].reverse();
     const combat=state.battles?.at(-1);
     const key=JSON.stringify([locale,recent,combat?.id]);
     if(key===logKey)return;
@@ -418,7 +482,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     if(!atlas)atlas=createAtlas(map,{spectatorPlayback:true,tilt:preferredMapTilt(),bearing:preferredMapBearing(),onTilt:tiltControl.sync,onBearing:tiltControl.syncBearing,onSelect:tile=>inspect(tile,false),onNavigate:manualCamera,
       centerZoom:()=>following,onZoom:percent=>write(magnification,percent+'%')});
     const {state,room}=next,locale=lang(),status=spectatorStatus(state,room,locale);
-    if(state.phase!=='finished')liveSpeed=room.watchSpeed===2 || room.watchSpeed===4 ? room.watchSpeed : 1;
+    if(state.phase!=='finished')liveSpeed=canAdjustWatchSpeed(room) ? room.watchSpeed : 1;
     const speed=liveSpeed;
     atlas.setSpectatorSpeed(speed);playback.setSpeed(speed);
     if(newSnapshot){
@@ -443,7 +507,12 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     signature=locale;
     write(language,locale==='zh-CN'?'EN':'中文');
     language.setAttribute('aria-label',locale==='zh-CN'?'English':'简体中文');
-    write(controls,copy('controls',locale));write(follow,copy('follow',locale));write(reset,copy('world',locale));
+    write(controls,copy('controls',locale));write(more,copy('tools',locale));
+    more.setAttribute('aria-label',copy('toolsLabel',locale));
+    panel.setAttribute('aria-label',copy('toolsLabel',locale));
+    closePanel.setAttribute('aria-label',locale==='zh-CN'?'关闭观战工具':'Close spectator tools');
+    follow.setAttribute('aria-label',copy('follow',locale));
+    write(reset,copy('world',locale));
     write(resolution,locale==='zh-CN'?'标准分辨率（1×）':'Standard resolution (1×)');
     resolution.title=locale==='zh-CN'?'在高像素密度屏幕上降低地图绘制开销。':'Reduce map drawing work on high-density screens.';
     follow.title=copy('cameraHelp',locale);
@@ -451,25 +520,30 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     if(!speedGroup.hidden){
       write(speedLabel,copy('speed',locale));
       speedGroup.title=copy('speedHelp',locale);
-      speedGroup.setAttribute('aria-label',copy('speed',locale));
-      speedGroup.setAttribute('aria-description',speedGroup.title);
-      speedGroup.setAttribute('aria-busy',String(!!next.busy));
-      for(const control of speeds){
-        control.setAttribute('aria-pressed',String(control.textContent===room.watchSpeed+'×'));
-        // Native disabled moves keyboard focus out of the group during the request.
-        control.setAttribute('aria-disabled',String(!!next.busy || !!next.roomStatus));
+      speedSelect.setAttribute('aria-label',copy('speed',locale));
+      speedSelect.setAttribute('aria-description',speedGroup.title);
+      const choices=availableWatchSpeeds(room),key=choices.join(',');
+      if(speedSelect.dataset.choices!==key){
+        speedSelect.replaceChildren(...choices.map(value=>{
+          const option=make('option','',value+'×');
+          option.value=String(value);
+          return option;
+        }));
+        speedSelect.dataset.choices=key;
       }
+      if(!next.busy && speedSelect.value!==String(room.watchSpeed))speedSelect.value=String(room.watchSpeed);
+      speedSelect.setAttribute('aria-disabled',String(!!next.busy || !!next.roomStatus));
     }
     write(activity,copy('activity',locale));
     zoomOut.setAttribute('aria-label',copy('zoomOut',locale));zoomIn.setAttribute('aria-label',copy('zoomIn',locale));
     cities.setAttribute('aria-label',copy('city',locale));roster.setAttribute('aria-label',copy('players',locale));
     attention.setAttribute('aria-label',copy('tile',locale));
     paintTurn();paintPickers(status);paintControls();paintLog();paintNotice();
-    if(fresh)controls.focus({preventScroll:true});
+    if(fresh)(compact.matches?more:controls).focus({preventScroll:true});
   }
   function leave(){
     if(!last)return;
-    rememberCamera();tiltControl.close();fullscreen.leave();
+    rememberCamera();setPanel(false);fullscreen.leave();
     root.hidden=true;document.body.classList.remove('watching-game');atlas?.destroy();atlas=null;
     clearTimeout(holdTimer);playback.clear();last=null;selected=null;following=true;featured=null;featureTile=null;notice.hidden=true;
     actionTile=null;controlsKey='';logKey='';signature='';chronicle.open=false;receivedAt=0;resumeOnSnapshot=false;liveSpeed=1;
