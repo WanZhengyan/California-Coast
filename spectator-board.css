@@ -71,3 +71,17 @@
   .watch-kicker {font-size:.72rem}
   .watch-chronicle,.watch-inspection {margin-top:.15rem}
 }
+
+.watch-header {padding-top:max(.55rem,env(safe-area-inset-top))}
+.watch-header .game-display-toggle {align-self:center;min-height:2rem;padding:0}
+.game-map-expanded .watch-header {padding-block:max(.2rem,env(safe-area-inset-top)) .2rem}
+.game-map-expanded .watch-kicker {display:none}
+.game-map-expanded .watch-roster {padding-block:.1rem}
+.game-map-expanded .watch-dock {padding-top:.18rem}
+@media(max-width:640px) {
+  .game-map-expanded .watch-header {flex-wrap:nowrap;gap:.25rem}
+  .game-map-expanded .watch-heading {flex:1 1 0}
+  .game-map-expanded .watch-heading h1 {font-size:.88rem}
+  .game-map-expanded .watch-header .watch-round {font-size:.75rem}
+  .game-map-expanded .watch-header .watch-button {padding-inline:.35rem;font-size:.83rem}
+}
