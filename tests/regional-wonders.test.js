@@ -26,8 +26,8 @@ function unlock(state,item){
 function buyTheatre(state){
   const city=state.cities[0];
   unlock(state,'theatreSquare');
-  state.players[0].capital=200;
   const offer=option(state,city,'theatreSquare');
+  state.players[0].capital+=offer.gold;
   return applyAction(state,0,{type:'buyProduction',city:city.id,item:'theatreSquare',site:city.tile,
     expected:city.productionRevision || 0,gold:offer.gold});
 }

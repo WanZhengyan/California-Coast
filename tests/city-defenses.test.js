@@ -13,7 +13,7 @@ function buy(state,item,site){
 }
 
 test('construction and direct purchases always place city fortifications in the center',()=>{
-  let s=fresh();const city=s.cities[0],edge=getMap(s).neighbors(city.tile)[0];s.players[0].capital=500;
+  let s=fresh();const city=s.cities[0],edge=getMap(s).neighbors(city.tile)[0];s.players[0].capital=650;
   assert.equal(getProjectSites(s,city.id,'walls').length,0);
   s.players[0].technologies=['tactics'];
   assert.deepEqual(getProjectSites(s,city.id,'walls').map(t=>t.id),[city.tile]);
@@ -100,14 +100,14 @@ test('the producing city offers only its era and gives full credit for completed
   state.players[0].technologies.push('metallurgy');
   const [industrial]=offered(state);
   assert.equal(industrial.item,'industrialWalls');assert.equal(industrial.required,32);
-  assert.equal(industrial.saved,8);assert.equal(industrial.gold,(32-8)*6);
+  assert.equal(industrial.saved,8);assert.equal(industrial.gold,(32-8)*8);
   state=applyAction(state,0,{type:'switchProduction',city:city.id,item:'industrialWalls',expected:1});
   assert.equal(state.cities[0].queue.progress,8);assert.equal(state.cities[0].parkedProduction.walls,undefined);
   state=buy(state,'industrialWalls');
   assert.equal(state.cities[0].maxHp,170);assert.deepEqual(offered(state),[]);
   state.players[0].technologies.push('distributedInfrastructure');
   const [future]=offered(state);
-  assert.equal(future.item,'futureWalls');assert.equal(future.required,88-32);assert.equal(future.gold,560);
+  assert.equal(future.item,'futureWalls');assert.equal(future.required,88-32);assert.equal(future.gold,(88-32)*22);
   state.cities[0].hp=31;
   state=buy(state,'futureWalls');
   assert.equal(state.cities[0].maxHp,220);assert.equal(state.cities[0].hp,31);
@@ -124,7 +124,7 @@ test('switching via another project retains older wall investment and the curren
   state=migrateGame(JSON.parse(JSON.stringify(state)));
   state.players[0].technologies.push('motorization');
   const modern=getProductionOptions(state,city.id,{replace:true}).find(o=>o.item==='modernWalls');
-  assert.equal(modern.saved,9);assert.equal(modern.baseRequired,52);assert.equal(modern.gold,344);
+  assert.equal(modern.saved,9);assert.equal(modern.baseRequired,52);assert.equal(modern.gold,(52-9)*14);
   assert.ok(!getProductionOptions(state,city.id,{replace:true}).some(o=>o.item==='walls'));
   state=buy(state,'modernWalls');assert.equal(state.cities[0].maxHp,185);
   assert.deepEqual(state.cities[0].buildings,['modernWalls']);

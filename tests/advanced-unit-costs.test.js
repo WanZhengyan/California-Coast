@@ -21,14 +21,15 @@ function coastalOpening(technology) {
 
 test('advanced formations require their full training investment and buy out at the advertised era price',()=>{
   for(const [item,technology,required,gold,upkeep] of [
-    ['artillery','steam',28,168,4],['destroyer','radar',40,320,6],['armor','motorization',44,352,6]
+    ['artillery','steam',28,224,4],['destroyer','radar',40,560,6],['armor','motorization',44,616,6]
   ]) {
     const {state,city}=coastalOpening(technology);
+    state.players[1].capital=gold;
     const order=(game,type,extra={})=>applyAction(game,1,{type,city:city.id,item,...extra});
     const offer=getProductionOptions(state,city.id).find(o=>o.item===item);
     assert.deepEqual([offer.required,offer.gold,offer.upkeep,offer.buyEnabled],[required,gold,upkeep,true]);
     const bought=order(state,'buyProduction',{expected:0,gold});
-    assert.equal(bought.players[1].capital,500-gold);
+    assert.equal(bought.players[1].capital,0);
     assert.equal(bought.units.filter(u=>u.seat===1 && u.type===item).length,1);
 
     let training=order(state,'produce');
@@ -49,19 +50,20 @@ test('active pre-balance orders keep their contracted price and parked productio
   city.queue={item:'armor',required:21,progress:10};
   const offer=game=>getProductionOptions(game,city.id,{replace:true}).find(o=>o.item==='armor');
   const buy=(game,expected,gold)=>applyAction(game,1,{type:'buyProduction',city:city.id,item:'armor',expected,gold});
-  assert.equal(offer(state).gold,88);
-  assert.equal(buy(state,0,88).players[1].capital,412);
+  assert.equal(offer(state).gold,154);
+  assert.throws(()=>buy(state,0,88),/purchase price changed/);
+  assert.equal(buy(state,0,154).players[1].capital,346);
 
   const switched=applyAction(state,1,{type:'switchProduction',city:city.id,item:'melee',expected:0});
   const saved=JSON.parse(JSON.stringify(switched));
-  assert.deepEqual([offer(saved).required,offer(saved).saved,offer(saved).gold],[44,10,272]);
-  assert.throws(()=>buy(saved,0,272),/Production changed/);
-  assert.throws(()=>buy(saved,1,88),/purchase price changed/);
+  assert.deepEqual([offer(saved).required,offer(saved).saved,offer(saved).gold],[44,10,476]);
+  assert.throws(()=>buy(saved,0,476),/Production changed/);
+  assert.throws(()=>buy(saved,1,154),/purchase price changed/);
   assert.equal(saved.players[1].capital,500);
-  assert.equal(buy(saved,1,272).players[1].capital,228);
+  assert.equal(buy(saved,1,476).players[1].capital,24);
   const resumed=applyAction(saved,1,{type:'switchProduction',city:city.id,item:'armor',expected:1});
   const queue=resumed.cities.find(c=>c.id===city.id).queue;
-  assert.deepEqual([queue.required,queue.progress,offer(resumed).gold],[44,10,272]);
+  assert.deepEqual([queue.required,queue.progress,offer(resumed).gold],[44,10,476]);
 });
 
 test('a rifle company gets credit toward armor and must pay the refit quote before it takes the field',()=>{

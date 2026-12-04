@@ -83,6 +83,11 @@ test('wonder income goes offline, its world reservation survives, and a stale or
   assert.deepEqual(getRepairOptions(galleryGame(state,[1]),city),[]);
   assert.deepEqual(getRepairOptions(campaignView(state,0),city),[]);
   assert.deepEqual(offer(campaignView(state,1),city,tile),offer(state,city,tile));
+  for (const [technology,rate] of [[null,4],['steam',6],['radio',8],['distributedInfrastructure',10]]) {
+    state.players[1].technologies=technology ? [technology] : [];
+    const quote=offer(state,city,tile);
+    assert.equal(quote.gold,Math.ceil((quote.required-quote.progress)*rate));
+  }
   const row=offer(state,city,tile),gold=state.players[1].capital;
   assert.throws(()=>applyAction(state,1,repairOrder(state,city,tile,'buyRepair',{gold:row.gold-1})),/price changed/);
   const order=repairOrder(state,city,tile,'buyRepair');

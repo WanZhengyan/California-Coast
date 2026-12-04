@@ -112,7 +112,7 @@ test('a charter deposit refunds the amount paid even after the city count rises,
 test('each era raises the gold cost per outstanding point for civilians and buildings, including Future',()=>{
   const s=foundCity(opening()),city=s.cities[0];
   city.queue={item:'workshop',baseRequired:13,required:15,progress:5};
-  for (const [known,era,rate] of [[[],'frontier',4],[['steam'],'industrial',6],[['radio'],'modern',8],[['distributedInfrastructure'],'future',10]]) {
+  for (const [known,era,rate] of [[[],'frontier',4],[['steam'],'industrial',8],[['radio'],'modern',14],[['distributedInfrastructure'],'future',22]]) {
     s.players[0].technologies=['industry',...known];
     const shop=offer(s,city,'workshop'),builder=offer(s,city,'builder');
     assert.equal(shop.purchaseEra,era);

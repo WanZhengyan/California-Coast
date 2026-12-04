@@ -2,8 +2,11 @@ import {landCityId} from './city-territory.js';
 import {sameTeam} from './teams.js';
 import {seatMayOrder} from './team-turns.js';
 import {warOffer} from './war-support.js';
-import {advanceProduction,goldPerProduction,verifyProduction} from './works.js';
+import {advanceProduction,verifyProduction} from './works.js';
 import {indexSiteDamage} from './operating-buildings.js';
+
+// Restoring a pillaged asset uses a lower tariff than commissioning a new one.
+const repairGoldPerProduction = Object.freeze({frontier:4, industrial:6, modern:8, future:10});
 
 function installation(state,tile,buildings,improvements){
   const cell=state.board[tile];
@@ -65,7 +68,7 @@ export function repairOptions(state,city,{buildings,improvements,requiredFor,era
     const required=queued ? city.queue.required : Math.max(4,Math.ceil(.4*site.items.reduce((n,item)=>n+requiredFor(item),0)));
     const progress=queued ? city.queue.progress : (cell.repairWork || 0);
     const remaining=Math.max(0,required-progress);
-    const gold=Math.ceil(remaining*goldPerProduction[era]);
+    const gold=Math.ceil(remaining*repairGoldPerProduction[era]);
     const blocked=occupiedRepairSite(state,tile,city.seat);
     let common='';
     if(state.phase!=='playing' || !seatMayOrder(state,city.seat))common='Wait for your turn.';

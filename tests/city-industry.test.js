@@ -59,10 +59,10 @@ test('research in progress or an advanced era alone does not unlock a different 
 
 const buildings={
   shop:{tech:'civics',cost:12,gold:48,capital:3},
-  academy:{tech:'cartography',cost:22,gold:132,science:2},
-  grainMill:{tech:'agriculturalScience',cost:21,gold:126,food:2,production:1},
-  foundry:{tech:'metallurgy',cost:27,gold:162,production:4},
-  printingHouse:{tech:'electricity',cost:26,gold:156,culture:3}
+  academy:{tech:'cartography',cost:22,gold:176,science:2},
+  grainMill:{tech:'agriculturalScience',cost:21,gold:168,food:2,production:1},
+  foundry:{tech:'metallurgy',cost:27,gold:216,production:4},
+  printingHouse:{tech:'electricity',cost:26,gold:208,culture:3}
 };
 for (const [item,expected] of Object.entries(buildings)) {
   test(item+' becomes available on its branch and pays its quoted yield once per city',()=>{
@@ -113,7 +113,7 @@ test('a newly built academy pays on the harvest following completion and retains
   state=migrateGame(JSON.parse(JSON.stringify(state)));
   const paused=offers(state).find(o=>o.item==='academy');
   assert.equal(paused.saved,progress);
-  assert.equal(paused.gold,(BUILDINGS.academy.required-progress)*6);
+  assert.equal(paused.gold,(BUILDINGS.academy.required-progress)*8);
   state=switchTo(state,'academy');
   assert.equal(state.cities[0].queue.progress,progress);
   while (!state.cities[0].buildings.includes('academy')) {

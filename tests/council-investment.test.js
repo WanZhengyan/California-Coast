@@ -103,8 +103,9 @@ test('ordinary buildings enter the matching council investment list when their t
     assert.ok(quote);
     assert.equal(quote[resource],bonus);
     assert.equal(quote.fee,0);
-    const bought=applyAction({...scenario,players:scenario.players.map(p=>({...p,capital:200}))},0,
-      {type:'buyProduction',city:quote.city,item,site:quote.site,expected:0,gold:getProductionOptions(scenario,quote.city).find(o=>o.item===item).gold});
+    const gold=getProductionOptions(scenario,quote.city).find(o=>o.item===item).gold;
+    scenario.players[0].capital=gold;
+    const bought=applyAction(scenario,0,{type:'buyProduction',city:quote.city,item,site:quote.site,expected:0,gold});
     assert.equal(getStats(bought,0)[resource+'Income']-getStats(scenario,0)[resource+'Income'],quote[resource]);
     assert.ok(!councilInvestments(campaignView(bought,0),0).some(q=>q.item===item));
   }

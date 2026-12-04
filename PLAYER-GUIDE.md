@@ -39,15 +39,15 @@ After a city falls, choose whether to keep or raze it. On the first occupation, 
 
 [See the occupied-city decision for San Mateo, where keeping the city retains 5 of its 11 residents.](./docs/art/occupied-city.webp)
 
-Each city after the first adds 10% of the single-city production cost to buildings, campuses and wonders. Three cities pay 120% of the base cost, rounded up once. A 13-production Workshop therefore costs 16 production in a three-city civilization. Units retain their listed training costs. Frontier, Industrial, Modern and Future purchases cost 4, 6, 8 and 10 gold per remaining production point. The three-city Workshop with 6 production invested costs 40 gold to finish in Frontier. Wonder deposits also reflect city count, and construction must finish through city production.
+Each city after the first adds 10% of the single-city production cost to buildings, campuses and wonders. Three cities pay 120% of the base cost, rounded up once. A 13-production Workshop therefore costs 16 production in a three-city civilization. Units retain their listed training costs. Gold buys only the work left on a unit, building or wall upgrade. The rate follows your civilization’s current era, even for an older design. With 6 production invested, that Workshop has 10 points left. Finishing it immediately costs 40 gold in Frontier, 80 in Industrial, 140 in Modern or 220 in Future. Wonder deposits also reflect city count, and construction must finish through city production.
 
 A city starting from zero invested production pays the following prices for advanced units. Each gold quote uses the earliest era in which the unit can be trained.
 
 | Unit | Production | Gold to buy |
 | --- | ---: | ---: |
-| Field Artillery | 28 | 168 |
-| Escort Destroyer | 40 | 320 |
-| Armored Column | 44 | 352 |
+| Field Artillery | 28 | 224 |
+| Escort Destroyer | 40 | 560 |
+| Armored Column | 44 | 616 |
 
 ## Read your economic account
 
@@ -95,7 +95,7 @@ A finished site stands on the terrain of its hex. Look for rows of trees in an o
 
 Select a resource hex before committing a Builder charge. The tile inspector names the matching improvement, its benefit and the good the site can supply to its city. Citizen work and goods deliveries are listed separately. For example, one campaign showed that an orchard would add 3 food and one stored Citrus each harvest. The same tile offered 1 production and 2 science if a citizen took the job. A damaged orchard stops contributing its improvement and goods until it is repaired.
 
-During a war, move an armed unit onto a rival's developed parcel and choose **Pillage site**. The unit spends its remaining movement and receives the quoted gold once. The asset stays on the tile, with its yields and services suspended. A pillaged harbor loses its launch services and a pillaged wonder remains reserved. Clear hostile units to unlock repairs. The owning city can invest production over time or buy back the remaining work immediately at the current era's gold rate.
+During a war, move an armed unit onto a rival's developed parcel and choose **Pillage site**. The unit spends its remaining movement and receives the quoted gold once. The asset stays on the tile, with its yields and services suspended. A pillaged harbor loses its launch services and a pillaged wonder remains reserved. Clear hostile units to unlock repairs. The owning city can put production toward repairs or pay for the remaining work immediately. Site repairs have their own rate per remaining production point. The city pays 4 gold in Frontier, 6 in Industrial, 8 in Modern and 10 in Future.
 
 [See a real printing house repair in San Mateo. It takes 19 production in one turn or 190 gold immediately.](./docs/art/site-repair.webp)
 

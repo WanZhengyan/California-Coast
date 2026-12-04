@@ -57,14 +57,14 @@ test('armed land and naval recruits earn an exact quarter bonus; cash, civilians
   for(const item of ['melee','cutter','builder','workboat','signals','granary']){
     const q=offer(game,item), expected=UNIT_TYPES[item]?.strength>0 ? 1.25 : 1;
     assert.equal(q.productionRate,base*expected,item);
-    assert.equal(q.gold,q.required*8,item);
+    assert.equal(q.gold,q.required*14,item);
     if (q.deployment) assert.equal(q.deployment.source,UNIT_TYPES[item].domain==='sea'?'harbor':expected>1?'barracks':'city');
   }
   const initial=offer(game,'melee'),queued=order(game,'melee'),after=harvest(queued);
   assert.equal(city(after).queue.progress,base*1.25);
   assert.ok(!Number.isInteger(city(after).queue.progress));
   const quote=offer(after,'melee');
-  assert.equal(quote.gold,Math.ceil((initial.required-base*1.25)*8));
+  assert.equal(quote.gold,Math.ceil((initial.required-base*1.25)*14));
   assert.equal(quote.turns,cityReports(after,1)[0].turns);
   const parked=order(after,'builder');
   const resumed=order(JSON.parse(JSON.stringify(parked)),'melee');

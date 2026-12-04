@@ -31,7 +31,7 @@ export function resumeWork(city,item) {
   return progress;
 }
 
-export const goldPerProduction = Object.freeze({frontier:4, industrial:6, modern:8, future:10});
+export const goldPerProduction = Object.freeze({frontier:4, industrial:8, modern:14, future:22});
 
 export function constructionQuote(definition,cityCount,building,baseRequired=definition.required) {
   const extra=building ? Math.max(0,cityCount-1) : 0;

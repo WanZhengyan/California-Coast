@@ -873,7 +873,7 @@ function productionOptions(){
         race:race+(o.upgradeFrom?'<small><span>Upgrade from</span> · <span>'+esc(items[o.upgradeFrom])+'</span></small>':'')+trainingSummary(o)+(o.empireSurcharge ? '<small><span>Additional city costs</span> · +'+o.empireSurcharge+'%</small>' : ''),timing,upkeep:o.upkeep,controls:orderButtons(o,mayOrder(),growth),lock});
     }).join('')+'</div>'});
   el("production-options").innerHTML=repairChoices(c,cityRepairs(view.state,c),getLanguage(),mayOrder())+(c.queue?cityQueue(c)+'<p class="work-rules">Changing projects saves invested production in this city. Pausing a world wonder or university returns its deposit and releases its site.</p>':'')+
-    '<p class="work-rules"><span>Buy the remaining work at your current era’s rate.</span> '+purchaseRateMarkup(getEra(view.state,c.seat).id)+'</p>'+html.join('');
+    '<p class="work-rules"><span>Units and buildings use your current era’s rate for the production still needed.</span> '+purchaseRateMarkup(getEra(view.state,c.seat).id)+'</p>'+html.join('');
 }
 function openProduction(city=cityAt(selectedTile)){
   if(!city || city.seat!==view.seat)return;
