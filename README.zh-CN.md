@@ -4,7 +4,7 @@
 
 **[开始游戏](https://wanzhengyan.github.io/California-Coast/)** · [新手教程](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [English](./README.md)
 
-[![旧金山半岛上分布着火炮和工坊。金门大桥的红色桥塔立在海峡中，一侧是港口起重机，另一侧是林木覆盖的马林山丘。](./docs/art/coast-in-3d-zh.webp)](./docs/art/coast-in-3d-zh.webp)
+[![金门大桥横跨索萨利托与普雷西迪奥之间的水道。海湾两岸的浅水带旁可见港口起重机、工坊和火炮。](./docs/art/coast-in-3d-zh.webp)](./docs/art/coast-in-3d-zh.webp)
 
 让巡逻舰沿浅水航行，陆军也能沿同一片河岸推进。组队时，只要队友还在行动，你就能重新打开自己的回合，和队友一起安排登陆。[查看本次玩法更新](https://wanzhengyan.github.io/California-Coast/#whats-new)
 

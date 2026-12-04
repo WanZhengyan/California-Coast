@@ -4,7 +4,7 @@ A turn-based 4X browser game set along the California coast, from San Francisco 
 
 **[Play in your browser](https://wanzhengyan.github.io/California-Coast/)** · [Tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [简体中文](./README.zh-CN.md)
 
-[![Artillery and workshops cover the San Francisco peninsula. The red towers of the Golden Gate Bridge rise between waterfront cranes and wooded Marin hills.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
+[![The Golden Gate Bridge spans the channel between Sausalito and the Presidio. Harbor cranes, workshops and artillery line the shallow edges of the bay.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
 
 Follow the shallows with a cutter while your army moves along the same bank. In a team game, you can reopen your turn to coordinate a landing while an ally is still giving orders. [See what’s new on the coast](https://wanzhengyan.github.io/California-Coast/#whats-new)
 

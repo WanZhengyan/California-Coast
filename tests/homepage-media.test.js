@@ -113,7 +113,7 @@ test('showcase media, including social previews and both languages, use release-
 });
 
 test('changing a homepage screenshot, film, stylesheet or script changes its browser cache key', () => {
-  const urls = [...homepage.matchAll(/\b(?:href|src)="(\.\/(?:[\w-]+\.(?:css|js)|(?:art|film)\/[\w-]+\.(?:webp|mp4))[^"]*)"/g)].map(match => match[1]);
+  const urls = [...homepage.matchAll(/\b(?:href|src|poster)="(\.\/(?:[\w-]+\.(?:css|js)|(?:art|film)\/[\w-]+\.(?:webp|mp4))[^"]*)"/g)].map(match => match[1]);
   assert.ok(urls.some(url => url.startsWith('./art/coast-in-3d-zh.webp')));
   assert.ok(urls.some(url => url.startsWith('./art/turn-orders-zh.webp')));
   assert.ok(urls.some(url => url.startsWith('./film/research-walkthrough.mp4')));
@@ -121,6 +121,30 @@ test('changing a homepage screenshot, film, stylesheet or script changes its bro
     const target = new URL(url, site);
     const hash = createHash('sha256').update(readFileSync(target)).digest('hex').slice(0, 12);
     assert.equal(target.search, '?asset=' + hash, url);
+  }
+});
+
+test('release recordings have matching localized stills and playable MP4s before a viewer presses play', () => {
+  const release = homepage.match(/<section id="whats-new"[^>]*>([\s\S]*?)<\/section>/)[1];
+  const videos = [...release.matchAll(/<video\b[^>]*>/g)].map(match => match[0]);
+  assert.equal(videos.length, 2);
+  for (const tag of videos) {
+    assert.match(tag, / controls[ >]/);
+    assert.doesNotMatch(tag, / autoplay/);
+    assert.equal(attribute(tag, 'preload'), 'none');
+    const posters = [attribute(tag, 'poster'), attribute(tag, 'data-zh-poster')];
+    checkLocalizedCaptures(posters);
+    for (const [language, file] of [attribute(tag, 'src'), attribute(tag, 'data-zh-src')].entries()) {
+      const film = new URL(file, site);
+      assert.equal(film.pathname.split('/').at(-1).replace('.mp4', '.webp'),
+        new URL(posters[language], site).pathname.split('/').at(-1));
+      assert.equal(readFileSync(film).toString('ascii', 4, 8), 'ftyp');
+    }
+  }
+  for (const [, tag] of release.matchAll(/(<img\b[^>]*>)/g)) {
+    const captures = checkLocalizedCaptures([attribute(tag, 'src'), attribute(tag, 'data-zh-src')]);
+    for (const capture of captures) assert.deepEqual(imageSize(capture),
+      ['width', 'height'].map(name => Number(attribute(tag, name))));
   }
 });
 

@@ -24,7 +24,7 @@ if (mode==='--refresh-room-assets') {
   const original=readFileSync(home,'utf8');
   // Pages and the room host serve the same shell with different API origins.
   const key=digest(after.replace(/(<meta name="california-coast-api-origin" content=")[^"]*/, '$1'));
-  const updated=original.replace(/(\b(?:href|src)=")(\.\/(?:[\w-]+\.(?:css|js)|(?:art|film)\/[\w-]+\.(?:webp|mp4)))(?:\?asset=[\da-f]+)?"/g,
+  const updated=original.replace(/(\b(?:href|src|poster)=")(\.\/(?:[\w-]+\.(?:css|js)|(?:art|film)\/[\w-]+\.(?:webp|mp4)))(?:\?asset=[\da-f]+)?"/g,
     (_,attribute,file)=>attribute+file+'?asset='+digest(readFileSync(new URL(file,home)))+'"')
     .replace(/href="(\.\/game\.html\?setup=[^"]+)"/g,(_,url)=>
     'href="'+url.replace(/&amp;ui=[\da-f]+/g,'')+'&amp;ui='+key+'"');

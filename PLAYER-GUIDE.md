@@ -16,7 +16,9 @@ Three decisions will get you through the opening.
 2. **Do you need the next hex now?** Open **Influence** to see the next parcel and how long your city needs to claim it naturally. In the Frontier era an immediate charter within two hexes starts at 12 influence. A direct claim on another eligible neutral tile starts at 6 influence plus 4 gold. Natural growth is free. The price rises for farther parcels and repeated purchases from the same city. The panel quotes only unclaimed land. A rival or ally keeps every hex it already controls. Expansion stops five hexes from the city center. To reach land farther away, found another city.
 3. **Who still needs orders?** Check the button at the lower right. Its number counts all remaining decisions, including technology, civics and city production. When it reads **Unit needs orders**, click it to select the unit on the map. Move it, or choose **Skip this turn** to leave it in place. Skipping preserves its remaining movement. Choose **Sleep** to keep the unit in place across turns. Select it on the map or in the roster and choose **Wake unit** to resume reminders. A new field order also wakes it. Once you’ve handled every decision in a solo game, the button reads **End turn**. To finish with decisions outstanding, select the separate **Skip turn** button. Idle cities wait, current projects keep building, and units with movement left hold position. Wounded units rest for this turn where recovery is available. A captured city still needs a keep-or-raze decision.
 
-[![Close-up of the Unit needs orders button and its count of remaining decisions. Open the full campaign map.](./docs/art/turn-orders-detail.webp)](./docs/art/turn-orders.webp)
+[![Close-up of Unit needs orders and Skip turn. Open the full campaign map.](./docs/art/turn-orders-detail.webp)](./docs/art/turn-orders.webp)
+
+[See the city’s training queue before Skip turn](./docs/art/skip-turn.webp) · [Watch the queue advance after Skip turn (MP4)](https://wanzhengyan.github.io/California-Coast/film/skip-turn.mp4)
 
 The left production drawer names the city and centers it on the exposed map. Pick a highlighted parcel for buildings such as the Academy. Walls always use the city center. Each city sees the parcels it owns, including holdings beyond the normal sight radius of the center. A rival entering one of those parcels is visible even if there is no friendly unit nearby. Near the edge, your units can also see coast and terrain beyond the last playable hex. The chart remembers that landscape after they move away. Orders still end at the playable boundary.
 
@@ -65,6 +67,8 @@ A **Scout** keeps its exploration role throughout the campaign. Train **Light Ca
 
 To cross open sea, research **Coastal Navigation**, then **Celestial Navigation**. Select a soldier, scout, settler or builder on shore and move onto an adjacent sea hex. The unit embarks there and spends the rest of its movement. On later turns it can sail up to two sea hexes. Move onto adjacent land to disembark and end movement for that turn. Transports can come under fire and cannot attack. A cutter makes a useful escort, especially since Celestial Navigation also gives ships and fishing crews three hexes of sight. Marked ferries work even before research. Both ships and land units can enter river channels and the shallow blue strip on a sea or lake shore from the start. A ship must follow connected water, so a narrow strip of dry land can separate two fleets.
 
+[See the shallows off San Clemente Island](./docs/art/shared-shores.webp) · [Watch the cutter reach the shore (MP4)](https://wanzhengyan.github.io/California-Coast/film/shared-shores.mp4)
+
 Before attacking a contacted rival, open **Diplomacy**. Mobilizing with influence starts the war at even support. Striking first without mobilizing starts your side at −1. Each negative point reduces the damage your side deals to that opponent by 5%, up to 15%. Allies share support against that opponent. You can fund another rally every two rounds. The same influence also pays for land, so check your city’s next border quote before you commit.
 
 Influence prices depend on your era. Land prices below apply to the city’s first purchase within two hexes. Distance and prior purchases in the same city raise the price. An intelligence delegation reports for three rounds.
@@ -89,7 +93,7 @@ Open **3D** for separate rotation and tilt sliders. Use the arrow keys for one-d
 
 A finished site stands on the terrain of its hex. Look for rows of trees in an orchard, stepped rock faces in a quarry or the sawtooth roofs of a workshop. Select the hex to read the names of the site and its terrain. Select a city center for the list of buildings there.
 
-[![Artillery and workshops cover the San Francisco peninsula. The red towers of the Golden Gate Bridge rise between waterfront cranes and wooded Marin hills.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
+[![The Golden Gate Bridge spans the channel between Sausalito and the Presidio. Harbor cranes, workshops and artillery line the shallow edges of the bay.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
 
 ## Improving, pillaging and repairing a tile
 
@@ -156,6 +160,8 @@ Open **Technology** or **Civics** on the left of the map and scroll down through
 
 ### The Future councils
 
+[See the final Future technology in Conquest](./docs/art/conquest-research.webp)
+
 Rocketry opens the same five Future technologies in Standard, Science and Conquest modes. In Conquest, even after the fifth discovery, your team must still eliminate every opposing civilization to win. The first costs 400 science. Each later stage costs 50% more than the previous one. Finishing Interstellar Navigation wins a Science or Standard campaign for that civilization and its allies. Future civics use a separate culture reserve and follow the same price curve. Each adds a permanent benefit to every city, including those you found later. The new per-city bonus doubles at each stage, counting both yields when a civic grants two.
 
 | Technology | Science | Civic | Culture | Benefit per city |
@@ -180,6 +186,8 @@ The production drawer offers the wall for your current era after you research it
 | Industrial | Industrial bastions | Industrial Metallurgy | 32 | 70 | — |
 | Modern | Modern fortifications | Motorization | 52 | 85 | 2 hexes, up to 32 damage |
 | Future | Integrated defense grid | Distributed Infrastructure | 88 | 120 | 3 hexes, up to 48 damage |
+
+[See Alameda’s 576-gold defense upgrade quote](./docs/art/defense-grid.webp)
 
 A battery can fire once per round at a visible enemy field formation. On the map, a number next to a military unit’s health bar shows its rank. At 0, 3, 8, 16 and 28 combat XP it reaches Recruit, Private, Private First Class, Corporal and Sergeant. At 3 XP you can choose Assault or Guard training. The three highest ranks also add 2, 4 and 6 damage respectively when the unit attacks. Fighting barbarians can train a recruit up to 3 XP. Refitting a veteran keeps its experience and training.
 
@@ -222,7 +230,7 @@ Sea names appear on open, charted water when the full name fits. [See the Pacifi
 
 Pick a region on the homepage to carry it into setup. The setup page shows the landscape for that region and keeps the homepage navigation and language controls while you choose opponents and victory rules.
 
-![Los Angeles solo setup with seven computer rivals selected, eight civilizations in total, and Easy difficulty](./docs/art/campaign-setup.webp)
+![Los Angeles solo setup with Standard victory, seven Easy computer rivals and eight civilizations in total](./docs/art/campaign-setup.webp)
 
 | Mode | How it works |
 | --- | --- |

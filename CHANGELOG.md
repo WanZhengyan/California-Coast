@@ -7,6 +7,7 @@
 - **Standard** is the mode with both science and conquest victories. The five Future technologies are also available in **Conquest**. In that mode, researching the fifth discovery lets play continue until one team eliminates every rival civilization.
 - Academies, grain mills, foundries, printing houses, produce exchanges, shipyards and research laboratories require more production. Their full gold prices stay the same. Completing half the work covers half the buyout. Existing active and paused orders keep their original production targets.
 - A single-city civilization can build an Integrated Defense Grid for 88 production or buy it for 1,408 gold. Upgrading Modern Fortifications takes 36 production or 576 gold. Work already invested and the usual extra-city construction costs apply.
+- The [homepage gallery](https://wanzhengyan.github.io/California-Coast/#whats-new) shows a cutter sailing into the shallows and a city continuing work after Skip turn. English and Chinese captures also show the final Future technology in Conquest and the price of a defense grid upgrade.
 
 ## v7.4.0 — Barracks, navigation and war support
 
