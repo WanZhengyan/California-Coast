@@ -1,6 +1,6 @@
 const languageKey = 'civitas.language';
 const records = [];
-for (const [dataAttribute, attribute] of [['zh', null], ['zhAlt', 'alt'], ['zhLabel', 'aria-label'], ['zhSrc', 'src'], ['zhHref', 'href']]) {
+for (const [dataAttribute, attribute] of [['zh', null], ['zhAlt', 'alt'], ['zhLabel', 'aria-label'], ['zhSrc', 'src'], ['zhPoster', 'poster'], ['zhHref', 'href']]) {
   const selector = '[data-' + dataAttribute.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase()) + ']';
   for (const node of document.querySelectorAll(selector)) {
     records.push({ node, attribute, en: attribute ? node.getAttribute(attribute) : node.textContent, zh: node.dataset[dataAttribute] });
@@ -12,8 +12,8 @@ function showLanguage(language) {
   document.documentElement.lang = language;
   for (const entry of records) {
     const value = isChinese ? entry.zh : entry.en;
-    if (entry.attribute) entry.node.setAttribute(entry.attribute, value);
-    else entry.node.textContent = value;
+    if (!entry.attribute) entry.node.textContent = value;
+    else if (entry.node.getAttribute(entry.attribute) !== value) entry.node.setAttribute(entry.attribute, value);
   }
   for (const button of document.querySelectorAll('[data-language]')) {
     button.setAttribute('aria-pressed', String(button.dataset.language === language));
