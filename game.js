@@ -174,7 +174,7 @@ function getState() {
   return renderedView;
 }
 const currentSeat = () => mode === 'online' && room ? room.you : 0;
-const regionArtwork = {la:'topanga', sf:'southBayMarsh', sd:'torreyPines', catalina:'littleHarbor', 'channel-islands':'paintedCave'};
+const regionArtwork = {la:'ballonaWetlands', sf:'muirWoods', sd:'missionGorge', catalina:'littleHarbor', 'channel-islands':'paintedCave'};
 let gameDialogParent;
 
 function setupPageVisible() {
