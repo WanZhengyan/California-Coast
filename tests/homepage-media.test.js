@@ -134,11 +134,11 @@ test('each homepage screen opens its full capture and matches the player guide i
     }
     const captures = checkLocalizedCaptures(full);
     assert.deepEqual(previews, full);
+    const size = ['width', 'height'].map(name => Number(attribute(image, name)));
+    for (const capture of captures) assert.deepEqual(imageSize(capture), size);
     if (attribute(panel, 'id') === featuredId) {
       assert.equal(full[0].split('?')[0], './art/coast-in-3d.webp');
-      const size = ['width', 'height'].map(name => Number(attribute(image, name)));
-      for (const [language, capture] of captures.entries()) {
-        assert.deepEqual(imageSize(capture), size);
+      for (const language of captures.keys()) {
         const path = './docs/' + full[language].slice(2).split('?')[0];
         assert.ok(readmes[language].includes('](' + path + ')](' + path + ')'));
         assert.ok(playerGuides[language].includes('](' + path + ')](' + path + ')'));

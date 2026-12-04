@@ -69,11 +69,27 @@ for (const button of document.querySelectorAll('[data-language]')) {
 }
 
 function connectPicker(fieldset, panels) {
+  const radios = [...fieldset.querySelectorAll('input[type="radio"]')];
+  const select = document.createElement('select');
+  const legend = fieldset.querySelector('legend');
+  legend.id = radios[0].name + '-picker-label';
+  select.setAttribute('aria-labelledby', legend.id);
+  for (const radio of radios) select.add(new Option('', radio.value));
+  function labelOptions() {
+    radios.forEach((radio, i) => { select.options[i].text = radio.labels[0].textContent.trim(); });
+  }
+  labelOptions();
+  document.addEventListener('civitas-language', labelOptions);
+  fieldset.append(select);
   function showSelected() {
-    const {name, value} = fieldset.querySelector(':checked');
+    const {name, value} = fieldset.querySelector('input:checked');
+    select.value = value;
     for (const panel of panels) panel.hidden = panel.dataset[name] !== value;
   }
-  fieldset.addEventListener('change', showSelected);
+  fieldset.addEventListener('change', event => {
+    if (event.target === select) radios[select.selectedIndex].checked = true;
+    showSelected();
+  });
   showSelected();
   fieldset.hidden = false;
 }
