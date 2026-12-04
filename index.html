@@ -39,7 +39,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="mask-icon" color="#31574f" href="./safari-pinned-tab.svg">
   <link rel="preload" as="image" href="./art/california-coast.webp?asset=fa616c89b86a">
-  <link rel="stylesheet" href="./official.css?asset=7f18e2401132">
+  <link rel="stylesheet" href="./official.css?asset=090324dd215e">
   <link rel="stylesheet" href="./visitor-counts.css?asset=f7c6d9c3f7cb">
   <script type="module" src="./official.js?asset=fe21b4e3f44b"></script>
   <script type="module" src="./visitor-counts.js?asset=b8052acb5dca"></script>
@@ -53,7 +53,7 @@
         <a href="#first-turns" data-zh="玩法">Gameplay</a>
         <a href="#regions" data-zh="选地图">Maps</a>
         <a href="./game.html?setup=guide&amp;ui=719c0e10288b" data-zh="游戏指南">Field guide</a>
-        <a class="version-link" href="https://github.com/WanZhengyan/California-Coast/blob/main/CHANGELOG.md" aria-label="Release notes for v7.4.1" data-zh-label="查看 v7.4.1 版本更新">v7.4.1</a>
+        <a class="version-link" href="#whats-new" aria-label="Release notes for v7.4.1" data-zh-label="查看 v7.4.1 版本更新">v7.4.1</a>
       </nav>
       <div class="language" role="group" aria-label="Language" data-zh-label="语言">
         <button type="button" data-language="en" lang="en" aria-pressed="true">EN</button>
@@ -79,6 +79,33 @@
           <a id="rejoin-room" data-zh="返回上次房间" hidden>Rejoin room</a>
         </nav>
         <p class="join-shortcut"><span data-zh="已有房间码？">Have a room code?</span> <a href="./game.html?setup=join&amp;ui=719c0e10288b" data-zh="加入房间">Join a room</a></p>
+      </div>
+    </section>
+
+    <section id="whats-new" class="release-notes" aria-labelledby="release-title">
+      <div class="page-width">
+        <header class="release-heading">
+          <h2 id="release-title" data-zh="v7.4.1 玩法更新">What’s new in v7.4.1</h2>
+          <a href="https://github.com/WanZhengyan/California-Coast/blob/main/CHANGELOG.md" data-zh="完整更新记录">Full release notes</a>
+        </header>
+        <dl class="release-changes">
+          <div>
+            <dt data-zh="沿浅水航行">Follow the shallows</dt>
+            <dd data-zh="海岸、湖岸上的浅蓝色水带和可通航河道都允许舰船与陆军进入。舰船只能沿相连的水面航行。陆军驶入外海仍需「天文航海术」。">Ships and land units can enter the blue shallows along coasts, lake shores and navigable rivers. Ships need a continuous water route. Land units still need Celestial Navigation to embark at sea.</dd>
+          </div>
+          <div>
+            <dt data-zh="跳过或继续本回合">Skip or resume a turn</dt>
+            <dd data-zh="「跳过回合」让待命单位休整，空闲城市暂缓选项目，在建项目继续推进。组队时，只要队友还在行动，就能点「继续本回合」回来下令。">Skip turn rests units still awaiting orders and leaves idle cities free to choose later. Work in progress continues. In team games, select Resume turn to give more orders while an ally is still playing.</dd>
+          </div>
+          <div>
+            <dt data-zh="征服模式也能研究未来科技">Future research in Conquest</dt>
+            <dd data-zh="标准模式下，完成五项未来科技或消灭所有敌对文明都能获胜。征服模式也开放这五项科技，胜利条件仍是消灭所有敌对文明。">In Standard, finish all five Future technologies or eliminate every rival civilization to win. Conquest offers the same five discoveries and ends only when all rival civilizations are eliminated.</dd>
+          </div>
+          <div>
+            <dt data-zh="规划后期建设">Plan late-game construction</dt>
+            <dd data-zh="七种建筑需要更多生产力。研究实验室从 38 提到 68 生产力，现代单城整购仍为 532 金币。一体化防护网仍需 88 生产力，单城整购降至 1,408 金币，从现代城墙升级为 576 金币。">Seven buildings take more production. A Research Laboratory rises from 38 to 68, with its one-city Modern price still at 532 gold. An Integrated Defense Grid still takes 88 production. In a one-city empire it now costs 1,408 gold to buy or 576 to upgrade from Modern Fortifications.</dd>
+          </div>
+        </dl>
       </div>
     </section>
 
