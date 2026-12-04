@@ -274,7 +274,7 @@ const desks=[futureScienceDesk,recoveryDesk,coastDesk,supplyDesk,influenceDesk,c
 export function advisorReport(state,seat,language='en'){
   if(!state?.players?.[seat] || state.intel?.seat!==seat || state.phase!=='playing' || state.players[seat].eliminated)return [];
   const L=(en,zh)=>language==='zh-CN'?zh:en;
-  const map=getMap(state),cities=state.cities.filter(c=>c.seat===seat),units=state.units.filter(u=>u.seat===seat);
+  const map=getMap(state),cities=state.cities.filter(c=>c.seat===seat),units=state.units.filter(u=>u.seat===seat && !u.sleeping);
   const t=value=>translate(value,language);
   const name=city=>city.name===map.byId[city.tile]?.name?t(city.name):city.name;
   const rows=[];

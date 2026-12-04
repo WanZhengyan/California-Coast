@@ -13,6 +13,7 @@ const COLORS = {
   ocean:[37,116,139]
 };
 const REGION_STYLE={
+  catalina:{density:.50,pine:.14,height:[7,15],leaf:[[81,112,69],[151,154,90]],colors:{plains:[176,174,114],forest:[115,137,85],hills:[177,163,109],mountains:[176,157,124],coast:[223,201,150],ocean:[39,126,142]}},
   la:{density:.82,pine:.30,height:[10,23],leaf:[[51,113,66],[137,157,77]],colors:{}},
   sf:{density:.94,pine:.64,height:[13,26],leaf:[[36,105,70],[104,150,78]],colors:{plains:[137,170,103],forest:[88,140,88],hills:[146,166,108],mountains:[158,167,149],coast:[207,201,153],ocean:[34,112,134]}},
   sd:{density:.66,pine:.17,height:[8,19],leaf:[[79,124,68],[155,161,89]],colors:{plains:[172,179,110],forest:[118,151,86],hills:[182,173,111],mountains:[188,177,147],coast:[225,208,152],ocean:[39,127,146]}}

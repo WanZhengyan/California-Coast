@@ -1,26 +1,16 @@
-import {W,H,adjacent,chartHit,idFor,pos} from './hex-survey.js';
+import {W,H,ROW,dX,dY,adjacent,idFor,pos} from './hex-survey.js';
 
-// A little more than one hex past the survey gives tall pieces room while
-// keeping the playable chart large in a regional overview.
+// A radar-equipped port has the longest sight radius: four hexes. The outer
+// half-hex keeps the last observed shoreline or trees inside the sheet.
 export function surroundExtent(extent) {
-  const left=extent.left-W*1.15, right=extent.right+W*1.15;
-  const top=extent.top-H*1.35, bottom=extent.bottom+H;
+  const left=extent.left-W*4.5,right=extent.right+W*4.5;
+  const top=extent.top-ROW*4-H/2,bottom=extent.bottom+ROW*4+H/2;
   return {left,top,right,bottom,width:right-left,height:bottom-top};
 }
 
 export function perimeterTiles(tiles) {
   const ids=new Set(tiles.map(t=>t.id));
   return tiles.filter(t=>Array.from({length:6},(_,i)=>adjacent(t.q,t.r,i)).some(([q,r])=>!ids.has(idFor(q,r))));
-}
-
-export function surroundSurvey(rim,explored) {
-  return rim.map(tile=>{
-    const observed=!explored || explored.has(tile.id);
-    // Interior/private terrain, buildings and resource deposits never enter the
-    // scenic plate. A blind perimeter projects a neutral, unmarked paper wash.
-    const terrain=observed ? (tile.waterway?'ocean':tile.terrain) : null;
-    return {id:tile.id,point:pos(tile.q,tile.r),terrain};
-  });
 }
 
 export function exteriorPath(rect,frame) {
@@ -31,134 +21,123 @@ export function exteriorPath(rect,frame) {
   return path;
 }
 
-const surface={
-  ocean:[0,0,0],coast:[.77,.09,.04],plains:[1,.17,.25],forest:[1,.40,1],
-  urban:[1,.13,.19],hills:[1,.82,.44],mountains:[1,1,.20]
-};
-const clamp=x=>Math.max(0,Math.min(1,x));
-const mix=(a,b,t)=>a+(b-a)*t;
-
-function edgeFields(rim,x,y) {
-  // The nearest four observed or blank samples blend around headlands and
-  // inlets. Unknown samples take up the same space as known ones.
-  const nearest=[],distances=[];
-  for(const patch of rim){
-    const dx=patch.point[0]-x,dy=patch.point[1]-y,d=dx*dx+dy*dy;
-    if(nearest.length===4 && d>=distances[3])continue;
-    let i=0;while(i<distances.length && d>=distances[i])i++;
-    distances.splice(i,0,d);nearest.splice(i,0,patch);
-    if(nearest.length>4){nearest.pop();distances.pop();}
-  }
-  const fields=[0,0,0,0];let total=0;
-  for(let i=0;i<nearest.length;i++){
-    const weight=1/(70+distances[i]),w=weight*weight;
-    const sample=surface[nearest[i].terrain];
-    total+=w;
-    if(!sample)continue;
-    for(let j=0;j<3;j++)fields[j]+=sample[j]*w;
-    fields[3]+=w;
-  }
-  const observed=fields[3];
-  for(let j=0;j<3;j++)fields[j]=observed?fields[j]/observed:0;
-  fields[3]=total?observed/total:0;
-  return fields;
-}
-
-function paintedCanvas(width,height){
-  const canvas=typeof OffscreenCanvas==='function'?new OffscreenCanvas(width,height):document.createElement('canvas');
-  canvas.width=width;canvas.height=height;return canvas;
-}
-
-function printDetails(g,rect,known,fields) {
-  // A jittered survey of the scenery only. These are brush marks, without
-  // individual cells, labels, game objects, or pointer targets.
-  const spacing=Math.max(18,Math.sqrt(rect.width*rect.height/24000));
-  const random=(i,j,s)=>{
-    const n=Math.sin(i*81.37+j*157.93+s*19.7)*43758.5453;return n-Math.floor(n);
-  };
-  function fir(x,y,h){
-    g.fillStyle='#58694f4d';g.beginPath();g.ellipse(x+2,y+1,h*.42,h*.11,0,0,Math.PI*2);g.fill();
-    g.fillStyle='#627c60';g.beginPath();g.moveTo(x,y-h);g.lineTo(x-h*.28,y-1);g.lineTo(x+h*.27,y);g.closePath();g.fill();
-    g.fillStyle='#879878';g.beginPath();g.moveTo(x,y-h);g.lineTo(x-h*.28,y-1);g.lineTo(x-.4,y-2);g.closePath();g.fill();
-  }
-  const firstI=Math.floor(rect.left/spacing),firstJ=Math.floor(rect.top/spacing);
-  for(let j=firstJ;j<=rect.bottom/spacing;j++)for(let i=firstI;i<=rect.right/spacing;i++){
-    const x=(i+random(i,j,1))*spacing,y=(j+random(i,j,2))*spacing;
-    if(x<rect.left || y<rect.top || x>=rect.right || y>=rect.bottom || (known && chartHit(x,y,known)))continue;
-    const [land,slope,wood,observed]=fields(x,y);
-    const chance=random(i,j,3);
-    if(chance>observed*.91)continue;
-    if(land<.44){
-      const length=4+chance*10;
-      g.beginPath();g.moveTo(x-length,y);g.quadraticCurveTo(x-2,y+2.0,x+length*.5,y-.5);
-      g.strokeStyle=chance>.56?'#c9ded26b':'#357d8766';g.lineWidth=chance>.65?1.0:.7;g.stroke();
-    }else if(land>.62 && wood>.64 && chance<.56){
-      const h=5+random(i,j,4)*7;
-      fir(x-3,y-1,h*.78);fir(x+3,y+1,h);
-      if(chance<.2)fir(x-6,y+3,h*.71);
-    }else if(land>.65 && slope>.50 && chance<.46){
-      // Rounded illuminated slopes terminate in a softly broken scree shadow.
-      const w=9+random(i,j,5)*11,h=3+slope*8;
-      g.beginPath();g.moveTo(x-w,y+1);g.quadraticCurveTo(x-w*.24,y-h,x+1,y-h*.82);
-      g.quadraticCurveTo(x+w*.6,y-2,x+w,y+1);g.quadraticCurveTo(x+3,y+1.6,x-w,y+1);
-      g.fillStyle='#8a947158';g.fill();
-      g.beginPath();g.moveTo(x-w*.91,y);g.quadraticCurveTo(x-w*.28,y-h,x+1,y-h*.82);
-      g.strokeStyle='#d5cdab99';g.lineWidth=1.1;g.stroke();
-    }else if(land>.58 && chance<.37){
-      g.beginPath();g.moveTo(x-2,y-1);g.lineTo(x,y+.2);g.lineTo(x+1.5,y-2.7);
-      g.moveTo(x+2,y+.5);g.lineTo(x+4,y-.8);g.strokeStyle='#79896091';g.lineWidth=1;g.stroke();
+// Public coordinates outside the campaign footprint. The underlying regional
+// survey covers the cut-off corners of the peninsula; beyond its last row or
+// column, extend the coast from the nearest cartographic sample. Never copy
+// names, landmarks, resources, improvements or other game state to scenery.
+export function scenicFringe(region,byId,rect) {
+  const atlas=region?.terrainAtlas || [...byId.values()],samples=new Map(atlas.map(t=>[t.id,t]));
+  let maxQ=0,maxR=0;for(const t of atlas){maxQ=Math.max(maxQ,t.q);maxR=Math.max(maxR,t.r);}
+  const fringe=new Map();
+  for(let r=Math.ceil(rect.top/ROW);r<=Math.floor((rect.bottom-H)/ROW);r++){
+    const shift=(r&1)*.5;
+    for(let q=Math.ceil(rect.left/W-shift);q<=Math.floor(rect.right/W-1-shift);q++){
+      const id=idFor(q,r);
+      if(byId.has(id))continue;
+      const source=samples.get(idFor(Math.min(maxQ,Math.max(0,q)),Math.min(maxR,Math.max(0,r))));
+      if(source)fringe.set(id,{id,q,r,source});
     }
   }
+  return fringe;
 }
 
-export function createSurroundPlate(rim,rect,hasPlayable) {
-  // Survey only a coarse lattice. Smooth interpolation and directional ink
-  // texture supply the detail. Even the Epic plate fits in under 190k pixels.
-  const step=Math.max(2.4,Math.sqrt(rect.width*rect.height/175000));
-  const width=Math.ceil(rect.width/step),height=Math.ceil(rect.height/step);
-  const canvas=paintedCanvas(width,height),g=canvas.getContext('2d'),pixels=g.createImageData(width,height);
-  const stride=Math.max(7,Math.round(29/step)),cols=Math.ceil(width/stride)+1,rows=Math.ceil(height/stride)+1;
-  const lattice=[];
-  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-    const x=rect.left+i*stride*step,y=rect.top+j*stride*step;
-    lattice.push(edgeFields(rim,x+12*Math.sin(y*.017+x*.007),y+9*Math.sin(x*.021-y*.009)));
+export function chartedScenery(fringe,byId,fog) {
+  const result=new Map();
+  const ids=fog?fog.edgeChart:fringe.keys();
+  for(const id of ids || []){
+    const entry=fringe.get(id);if(!entry)continue;
+    const {q,r,source}=entry;
+    // A source beyond the rectangular atlas can coincide with a playable
+    // border cell; its real terrain is private until that cell is explored.
+    if(fog && byId.has(source.id) && !fog.explored.has(source.id))continue;
+    result.set(id,{id,q,r,terrain:source.terrain,...(source.waterway && {waterway:source.waterway}),
+      remembered:Boolean(fog && !fog.edgeSight.has(id))});
   }
-  for(let j=0;j<height;j++)for(let i=0;i<width;i++){
-    const x=rect.left+i*step,y=rect.top+j*step,k=Math.floor(j/stride)*cols+Math.floor(i/stride);
-    const fx=i%stride/stride,fy=j%stride/stride;
-    const field=n=>mix(mix(lattice[k][n],lattice[k+1][n],fx),mix(lattice[k+cols][n],lattice[k+cols+1][n],fx),fy);
-    const land=field(0),relief=field(1),woods=field(2),seen=field(3);
-    const folds=Math.sin(x*.017+y*.011+1.8*Math.sin(y*.029))+.5*Math.sin(x*.038-y*.031);
-    const fleck=Math.sin(x*.15-y*.08)*Math.sin(y*.12+x*.04);
-    const ridge=relief*(folds*12+fleck*2.5);
-    const contour=Math.max(0,1-Math.abs(Math.sin(folds*5.6))*6)*relief;
-    const shelf=clamp((land-.17)*2.4);
-    const swell=Math.sin(y*.19+.85*Math.sin(x*.058)+x*.025);
-    const whitecap=swell>.91 && Math.sin(x*.095+y*.043)>.22 ? 12:0;
-    const landInk=clamp((land+folds*.023-.46)/.10);
-    const beach=clamp(1-Math.abs(land-.54)*7.0);
-    const foam=clamp(1-Math.abs(land+folds*.023-.468)*48);
-    const texture=1.4*fleck+3.4*Math.sin(x*.005-y*.014);
-    const landColor=[177-42*woods+ridge,181-15*woods+ridge,127-21*woods+ridge*.70];
-    const water=[48+47*shelf+whitecap,119+38*shelf+whitecap,136+19*shelf+whitecap*.72];
-    const index=(j*width+i)*4;
-    for(let n=0;n<3;n++){
-      const color=mix(water[n],mix(landColor[n],[209,194,150][n],beach),landInk)+texture+(foam*34-contour*12);
-      pixels.data[index+n]=mix([166,179,166][n]+texture*.58,color,seen*.88);
+  return result;
+}
+
+const tau=2*Math.PI;
+let fogPaper;
+function mistPaper(){
+  if(fogPaper)return fogPaper;
+  const size=256;
+  const canvas=typeof OffscreenCanvas==='function'?new OffscreenCanvas(size,size):document.createElement('canvas');
+  canvas.width=canvas.height=size;
+  const g=canvas.getContext('2d'),pixels=g.createImageData(size,size);
+  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+    const x=tau*i/size,y=tau*j/size;
+    const wind=Math.sin(x+.65*Math.cos(y))+.55*Math.sin(2*y-x)+.42*Math.cos(3*x+2*y+.6*Math.sin(y));
+    const cloud=wind*3.6+1.6*Math.cos(5*y+2*x+.9*wind);
+    const fiber=.9*Math.sin(25*x+16*y+.7*Math.cos(3*y))+.55*Math.cos(17*y-21*x);
+    const k=(j*size+i)*4;
+    pixels.data[k]=53+cloud+fiber;pixels.data[k+1]=73+cloud+fiber;pixels.data[k+2]=81+cloud*.85+fiber;
+    pixels.data[k+3]=255;
+  }
+  g.putImageData(pixels,0,0);fogPaper=canvas;
+  return canvas;
+}
+
+// Irregular banks lie just past the charted coast. Only known coordinates
+// shape the silhouette; the contents of a hidden hex never reach this path.
+export function mistBanks(known,byId,scenery) {
+  const path=new Path2D();
+  function bank(tile) {
+    const [x,y]=pos(tile.q,tile.r);
+    for(let i=0;i<6;i++){
+      const neighbor=idFor(...adjacent(tile.q,tile.r,i));
+      if(known.has(neighbor)||scenery.has(neighbor))continue;
+      const j=(i+1)%6,ax=x+dX[i],ay=y+dY[i],bx=x+dX[j],by=y+dY[j];
+      const mx=(ax+bx)/2,my=(ay+by)/2,bend=.12+.06*Math.sin(tile.q*3.7+tile.r*1.9+i);
+      path.moveTo(ax,ay);path.quadraticCurveTo(mx+(mx-x)*bend,my+(my-y)*bend,bx,by);
     }
-    pixels.data[index+3]=255;
   }
-  g.putImageData(pixels,0,0);
-  const resolution=Math.min(1.3,Math.sqrt(1_300_000/(rect.width*rect.height)));
-  const painted=paintedCanvas(Math.ceil(rect.width*resolution),Math.ceil(rect.height*resolution));
-  const ink=painted.getContext('2d');
-  ink.drawImage(canvas,0,0,painted.width,painted.height);
-  ink.scale(painted.width/rect.width,painted.height/rect.height);ink.translate(-rect.left,-rect.top);
-  const localFields=(x,y)=>{
-    const u=(x-rect.left)/(step*stride),v=(y-rect.top)/(step*stride);
-    const k=Math.floor(v)*cols+Math.floor(u),fx=u%1,fy=v%1;
-    return lattice[k].map((_,n)=>mix(mix(lattice[k][n],lattice[k+1][n],fx),mix(lattice[k+cols][n],lattice[k+cols+1][n],fx),fy));
-  };
-  printDetails(ink,rect,hasPlayable,localFields);
-  return typeof painted.transferToImageBitmap==='function'?painted.transferToImageBitmap():painted;
+  for(const id of known){const tile=byId.get(id);if(tile)bank(tile);}
+  for(const tile of scenery.values())bank(tile);
+  return path;
+}
+
+export function paintMist(g,rect,banks){
+  g.save();g.fillStyle=g.createPattern(mistPaper(),'repeat') || '#354951';
+  g.fillRect(rect.left,rect.top,rect.width,rect.height);
+  if(banks){
+    g.lineCap='round';g.lineJoin='round';
+    for(const [width,ink] of [[23,'#8fa29d14'],[13,'#b0bcb020'],[5,'#a8b9ad2c']]){
+      g.lineWidth=width;g.strokeStyle=ink;g.stroke(banks);
+    }
+  }
+  g.restore();
+}
+
+// Ink the same district geography as the physical fringe in the overhead atlas.
+const pigments={ocean:'#548f96',river:'#699e9c',lake:'#6ca4a0',coast:'#cebc94',plains:'#b5bc8c',forest:'#96aa83',
+  urban:'#bfb59c',hills:'#aaae84',mountains:'#b0a384'};
+export function paintScenicDistrict(g,tile,wetSides) {
+  const [x,y]=pos(tile.q,tile.r),kind=tile.waterway || tile.terrain,water=['ocean','river','lake'].includes(kind);
+  g.save();g.translate(x,y);
+  g.beginPath();for(let i=0;i<6;i++)i?g.lineTo(dX[i],dY[i]):g.moveTo(dX[i],dY[i]);g.closePath();
+  g.clip();g.fillStyle=pigments[kind] || pigments.plains;g.fillRect(-W/2,-H/2,W,H);
+  for(let i=0;i<6;i++)if(wetSides & 1<<i){
+    const j=(i+1)%6;
+    g.beginPath();g.moveTo(dX[i],dY[i]);g.lineTo(dX[j],dY[j]);
+    g.lineWidth=5;g.strokeStyle='#dbceaa';g.stroke();
+  }
+  let seed=Math.imul(tile.q+109,128391)^Math.imul(tile.r+243,918213);
+  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<10;i++){
+    const u=(rand()-.5)*W,v=(rand()-.5)*H;
+    g.beginPath();
+    if(water){
+      g.moveTo(u-5,v);g.quadraticCurveTo(u,v+1.8,u+5,v-.3);g.strokeStyle='#c3dcd28c';g.lineWidth=.9;g.stroke();
+    }else if(kind==='forest'){
+      const h=6+rand()*4;g.moveTo(u,v-h);g.lineTo(u+3.6,v);g.lineTo(u-3.6,v);
+      g.fillStyle='#587654';g.fill();
+    }else if(kind==='mountains'||kind==='hills'){
+      g.moveTo(u-9,v+3);g.quadraticCurveTo(u,v-8,u+11,v+2);
+      g.strokeStyle='#d0c39f';g.lineWidth=1.6;g.stroke();
+    }else{
+      g.moveTo(u-2,v-1);g.lineTo(u,v+.7);g.lineTo(u+2,v-2);g.strokeStyle='#888e7199';g.lineWidth=.9;g.stroke();
+    }
+  }
+  if(tile.remembered){g.fillStyle='#24333c9c';g.fillRect(-W/2,-H/2,W,H);}
+  g.restore();
 }

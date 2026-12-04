@@ -5,7 +5,9 @@ import {CIVILIZATIONS} from './civilizations.js';
 import {trainingTranslations} from './combat-training.js';
 import {positionTranslations} from './field-position.js';
 import {serviceTranslations} from './unit-service-copy.js';
+import {catalinaCopy} from './catalina.js';
 export const catalog = new Map();
+section(catalinaCopy);
 for(let number=1;number<=8;number++){
   section(`
 Play in seat ${number}|加入 ${number} 号参战席
@@ -17,6 +19,15 @@ Watching from seat ${number}|当前在 ${number} 号观战席
 `);
 }
 section(`
+Water layout|地图水系
+Regional coast|地区海岸
+Large lakes and rivers|大湖与河流
+Island channels|群岛水道
+Open sea and ferry crossings link the island settlements.|海峡与渡口将各岛聚落相连。
+Play along the regional coastline and its local waterways.|沿着当地的海岸线和内陆水道发展。
+The map preview shows one possible lake and river network. Each campaign draws a new one.|预览图展示一种湖河布局。每局都会重新生成大湖和通航河道。
+Choose a water layout available for this map.|请选择这张地图支持的水系。
+This room opened with a different water layout. Check the layout shown in the lobby.|此房间采用了不同的地图水系，请查看大厅中的地图设置。
 Choose your seat|选择你的席位
 Change your seat|更换席位
 Hosting from the lobby|你正在大厅主持房间
@@ -418,7 +429,7 @@ Launch a satellite to survey California from orbit. Completing this city project
 Unlocks the Orbital Survey city project for a science victory.|解锁城市项目「轨道勘测计划」，可取得科技胜利。
 Open City production and choose Orbital Survey.|打开城市生产，选择「轨道勘测计划」。
 Research Radio Networks and Motorization to unlock Rocketry.|研究无线电网络和机械化，即可解锁火箭技术。
-Each region and size has its own solo save. Choose a victory condition, a civilization and up to seven computer opponents. Multiplayer rooms have two to eight seats. The host sets the map and the victory condition.|每种地区和地图大小分别保存单人进度。你可以选择胜利条件、文明和最多七名电脑对手。联机房间支持二至八人，由房主设置地图和胜利条件。
+Pick a region, map size and water layout. Each combination has its own solo save. Choose a civilization, a victory condition and up to seven opponents. In a multiplayer room, the host chooses the map for everyone.|选择地区、地图大小和水系。每种组合都有独立的单人存档。你可以选择文明、胜利条件和最多七名对手。联机时由房主为所有人选择地图。
 Your side wins by controlling every original capital or by being the last side with a surviving civilization.|己方控制所有初始首都，或成为唯一仍有文明存续的一方，即可获胜。
 Your team wins when every opposing civilization is eliminated. A rival that loses its capital stays in the game as long as it has another city or a settler.|所有敌方文明被淘汰后，己方队伍即获胜。对手失去首都后，只要还有其他城市或开拓者，就能继续参战。
 Research Radio Networks and Motorization, then Rocketry. In City production, choose Orbital Survey. Finish it in one city to win for your entire side.|先研究无线电网络和机械化，再研究火箭技术。打开城市生产，选择「轨道勘测计划」。在一座城市完成该项目即可为整个阵营赢得胜利。
@@ -702,7 +713,7 @@ Choose a valid map size.|请选择有效的地图尺寸。
 Choose a region and map size. Each combination has its own solo save. Choose one to three computer opponents for a new solo campaign. Online, the host sets the map for everyone.|选择地区和地图尺寸，每种组合都有独立的单人存档。开始新的单人战役时，可以选择一至三名电脑对手。联机地图由房主设定。
 Choose a region and map size. Each combination has its own solo save. Set the civic victory target and choose practice or up to three computer opponents. Online, the host sets the map for everyone.|选择地区和地图尺寸，每种组合都有独立的单人存档。设定胜利所需的市政积分，再选择单人练习或与最多三名电脑对手交战。联机地图由房主设定。
 In a campaign with rivals, control every participating civilization’s original capital to win immediately.|在有对手的战役中，占领所有参战文明的初始首府即可立即获胜。
-Starting over replaces the solo save for this region and size.|重新开始会覆盖该地区在所选尺寸下的单人存档。
+Starting over replaces the solo save for this region, size and water layout.|重新开始会覆盖所选地区、尺寸和水系的单人存档。
 Official website|官方网站
 New player tutorial|新手教程
 Continue tutorial|继续新手教程
@@ -911,6 +922,12 @@ Select|选择
 Spent|已用尽
 Skip this turn|跳过本回合
 Skipped this turn|本回合已跳过
+Sleep|休眠
+Sleeping|休眠中
+Wake unit|唤醒单位
+Resume order reminders|恢复单位行动提醒
+Until woken or ordered|持续至唤醒或下达新指令
+Choose a unit you control on your turn.|请在己方回合选择自己控制的单位。
 Keeps remaining movement|保留剩余移动力
 Can still act this turn|本回合仍可行动
 No movement left|移动力已用尽

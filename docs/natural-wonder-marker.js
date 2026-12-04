@@ -1,5 +1,8 @@
 // Survey symbols remain readable without fetching illustration assets.
 const symbols={
+  mountOrizaba:'M-10 6 L-5 -1 L-2 1 L2 -8 L10 5 M-3 4 L2 -2 L4 1',
+  islandSignalPeak:'M-10 5 Q-3 -3 4 0 L10 5 M0 -5 Q3 -7 5 -4 Q7 -7 10 -6',
+  littleHarbor:'M-10 -4 Q-9 3 -4 3 Q-1 2 0 -3 Q1 4 5 4 Q9 4 10 -3 M-8 7 Q-4 5 0 7 Q4 9 8 7',
   laBrea:'M-9 4 Q-6 -1 -1 0 Q5 -2 9 3 Q6 7 -2 7 Q-7 7 -9 4 Z M-5 2 Q-2 4 0 2 M3 0 Q7 -3 5 -7 Q3 -6 3 -3',
   topanga:'M-10 -5 L-5 -2 L-7 0 L-1 5 M10 -7 L5 -3 L7 -1 L2 3 L3 6 M-8 6 Q-3 4 0 7 L4 7',
   mountTam:'M-10 6 L-6 1 L-3 2 L2 -7 L10 5 M-3 2 L2 -2 L4 0 M-7 7 Q0 3 8 7',

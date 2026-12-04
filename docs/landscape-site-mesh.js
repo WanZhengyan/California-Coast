@@ -212,6 +212,20 @@ export const improvements = {
   }
 };
 export const naturalPlaces = {
+  mountOrizaba(m) {
+    m.cone(-6, -2, 0, 17, 16, '#9c9568', 7);
+    m.cone(6, 0, 0, 14, 24, '#aea275', 6);
+    for(const [x,y] of [[-14,4],[-7,8],[11,7]])stone(m,x,y,0,4,3,3,'#758056');
+  },
+  islandSignalPeak(m) {
+    stone(m,-2,-1,0,19,12,13,'#a59d6f');
+    stone(m,11,3,0,10,7,7,'#b7ac77');
+    for(const [x,y,z] of [[-11,-3,9],[-5,5,10],[1,1,12],[9,4,7]])stone(m,x,y,z,2,1.5,1.4,'#e9bd52');
+  },
+  littleHarbor(m) {
+    pool(m,-10,5,12,7,'#68afae');pool(m,12,5,9,6,'#6bb3ae');
+    stone(m,0,-3,0,8,10,13,'#ae9c79');stone(m,-17,-2,0,6,7,8,'#aba383');
+  },
   laBrea(m) {
     pool(m, -4, 1, 14, 9, '#3f4941');
     pool(m, 8, -7, 6, 3.9, '#505048');
@@ -278,6 +292,20 @@ export const naturalPlaces = {
   }
 };
 export const scenicProjects = {
+  orizabaSurvey(m) {
+    stone(m,-10,-3,0,11,8,9,'#ac9c71');house(m,7,1,14,10,9,palette.stucco,palette.blue,4);
+    for(const [x,y] of [[-14,1],[-5,3],[-9,-7]])m.beam([x,y,4],[-10,-2,17],.75,palette.timber,5);
+    m.cylinder(-10,-2,16,2.3,2.5,palette.brass,7);
+  },
+  signalPeakBlind(m) {
+    stone(m,-8,1,0,11,8,6,'#a59e71');flatHall(m,2,0,19,12,8,'#b29e73',palette.green,3);
+    m.box(2,6.2,8,13,.8,2,palette.dark);walk(m,15,8,1,9,1,3,4.5);
+  },
+  littleHarborLanding(m) {
+    pool(m,-6,5,15,8,'#64aaa8');house(m,7,-5,13,9,6,palette.stucco,palette.green,3);
+    walk(m,-16,3,3,1,1,3,4.8,false);walk(m,1,1,3,15,8,3,4.8,false);
+    m.box(13,5,3,5,4,3,palette.timber);
+  },
   laBreaFieldLab(m) {
     pool(m, -8, 5, 7, 4.2, '#464b41');
     flatHall(m, 6, -3, 15, 11, 8, palette.stucco, palette.slate);

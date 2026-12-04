@@ -137,3 +137,65 @@ test('ships sail from the marine mouth up the river into the inland lake and gro
   game=applyAction(game,0,{type:'move',unit:ship.id,tile:location.b});
   assert.equal(game.units[0].tile,location.b);
 });
+
+import {waterBasins} from '../docs/waterways.js';
+import {waterDistances} from '../docs/water-navigation.js';
+import {waterGeometry} from '../docs/water-chart.js';
+import {chartedWaterSites} from '../docs/water-key.js';
+import {openingEdgeDepths,MIN_START_EDGE_DEPTH} from '../docs/opening.js';
+
+test('lake-country ships can sail between two major inland basins and their estuaries, and both watersheds keep their land routes',()=>{
+  for(const region of regions)for(const size of ['large','grand','epic']){
+    const base=getMap(region,size),seed=8281;
+    const plan=planWaterways(base,seed,'lakes'),chart=waterwayChart(base,plan);
+    const basins=waterBasins(plan),fresh=new Set(),names=new Set();
+    assert.deepEqual(plan,planWaterways(base,seed,'lakes'));
+    assert.equal(basins.length,2);
+    assert.ok(basins.reduce((n,b)=>n+b.lake.length,0)>3*planWaterways(base,seed).lake.length);
+    const reachable=waterDistances(basins[0].lake[0],chart.byId,chart.neighbors);
+    for(const basin of basins){
+      assert.ok(basin.river.length>=3 && basin.lake.length>=2*base.scaleFactor**2);
+      for(const id of [...basin.lake,...basin.river]){
+        assert.ok(reachable.has(id) && !fresh.has(id));fresh.add(id);
+        assert.equal(base.byId[id].landmark,null);
+      }
+      assert.ok(reachable.has(basin.mouth));
+      names.add(basin.riverName);names.add(basin.lakeName);
+    }
+    assert.equal(names.size,4);
+    const home=base.starts[0][0],before=landGroup(base,home,new Set(),base.crossings);
+    const after=landGroup(base,home,fresh,chart.crossings);
+    for(const id of before)if(!fresh.has(id))assert.ok(after.has(id));
+    const seen=new Set([...fresh,...basins.map(b=>b.mouth)]);
+    assert.equal(waterGeometry(chart).courses.length,2);
+    assert.deepEqual(new Set(chartedWaterSites(chart,seen).filter(s=>s.kind!=='bridge').map(site=>site.name)),names);
+  }
+});
+
+test('lake-country startup, private exploration and reconnects retain the selected layout without disclosing hidden basins',()=>{
+  const options={seed:78,mapSize:'large',waterLayout:'lakes'};
+  const seats=Array.from({length:8},(_,i)=>({name:'Governor '+i,bot:i>0,difficulty:'easy'}));
+  const game=createGame(seats,'sf',options),full=getMap(game),basins=waterBasins(game.waterways);
+  assert.equal(game.waterLayout,'lakes');assert.equal(basins.length,2);
+  for(const id of [...game.units.map(u=>u.tile),...game.cities.map(c=>c.tile)]){
+    assert.ok(!['ocean','mountains'].includes(full.byId[id].terrain));
+    assert.ok(openingEdgeDepths(full).get(id)>=MIN_START_EDGE_DEPTH);
+  }
+  const loaded=migrateGame(JSON.parse(JSON.stringify(game)));
+  assert.equal(getMap(loaded),full);
+  const observed=new Set([basins[1].lake[0]]);
+  const masked=chartedWaterways(game.waterways,observed);
+  assert.deepEqual(masked.river,[]);assert.deepEqual(masked.lake,[]);
+  assert.equal(masked.basins[0].riverName,null);
+  assert.deepEqual(masked.basins[0].lake,[basins[1].lake[0]]);
+  assert.equal(chartedWaterways(game.waterways,new Set()).basins,undefined);
+  const view=campaignView(game,0),charted=getMap(view);
+  assert.equal(view.waterLayout,'lakes');assert.equal(view.seed,undefined);
+  assert.equal(getMap(JSON.parse(JSON.stringify(view))),charted);
+  for(const basin of basins)for(const id of [...basin.river,...basin.lake]){
+    assert.equal(charted.byId[id].waterway,view.intel.explored.includes(id)?full.byId[id].waterway:undefined);
+  }
+  const dry=createGame(['A','B'],'sf',{...options,waterways:false});
+  assert.equal(dry.waterways,undefined);
+  assert.deepEqual(createGame(['A','B'],'sf',{...options,waterLayout:'coast'}).waterways,planWaterways(getMap('sf','large'),78));
+});

@@ -79,7 +79,7 @@ import {cityAttackHint,combatOutcome,forecastCounterLabel,siegeQuote} from './at
 import {militaryTraining,rankReadout,trainingPanel} from './combat-training.js';
 import {fieldPosition,fieldPositionPanel} from './field-position.js';
 import {advancementPanel,recoveryPanel,retainedTraining} from './unit-service-ui.js';
-import {canSkipUnit,getUpgradePlans,getRecoveryForecast} from './rules.js';
+import {canSetUnitSleep,canSkipUnit,getUpgradePlans,getRecoveryForecast} from './rules.js';
 import {mountSurveyControls, showSelectedFrontier} from './survey-controls.js';
 import {createAtlas} from "./atlas.js";
 import {mountSpectatorBoard} from "./spectator-board.js";
@@ -131,6 +131,8 @@ const symbols={
   city:'<path d="M3 21h18M5 20V9h5v11m0-14 4-3 4 3v14m0-10h3v10M7 12h1m5-3h2m-2 4h2"/>',
   land:'<path d="m3 18 5-9 4 6 3-4 6 7H3z"/><circle cx="17" cy="6" r="2"/>',
   move:'<path d="M12 2v20M2 12h20M9 5l3-3 3 3m-6 14 3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3"/>',
+  sleepUnit:'<path d="M20 14A8 8 0 0 1 10 4a9 9 0 1 0 10 10z"/>',
+  wakeUnit:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
   skipUnit:'<path d="m5 5 10 7L5 19zM19 5v14"/>',
   attack:'<path d="m3 3 4 1 12 14m-4 1 4-5m-9-1-5 6-2-2 5-6m5-2 4-5 4-1-1 4-5 4"/>',
   found:'<path d="M3 21h18M5 20V10l4-4 4 4v10m0-8 3-3 4 3v8M9 6V2m0 0 5 1-5 2"/>',
@@ -174,6 +176,7 @@ function readyUnits(){
 function skipUnitButton(unit,locked){
   const {state,seat}=view;
   if(state.intel && !state.intel.turnReadiness)return "";
+  if(unit.sleeping)return "";
   const skipped=unit.skippedRound===state.round;
   let detail="Keeps remaining movement";
   if(state.phase!=="playing")detail="The campaign has ended.";
@@ -545,6 +548,11 @@ function inspect(){
         actions+=actionButton('pillage',lang==='zh-CN'?'掠夺地块':'Pillage site',raid.enabled?cost:translate(raid.reason,lang),'red',disabled || !raid.enabled);
       }
       actions+=skipUnitButton(u,disabled);
+      if ((!state.intel || state.intel.unitSleep) && !u.fortified){
+        const posture=u.sleeping ? actionButton("wakeUnit","Wake unit","Resume order reminders","gold",disabled || !canSetUnitSleep(state,view.seat,u.id)) :
+          actionButton("sleepUnit","Sleep","Until woken or ordered","",disabled || !canSetUnitSleep(state,view.seat,u.id));
+        actions=u.sleeping ? posture+actions : actions+posture;
+      }
       const journal=notebookReport(state,u,mapRegion,hexDistance);
       const visit=fieldStationReport(state,u);
       if(visit){
@@ -741,7 +749,7 @@ function roster(){
     const label=unitTab ? items[o.type]||o.type : o.name;
     const turns=unitTab?null:projectTurns(o);
     const subtitle=unitTab?o.moves+' / '+o.maxMoves+' movement':o.queue?(items[o.queue.item]||o.queue.item)+' · '+(turns===null?queueWaitReason(o):turns?turnsText(turns):'Awaiting deployment'):'Awaiting production';
-    const skipped=unitTab && o.skippedRound===view.state.round ? ' · <span>Skipped this turn</span>' : '';
+    const skipped=unitTab && o.sleeping ? ' · <span>Sleeping</span>' : unitTab && o.skippedRound===view.state.round ? ' · <span>Skipped this turn</span>' : '';
     return '<button class="roster-unit" aria-pressed="'+active+'" data-roster-id="'+esc(o.id)+'"><span class="roster-symbol">'+icon(unitTab?o.type:'city')+'</span><span><b'+(unitTab?'':cityNameAttrs(o))+'>'+esc(label)+'</b><small><span>'+esc(subtitle)+'</span>'+skipped+'</small></span></button>';
   }).join('')||'<div class="roster-empty">'+(unitTab?'You have no units in the field.':'You have no cities.')+'</div>');
   el("next-unit").disabled=!mayOrder()||!readyUnits().length;
@@ -1322,13 +1330,18 @@ function chooseOrder(key){
     return;
   }
   if(!mayOrder())return;
-  if(key==="skipUnit"){
-    if(!canSkipUnit(view.state,view.seat,u.id))return;
+  if(key==="wakeUnit"){
+    if(canSetUnitSleep(view.state,view.seat,u.id))Game.doAction({type:key,unit:u.id});
+    return;
+  }
+  if(key==="skipUnit" || key==="sleepUnit"){
+    const eligible=key==="sleepUnit" ? canSetUnitSleep(view.state,view.seat,u.id) : canSkipUnit(view.state,view.seat,u.id);
+    if(!eligible)return;
     order="";freightTarget=null;
-    const fromButton=document.activeElement?.dataset.order==="skipUnit";
+    const fromButton=document.activeElement?.dataset.order===key;
     const session=matchKey;
-    Promise.resolve(Game.doAction({type:"skipUnit",unit:u.id})).then(()=>{
-      if(fromButton && matchKey===session && sameId(getUnit()?.id,u.id) && getUnit().skippedRound===view.state.round && document.activeElement===document.body)
+    Promise.resolve(Game.doAction({type:key,unit:u.id})).then(()=>{
+      if(fromButton && matchKey===session && sameId(getUnit()?.id,u.id) && (getUnit().sleeping || getUnit().skippedRound===view.state.round) && document.activeElement===document.body)
         el("end-turn").focus({preventScroll:true});
     });
     return;

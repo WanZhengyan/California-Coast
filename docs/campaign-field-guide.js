@@ -2,8 +2,8 @@
 const chapters = {
   start: [
     ['Finish a turn', '完成一个回合',
-      'Use the lower-right button to open each pending decision. After founding, choose research, a civic and production for each idle city. For a unit with movement left, move it or choose Skip this turn in Field command. Skipping keeps its movement. You can select it again on the map or in the roster to give another order. When all prompts are resolved, choose End turn.',
-      '点右下角的按钮，会直接打开下一项待办。建都后，依次选科技、市政，再给空闲城市安排生产。还有移动力的单位可以行动，也可以在「战场指挥」中选「跳过本回合」。跳过会保留移动力，如需改主意，可在地图或名册中重新选中它。待办处理完后，点「结束回合」。'],
+      'Use the lower-right button to open each pending decision. After founding, choose research, a civic and production for each idle city. For a unit with movement left, move it or choose Skip this turn in Field command. Skipping keeps its movement. Choose Sleep to leave it in place across turns. Select it on the map or in the roster and choose Wake unit to resume reminders. Giving it another order also wakes it. When all prompts are resolved, choose End turn.',
+      '点右下角的按钮，会直接打开下一项待办。建都后，依次选科技、市政，再给空闲城市安排生产。还有移动力的单位可以行动，也可以在「战场指挥」中选「跳过本回合」。跳过会保留移动力。选「休眠」可以让它跨回合待命。在地图或名册中选中它，点「唤醒单位」即可恢复行动提醒，直接下达新指令也会唤醒它。待办处理完后，点「结束回合」。'],
     ['Move a unit', '移动单位',
       'Select your unit on the map or in the roster. Choose a highlighted hex within its movement range. On touchscreens, tap the destination to preview the route, then confirm the move. The unit can move again if it has movement left.',
       '在地图或名册中选中己方单位，再选移动范围内高亮的地块。在触屏上，轻点目的地可先预览路线，确认后单位才出发。还有移动力时，可以继续移动。'],

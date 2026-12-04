@@ -2,17 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createAtlasScene} from '../docs/atlas-scene.js';
 import {cameraProject,cameraUnproject} from '../docs/map-camera.js';
-import {W,H,chartExtent,pos} from '../docs/hex-survey.js';
-import {perimeterTiles,surroundExtent,surroundSurvey} from '../docs/chart-surround.js';
+import {W,H,pos} from '../docs/hex-survey.js';
 
 function survey(){
   const tiles=Array.from({length:25},(_,i)=>{
     const q=i%5,r=Math.floor(i/5);return {q,r,id:q+','+r,terrain:'plains'};
   });
   const model={byId:new Map(tiles.map(t=>[t.id,t])),board:{},sites:new Map(),players:[],region:{id:'sf',crossings:[]},showResources:true};
-  const scene=createAtlasScene(model,()=>'#d0a757'),extent=surroundExtent(chartExtent(tiles)),rim=perimeterTiles(tiles);
+  const scene=createAtlasScene(model,()=>'#d0a757');
   const cam={cx:170,cy:150,width:520,height:380,pitch:.5,scale:1.2};
-  const collect=(wild=null)=>scene.collect(cam,true,false,extent,surroundSurvey(rim,model.fog?.explored),wild);
+  const collect=(wild=null)=>scene.collect(cam,true,false,wild);
   const id='2,2',[x,y]=pos(2,2);
   const parcel=rows=>rows.filter(row=>row.x===x && row.y===y);
   return {cam,model,scene,collect,parcel,id,x,y,tiles};
@@ -43,7 +42,8 @@ test('the 3D parcel exchanges resource geometry for a developed site and conceal
   const blind=parcel(collect());
   model.byId=new Map(model.byId);
   model.byId.set(id,{...model.byId.get(id),terrain:'mountains',landmark:'griffith'});
-  assert.equal(parcel(collect())[0].mesh,blind[0].mesh,'undiscovered skyline is independent of secret terrain');
+  assert.deepEqual(blind,[],'unexplored ground has only the shared mist underlay');
+  assert.deepEqual(parcel(collect()),blind,'undiscovered relief never enters the mesh pass');
 });
 
 test('ferry and suspension crossings have distinct physical geometry and wait for the entire route to be explored',()=>{

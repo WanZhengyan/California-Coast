@@ -28,7 +28,8 @@ import {canFundInfluenceOrder,checkInfluenceQuote,influenceOrderFees} from './in
 export {hexDistance,MAX_CITY_RADIUS};
 import {advancementRoutes,trainedAs,serviceSpecialties,promotionOutcome,modernizeFormations,recoveryAt,nearestServiceStation} from './unit-service.js';
 import {fleetBasin,flotillaMove} from './naval-plan.js';
-import {waterKind} from './water-navigation.js';
+import {usesNavalRules,waterKind} from './water-navigation.js';
+import {waterLayoutFor} from './water-layout.js';
 import {freightManifest,carryFreight} from './coastal-freight.js';
 import {buyVoyageStores,beginVoyageTurn,navalStoresOrder,chartSortie} from './voyage-stores.js';
 import {sailTo} from './naval-plan.js';
@@ -514,12 +515,13 @@ function createCampaign(players,mapId,options,footprint) {
     return createCampaign(players,mapId,{...options,seed},largerFootprint);
   }
   const base=getMap(mapId,footprint);
-  const waterPlan=waterways ? planWaterways(base,seed) : null;
+  const waterLayout=waterLayoutFor(mapId,options.waterLayout);
+  const waterPlan=waterways ? planWaterways(base,seed,waterLayout) : null;
   const map=waterwayChart(base,waterPlan);
   const near=options.firstHomeDistrict && map.tiles.find(tile=>tile.name===options.firstHomeDistrict)?.id;
   const starts = selectStarts(map, players.length, seed, map.neighbors, hexDistance,near);
   if(!starts)return largerOpening();
-  const next = {seed, mapId, ...(footprint!==mapSize && {openingFootprint:footprint}), cityTerritoryVersion:1, formationVersion:1, ...(warSupportRules && campaignVariety && {warSupportRules:1}), ...(influencePlanning && campaignVariety ? {influencePlanning:1} : {}), ...(campaignVariety ? {campaignVariety:1} : {}), ...(campaignVariety && fieldCommandRevision===1 ? {fieldCommandRevision} : {}), ...(waterPlan ? {waterways:waterPlan} : {}), ...([1,2].includes(researchPace) ? {researchPace} : {}), ...(civilizationTraits ? {civilizationTraits:1} : {}), ...(legacyVictory ? {} : {victoryMode,futureCouncil:1}), ...(mapSize!=='standard' ? {mapSize} : {}), ...(practice ? {practice:true} : {}),
+  const next = {seed, mapId, ...(options.waterLayout!=null && {waterLayout}), ...(footprint!==mapSize && {openingFootprint:footprint}), cityTerritoryVersion:1, formationVersion:1, ...(warSupportRules && campaignVariety && {warSupportRules:1}), ...(influencePlanning && campaignVariety ? {influencePlanning:1} : {}), ...(campaignVariety ? {campaignVariety:1} : {}), ...(campaignVariety && fieldCommandRevision===1 ? {fieldCommandRevision} : {}), ...(waterPlan ? {waterways:waterPlan} : {}), ...([1,2].includes(researchPace) ? {researchPace} : {}), ...(civilizationTraits ? {civilizationTraits:1} : {}), ...(legacyVictory ? {} : {victoryMode,futureCouncil:1}), ...(mapSize!=='standard' ? {mapSize} : {}), ...(practice ? {practice:true} : {}),
     ...(teams ? {teams:[...teams]} : {}), ...(difficulty!=='normal' ? {difficulty} : {}),
     ...(drawInitiative===true ? {firstSeat} : {}), ...(!legacyVictory || scoreTarget===TARGET_SCORE ? {} : {scoreTarget}), mapShape:REGIONAL_SHAPE, naturalWonderVersion:2, opening:'settlers', rulesVersion:3, nextId:1, cities:[], units:[], round:1,turn:firstSeat,actionsLeft:ACTIONS_PER_TURN,phase:'playing',winners:[],
     board:Object.fromEntries(map.tiles.map(tile=>[tile.id,{owner:null,level:0,improvement:null}])),
@@ -1116,7 +1118,7 @@ function unitImprovement(state,unit,tile) {
   if (state.intel?.workSites) return state.intel.workSites[unit.id]?.[tile] ?? null;
   if (unit.type==='workboat') {
     if(unit.fishCargo || unit.freight)return null;
-    const chart=state.waterways ? getVision(state,unit.seat).explored : null;
+    const chart=usesNavalRules(state) ? getVision(state,unit.seat).explored : null;
     return fisheryPort(state,unit.seat,tile,map.byId,map.neighbors,chart) ? 'fishery' : null;
   }
   return unit.type==='builder' ? improvementAt(state,unit.seat,tile) : null;
@@ -1405,13 +1407,19 @@ export function getCivicOptions(state, seat) { return councilOptions(state,seat,
 
 function availableUnit(state, seat, unit) {
   return !!unit && unit.seat === seat && unit.hp > 0 && unit.moves > 0
-    && !unit.fortified && unit.skippedRound !== state.round
+    && !unit.fortified && !unit.sleeping && unit.skippedRound !== state.round
     && !state.players[seat]?.eliminated && seatMayOrder(state, seat);
 }
 
 export function canSkipUnit(state, seat, unitId) {
   return (!state.intel || state.intel.turnReadiness === true)
     && availableUnit(state, seat, unitOrNull(state, unitId));
+}
+
+export function canSetUnitSleep(state, seat, unitId) {
+  const unit=unitOrNull(state,unitId);
+  return (!state.intel || state.intel.unitSleep===true) && seatMayOrder(state,seat)
+    && unit?.seat===seat && unit.hp>0 && !unit.fortified && !state.players[seat]?.eliminated;
 }
 
 export function unitNeedsOrders(state, seat, unit) {
@@ -1570,7 +1578,7 @@ function completeCityProject(state,city,purchased=false) {
     const recruit=spawn(state,city.seat,queue.item,spawnTile);
     if (queue.item==='settler') city.population-=SETTLER_RESIDENT_COST;
     recruit.moves=0;
-    if(UNIT_TYPES[queue.item].domain==='sea' && state.waterways)recruit.launchedFrom=city.id;
+    if(UNIT_TYPES[queue.item].domain==='sea' && usesNavalRules(state))recruit.launchedFrom=city.id;
   } else {
     if(queue.site && !isCityTile(state,city,queue.site)){
       if(purchased)throw new Error('Choose an available construction tile.');
@@ -1796,7 +1804,7 @@ export function campaignView(state, seat, {includeCouncilIncome=true}={}) {
     view.intel.councilIncome={science:scienceIncome,culture:cultureIncome};
     view.intel.grossGoldIncome=grossCapitalIncome;
   }
-  return {...view,intel:{...view.intel,turnReadiness:true,borderCharters:true,forecasts,unavailableSites,portSites,harborSites:harborChoices,workSites,districtChoices}};
+  return {...view,intel:{...view.intel,turnReadiness:true,unitSleep:true,borderCharters:true,forecasts,unavailableSites,portSites,harborSites:harborChoices,workSites,districtChoices}};
 }
 
 export function getBatteryTargets(state,seat,cityId) {
@@ -1958,12 +1966,15 @@ export function getFreightManifest(state,unit) {
   return freightManifest(state,unit,getMap(state),getVision(state,unit.seat),hexDistance);
 }
 const freightOrders=['loadFreight','landFreight','returnFreight'];
+const unitOrders=['move','attack','found','improve','upgrade','survey','recover','haulFish','landCatch','fortify','train','provisionVoyage',...freightOrders];
+const fieldOrders=['pillage','fieldStudy','recordTransect','fileTransect','visitStation'];
 function unitOrder(state,seat,action) {
   const unit=unitOrNull(state,action.unit);
   if (!unit || unit.seat!==seat) throw new Error('Choose one of your units.');
   if (!unit.moves) throw new Error('This unit has spent its movement for the turn.');
   const id=unit.tile, label=UNIT_TYPES[unit.type].name;
   if (unit.fortified && action.type!=='fortify') delete unit.fortified;
+  if (unit.sleeping) delete unit.sleeping;
   if (action.type==='train') {
     chooseDrill(state,unit,UNIT_TYPES[unit.type],action.item);
     record(state,seat,'train',action.item==='assault'?'The unit completed assault training.':'The unit completed guard training.',id,{unit:unit.id,item:action.item});
@@ -2032,7 +2043,7 @@ function unitOrder(state,seat,action) {
       ? 'Build a fishery within two connected sea steps or three charted inland water steps of your harbor.'
       : 'Build a suitable improvement on one of your unimproved districts.');
     const port=item==='fishery' ? fisheryPort(state,seat,id,getMap(state).byId,getMap(state).neighbors,
-      state.waterways ? getVision(state,seat).explored : null) : null;
+      usesNavalRules(state) ? getVision(state,seat).explored : null) : null;
     state.board[id]={...state.board[id],improvement:item,...(port ? {owner:seat,cityId:port.id,portCity:port.id,landOrigin:state.board[id].owner==null?'fishery':state.board[id].landOrigin || 'legacy'} : {})};
     unit.moves=0;unit.charges--;
     if (!unit.charges) state.units=state.units.filter(u=>u.id!==unit.id);
@@ -2056,6 +2067,11 @@ export function applyAction(source,seat,action) {
     const unit = unitOrNull(current, action.unit);
     if (unit && unit.seat === seat && unit.skippedRound === current.round && seatMayOrder(current, seat))
       return current;
+  }
+  if (action?.type==='sleepUnit' || action?.type==='wakeUnit') {
+    const unit=unitOrNull(current,action.unit);
+    if (!canSetUnitSleep(current,seat,action.unit)) throw new Error('Choose a unit you control on your turn.');
+    if (Boolean(unit.sleeping)===(action.type==='sleepUnit')) return current;
   }
   if (!current.teamPhase) return observeOrder(resolveOrder(current,seat,action),current);
   if (!seatMayOrder(current,seat)) throw new Error('Wait for your turn.');
@@ -2102,6 +2118,20 @@ function resolveOrder(source,seat,action) {
     if (!canSkipUnit(state, seat, action.unit)) throw new Error('Choose a ready unit you control.');
     unitOrNull(next, action.unit).skippedRound = next.round;
     return next;
+  }
+  if (action.type==='sleepUnit' || action.type==='wakeUnit') {
+    const unit=unitOrNull(next,action.unit);
+    if (action.type==='sleepUnit') {
+      unit.sleeping=true;
+      delete unit.skippedRound;
+    } else delete unit.sleeping;
+    return next;
+  }
+  // A deliberate order wakes its actor. Validation still runs on this copy,
+  // so a rejected order leaves the original stance intact.
+  if (fieldOrders.includes(action.type)) {
+    const unit=unitOrNull(next,action.unit);
+    if (unit?.seat===seat && unit.sleeping) delete unit.sleeping;
   }
   if(action.type==='pillage'){
     commitPillage(next,seat,action,getPillageOffer(next,action.unit),record);
@@ -2212,7 +2242,7 @@ function resolveOrder(source,seat,action) {
       advanceProduction(city);
       record(next,seat,'produce',city.name+' started production of '+option.label+'.',CIVIL_WONDERS[option.item] ? city.queue.site : city.tile,{city:city.id,item:option.item});
     }
-  } else if (['move','attack','found','improve','upgrade','survey','recover','haulFish','landCatch','fortify','train','provisionVoyage',...freightOrders].includes(action.type)) {
+  } else if (unitOrders.includes(action.type)) {
     unitOrder(next,seat,action);
   } else {
     if (typeof action.tile!=='string') throw new Error('Choose a district.');
@@ -2766,19 +2796,20 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
   if(occupation)return occupation;
   const state=governorObservations(view,seat);
   const player = state.players[seat];
+  const available=state.units.filter(u=>u.seat===seat && u.moves>0 && !u.sleeping);
   for(const city of state.cities.filter(c=>c.seat===seat && defenseProfile(c.buildings)?.battery)){
     const [target]=getBatteryTargets(state,seat,city.id);
     if(target)return batteryOrder(city,state.round,target);
   }
   if (!state.cities.some(c=>c.seat===seat)) {
-    const pioneer=state.units.find(u=>u.type==='settler' && u.seat===seat && u.moves>0);
+    const pioneer=available.find(u=>u.type==='settler');
     if (pioneer && canSettle(state,seat,pioneer.tile,pioneer)) return {type:'found',unit:pioneer.id};
   }
   if (state.victoryMode && allowsConquest(state)) {
     const rivalCities=state.cities.filter(city=>!sameTeam(state,seat,city.seat))
       .sort((a,b)=>Number(b.originalSeat!=null)-Number(a.originalSeat!=null));
-    for (const unit of state.units) {
-      if (unit.seat!==seat || !unit.moves || !UNIT_TYPES[unit.type].captures) continue;
+    for (const unit of available) {
+      if (!UNIT_TYPES[unit.type].captures) continue;
       for (const city of rivalCities) {
         if (hexDistance(unit.tile,city.tile)<=UNIT_TYPES[unit.type].range && calculateCombatPreview(state,unit.id,city.tile)?.capture) {
           return {type:'attack',unit:unit.id,tile:city.tile};
@@ -2801,10 +2832,9 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
     const project=councilAgenda(state,seat,openFrontier);
     if (project) return {type:'civic',item:project};
   }
-  const available=state.units.filter(u=>u.seat===seat && u.moves>0);
   const sight=new Set(state.intel.visible);
   const plans=available.map(unit=>[unit,optionsForUnit(state,unit,sight)]);
-  const assault=difficulty!=='easy' && state.waterways && allowsConquest(state) ? shoreAssault(state,plans) : {};
+  const assault=difficulty!=='easy' && usesNavalRules(state) && allowsConquest(state) ? shoreAssault(state,plans) : {};
   if(assault.attack)return assault.attack;
   let raid=null;
   for(const unit of available){

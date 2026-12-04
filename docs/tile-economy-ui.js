@@ -3,6 +3,7 @@ import {RESOURCES,canSeeDeposits,connectedDeposit} from './resources.js';
 import {landCityId} from './city-territory.js';
 import {indexSiteDamage} from './operating-buildings.js';
 import {fisheryPort} from './maritime.js';
+import {usesNavalRules} from './water-navigation.js';
 import {translate} from './i18n.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -42,7 +43,7 @@ function model(state,id,seat) {
   if(onWater){
     if(built)city=getWorkingCity(state,id);
     else if(!occupiedSite){
-      const surveyed=state.waterways && state.intel ? new Set(state.intel.explored) : null;
+      const surveyed=usesNavalRules(state) && state.intel ? new Set(state.intel.explored) : null;
       city=fisheryPort(state,seat,id,map.byId,map.neighbors,surveyed);
       if(city)afterCell={...afterCell,owner:seat,cityId:city.id,portCity:city.id};
     }

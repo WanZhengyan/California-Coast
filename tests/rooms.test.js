@@ -1120,6 +1120,26 @@ test("a founding player can spend the displayed influence once through the room 
   assert.ok(!guest.game.log.some(entry=>entry.type==="charterBorder"));
 });
 
+test('a sleeping room unit stays on station after reconnect and wakes on its next owner turn',async t=>{
+  const seats=await twoPlayers(roomFixture(t));
+  const start=await seats.start(),tokens=[seats.host,seats.guest];
+  const seat=start.game.turn,owner=tokens[seat],other=tokens[1-seat];
+  const read=()=>seats.read(owner);
+  const issue=async (token,action)=>{
+    const room=await seats.read(token);
+    return (await seats.act(token,room.revision,action)).room;
+  };
+  const id=(await read()).game.units.find(u=>u.seat===seat).id;
+  await issue(owner,{type:'sleepUnit',unit:id});
+  await issue(owner,{type:'end',requireReady:true});
+  await issue(other,{type:'end'});
+  const restored=await read();
+  assert.ok(restored.game.units.find(u=>u.id===id).sleeping);
+  assert.deepEqual(rules.getPendingTurnTasks(restored.game,seat),[]);
+  const awake=await issue(owner,{type:'wakeUnit',unit:id});
+  assert.ok(rules.getPendingTurnTasks(awake.game,seat).some(task=>task.id===id));
+});
+
 test('reconnected allies resolve their own turn reminders and mark ready independently', async t=>{
   const f=roomFixture(t);
   const slots=[0,0,1].map(team=>({kind:'human',team}));

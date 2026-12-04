@@ -3,11 +3,10 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {getMap} from '../docs/rules.js';
 import {RESOURCES} from '../docs/resources.js';
-import {dX,dY,pos,W,H,idFor,chartHit,chartExtent} from '../docs/hex-survey.js';
-import {perimeterTiles,surroundSurvey,surroundExtent} from '../docs/chart-surround.js';
+import {dX,dY,pos,W,H,idFor,chartHit} from '../docs/hex-survey.js';
 import {makeMesh,projectMeshPoint} from '../docs/scene-mesh.js';
 import {sculptLandmark} from '../docs/terrain-landmarks.js';
-import {buildTerrainMesh,buildDepositMesh,terrainFaces,terrainSurface,terrainHeightAt,terrainMeshKey,pickTerrainTile,buildTerrainApron} from '../docs/terrain-meshes.js';
+import {buildTerrainMesh,buildDepositMesh,terrainFaces,terrainSurface,terrainHeightAt,terrainMeshKey,pickTerrainTile} from '../docs/terrain-meshes.js';
 
 const fingerprint=mesh=>createHash('sha256').update(mesh.vertices).digest('hex');
 const tile=(terrain,q=4,r=4)=>({terrain,q,r,id:idFor(q,r)});
@@ -131,16 +130,8 @@ test('ray picks remain aligned when orbiting, zooming or selecting a mountain fa
   assert.equal(pickTerrainTile(cam,sx,sy,cells),central.id);
   assert.equal(pickTerrainTile(cam,sx,sy,cells,{isExplored:t=>t!==central}),flat);
   assert.equal(pickTerrainTile(cam,sx,sy,cells,{isOccupied:t=>t===central}),flat);
-});
-
-test('finite raised-edge backdrop ends on the supplied perimeter and only consumes the public rim survey',()=>{
-  const region=getMap('sd'),rim=perimeterTiles(region.tiles),rect=surroundExtent(chartExtent(region.tiles));
-  const seen=surroundSurvey(rim,new Set(rim.map(t=>t.id))),blind=surroundSurvey(rim,new Set());
-  const land=buildTerrainApron(rect,seen),mist=buildTerrainApron(rect,blind);
-  const [x0,y0,z0,x1,y1,z1]=land.bounds;
-  for(const [actual,expected] of [[x0,rect.left],[y0,rect.top],[x1,rect.right],[y1,rect.bottom]])assert.ok(Math.abs(actual-expected)<.001);
-  assert.ok(z0<z1 && z1<-9.5);
-  assert.ok(land.triangleCount>100 && land.triangleCount<5000);
-  assert.notEqual(fingerprint(land),fingerprint(mist));
-  assert.equal(fingerprint(mist),fingerprint(buildTerrainApron(rect,blind.map(p=>({...p,resource:'iron',city:55})))));
+  cells.delete(central.id);
+  const scenery=new Map([[central.id,central]]);
+  assert.equal(pickTerrainTile(cam,sx,sy,cells),flat);
+  assert.equal(pickTerrainTile(cam,sx,sy,cells,{scenery}),null,'an unplayable ridge occludes the playable hex behind it');
 });

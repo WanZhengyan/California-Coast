@@ -1,6 +1,7 @@
 import {CAMPAIGN_SIZES,DEFAULT_MAP_SIZE} from './maps.js';
 import {MAX_PLAYERS} from './civilizations.js';
 import {CAMPAIGN_MAPS, SCORE_TARGETS, TARGET_SCORE, getMap} from './rules.js';
+import {planWaterways,waterwayChart} from './waterways.js';
 import {chartPerimeter} from './hex-survey.js';
 
 const chartCache = new WeakMap();
@@ -36,12 +37,39 @@ export function regionThumbnail(map) {
   return svg;
 }
 
-export function mapPicker(selected,disabled=false,mapSize=DEFAULT_MAP_SIZE) {
+const lakePreviews=new Map();
+function setupThumbnail(id,size,previewLakes) {
+  if (!previewLakes) return regionThumbnail(getMap(id,size));
+  if (!lakePreviews.has(id)) {
+    const base=getMap(id,'large');
+    lakePreviews.set(id,regionThumbnail(waterwayChart(base,planWaterways(base,0,'lakes'))));
+  }
+  return lakePreviews.get(id);
+}
+
+export function mapPicker(selected,disabled=false,mapSize=DEFAULT_MAP_SIZE,waterLayout='coast') {
   return '<fieldset class="region-picker"><legend>Campaign map</legend>'+CAMPAIGN_MAPS.map(choice=>{
     const active=choice.id===selected;
-    return '<label class="region-choice"><input type="radio" name="mapId" value="'+choice.id+'" '+(active?'checked ':'')+(disabled?'disabled':'')+'>'+regionThumbnail(getMap(choice.id,mapSize))+
+    return '<label class="region-choice"><input type="radio" name="mapId" value="'+choice.id+'" '+(active?'checked ':'')+(disabled?'disabled':'')+'>'+setupThumbnail(choice.id,mapSize,active && choice.id!=='catalina' && waterLayout==='lakes')+
       '<span class="region-details"><strong>'+choice.shortName+'</strong><small>'+choice.description+'</small></span></label>';
   }).join('')+'</fieldset>';
+}
+
+export function waterLayoutName(mapId,layout) {
+  if (mapId==='catalina') return 'Island channels';
+  return layout==='lakes' ? 'Large lakes and rivers' : 'Regional coast';
+}
+
+export function waterLayoutPicker(mapId,selected='coast',disabled=false) {
+  if (mapId==='catalina')
+    return '<p class="room-rule"><strong>Island channels</strong> · <span>Open sea and ferry crossings link the island settlements.</span></p>';
+  const choices=[
+    ['coast','Play along the regional coastline and its local waterways.'],
+    ['lakes','The map preview shows one possible lake and river network. Each campaign draws a new one.']
+  ];
+  return '<fieldset class="setup-setting water-layout-options"><legend>Water layout</legend><div>'+
+    choices.map(([id,note])=>'<label><input type="radio" name="waterLayout" value="'+id+'"'+(id===selected?' checked':'')+(disabled?' disabled':'')+
+      '><span><strong>'+waterLayoutName(mapId,id)+'</strong><small>'+note+'</small></span></label>').join('')+'</div></fieldset>';
 }
 
 export function sizeName(mapSize) {

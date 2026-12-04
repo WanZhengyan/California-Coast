@@ -10,6 +10,7 @@ import {fieldGuideOrders} from './campaign-field-guide.js';
 import {installSoundtrack,soundtrackControls} from './music-controls.js';
 import {fishingGuide,inlandGuide,freightGuide,voyageGuide} from './maritime-guide.js';
 import {canAdjustWatchSpeed,captureRoomOrder,isComputerActing,recoveryMessage,roomSeatTurn,spectatorPollDelay,teamMemberStatus} from './room-turn.js';
+import {waterLayoutFor,validWaterLayout} from './water-layout.js';
 import {DEFAULT_MAP_SIZE,validNewMapSize} from './maps.js';
 import {advancementGuide,recoveryGuide,formationLogText} from './unit-service-copy.js';
 import {naturalWonderArt} from './natural-wonder-art.js';
@@ -28,7 +29,7 @@ import {FUTURE_CIVICS} from './future-civics.js';
 import {FUTURE_TECHS,FINAL_SCIENCE_TECH} from './victory-rules.js';
 import {historicalConquestResult,victoryPanel} from './victory-panel.js';
 import {modeLabels,modePicker,civilizationPicker,civilizationName,compareCivilizations,validCivilization} from './campaign-choices.js';
-import {mapPicker, sizePicker, sizeName, rivalPicker, installMapStyles} from './regions-ui.js';
+import {mapPicker, sizePicker, sizeName, waterLayoutName, waterLayoutPicker, rivalPicker, installMapStyles} from './regions-ui.js';
 import {TUTORIAL_KEY, newTutorial, restoreTutorial, tutorialProgressAfter} from './tutorial-save.js';
 import {newSolo, restoreSolo, soloSlotKey, SOLO_KEY} from './solo-saves.js';
 import {changeRoomSetup,difficultyField,difficultyLabel,newRoomSetup,roomSetupFields,spectatorSeatFields,teamLabel,validRoomTeams} from './room-setup.js';
@@ -67,7 +68,7 @@ function save(key, value) {
 
 // The global snapshot remains readable by older releases and the homepage.
 const multiSoloKey=SOLO_KEY+'.multiple-maps';
-const slotOf=game=>soloSlotKey(getMap(game).id,game.mapSize);
+const slotOf=game=>soloSlotKey(getMap(game).id,game.mapSize,game.waterLayout);
 let previousSoloJSON;
 function writeSnapshot(key,encoded) {
   try { localStorage.setItem(key,encoded); return true; } catch { return false; }
@@ -97,15 +98,16 @@ function persistCampaign() {
 function archiveSolo() {
   if (solo && !tutorial && !read(multiSoloKey,false)) save(slotOf(solo),solo);
 }
-function campaignSave(mapId, size) {
-  const matches = state => state && getMap(state).id === mapId && (state.mapSize || 'standard') === size;
+function campaignSave(mapId, size, layout=selectedWaterLayout) {
+  const matches = state => state && getMap(state).id === mapId && (state.mapSize || 'standard') === size && waterLayoutFor(mapId,state.waterLayout)===layout;
   const ordinary = tutorial ? previousSolo : solo;
   if (matches(ordinary)) return ordinary;
-  const saved = read(soloSlotKey(mapId,size),null);
+  const saved = read(soloSlotKey(mapId,size,layout),null);
   return matches(saved) ? restoreSolo(saved) : null;
 }
 function selectCampaignSettings(state) {
   selectedMap = getMap(state).id;
+  selectedWaterLayout=waterLayoutFor(selectedMap,state?.waterLayout);
   selectedSize=validNewMapSize(state?.mapSize)?state.mapSize:DEFAULT_MAP_SIZE;
   selectedRivals = state?.players ? state.players.length - 1 : 3;
   selectedMode = 'standard';
@@ -146,7 +148,7 @@ function setTutorialProgress(patch) {
 let soundtrack;
 let renderView, locateDistrict, toast, dialog, solo, room = null, token = null;
 let mode = 'home', modal = '', roomTab = 'create', joinCode = '', formName = '';
-let selectedMap = 'la';
+let selectedMap = 'la', selectedWaterLayout='coast';
 let selectedSize = DEFAULT_MAP_SIZE, selectedRivals = 3, selectedDifficulty = 'normal';
 let selectedMode='standard', selectedCivilization='random', roomVictoryMode='standard';
 let roomSetup=newRoomSetup();
@@ -172,7 +174,7 @@ function getState() {
   return renderedView;
 }
 const currentSeat = () => mode === 'online' && room ? room.you : 0;
-const regionArtwork = {la:'topanga', sf:'southBayMarsh', sd:'torreyPines'};
+const regionArtwork = {la:'topanga', sf:'southBayMarsh', sd:'torreyPines', catalina:'littleHarbor'};
 let gameDialogParent;
 
 function setupPageVisible() {
@@ -232,8 +234,13 @@ function updateSetupAddress(leaveInvitation=false) {
   url.hash = '';
   url.searchParams.delete('play');
   url.searchParams.set('setup',setup);
-  if (setup === 'solo' || setup === 'host') url.searchParams.set('region',selectedMap);
-  else url.searchParams.delete('region');
+  if (setup === 'solo' || setup === 'host') {
+    url.searchParams.set('region',selectedMap);
+    url.searchParams.set('size',selectedSize);
+    url.searchParams.set('waterLayout',selectedWaterLayout);
+  } else {
+    for(const key of ['region','size','waterLayout'])url.searchParams.delete(key);
+  }
   if (url.href !== location.href) history.replaceState(null,'',url);
 }
 
@@ -308,7 +315,7 @@ function roomURL(code,watching=false) {
 function updateURL(code, board = false, watching=false) {
   const url = new URL(location.href);
   const fromSetup = url.searchParams.get('setup');
-  for (const item of ['setup','region','play','watch']) url.searchParams.delete(item);
+  for (const item of ['setup','region','size','waterLayout','play','watch']) url.searchParams.delete(item);
   if(watching)url.searchParams.set('watch','1');
   if (code) url.searchParams.set('room', code);
   else url.searchParams.delete('room');
@@ -592,6 +599,7 @@ async function seatRequest(form) {
   const values = new FormData(form);
   if (values.get('mapId')) selectedMap = values.get('mapId');
   if (values.get('mapSize')) selectedSize = values.get('mapSize');
+  selectedWaterLayout=waterLayoutFor(selectedMap,values.get('waterLayout') || selectedWaterLayout);
   const name = String(values.get('name') || '').trim();
   const rawCode=String(values.get('code') || '').trim();
   const code = invitationCode(rawCode);
@@ -620,7 +628,7 @@ async function seatRequest(form) {
         forgetCredential(code,savedToken);
       }
     }
-    const payload=creating ? {mapId:selectedMap,mapSize:selectedSize,seats,victoryMode:roomVictoryMode,
+    const payload=creating ? {mapId:selectedMap,mapSize:selectedSize,waterLayout:selectedWaterLayout,seats,victoryMode:roomVictoryMode,
       hostRole:'organizer',
       spectatorSeats:roomSetup.spectatorSeats || [false,false]} : {code};
     const intent=JSON.stringify([roomTab,name,payload]);
@@ -639,9 +647,11 @@ async function seatRequest(form) {
       throw new Error('This server cannot create the requested roster. Reload the game and try again.');
     }
     const adjustedSize=roomTab==='create' && (data.room.mapSize||'standard')!==selectedSize;
+    const adjustedWater=creating && (data.room.waterLayout || 'coast')!==selectedWaterLayout;
     connect(data.room, data.token);
     save(TICKET_KEY, null);
-    if(adjustedSize)showError('This room server opened a different chart size. Its map size is shown in the lobby.');
+    if(adjustedWater)showError('This room opened with a different water layout. Check the layout shown in the lobby.');
+    else if(adjustedSize)showError('This room server opened a different chart size. Its map size is shown in the lobby.');
   } catch (error) { showError(error.message); }
   finally {
     pending = false;
@@ -1004,7 +1014,7 @@ function multiplayerContent() {
     const release=!room.unifiedLobby && spectating() && !host?button('leave-watch','Leave spectator seat','secondary',pending):'';
     return { title: lobby || !room.game ? 'Room lobby' : 'Your room', kicker: 'Multiplayer', body:
       roomCode+preparation+roomSeatPicker()+invitations+playerList+spectatorRoster(host)+release+
-      muted(campaignSummary(room.game ? getMap(room.game) : getMap(room.mapId,room.mapSize),room.mapSize))+target+
+      muted(campaignSummary(room.game ? getMap(room.game) : getMap(room.mapId,room.mapSize),room.mapSize,room.waterLayout))+target+
       (lobby && host?agentInvitations(room.players,room.code,room.readyCheck):'')+(lobby && room.victoryMode?compareCivilizations():'')+teamHelp+
       (lobby?'':muted(status))+actions(footer,about,button('title-screen','Return to website','secondary',pending)) };
   }
@@ -1016,16 +1026,16 @@ function multiplayerContent() {
   const playerField = `<label class="modal-field"><span>${watching ? 'Spectator name' : 'Your name'}</span><input class="modal-input" type="text" name="name" placeholder="Your name" maxlength="24" autocomplete="nickname" value="${escapeHTML(formName)}" required${disabled}></label>`;
   return { kicker: 'Multiplayer', title: watching?'Watch room':joining ? 'Join room' : 'Create room', body: tabs +
     desc(watching?'Enter the room code to watch the full map from an open spectator seat.':joining ? 'Enter a room code or invitation link, then choose a seat in the lobby.' : 'Set up the playing and spectator seats. After creating the room, you can choose a seat or stay in the lobby as host.') +
-    `<form class="modal-form" data-room-form>${joining ? playerField+codeField : playerField+roomSetupFields(roomSetup,pending)+modePicker('roomVictoryMode',roomVictoryMode,false,pending)+campaignPicker(pending)}<button class="modal-primary" type="submit"${disabled || (!joining && !validRoomTeams(roomSetup) ? ' disabled' : '')}>${pending ? 'Connecting…' : watching?'Watch room':joining ? 'Join room' : 'Create room'}</button></form>` };
+    `<form class="modal-form" data-room-form>${joining ? playerField+codeField : playerField+campaignPicker(pending)+roomSetupFields(roomSetup,pending)+modePicker('roomVictoryMode',roomVictoryMode,false,pending)}<button class="modal-primary" type="submit"${disabled || (!joining && !validRoomTeams(roomSetup) ? ' disabled' : '')}>${pending ? 'Connecting…' : watching?'Watch room':joining ? 'Join room' : 'Create room'}</button></form>` };
 }
 
 function campaignPicker(disabled=false) {
-  return mapPicker(selectedMap,disabled,selectedSize) + sizePicker(selectedMap,selectedSize,disabled);
+  return mapPicker(selectedMap,disabled,selectedSize,selectedWaterLayout) + waterLayoutPicker(selectedMap,selectedWaterLayout,disabled) + sizePicker(selectedMap,selectedSize,disabled);
 }
 
-function campaignSummary(map,size) {
+function campaignSummary(map,size,layout) {
   const adjusted=map.mapSize!==(size || 'standard') ? ' · <span>Playing on</span> <span>'+sizeName(map.mapSize)+'</span>' : '';
-  return `<span>${escapeHTML(map.name)}</span> · <span>${sizeName(size)}</span>${adjusted} · ${map.tiles.length} <span>playable hexes</span>`;
+  return `<span>${escapeHTML(map.name)}</span> · <span>${sizeName(size)}</span>${adjusted} · <span>${waterLayoutName(map.id,layout)}</span> · ${map.tiles.length} <span>playable hexes</span>`;
 }
 
 function soloSettingsSummary(rivals,victory,difficulty,legacyTarget) {
@@ -1034,7 +1044,7 @@ function soloSettingsSummary(rivals,victory,difficulty,legacyTarget) {
 
 function savedCampaignCard(saved,resumable) {
   if (!saved) return '';
-  const locality = campaignSummary(getMap(saved),saved.mapSize);
+  const locality = campaignSummary(getMap(saved),saved.mapSize,saved.waterLayout);
   const settings = soloSettingsSummary(saved.players.length-1,saved.victoryMode,saved.difficulty,getScoreTarget(saved));
   const oldCoastline = saved.mapShape !== 'regional' ? muted('This save uses the original map. Start a new campaign here to play the regional coastline.') : '';
   return '<section class="solo-save-card"><div class="solo-save-heading"><h3>Saved campaign</h3>'+
@@ -1053,7 +1063,7 @@ const guideSections = {
       ? 'Units normally see two hexes. Celestial Navigation gives ships and fishing crews a third ring of sight. Dark tiles are uncharted. Shaded tiles show remembered terrain and hide enemy units.'
       : 'Each unit sees two hexes in every direction. Dark tiles are uncharted. Shaded tiles keep the terrain you explored, but enemies there are hidden.'],
     ['Survey for deposits', 'Resources are hidden at the start. Choose Survey resources on your settler to spend one movement point and reveal deposits in sight. Founding your first city also unlocks surveying. Deposits you have seen remain marked as your units move on.'],
-    ['Choose your map', 'Each region and size has its own solo save. Choose a victory condition, a civilization and up to seven computer opponents. Multiplayer rooms have two to eight seats. The host sets the map and the victory condition.'],
+    ['Choose your map', 'Pick a region, map size and water layout. Each combination has its own solo save. Choose a civilization, a victory condition and up to seven opponents. In a multiplayer room, the host chooses the map for everyone.'],
     ['Give your capital a project', 'Open Cities in the Empire roster, select your capital and choose production. Your cities add food and production when you end your turn.'],
     ['Choose research', 'Open Technology and Civics beside the map. Choose a project in each council. Once you found your first city, your faction earns science and culture separately every turn.'],
     ['Fund a government program', 'In Civics, open Government policy. Municipal Charter unlocks Public lectures. Public Works unlocks Public contracts. Compare the gain with the cost in each city, then ratify a program. Select Full tree to see which civics unlock future policies and universities.'],
@@ -1340,7 +1350,7 @@ function content() {
     return {kicker:translate('California Coast'), title:'Solo game setup',
       body:savedCampaignCard(saved,true)+classic+'<section class="solo-new-setup"><h3>New campaign settings</h3>'+
         rivalPicker(selectedRivals)+(selectedRivals ? difficultyField(selectedDifficulty) : '')+modePicker('soloVictoryMode',selectedMode,selectedRivals===0)+civilizationPicker('soloCivilization',selectedCivilization)+compareCivilizations()+sizePicker(selectedMap,selectedSize)+
-        mapPicker(selectedMap,false,selectedSize)+actions(button('start-configured',saved?'Start new campaign':'Start campaign','primary'))+
+        mapPicker(selectedMap,false,selectedSize,selectedWaterLayout)+waterLayoutPicker(selectedMap,selectedWaterLayout)+actions(button('start-configured',saved?'Start new campaign':'Start campaign','primary'))+
         '</section>'};
   }
   if (modal === 'restart-tutorial') return {kicker:'New player tutorial',title:'Restart the tutorial?',
@@ -1348,9 +1358,9 @@ function content() {
       actions(button('back','Return to map'),button('confirm-tutorial','Restart tutorial','primary'))};
   if (modal === 'restart') return {kicker:'Solo campaign', title:'Replace saved campaign?',
     body:savedCampaignCard(campaignSave(selectedMap,selectedSize),false)+
-      '<section class="solo-new-setup"><h3>New campaign settings</h3>'+muted(campaignSummary(getMap(selectedMap,selectedSize),selectedSize))+
+      '<section class="solo-new-setup"><h3>New campaign settings</h3>'+muted(campaignSummary(getMap(selectedMap,selectedSize),selectedSize,selectedWaterLayout))+
       muted(soloSettingsSummary(selectedRivals,selectedMode,selectedDifficulty)+' · <span>'+civilizationName(selectedCivilization)+'</span>')+'</section>'+
-      desc('Starting over replaces the solo save for this region and size.')+
+      desc('Starting over replaces the solo save for this region, size and water layout.')+
       actions(button('campaign-atlas','Edit settings'),button('restart','Replace and start','primary'))};
   return {kicker:translate('California Coast'), title:'Game menu', body:actions(
     button('multiplayer', room ? 'Multiplayer room' : 'Play with friends', 'primary'),button('standings',state?.victoryMode?'Victory progress':'Faction standings'),button('log','Event log'),
@@ -1521,7 +1531,7 @@ function modalAction(act) {
   } else if ((act === 'start-configured' && modal === 'campaign-atlas') || (act === 'restart' && modal === 'restart')) {
     if (act === 'start-configured' && campaignSave(selectedMap,selectedSize)) open('restart');
     else {
-      enterSoloCampaign(newSolo(selectedMap,selectedSize,selectedRivals,TARGET_SCORE,selectedDifficulty,{victoryMode:selectedMode,civilization:selectedCivilization}));
+      enterSoloCampaign(newSolo(selectedMap,selectedSize,selectedRivals,TARGET_SCORE,selectedDifficulty,{victoryMode:selectedMode,civilization:selectedCivilization,waterLayout:selectedWaterLayout}));
       toast?.('New campaign started.');
     }
   } else if (['menu','multiplayer','standings','log','help','about','economy'].includes(act)) open(act);
@@ -1613,10 +1623,14 @@ async function init({ render, locate, toast: showToast }) {
       mutate('civilization',{civilization:value,seat:Number(pick[1])});
       return;
     }
-    if (name !== 'mapId' && name !== 'mapSize') return;
+    if (!['mapId','mapSize','waterLayout'].includes(name)) return;
     keepForm();
-    if (name === 'mapId') { selectedMap=value; updateSetupAddress(); }
-    else selectedSize=value;
+    if (name === 'mapId') {
+      selectedMap=value;
+      selectedWaterLayout=waterLayoutFor(selectedMap,selectedWaterLayout);
+    } else if (name==='mapSize') selectedSize=value;
+    else if (validWaterLayout(selectedMap,value)) selectedWaterLayout=value;
+    updateSetupAddress();
     drawDialog();
     dialog.querySelector(`input[name="${name}"]:checked`)?.focus({preventScroll:true});
   });
@@ -1683,6 +1697,8 @@ async function init({ render, locate, toast: showToast }) {
   if (entry.screen === 'setup') {
     selectCampaignSettings(solo);
     if (entry.region) selectedMap=entry.region;
+    if (entry.mapSize) selectedSize=entry.mapSize;
+    selectedWaterLayout=waterLayoutFor(selectedMap,entry.waterLayout ?? (entry.region?'coast':selectedWaterLayout));
     if (entry.mode === 'solo') open('campaign-atlas');
     else open('multiplayer',entry.mode);
   }

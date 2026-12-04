@@ -2,6 +2,10 @@
 
 ## v7.4.0 — Barracks, navigation and war support
 
+- Units can sleep across turns. A sleeping unit keeps watch and stays out of the orders queue until its owner wakes it or gives it another order.
+- At the edge of the board, scouts and coastal cities can see the surrounding landscape within their sight range. Explored shores stay on the chart after the observer leaves.
+- The Catalina Archipelago adds four islands, ferry landings and three discoverable natural wonders. On the three mainland maps, solo players and room hosts can choose Large lakes and rivers to generate two navigable inland basins.
+
 - Surveyed resource tiles now show citrus groves, grain stands, timber, stone outcrops, iron veins and fish shoals across the hex. Each has a distinct silhouette in both map views. The field guide includes an illustrated key to all six.
 - The game and spectator map have a fullscreen control. The homepage, game and credits share a gold palm-and-coast tab icon.
 - The campaign map now draws terrain, units, buildings, improvements and wonders as lit 3D models. Settlers travel with covered wagons, cavalry ride horses and ships have hulls, rigs and superstructures.

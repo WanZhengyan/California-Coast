@@ -193,6 +193,20 @@ function telescopeDome(g,x,y,r){
   stroke(g,[x-r,base,x+r,base],'#687c79',1.1);
 }
 const projects={
+  orizabaSurvey(g){
+    boulder(g,-13,8,11,10,'#b59d65','#877753');block(g,8,0,12,7,11,'#e1ca93','#b79468','#9d7956');
+    roof(g,8,-9,13,8,6,'#7b8989','#53666c');stroke(g,[-14,0,-12,-14,-9,0],'#795d47',1.6);
+    oval(g,-12,-14,2.3,2,'#c99d4f');
+  },
+  signalPeakBlind(g){
+    boulder(g,-7,6,17,9,'#c8b477','#9f956b');block(g,0,2,14,9,10,'#9c9a72','#ba9d6d','#8f805c');
+    roof(g,0,-5,16,9,5,'#828863','#637251');stroke(g,[-9,-3,5,-1],'#4f5646',2);
+    marshBird(g,18,3,.72);
+  },
+  littleHarborLanding(g){
+    pool(g,-9,7,13,5);block(g,3,0,14,7,7,'#c5b48a','#c3a074','#887958');
+    deck(g,[-17,3,-4,0,17,9]);block(g,14,8,5,4,4,'#c7a36b','#9a774d','#7b6146');
+  },
   pointLomaLighthouse(g){
     face(g,[-24,6,-14,-3,5,-7,25,-2,18,7,-5,13],'#bda779');
     boulder(g,-17,5,5.6,3.4,'#ab9676','#87765f');
@@ -334,6 +348,19 @@ function marshBird(g,x,y,s) {
   stroke(g,[x,y+s,x-.8*s,y+3.3*s],'#69705b',.75*s);
 }
 const naturalSites={
+  mountOrizaba(g){
+    boulder(g,-10,5,16,15,'#a6a16d','#8f8459');boulder(g,5,4,17,23,'#b4a676','#8c895e');
+    for(const [x,y] of [[-18,4],[-11,2],[10,7],[15,3]])oval(g,x,y,3.6,2,'#76845d');
+  },
+  islandSignalPeak(g){
+    boulder(g,-3,6,21,13,'#cdb875','#9d8e69');boulder(g,12,8,12,6,'#ad9b72','#877e68');
+    for(const [x,y] of [[-14,1],[-7,-2],[0,-3],[7,1]])oval(g,x,y,2.2,1.5,'#f0c451');
+    marshBird(g,12,-10,.85);
+  },
+  littleHarbor(g){
+    pool(g,-10,5,14,6);pool(g,12,6,11,5);boulder(g,0,2,8,13,'#b6a375','#8e855d');
+    boulder(g,-17,0,8,7,'#bdaf84','#8e8a67');arc(g,9,8,9,3,.3,2.5,'#e0e6ce',1.6);
+  },
   laBrea(g){
     face(g,[-26,4,-18,-4,-6,-7,9,-4,20,-5,26,1,16,7,3,6,-8,12,-22,10],'#968c62');
     oval(g,-8,4,14.6,5.6,'#343c39',-.12);oval(g,12,.4,9.2,4.4,'#444741',-.2);

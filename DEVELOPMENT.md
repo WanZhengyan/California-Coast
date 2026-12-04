@@ -1,5 +1,11 @@
 # Development notes
 
+## A fleet campaign in the Catalina Archipelago
+
+Two Normal computer players ran for 60 rounds on the Large Catalina chart at seed 410612. Their fleets made 326 moves and 56 attacks. Land units crossed ferry passages four times. To replay the opening, create the two computer seats with `mapId: 'catalina'`, `mapSize: 'large'`, `waterLayout: 'coast'` and the same seed, then apply each governor order through round 60.
+
+For mainland checks, compare the same seed on Regional coast and Large lakes and rivers. From a lake harbor, follow adjacent blue hexes to the estuary. Load the save from the opposite seat and check that only surveyed stretches of each waterway appear on the private chart.
+
 ## Reading a campaign in three dimensions
 
 The campaign map projects terrain, buildings and units through the same camera. The depth buffer lets a hill, roof or hull cover the part of an object behind it. WebGL and the software renderer use the same triangles, normals and faction colors. The unit catalog test builds every playable unit, both barbarian patrols and their camp. It compares vertex positions between unit types and verifies that changing faction colors preserves each model’s shape.

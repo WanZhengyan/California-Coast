@@ -6,15 +6,17 @@
 
 In a new tutorial, your settler starts in East Los Angeles, five hexes inside the playable map. Every civilization starts at least five hexes from the nearest map edge, including the edges of irregular regions. One Easy computer rival already has a city elsewhere on the Los Angeles map. Found your capital, choose a technology and a civic, and start your first project. When you end your turn, the rival plays automatically. The tutorial has its own save, so you can return to it or keep exploring after the last lesson. If you already played the older solo tutorial, choose **Game menu → Restart tutorial** to start over with the rival.
 
+For a naval campaign, choose **Catalina Archipelago** in solo or room setup. The islands share open sea, and ferries connect specific landings. On the Los Angeles, San Francisco and San Diego maps, choose **Water layout → Large lakes and rivers** for a seeded inland water network. Each game keeps its waterways when you save or reconnect.
+
 Three decisions will get you through the opening.
 
 1. **What does the city need?** Start with a Scout to explore. Open **City production** to see the Settler card, your current population and the requirement of 5 residents to train or buy one. A new city has room for three. A Granary adds two housing, and a food focus can help fill it. One resident joins the Settler when it deploys, taking a city of five back to four. Choose Agronomy for food or Workshop Engineering to unlock the Workshop and speed up construction.
 2. **Do you need the next hex now?** Open **Influence** to see the next parcel and how long your city needs to claim it naturally. In the Frontier era an immediate charter within two hexes starts at 12 influence. A direct claim on another eligible neutral tile starts at 6 influence plus 4 gold. Natural growth is free. The price rises for farther parcels and repeated purchases from the same city. The panel quotes only unclaimed land. A rival or ally keeps every hex it already controls. Expansion stops five hexes from the city center. To reach land farther away, found another city.
-3. **Who still needs orders?** Check the button at the lower right. Its number counts all remaining decisions, including technology, civics and city production. When it reads **Unit needs orders**, click it to select the unit on the map. Move it, or choose **Skip this turn** to leave it in place. You can select it again and use its remaining movement before ending the turn. Once you’ve handled every decision in a solo game, the button reads **End turn**.
+3. **Who still needs orders?** Check the button at the lower right. Its number counts all remaining decisions, including technology, civics and city production. When it reads **Unit needs orders**, click it to select the unit on the map. Move it, or choose **Skip this turn** to leave it in place. Skipping preserves its remaining movement. Choose **Sleep** to keep the unit in place across turns. Select it on the map or in the roster and choose **Wake unit** to resume reminders. A new field order also wakes it. Once you’ve handled every decision in a solo game, the button reads **End turn**.
 
 [![Close-up of the Unit needs orders button and its count of remaining decisions. Open the full campaign map.](./docs/art/turn-orders-detail.webp)](./docs/art/turn-orders.webp)
 
-The left production drawer names the city and centers it on the exposed map. Pick a highlighted parcel for buildings such as the Academy. Walls always use the city center. Each city sees the parcels it owns, including holdings beyond the normal sight radius of the center. A rival entering one of those parcels is visible even if there is no friendly unit nearby.
+The left production drawer names the city and centers it on the exposed map. Pick a highlighted parcel for buildings such as the Academy. Walls always use the city center. Each city sees the parcels it owns, including holdings beyond the normal sight radius of the center. A rival entering one of those parcels is visible even if there is no friendly unit nearby. Near the edge, your units can also see coast and terrain beyond the last playable hex. The chart remembers that landscape after they move away. Orders still end at the playable boundary.
 
 Each project uses land assigned to the city that commissions it. Neighboring cities can share a border, and each works and builds on its own side. An adjacent water berth can join a city's territory through its own shore.
 
@@ -110,7 +112,7 @@ Reserve a highlighted parcel in the commissioning city. Each wonder can be compl
 
 ## Build beside a natural wonder
 
-Scout the coast of Los Angeles for the **Ballona Wetlands**. A citizen working land next to the marsh earns 1 extra food and 1 extra science each harvest. Adopt **Irrigation Districts** and a city near the wetlands can build a boardwalk for another 2 food and 2 culture per turn. All three regions have three discoverable landscapes, each with its own project.
+Scout the coast of Los Angeles for the **Ballona Wetlands**. A citizen working land next to the marsh earns 1 extra food and 1 extra science each harvest. Adopt **Irrigation Districts** and a city near the wetlands can build a boardwalk for another 2 food and 2 culture per turn. Every region has three discoverable landscapes, each with its own project.
 
 Open **Wonders** to check a discovery and its research requirement. From a nearby city, open **City production → Natural wonder projects**. Pick a highlighted parcel that belongs to this city next to the landmark, within two hexes of the city. Keep it clear of resources and other construction. The first city to commission the work reserves it while building. Its recurring yields start at completion, and the landscape keeps its original worker bonus.
 
@@ -204,7 +206,7 @@ The gazetteer covers **3 counties, 9 cities and 6 field sites or coastal works**
 | Send supplies to another city | **Supply ledger** to compare charted land routes, check the cargo and cost, and dispatch a wagon. |
 | Give a scout a longer assignment | Select your scout and open **Field expeditions** to commission a study, record observations and file the finished report. |
 
-At the edge of the playable map, the hex outlines end and the landscape continues into a narrow rectangular surround. Pieces and buildings on the last row remain fully visible. Near Ocean Beach, the fine rim marks the limit of movement while the Pacific continues beyond it. [View the shoreline in a San Francisco Bay campaign.](./docs/art/map-edge.webp)
+A cutter off Malibu can see the coastline beyond the last playable hex. The water around the ship is in current sight. Previously charted ground darkens as the cutter sails on, and unexplored water stays under the mist. [See the Malibu coast in a campaign](./docs/art/map-edge.webp)
 
 Sea names appear on open, charted water when the full name fits. [See the Pacific label on the Los Angeles coast.](./docs/art/pacific-label.webp)
 
@@ -251,7 +253,7 @@ npm test
 npm run playtest
 ```
 
-The first command runs the rules, interface and multiplayer regression tests. The second plays 18 fixed campaigns twice across all three regions and checks their actions and final states for reproducibility. [Development and testing notes](./DEVELOPMENT.md) · [100 playable atlas revisions](./VERSIONS.md)
+The first command runs the rules, interface and multiplayer regression tests. The second plays 18 fixed campaigns twice across the three mainland regions and checks their actions and final states for reproducibility. [Development and testing notes](./DEVELOPMENT.md) · [100 playable atlas revisions](./VERSIONS.md)
 
 | Source | Purpose |
 | --- | --- |

@@ -7,6 +7,7 @@ import {REGIMENTS} from './regiments.js';
 import {observeContacts,diplomacyView} from './diplomacy.js';
 import {alliedFreightPorts} from './coastal-freight.js';
 import {chartedWaterways} from './waterways.js';
+import {usesNavalRules} from './water-navigation.js';
 import {actingPerspective,publicTeamPhase} from './team-turns.js';
 import {sameTeam} from './teams.js';
 import {NATURAL_WONDERS} from './natural-wonders.js';
@@ -47,11 +48,14 @@ export function sightFrom(state, tile) {
   return footprint(tile,fieldSight).filter(id=>Object.hasOwn(state.board,id));
 }
 
-export function getVisibleTiles(state, seat) {
+export function getVisibleTiles(state, seat, scenery) {
   if (state.intel?.seat===seat) return new Set(state.intel.visible);
   const visible = new Set();
   const reveal=(tile,radius)=>{
-    for (const id of footprint(tile,radius)) if (Object.hasOwn(state.board,id)) visible.add(id);
+    for (const id of footprint(tile,radius)) {
+      if (Object.hasOwn(state.board,id)) visible.add(id);
+      else scenery?.add(id);
+    }
   };
   const observes=owner=>observesSeat(state,seat,owner);
   for (const unit of state.units) if (observes(unit.seat)) reveal(unit.tile,getSightRadius(unit.type,state.players?.[unit.seat]));
@@ -82,8 +86,8 @@ function teamMemory(state,seat) {
   return chart;
 }
 
-export function getVision(state, seat, memory=state.intel ? null : teamMemory(state,seat)) {
-  const visible=getVisibleTiles(state,seat);
+export function getVision(state, seat, memory=state.intel ? null : teamMemory(state,seat), scenery) {
+  const visible=getVisibleTiles(state,seat,scenery);
   const explored=new Set(state.intel?.seat===seat ? state.intel.explored : Object.keys(memory || {}));
   for (const id of visible) explored.add(id);
   return {visible,explored};
@@ -98,11 +102,24 @@ function teamSurveyed(state,seat) {
 // Ownership, military positions and improvements are live intelligence, never remembered as facts.
 export function rememberVision(state, previous) {
   if (!state || state.intel) return state;
-  const teamSight=new Map();
+  const teamSight=new Map(),teamScenery=new Map();
   const sights=state.players.map((_,seat)=>{
     const team=state.teams?.[seat] ?? seat;
-    if (!teamSight.has(team)) teamSight.set(team,getVisibleTiles(state,seat));
+    if (!teamSight.has(team)) {
+      const scenery=new Set();
+      teamSight.set(team,getVisibleTiles(state,seat,scenery));
+      teamScenery.set(team,scenery);
+    }
     return teamSight.get(team);
+  });
+  // Only public coordinates enter this separate chart. An off-board hex never
+  // becomes a legal destination, city plot, observed holding or resource.
+  const sceneryCharts=state.players.map((_,seat)=>{
+    const previous=state.sceneryCharts?.[seat] || [];
+    const seen=teamScenery.get(state.teams?.[seat] ?? seat);
+    if(!seen.size)return previous;
+    const chart=new Set(previous);for(const id of seen)chart.add(id);
+    return chart.size===previous.length ? previous : [...chart];
   });
   const discoveries=[];
   const exploration=sights.map((visible,seat)=>{
@@ -141,7 +158,7 @@ export function rememberVision(state, previous) {
   });
   const firstOrder=introductions.length ? state.log.findIndex(e=>!oldLog.has(e)) : -1;
   const split=firstOrder<0 ? log.length : firstOrder;
-  return {...state,contacts,exploration,log:introductions.length || discoveries.length
+  return {...state,contacts,exploration,...(sceneryCharts.some(chart=>chart.length) && {sceneryCharts}),log:introductions.length || discoveries.length
     ? [...log.slice(0,split),...introductions,...log.slice(split),...discoveries].slice(-160) : log};
 }
 
@@ -183,7 +200,12 @@ export function projectForSeat(state,seat) {
   if(state.intel?.seat===seat) return reconcileSeatSight(state,seat);
   state=actingPerspective(state,seat);
   const memory=teamMemory(state,seat);
-  const {visible,explored}=getVision(state,seat,memory);
+  const edgeSight=new Set();
+  const {visible,explored}=getVision(state,seat,memory,edgeSight);
+  const edgeChart=new Set(edgeSight);
+  for(const [index,chart] of (state.sceneryCharts || []).entries()) {
+    if(observesSeat(state,seat,index)) for(const id of chart)edgeChart.add(id);
+  }
   const surveyed=teamSurveyed(state,seat);
   // Rival construction and city accounts stay private. Only completed structures
   // missing from a currently sighted tile's board record belong here.
@@ -223,15 +245,15 @@ export function projectForSeat(state,seat) {
   // Campaigns predating the settler opening began with a capital for every seat.
   const hasFoundedCapital=foundedCapital(state,seat);
   const diplomacy=diplomacyView(state,seat,visible),knownSeats=new Set(diplomacy.map(record=>record.seat));
-  const view={...publicShape(state,['rulesVersion','campaignVariety','warSupportRules','influencePlanning','fieldCommandRevision','researchPace','civilizationTraits','opening','mapId','mapShape','mapSize','openingFootprint','scoreTarget','victoryMode','futureCouncil','scienceVictoryMethod','practice','difficulty','firstSeat','naturalWonderVersion','round','turn','phase','victoryReason','winners','wonderRegistry']),
+  const view={...publicShape(state,['rulesVersion','campaignVariety','warSupportRules','influencePlanning','fieldCommandRevision','researchPace','civilizationTraits','opening','mapId','mapShape','mapSize','waterLayout','openingFootprint','scoreTarget','victoryMode','futureCouncil','scienceVictoryMethod','practice','difficulty','firstSeat','naturalWonderVersion','round','turn','phase','victoryReason','winners','wonderRegistry']),
     ...(state.teams ? {teams:[...state.teams]} : {}),
     ...(state.teamPhase ? {teamPhase:publicTeamPhase(state,seat)} : {}),
     actionsLeft:state.turn===seat?state.actionsLeft:0, board,players,cities,units,
-    log:state.log.map(e=>observedEvent(e,seat,knownSeats)).filter(Boolean),intel:{seat,diplomacy,hasFoundedCapital,...(state.teams ? {teamSurveyed:surveyed} : {}),visible:[...visible],explored:[...explored],battles:state.battleReports?.[seat] || []}};
+    log:state.log.map(e=>observedEvent(e,seat,knownSeats)).filter(Boolean),intel:{seat,diplomacy,hasFoundedCapital,...(edgeChart.size && {edgeSight:[...edgeSight],edgeChart:[...edgeChart]}),...(state.teams ? {teamSurveyed:surveyed} : {}),visible:[...visible],explored:[...explored],battles:state.battleReports?.[seat] || []}};
   const scenicRegistry=observedScenicWorks(state,knownLandmarks);
   if (Object.keys(scenicRegistry).length) view.scenicRegistry=scenicRegistry;
   if (state.waterways) view.waterways=chartedWaterways(state.waterways,explored);
-  if (state.waterways) {
+  if (usesNavalRules(state)) {
     const occupied=state.cities.flatMap(city=>[city.portTile,city.queue?.portTile]);
     view.intel.visibleBerths=[...new Set(occupied.filter(id=>id && visible.has(id)))].sort();
   }

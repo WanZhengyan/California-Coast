@@ -60,6 +60,8 @@ Use `getPillageOffer(view,unitId)` and send `{type:'pillage',unit:unitId,tile}` 
 
 Each group contains one order per city in the same playing seat. Eligible orders include ordinary production and recruitment, switching ordinary queues, buying economic buildings, citizen focus, charters and festivals. Harbors, shipyards, wonder projects, instant unit purchases and orders for deployed units use a single action. The server validates the entire group, including shared funds and any competing construction sites. A rejected group commits zero orders. The included governor can retry the first city individually. A custom strategy receives the rejection in its next call and can submit a revised plan. If it returns a group on an older server, the runner submits the first eligible city order and asks the strategy again after the next view. A game action such as `{type:'end'}` ends the seat's turn. The runner handles team turns, polling, transition delays and order receipts.
 
+When `view.intel.unitSleep` is true, send `{type:'sleepUnit', unit:id}` to leave an owned unit on station across turns. A sleeping unit keeps its movement, sight and usual recovery. Send `{type:'wakeUnit', unit:id}` to resume its reminders, or give it a legal field order to wake it immediately. The one-round alternative is `{type:'skipUnit', unit:id}`.
+
 ## Connect another language to the room API
 
 Use `/api/room` on the room-service origin. Seat indexes in the API start at zero.

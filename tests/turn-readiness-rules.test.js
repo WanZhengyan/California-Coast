@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {restoreSolo} from '../docs/solo-saves.js';
 import {
-  applyAction, campaignView, canSkipUnit, createGame, getCivicOptions, getMap,
+  applyAction, campaignView, canSetUnitSleep, canSkipUnit, chooseBotActionFromView, createGame, getCivicOptions, getMap,
   getPendingTurnTasks, getResearchOptions, getUnitOptions, unitNeedsOrders
 } from '../docs/rules.js';
 
@@ -104,4 +105,59 @@ test('Ready teammates cannot skip or end again, and repeated skip does not advan
   assert.deepEqual(tasks(ready,1),[]);
   assert.throws(()=>applyAction(ready,1,action), /your turn/);
   assert.throws(()=>applyAction(ready,1,guardedEnd), /your turn/);
+});
+
+
+test('sleep lasts across owner turns and saves until the unit wakes or accepts a field order',()=>{
+  const initial=newGame(),unit=initial.units.find(u=>u.seat===0);
+  const sleep={type:'sleepUnit',unit:unit.id},wake={type:'wakeUnit',unit:unit.id};
+  const skipped=applyAction(initial,0,{type:'skipUnit',unit:unit.id});
+  let state=applyAction(skipped,0,sleep);
+  assert.equal(initial.units.find(u=>u.id===unit.id).sleeping,undefined);
+  assert.equal(state.actionsLeft,initial.actionsLeft);
+  assert.equal(state.units.find(u=>u.id===unit.id).skippedRound,undefined);
+  assert.equal(applyAction(state,0,sleep),state,'duplicate sleep preserves team order sequence');
+  for(let turn=0;turn<3;turn++) {
+    state=restoreSolo(JSON.parse(JSON.stringify(state)));
+    const own=campaignView(state,0),piece=own.units.find(u=>u.id===unit.id);
+    assert.ok(piece.sleeping && own.intel.unitSleep);
+    assert.equal(piece.moves,unit.maxMoves);
+    assert.deepEqual(tasks(state),[]);
+    assert.deepEqual(tasks(own),[]);
+    assert.ok(own.intel.visible.includes(unit.tile));
+    assert.notEqual(chooseBotActionFromView(own).unit,unit.id);
+    const away=applyAction(state,0,guardedEnd);
+    assert.throws(()=>applyAction(away,0,wake),/your turn/);
+    state=applyAction(away,1,{type:'end'});
+  }
+  const awake=applyAction(state,0,wake);
+  assert.equal(applyAction(awake,0,wake),awake);
+  assert.ok(tasks(awake).some(t=>t.id===unit.id));
+  assert.throws(()=>applyAction(state,0,{type:'move',unit:unit.id,tile:unit.tile}));
+  assert.equal(state.units.find(u=>u.id===unit.id).sleeping,true);
+  const tile=getUnitOptions(state,unit.id).moves[0];
+  const moved=applyAction(state,0,{type:'move',unit:unit.id,tile});
+  assert.equal(moved.units.find(u=>u.id===unit.id).sleeping,undefined);
+  assert.equal(moved.units.find(u=>u.id===unit.id).tile,tile);
+});
+
+test('a spent unit may sleep without changing recovery or disclosing its stance to a rival',()=>{
+  const initial=newGame(),owner=initial.units.find(u=>u.seat===0),rival=initial.units.find(u=>u.seat===1);
+  const id=owner.id;
+  owner.hp-=10;
+  let state=applyAction(initial,0,{type:'recover',unit:id});
+  assert.equal(state.units.find(u=>u.id===id).moves,0);
+  state=applyAction(state,0,{type:'sleepUnit',unit:id});
+  const piece=state.units.find(u=>u.id===id);
+  assert.ok(piece.resting && piece.sleeping);
+  const validation=campaignView(state,0);
+  delete validation.intel.unitSleep;
+  assert.equal(canSetUnitSleep(validation,0,id),false);
+  assert.throws(()=>applyAction(state,0,{type:'sleepUnit',unit:rival.id}),/you control/);
+  state.units.find(u=>u.id===rival.id).tile=piece.tile;
+  assert.equal(campaignView(state,1).units.find(u=>u.id===id).sleeping,undefined);
+  const restored=applyAction(applyAction(state,0,guardedEnd),1,{type:'end'}).units.find(u=>u.id===id);
+  assert.equal(restored.hp,owner.hp+4);
+  assert.equal(restored.resting,undefined);
+  assert.ok(restored.sleeping);
 });

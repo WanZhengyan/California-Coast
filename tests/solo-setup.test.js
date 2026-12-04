@@ -865,3 +865,67 @@ test('a neutral guest sees only the live lobby until seated and loses the board 
   await until(()=>refreshed.view?.spectating && !refreshed.view.busy,'the guest can take the other open gallery with the same ticket');
   assert.equal(refreshed.view.room.spectatorSeat,1);
 });
+
+test('lake setup survives reload and uses a separate solo slot on the same chart',async()=>{
+  const url='https://example.test/California-Coast/game.html';
+  const storage=new Map();
+  const coastalPage=await openPage(url+'?setup=solo&region=sf',storage);
+  coastalPage.select('rivals',0);
+  coastalPage.click('start-configured');
+  const original=JSON.parse(storage.get(SOLO_KEY));
+  const setup=await openPage(url+'?setup=solo&region=sf',storage);
+  assert.match(setup.dialog.innerHTML,/data-act="load-region"/);
+  setup.select('waterLayout','lakes');
+  assert.doesNotMatch(setup.dialog.innerHTML,/data-act="load-region"/);
+  assert.equal(setup.location.searchParams.get('waterLayout'),'lakes');
+  const lakePage=await openPage(setup.location.href,storage);
+  assert.match(lakePage.dialog.innerHTML,/name="waterLayout" value="lakes" checked/);
+  lakePage.select('rivals',0);lakePage.click('start-configured');
+  const lake=JSON.parse(storage.get(SOLO_KEY));
+  assert.equal(lake.waterLayout,'lakes');
+  assert.ok(lake.waterways.lake.length);
+  assert.equal(lakePage.view.state.waterLayout,'lakes');
+  assert.equal(JSON.parse(storage.get(soloSlotKey('sf','large'))).seed,original.seed);
+  assert.equal(JSON.parse(storage.get(soloSlotKey('sf','large','lakes'))).seed,lake.seed);
+  const back=await openPage(url+'?setup=solo&region=sf&waterLayout=coast',storage);
+  back.click('load-region');
+  assert.equal(back.view.session,original.seed);
+});
+
+test('a room carries the selected water layout through creation, launch and reconnect for every seat',async t=>{
+  const fixture=roomFixture(t);
+  await fixture.call('POST',{op:'create',name:'Host',mapId:'sf',waterLayout:'random-ocean'},null,400);
+  const host=await fixture.call('POST',{op:'create',name:'Host',mapId:'sf',mapSize:'large',waterLayout:'lakes',spectatorSeats:[true,false]},null,201);
+  const code=host.room.code;
+  assert.equal(host.room.waterLayout,'lakes');
+  const guest=await fixture.call('POST',{op:'join',name:'Guest',code});
+  const watcher=await fixture.call('POST',{op:'watch',name:'Observer',code});
+  for(const participant of [guest,watcher])assert.equal(participant.room.waterLayout,'lakes');
+  await fixture.launch(code,host.token);
+  for(const participant of [host,guest,watcher]){
+    const {room}=await fixture.call('GET',{code},participant.token);
+    assert.equal(room.waterLayout,'lakes');
+    assert.equal(room.game.waterLayout,'lakes');
+    assert.equal(room.game.mapId,'sf');
+  }
+  const gallery=(await fixture.call('GET',{code},watcher.token)).room.game;
+  assert.ok(gallery.waterways.lake.length);
+});
+
+test('Catalina setup keeps the island channels when arriving from a mainland lake preset',async t=>{
+  const base='https://example.test/California-Coast/game.html';
+  const setup=await openPage(base+'?setup=host&region=sf&waterLayout=lakes',new Map());
+  assert.match(setup.dialog.innerHTML,/name="waterLayout" value="lakes" checked/);
+  setup.select('mapId','catalina');
+  assert.match(setup.dialog.innerHTML,/<strong>Island channels<\/strong>/);
+  assert.doesNotMatch(setup.dialog.innerHTML,/name="waterLayout"/);
+  assert.equal(setup.location.searchParams.get('waterLayout'),'coast');
+  const direct=await openPage(base+'?setup=solo&region=catalina&waterLayout=lakes',new Map());
+  assert.match(direct.dialog.innerHTML,/name="mapId" value="catalina" checked/);
+  assert.match(direct.dialog.innerHTML,/<strong>Island channels<\/strong>/);
+  const fixture=roomFixture(t);
+  await fixture.call('POST',{op:'create',name:'Host',mapId:'catalina',waterLayout:'lakes'},null,400);
+  const {room}=await fixture.call('POST',{op:'create',name:'Host',mapId:'catalina'},null,201);
+  assert.equal(room.mapId,'catalina');
+  assert.equal(room.waterLayout,'coast');
+});

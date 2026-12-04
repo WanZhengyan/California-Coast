@@ -40,7 +40,7 @@ function unlock(state,item,seat=0) {
   state.players[seat][tech?'technologies':'civics']=[tech || civic];
 }
 
-test('every protected landscape has one local commission; all nine require its own research, an explicit adjacent parcel and city production',()=>{
+test('every protected landscape has one local commission; each requires its own research, an explicit adjacent parcel and city production',()=>{
   assert.deepEqual(Object.values(SCENIC_WORKS).map(work=>work.landmark).sort(),Object.keys(NATURAL_WONDERS).sort());
   for (const [item,work] of Object.entries(SCENIC_WORKS)) {
     const {state,city,site}=scenario(item);
@@ -149,7 +149,7 @@ test('reservations release when production switches and reveal only status to a 
   assert.equal(otherCity.parkedProduction[item],3);
 });
 
-test('all nine completed works preserve their landmark and pay only their stated city and faction yields, including after reload',()=>{
+test('all completed works preserve their landmark and pay only their stated city and faction yields, including after reload',()=>{
   for (const [item,work] of Object.entries(SCENIC_WORKS)) {
     const {state,city,site}=scenario(item);
     unlock(state,item);

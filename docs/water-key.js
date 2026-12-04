@@ -1,4 +1,5 @@
 import {waterCaptions} from './water-chart.js';
+import {waterBasins} from './waterways.js';
 
 export function waterKind(tile) {
   if(tile?.waterway==='river')return 'River channel';
@@ -14,7 +15,7 @@ export function knownCrossings(map,id,explored) {
 
 export function chartedWaterSites(map,explored) {
   if(!map.waterways)return [];
-  const ids=[...map.waterways.lake,...map.waterways.river].filter(id=>explored.has(id));
+  const ids=waterBasins(map.waterways).flatMap(basin=>[...basin.lake,...basin.river]).filter(id=>explored.has(id));
   const named=waterCaptions(ids.map(id=>map.byId[id]).filter(Boolean));
   const seen=new Set(),sites=[];
   for(const {name,tile} of named){

@@ -132,3 +132,18 @@ test('restoring an old city ledger remembers an outlying owned parcel without cl
     assert.ok(!view.intel.explored.includes(id));
   }
 });
+
+test('the view beyond a frontier uses real observer radius and remembers coordinates privately across turns',()=>{
+  const s={...field(),mapId:'sf',players:[{},{},{}],teams:[0,0,1],turn:0,round:1,log:[]};
+  s.units=[{id:'boat',tile:'3,0',seat:0,type:'scout'}];
+  const first=rememberVision(s),view=projectForSeat(first,1);
+  assert.ok(view.intel.edgeSight.includes('3,-2'));
+  assert.ok(!view.intel.edgeSight.includes('3,-3'));
+  assert.ok(!view.intel.visible.includes('3,-2') && !view.board['3,-2']);
+  assert.equal(projectForSeat(first,2).intel.edgeChart,undefined);
+  const next=rememberVision({...first,units:[]},first);
+  const restored=projectForSeat(JSON.parse(JSON.stringify(next)),0);
+  assert.deepEqual(restored.intel.edgeSight,[]);
+  assert.ok(restored.intel.edgeChart.includes('3,-2'));
+  assert.ok(!restored.intel.explored.includes('3,-2'));
+});

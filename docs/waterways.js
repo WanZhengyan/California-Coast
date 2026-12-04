@@ -53,9 +53,11 @@ function surveyBase(map) {
   surveyBases.set(map,survey);
   return survey;
 }
-function makeChannel(map,seed) {
-  const random=seededRandom(seed,'hydrology-1/'+map.id+'/'+map.mapSize);
-  const [riverName,lakeName,head,estuary]=basins[map.id][Math.floor(random()*basins[map.id].length)];
+function makeChannel(map,seed,major,otherRiver) {
+  const stream=major ? 'lake-country/'+(otherRiver || 'first') : 'hydrology-1';
+  const random=seededRandom(seed,stream+'/'+map.id+'/'+map.mapSize);
+  const basinsHere=otherRiver ? basins[map.id].filter(([name])=>name!==otherRiver) : basins[map.id];
+  const [riverName,lakeName,head,estuary]=basinsHere[Math.floor(random()*basinsHere.length)];
   const {viable,allowed,banks}=surveyBase(map),scale=map.scaleFactor;
   const shore=new Map(banks.map(([id,salt])=>[id,salt[Math.floor(random()*salt.length)]]));
   // Multi-source weighted flood. The randomized cell costs are assigned once,
@@ -75,12 +77,12 @@ function makeChannel(map,seed) {
   }
   const ranked=viable.filter(t=>parent.get(t.id) && !map.neighbors(t.id).some(id=>map.byId[id].terrain==='ocean'))
     .map(t=>[t.id,distance(t,head,scale)+random()*2.5]).sort((a,b)=>a[1]-b[1]);
-  const long=[],short=[];
+  const long=[],short=[],preferred=major ? 3*scale+1 : 2+scale;
   for(const [id] of ranked) {
     const river=[id];
     while(parent.get(river.at(-1)))river.push(parent.get(river.at(-1)));
     if(river.length<3)continue;
-    (river.length>=2+scale ? long : short).push({river,riverName,lakeName,mouth:shore.get(river.at(-1))});
+    (river.length>=preferred ? long : short).push({river,riverName,lakeName,mouth:shore.get(river.at(-1))});
     if(long.length>=28)break;
   }
   return {routes:[...long,...short],allowed,random};
@@ -88,14 +90,14 @@ function makeChannel(map,seed) {
 
 // Grow a compact freshwater basin at the source. Islands of untouched
 // development and the fine-grid landmark centers remain on their original land.
-function headwaterLake(map,river,allowed,random) {
+function headwaterLake(map,river,allowed,random,target) {
   const channel=new Set(river);
   const dry=id=>allowed.has(id) && !channel.has(id) &&
     !map.neighbors(id).some(neighbor=>map.byId[neighbor].terrain==='ocean');
   const candidates=map.neighbors(river[0]).filter(dry);
   if(!candidates.length)return [];
   const center=candidates[Math.floor(random()*candidates.length)];
-  const lake=new Set([center]),frontier=new Map(),target=2+map.scaleFactor*2;
+  const lake=new Set([center]),frontier=new Map();
   function expand(id) {
     for(const next of map.neighbors(id)) {
       if(lake.has(next) || frontier.has(next) || !dry(next))continue;
@@ -177,21 +179,48 @@ function bridgeSurvey(map,route,lake) {
   return result;
 }
 
-function basinSurvey(map,seed) {
-  const {routes,allowed,random}=makeChannel(map,seed);
+function basinSurvey(map,seed,major=false,otherRiver=null) {
+  const {routes,allowed,random}=makeChannel(map,seed,major,otherRiver);
+  const scale=map.scaleFactor,target=major ? (otherRiver ? 4 : 6)*scale*scale : 2+scale*2;
+  // Leave enough open water for several hulls to maneuver abreast. If the
+  // fringe strands an inland district, try a smaller shore or another source.
+  const minimum=major ? Math.max(3,Math.ceil(target*.55)) : 2;
+  const step=major ? Math.max(1,Math.floor(target/8)) : 1;
   for(const route of routes){
-    const lake=headwaterLake(map,route.river,allowed,random);
-    for(let length=lake.length;length>=2;length--) {
+    const lake=headwaterLake(map,route.river,allowed,random,target);
+    for(let length=lake.length;length>=minimum;length-=step) {
       const basin=lake.slice(0,length),crossings=bridgeSurvey(map,route,basin);
       if(crossings)return {version:1,...route,lake:basin,crossings};
     }
   }
   return null;
 }
-export function planWaterways(map,seed) {
-  const plan=basinSurvey(map,seed) || basinSurvey(map,0);
+function lakeCountry(map,seed) {
+  const plan=basinSurvey(map,seed,true);
+  if(!plan)return null;
+  // Survey the other watershed against the first one's actual water and
+  // bridgeheads. Its ships can then sail out through either the sea or the
+  // first watershed, and no existing road crossing can be flooded.
+  const first=waterwayChart(map,plan);
+  const second=basinSurvey(first,seed,true,plan.riverName) || basinSurvey(first,0,true,plan.riverName);
+  if(!second)return null;
+  const {version,crossings,...basin}=second;
+  return {...plan,basins:[basin],crossings:[...plan.crossings,...crossings]};
+}
+
+export function planWaterways(map,seed,layout='coast') {
+  if(map.id==='catalina')return null;
+  const survey=layout==='lakes' ? lakeCountry : basinSurvey;
+  // Each shipped region has a known connected fallback for both layouts.
+  const plan=survey(map,seed) || survey(map,0);
   if(!plan)throw new Error('No connected lake and river in the regional survey.');
   return plan;
+}
+
+// Each entry carries its own headwaters, named lake and navigable mouth.
+// Historical and small coastal surveys consist of just the primary basin.
+export function waterBasins(plan) {
+  return plan ? [plan,...(plan.basins || [])] : [];
 }
 
 // Most rule queries share a plan object. Reconnected JSON and seat projections
@@ -205,7 +234,7 @@ export function waterwayChart(base,plan) {
   let map=recentCharts.get(key);
   if(!map){
     const updates=new Map();
-    for(const [kind,ids,name] of [['river',plan.river,plan.riverName],['lake',plan.lake,plan.lakeName]]){
+    for(const basin of waterBasins(plan))for(const [kind,ids,name] of [['river',basin.river,basin.riverName],['lake',basin.lake,basin.lakeName]]){
       for(const id of ids){
         const tile=base.byId[id];
         if(tile)updates.set(id,{...tile,name,terrain:'ocean',waterway:kind,waterName:name,localityLabel:false});
@@ -226,8 +255,12 @@ export function waterwayChart(base,plan) {
 // the explored difference from it, never a recipe for regenerating the map.
 export function chartedWaterways(plan,explored) {
   if(plan?.version!==1)return null;
-  const river=plan.river.filter(id=>explored.has(id)),lake=plan.lake.filter(id=>explored.has(id));
-  return {version:1,river,riverName:river.length ? plan.riverName : null,lakeName:lake.length ? plan.lakeName : null,
-    mouth:explored.has(plan.mouth) && explored.has(plan.river.at(-1)) ? plan.mouth : null,lake,
+  function chart(basin) {
+    const river=basin.river.filter(id=>explored.has(id)),lake=basin.lake.filter(id=>explored.has(id));
+    return {river,riverName:river.length ? basin.riverName : null,lakeName:lake.length ? basin.lakeName : null,
+      mouth:explored.has(basin.mouth) && explored.has(basin.river.at(-1)) ? basin.mouth : null,lake};
+  }
+  const others=(plan.basins||[]).map(chart).filter(basin=>basin.river.length || basin.lake.length);
+  return {version:1,...chart(plan),...(others.length ? {basins:others} : {}),
     crossings:plan.crossings.filter(c=>explored.has(c.a) && explored.has(c.b) && explored.has(c.via))};
 }

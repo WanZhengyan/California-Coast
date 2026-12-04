@@ -1,5 +1,5 @@
 // Source values are for Census Bureau geographies. The game board is schematic.
-export const regions = {la:['Los Angeles','洛杉矶'],sf:['San Francisco Bay','旧金山湾'],sd:['San Diego','圣迭戈']};
+export const regions = {la:['Los Angeles','洛杉矶'],sf:['San Francisco Bay','旧金山湾'],sd:['San Diego','圣迭戈'],catalina:['Catalina Archipelago','卡塔利娜群岛']};
 export const counties = [
   {id:'la-county',region:'la',name:['Los Angeles County','洛杉矶县'],pop:10014009,slug:'losangelescountycalifornia',scope:['County of Los Angeles','洛杉矶县全境']},
   {id:'sf-county',region:'sf',name:['San Francisco County','旧金山县'],pop:873965,slug:'sanfranciscocountycalifornia',scope:['City and County of San Francisco. Oakland and the East Bay are outside its boundary.','旧金山市县范围。奥克兰与东湾位于县界外。']},
@@ -38,6 +38,18 @@ export const landArea={
 };
 
 export const landmarks=[
+  {id:'orizaba',region:'catalina',anchor:'Mount Orizaba',name:['Mount Orizaba','奥里萨巴山'],
+    measure:['2,102 feet','2,102 英尺'],date:['Summit elevation on the Conservancy trail map','保护协会步道图标注的山顶海拔'],
+    context:['Santa Catalina rises inland from its harbors to Mount Orizaba. The trail map locates Black Jack Campground below the island summit.','从港湾往圣卡塔利娜岛内陆，地势向奥里萨巴山抬升。步道图标出了最高峰下方的黑杰克营地。'],
+    publisher:['Catalina Island Conservancy · trail map','卡塔利娜岛保护协会 · 步道图'],url:'https://catalinaconservancy.org/wp-content/uploads/2024/04/trail-map.pdf'},
+  {id:'little-harbor',region:'catalina',anchor:'Little Harbor',name:['Little Harbor','小港湾'],
+    measure:['About 7 miles from Two Harbors','距双港约 7 英里'],date:['Distance reported by the Conservancy','保护协会标注的距离'],
+    context:['This beachfront campsite opens onto the Pacific side of Santa Catalina. Its campaign landing looks south toward San Clemente.','这座滨海营地面向圣卡塔利娜岛的太平洋一侧。在战役中，可从此地向南望向圣克利门蒂岛。'],
+    publisher:['Catalina Island Conservancy','卡塔利娜岛保护协会'],url:'https://catalinaconservancy.org/recreation/camping/'},
+  {id:'signal-peak',region:'catalina',anchor:'Signal Peak',name:['Signal Peak','信号峰'],
+    measure:['634 feet','634 英尺'],date:['Summit elevation reported by the National Park Service','国家公园管理局标注的山顶海拔'],
+    context:['The summit overlooks Santa Barbara Island. Seabirds breed on the surrounding islands and offshore rocks.','从山顶可俯瞰圣巴巴拉岛。海鸟在周围的岛屿和近海礁石上繁殖。'],
+    publisher:['National Park Service','美国国家公园管理局'],url:'https://www.nps.gov/places/000/signal-peak.htm'},
   {id:'topanga',region:'la',anchor:'Topanga Canyon',name:['Topanga State Park','托潘加州立公园'],
     measure:['36 miles of trails','36 英里步道'],context:['California State Parks reports the trail network for the whole park. A single campaign district represents the canyon area.','加州州立公园公布的是全园步道总长。战役地块代表峡谷一带。'],
     date:['Park facilities inventory · undated','公园设施资料 · 未标注年份'],publisher:['California State Parks','加州州立公园'],url:'https://parks.ca.gov/AccessibleFeatures/Details/629'},
@@ -70,6 +82,10 @@ export const regionalEconomy={
 };
 
 export const fieldTrips={
+  catalina:{name:['From the island ridge to the far shore','从岛上山脊到海峡对岸'],stops:[
+    ['orizaba','Find Santa Catalina’s highest ridge on the trail map.','在步道图上找到圣卡塔利娜岛的最高山脊。'],
+    ['little-harbor','Follow the trail down to the Pacific shore.','沿步道下行，到达太平洋岸边。'],
+    ['signal-peak','Cross to Santa Barbara Island and find the grassland summit.','渡海前往圣巴巴拉岛，找到草地覆盖的山顶。']]},
   la:{name:['From canyon to city center','从峡谷走向市中心'],stops:[
     ['topanga','Read the park’s trail inventory. Locate the canyon district when charted.','查阅公园步道资料，再定位已探索的峡谷地区。'],
     ['municipal-pier','Read the pier construction dates and find the coastal district.','了解码头建设年代，寻找海岸地区。'],

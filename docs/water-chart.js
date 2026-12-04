@@ -1,5 +1,6 @@
 // Geographic overlays share the same hex centers as navigation and harbor siting.
 import {adjacent,chartPerimeter,idFor,pos} from './hex-survey.js';
+import {waterBasins} from './waterways.js';
 
 function hexPoint(tile) {return pos(tile.q,tile.r);}
 function midpoint(a,b) {return [(a[0]+b[0])/2,(a[1]+b[1])/2];}
@@ -13,7 +14,16 @@ function touches(a,b) {
 export function waterGeometry(map) {
   const survey=map.waterways;
   if(!survey)return null;
-  const lake=survey.lake.map(id=>map.byId[id]).filter(Boolean);
+  const courses=[],lake=[];
+  for(const basin of waterBasins(survey)){
+    const localLake=basin.lake.map(id=>map.byId[id]).filter(Boolean);
+    lake.push(...localLake);
+    courses.push(...riverCourses(map,basin,localLake));
+  }
+  return {courses:courses.map(course=>course.map(hexPoint)),lake,rings:chartPerimeter(lake)};
+}
+
+function riverCourses(map,survey,lake){
   const courses=[];
   let run=[];
   const finish=()=>{if(run.length)courses.push(run);run=[];};
@@ -30,7 +40,7 @@ export function waterGeometry(map) {
     const mouth=map.byId[survey.mouth];
     if(touches(course.at(-1),mouth))course.push(mouth);
   }
-  return {courses:courses.map(course=>course.map(hexPoint)),lake,rings:chartPerimeter(lake)};
+  return courses;
 }
 
 function channelSamples(course) {

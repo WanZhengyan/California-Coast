@@ -22,7 +22,7 @@ import {getLanguage,translate} from './i18n.js';
 import {geographicSurvey,geographicLayout,surveyedBox,clearOfMapSymbols,cartographicFont} from './cartographic-names.js';
 import {createAtlasScene,armySilhouette,armyHit} from './atlas-scene.js';
 import {createMeshRenderer,projectMeshPoint} from './scene-mesh.js';
-import {surroundExtent,perimeterTiles,surroundSurvey,exteriorPath,createSurroundPlate} from './chart-surround.js';
+import {surroundExtent,perimeterTiles,scenicFringe,chartedScenery,mistBanks,paintMist,paintScenicDistrict,exteriorPath} from './chart-surround.js';
 import {cameraProject,cameraUnproject,centeredCamera,zoomedCamera,pannedCamera,mapFitZoom,cameraGroundBounds,minMapTilt,maxMapTilt,normalizeMapTilt,normalizeMapBearing} from './map-camera.js';
 /* Illustrated, pointy-top, odd-row-offset California campaign maps. */
 const places = {
@@ -1166,17 +1166,17 @@ export function createAtlas(host, options = {}) {
   let labels=true,territories=true,grid=true,fresh=true,pendingFocus=null,gesture=null,didDrag=false,disposed=false;
   let frame=chartFrame(tiles), mesh=chartMesh(tiles), extent=chartExtent(tiles);
   let scenicBounds=surroundExtent(extent),rim=perimeterTiles(tiles),outside=exteriorPath(scenicBounds,frame);
-  let scenicPlate=null,scenicKey=null;
-  function clearPlate(){scenicPlate?.close?.();scenicPlate=null;scenicKey=null;}
-  function scenicSurveyChanged(){
-    const patches=surroundSurvey(rim,model.fog?.explored);
-    const key=patches.map(({id,terrain})=>id+'='+ (terrain||'?')).join('|');
-    if(key!==scenicKey){
-      scenicPlate?.close?.();scenicPlate=null;scenicKey=key;return patches;
-    }
-    return null;
+  let fringe=scenicFringe(model.region,model.byId,scenicBounds),banks=null;
+  let bankTiles=null,previousEdge=null,previousFringe=null;
+  function updateScenery(){
+    const fog=model.fog,edge=fog?.edgeChart;
+    const sameChart=fringe===previousFringe && bankTiles===fog?.knownTiles && edge?.size===previousEdge?.size &&
+      (!edge || [...edge].every(id=>previousEdge.has(id)));
+    model.scenery=chartedScenery(fringe,model.byId,fog);
+    if(!sameChart)banks=fog?mistBanks(fog.explored,model.byId,model.scenery):null;
+    bankTiles=fog?.knownTiles;previousEdge=edge;previousFringe=fringe;
   }
-  let scenicPatches=scenicSurveyChanged();
+  updateScenery();
   let landmarkTiles=tiles.filter(tile=>tile.landmark);
   let cityMarks=[],cityCamera=null;
   function forgetBackground(){background?.buffer.close?.();background=null;}
@@ -1191,10 +1191,12 @@ export function createAtlas(host, options = {}) {
     const dpi=canvas.width/boxW,s=base*zoom,sy=s*pitch();
     ctx.setTransform(dpi,0,0,dpi,0,0);
     paintChartMargin(ctx,boxW,boxH,reliefView);
+    ctx.save();ctx.translate(boxW/2,boxH/2);ctx.scale(s,sy);ctx.rotate(cam.yaw);ctx.translate(-cx,-cy);
+    paintMist(ctx,scenicBounds,banks);ctx.restore();
     if(reliefView){
       renderer ||= createMeshRenderer({onInvalidate:schedule});
       const replayingParty=arrangeReplay(model,poses,replay,now);
-      const instances=scene.collect(cam,territories,grid,scenicBounds,scenicPatches,replayingParty);
+      const instances=scene.collect(cam,territories,grid,replayingParty);
       for(const pose of poses.paint)pose.color=pose.u.kind==='wild'?'#a65447':factionColor(model,pose.u.seat);
       instances.push(...spatialUnits(model,poses,now,cam));
       renderer.draw(ctx,cam,instances,{pixelRatio:dpi});
@@ -1221,25 +1223,7 @@ export function createAtlas(host, options = {}) {
       ctx.save();ctx.clip(frame);
       const {buffer,margin,resolution}=background;
       const originX=background.left??-margin,originY=background.top??-margin;
-      // Paint every uncharted hex as a nautical survey grid. Clip the entire
-      // illustrated layer so terrain never flashes before the first observation.
-      if(model.fog) {
-        const left=cx-boxW/(2*s),top=cy-boxH/(2*sy),ww=boxW/s,hh=boxH/sy;
-        // A uniform blind layer contains no information about terrain. The
-        // chart frame clips the margins and the explored window paints over it.
-        ctx.fillStyle='#263843';
-        ctx.fillRect(left,top,ww,hh);
-        ctx.fillStyle='#64757a';ctx.beginPath();
-        const firstRow=Math.max(0,Math.floor((top-H/2)/ROW));
-        const lastRow=Math.min((model.region?.rowsCount||13)-1,Math.ceil((top+hh-H/2)/ROW));
-        for(let r=firstRow;r<=lastRow;r++){
-          const shift=(r&1)/2,first=Math.max(0,Math.floor((left-W/2)/W-shift));
-          const last=Math.min((model.region?.columns||17)-1,Math.ceil((left+ww-W/2)/W-shift));
-          for(let q=first;q<=last;q++){const [x,y]=pos(q,r);ctx.rect(x-.65,y-.65,1.3,1.3);}
-        }
-        ctx.fill();
-        ctx.save();ctx.clip(model.fog.window);
-      }
+      if(model.fog){ctx.save();ctx.clip(model.fog.window);}
       const visible=model.fog?.extent||extent;
       const bx=Math.max(originX,cx-boxW/(2*s)-2,visible.left-2),by=Math.max(originY,cy-boxH/(2*sy)-2,visible.top-2);
       const bw=Math.min(buffer.width/resolution+originX,cx+boxW/(2*s)+2,visible.right+2)-bx;
@@ -1255,9 +1239,7 @@ export function createAtlas(host, options = {}) {
           inkRiverBridge(ctx,model.region.byId[bridge.a],model.region.byId[bridge.b],{relief:false,pitch:1});
         }
       }
-      if(model.fog)ctx.restore();
       if(grid)inkHexGrid(ctx,mesh,s);
-      if(model.fog){ctx.save();ctx.clip(model.fog.window);}
       paintCampaignLens(ctx,model.campaignLens,model,hexPath,{
         left:cx-boxW/(2*s),right:cx+boxW/(2*s),top:cy-boxH/(2*sy),bottom:cy+boxH/(2*sy)
       },s);
@@ -1265,25 +1247,23 @@ export function createAtlas(host, options = {}) {
       if(model.fog)ctx.restore();
       ctx.restore(); // Playable ground ends at its surveyed boundary.
 
-      // The paper margin sits outside the playable survey.
-      const atEdge=cx-halfW<extent.left || cx+halfW>extent.right || cy-halfH<extent.top || cy+halfH>extent.bottom ||
-        scenicPatches.some(({point:[x,y]})=>Math.abs(x-cx)<halfW+W && Math.abs(y-cy)<halfH+H);
-      if(atEdge){
-        ctx.save();ctx.clip(outside,'evenodd');
-        if(!scenicPlate)scenicPlate=createSurroundPlate(scenicPatches,scenicBounds,id=>model.byId.has(id));
-        ctx.drawImage(scenicPlate,scenicBounds.left,scenicBounds.top,scenicBounds.width,scenicBounds.height);
-        ctx.lineWidth=.9/s;ctx.strokeStyle='#60756c70';
-        ctx.strokeRect(scenicBounds.left,scenicBounds.top,scenicBounds.width,scenicBounds.height);
-        ctx.restore();
-      }
-      inkChartFrame(ctx,frame,s);
-      if(atEdge){
-        ctx.save();ctx.clip(outside,'evenodd');
-        for(const tile of rim){
-          if((!model.fog || model.fog.explored.has(tile.id)) && tile.landmark && !model.clearedTiles.has(tile.id))printedLandmark(ctx,tile);
+      ctx.save();ctx.clip(outside,'evenodd');
+      for(const tile of model.scenery.values()){
+        const [x,y]=pos(tile.q,tile.r);
+        if(x<bounds.left-W || x>bounds.right+W || y<bounds.top-H || y>bounds.bottom+H)continue;
+        let shores=0;
+        if(tile.terrain!=='ocean' && !tile.waterway)for(let k=0;k<6;k++){
+          const id=idFor(...adjacent(tile.q,tile.r,k));
+          const neighbor=model.scenery.get(id) || ((!model.fog || model.fog.explored.has(id)) && model.byId.get(id));
+          if(neighbor && (neighbor.terrain==='ocean'||neighbor.waterway))shores |= 1<<k;
         }
-        ctx.restore();
+        paintScenicDistrict(ctx,tile,shores);
       }
+      for(const tile of rim){
+        if((!model.fog || model.fog.explored.has(tile.id)) && tile.landmark && !model.clearedTiles.has(tile.id))printedLandmark(ctx,tile);
+      }
+      ctx.restore();
+      inkChartFrame(ctx,frame,s);
       if(model.fog){ctx.save();ctx.clip(model.fog.pieces,'evenodd');}
       paintBoardPieces(ctx,surveyed,model,s,territories,sitesInView,bounds);
       if(model.fog)ctx.restore();
@@ -1602,7 +1582,7 @@ export function createAtlas(host, options = {}) {
         tiles=nextTiles;model.byId=new Map(tiles.map(t=>[t.id,t]));
         if(!sameSurvey){
           extent=chartExtent(tiles);frame=chartFrame(tiles);mesh=chartMesh(tiles);forgetBackground();
-          scenicBounds=surroundExtent(extent);outside=exteriorPath(scenicBounds,frame);clearPlate();
+          scenicBounds=surroundExtent(extent);outside=exteriorPath(scenicBounds,frame);
           model.motions=[];model.haveState=false;model.units=[];model.hitUnits=[];model.previewPath=[];model.hoverId=null;
           pendingFocus=null;returnCamera=null;replay=null;cityCamera=null;
           base=referenceScale();zoom=1;resetCenter();options.onZoom?.(100);
@@ -1621,10 +1601,11 @@ export function createAtlas(host, options = {}) {
         const window=new Path2D(),memory=new Path2D();
         for(const t of knownTiles){window.addPath(hexPath(t.q,t.r));if(!visible.has(t.id)) memory.addPath(hexPath(t.q,t.r));}
         model.intel=state.intel;const pieces=exteriorPath(scenicBounds,frame);pieces.addPath(window);
-        model.fog={explored,visible,window,memory,knownTiles,extent:chartExtent(knownTiles),pieces};
+        model.fog={explored,visible,window,memory,knownTiles,extent:chartExtent(knownTiles),pieces,
+          edgeChart:new Set(state.intel.edgeChart || state.intel.edgeSight),edgeSight:new Set(state.intel.edgeSight)};
       } else if(!state.intel && (o.state || state.board || Object.hasOwn(state,'intel'))){model.fog=null;model.intel=null;}
-      if(tilesChanged)rim=perimeterTiles(tiles);
-      if(tilesChanged || priorFog!==model.fog)scenicPatches=scenicSurveyChanged() || scenicPatches;
+      if(tilesChanged){rim=perimeterTiles(tiles);fringe=scenicFringe(model.region,model.byId,scenicBounds);}
+      if(tilesChanged || priorFog!==model.fog)updateScenery();
       if(tilesChanged || !model.waterCaptions || priorFog?.knownTiles!==model.fog?.knownTiles)
         model.waterCaptions=waterCaptions(model.fog?.knownTiles || tiles);
       const boardChanged=state.board && state.board!==model.board;
@@ -1772,7 +1753,7 @@ export function createAtlas(host, options = {}) {
     setGrid(show){grid=Boolean(show);schedule();},
     setLabels(show){labels=Boolean(show);schedule();},
     setTerritories(show){territories=Boolean(show);schedule();},
-    destroy(){disposed=true;stopResolutionListener();observer.disconnect();input.abort();cancelAnimationFrame(request);cancelAnimationFrame(tween);cancelAnimationFrame(resizeFrame);canvas.remove();renderer?.destroy();forgetBackground();clearPlate();}
+    destroy(){disposed=true;stopResolutionListener();observer.disconnect();input.abort();cancelAnimationFrame(request);cancelAnimationFrame(tween);cancelAnimationFrame(resizeFrame);canvas.remove();renderer?.destroy();forgetBackground();}
   };
   measure();options.onZoom?.(100);return api;
 }
