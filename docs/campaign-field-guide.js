@@ -45,6 +45,9 @@ const chapters = {
       '移动力全满时，武装陆地单位可以构筑工事。保持防守时，开阔地额外减伤 4 点，林地 8 点，丘陵 10 点。部队血条旁的标记显示军衔。达到 3 点经验可选择永久突击或防护训练，并耗尽剩余移动力。达到 8、16、28 点经验时，军衔分别增加 2、4、6 点攻击伤害。与蛮族交战最多升至 3 点经验。']
   ],
   coast: [
+    ['Embark a land unit', '让陆地单位登船',
+      'After Coastal Navigation, research Celestial Navigation. Move a soldier or civilian from shore onto an adjacent open sea hex to embark. No harbor is needed. Boarding and landing each end movement. A unit that starts its turn at sea can sail up to two hexes. Move onto adjacent land to disembark. A transport can come under fire but cannot attack, so consider a naval escort. Marked ferries work even before research. For inland rivers and lakes, use marked crossings or go around.',
+      '完成「近海航行」后研究「天文航海术」。让士兵或平民从岸边移到相邻海洋格即可登船，无需港口。登船和登上相邻陆地都会耗尽本回合剩余移动力。在海上开始回合的单位最多可航行两格。运输船可能遭到攻击，船上的单位无法进攻，可派军舰护航。研究前就能使用地图上标出的渡线。通过内陆河流和湖泊时，仍需寻找标出的过河点或绕行。'],
     ['Carry freight between harbors', '在港口之间运粮',
       'At your harbor, a fishing crew can load 4 stored food once it knows a water route to another friendly port. Sail to the destination berth and unload for food and gold. For a longer voyage, provision a ship at your berth for 6 gold. Its next sailing turn gains two movement points.',
       '己方港口与另一座友方港口之间的水路探明后，渔船队可在本港装载 4 储粮，驶到另一港的泊位卸货并获得金币。需要远航时，可在本港花 6 金币补给；船只在下一个航行回合多出 2 点移动力。']
@@ -54,8 +57,8 @@ const chapters = {
       'Complete a technology or civic in a later era to reach its base limit. Frontier, Industrial, Modern and Future support 5, 7, 9 and 11 cities. One technology and one civic in each era each grant a permanent extra slot. For example, Land Surveying and Municipal Charter together raise the Frontier limit to seven. You may found and keep more cities. Each extra city cuts production, gold, influence, science and culture across the empire by 10%, up to 100%. Food and upkeep stay at their usual rates.',
       '完成较晚时代的科技或市政，就能获得该时代的基础城市上限。拓荒、工业、现代、未来分别为 5、7、9、11 座。每个时代各有一项科技和一项市政，可以各永久增加一个名额。例如，同时完成土地测绘与市政宪章，拓荒时代的上限便是 7 座。超额仍可建城或保留占领的城市。每超出一座，全境生产力、金币、影响力、科研和文化减产 10%，最多减至零。粮食与维护费照常结算。'],
     ['Choose a coastal research path', '规划海上科研路线',
-      'Coastal Navigation leads to Celestial Navigation, which extends the sight of ships already at sea. Research Steam Power as well to unlock Naval Architecture. A city with a Shipyard can then train Coastal Corvettes.',
-      '近海航行通向天文航海术，已出海的舰船也能拓展视野。再研究蒸汽动力即可解锁舰船设计，设有船厂的城市随后可训练近海护卫舰。'],
+      'Coastal Navigation leads to Celestial Navigation. With that discovery, land units can embark on open sea and ships can see three hexes away. Research Steam Power as well to unlock Naval Architecture. A city with a Shipyard can then train Coastal Corvettes.',
+      '完成「近海航行」后可研究「天文航海术」，让陆地单位能登船出海，舰船视野扩大至三格。再研究「蒸汽动力」即可解锁「舰船设计」，设有船厂的城市随后可训练近海护卫舰。'],
     ['Invest in trade, housing or science', '选择商业、住房或科研投资',
       'Land Registry opens Market Charters for 2 extra gold per Shop each turn. Public Libraries lead to Public Sanitation for 1 more housing space in every city. Regional Planning opens Research Endowments for 3 science per university each turn.',
       '土地登记通向市场特许，让每座商店每回合多产 2 金币。公共图书馆通向公共卫生，让每座城市增加 1 个住房名额。区域规划解锁科研基金，让每座大学每回合多产 3 科研点。'],

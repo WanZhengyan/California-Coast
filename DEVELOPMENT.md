@@ -1,8 +1,12 @@
 # Development notes
 
+## Army transports on the Channel Islands
+
+The embarkation governor test follows one militia company from Santa Rosa to Santa Cruz. Its civilization has Celestial Navigation, a coastal lookout and no warships. The company boards on round 2, crosses the strait, lands on round 6 and attacks the coastal city on round 7. The room test follows a separate scout through research, boarding, reconnect and landfall using a player, an external agent and a spectator.
+
 ## Sailing between the eight Channel Islands
 
-The Large Channel Islands map has 2,536 playable hexes. In a two-governor campaign at seed 410612 (Normal, regional coast), the first 3,100 orders reached round 60. Ships moved 401 times and attacked 81 times. Land units used ferry crossings 21 times. To replay it, choose `channel-islands` and `large`, then apply each governor order. The map tests also check that all eight islands have coastal starts and that fleet scouting reveals the far bank before a land crossing.
+The Large Channel Islands map has 2,536 playable hexes. At reference `2053e0a`, in a two-governor campaign at seed 410612 (Normal, regional coast), the first 3,100 orders reached round 60. Ships moved 401 times and attacked 81 times. Land units used ferry crossings 21 times. To replay it, choose `channel-islands` and `large`, then apply each governor order. The map tests also check that all eight islands have coastal starts and that fleet scouting reveals the far bank before a land crossing.
 
 ## A fleet campaign in the Catalina Archipelago
 

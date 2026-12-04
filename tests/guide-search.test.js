@@ -35,6 +35,18 @@ test('search uses current campaign rules and filters out irrelevant victory mode
   assert.ok(!legacy.some(topic=>topic.en.title==='Carry freight between harbors'));
 });
 
+test('the sailing guide explains the research, landing and combat rules in both languages',()=>{
+  const current=gameGuideIndex({campaignVariety:1,researchPace:2});
+  const [english]=searchGuide(current,'登船','en');
+  const [chinese]=searchGuide(current,'embark','zh-CN');
+  assert.equal(english.chapter,'coast');
+  assert.equal(english.key,chinese.key);
+  const topic=current.find(entry=>entry.chapter===english.chapter && entry.key===english.key);
+  assert.match(topic.en.body,/Coastal Navigation.*Celestial Navigation.*open sea.*Boarding and landing each end movement.*two hexes.*cannot attack.*ferries.*inland rivers and lakes/);
+  assert.match(topic['zh-CN'].body,/近海航行.*天文航海术.*相邻海洋格.*登上相邻陆地.*剩余移动力.*两格.*无法进攻.*渡线.*内陆河流和湖泊/);
+  assert.ok(!searchGuide(gameGuideIndex({}),'embark','en').length);
+});
+
 test('typing preserves the field, Escape clears it, and Enter opens the first match after IME composition',()=>{
   const node=()=>Object.assign(new EventTarget(),{value:'',hidden:false,innerHTML:'',replaceChildren(){this.innerHTML='';},focus(){this.focused=true;}});
   const field=node(),results=node(),chapter=node(),clear=node(),count=node();

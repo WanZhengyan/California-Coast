@@ -19,7 +19,7 @@ A turn-based 4X browser game set along the California coast, from San Francisco 
 
 Follow a settler’s covered wagon into the hills or zoom in on a workshop’s sawtooth roofs. Select the hex to inspect the land and its buildings. In the hills above Los Angeles, a research laboratory can boost the output of Mount Wilson Observatory. Other maps have their own landmarks, from the Cable Car Powerhouse in San Francisco to Old Point Loma Lighthouse in San Diego.
 
-For a naval campaign, choose the Channel Islands of California. All eight islands are playable. Establish a harbor in the northern chain and scout the ferry landings toward Santa Catalina. On any mainland map, choose **Large lakes and rivers** in setup to give inland cities access to navigable water. [Play the Channel Islands](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo&region=channel-islands)
+For a naval campaign, choose the Channel Islands of California. Take a marked ferry between islands, or research **Celestial Navigation** and sail a settler to a beach of your choice. A cutter can scout ahead and protect the crossing. On any mainland map, choose **Large lakes and rivers** to give inland cities access to navigable water. [Play the eight Channel Islands](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo&region=channel-islands)
 
 [Player guide](./PLAYER-GUIDE.md) · [Watch the research walkthrough (MP4)](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough.mp4)
 

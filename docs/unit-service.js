@@ -74,16 +74,16 @@ export function modernizeFormations(state,definitions) {
   return {...state,units,formationVersion:1};
 }
 
-export function recoveryAt(state,unit,definition,distance) {
+export function recoveryAt(state,unit,definition,distance,embarked=false) {
   const sea=definition.domain==='sea';
   const city=state.cities.find(c=>c.seat===unit.seat && c.tile===unit.tile);
   const harbor=sea && state.cities.find(c=>c.seat===unit.seat && c.portTile && !buildingDamaged(c,'harbor') && distance(c.portTile,unit.tile)<=1);
-  const field=definition.strength>0 && !sea && state.board[unit.tile]?.owner===unit.seat &&
+  const field=!embarked && definition.strength>0 && !sea && state.board[unit.tile]?.owner===unit.seat &&
     state.players[unit.seat].technologies?.includes('fieldMedicine');
   const station=city?'city':harbor?'harbor':field?'field':'none';
   const rate=city || harbor ? 12 : field ? 6 : 0;
   const owner=state.board[unit.tile]?.owner;
-  const canRestHere=sea ? Boolean(city || harbor) : owner==null || owner===unit.seat;
+  const canRestHere=!embarked && (sea ? Boolean(city || harbor) : owner==null || owner===unit.seat);
   const missing=unit.maxHp-unit.hp;
   const restBonus=unit.resting && canRestHere ? 4 : 0;
   const gain=Math.min(missing,rate+restBonus);

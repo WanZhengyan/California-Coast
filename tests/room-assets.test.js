@@ -11,11 +11,11 @@ test('both multiplayer entry routes load the same content-addressed room modules
   for(const file of ['game.js','room-turn.js','room-setup.js','spectator-actions.js','spectator-board.js','atlas.js','fullscreen-control.js','i18n.js','zh-catalog.js']) {
     assert.ok(imports['./'+file],file+' must bypass previously cached multiplayer modules');
   }
-  for(const file of ['catalina.js','channel-islands.js','water-layout.js','waterways.js','water-chart.js','water-key.js','water-navigation.js','vision.js','chart-surround.js']) {
+  for(const file of ['catalina.js','channel-islands.js','embarkation.js','unit-types.js','water-layout.js','waterways.js','water-chart.js','water-key.js','water-navigation.js','vision.js','chart-surround.js']) {
     assert.ok(imports['./'+file],file+' must match the room’s map and visibility rules');
   }
   for(const file of ['atlas-scene.js','scene-mesh.js','terrain-meshes.js','deposit-meshes.js','terrain-landmarks.js',
-    'unit-meshes.js','site-meshes.js','architecture-mesh.js','landscape-site-mesh.js',
+    'unit-meshes.js','embarkation-ui.js','site-meshes.js','architecture-mesh.js','landscape-site-mesh.js',
     'map-tilt-control.js','battle-overlay.js','miniature-preview.js','illustrations.js']) {
     assert.ok(imports['./'+file],file+' must load the same revision as the rest of the 3D scene');
   }

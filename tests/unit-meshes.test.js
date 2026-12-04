@@ -9,7 +9,7 @@ const positions=mesh=>mesh.vertices.filter((_,i)=>i%9<3);
 const fingerprint=values=>createHash('sha256').update(Buffer.from(values.buffer,values.byteOffset,values.byteLength)).digest('hex');
 
 test('all catalog units, barbarian patrols and camps have distinct miniature geometry',()=>{
-  const liveKinds=[...Object.keys(UNIT_TYPES),'camp','lookout','raider'];
+  const liveKinds=[...Object.keys(UNIT_TYPES),'troopTransport','civilTransport','camp','lookout','raider'];
   assert.deepEqual([...unitMeshKinds].sort(),liveKinds.sort());
   const shapes=new Set();
   for(const kind of liveKinds) {

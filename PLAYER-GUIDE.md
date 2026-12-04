@@ -59,7 +59,9 @@ Gross output adds food, ordinary city production, science and culture at one poi
 
 Research **Military Engineering**, open the city production panel, then choose a land tile for the **Barracks**. A city producing 8 per turn puts 10 toward each combat unit. Land recruits and purchases deploy at the barracks. A full site can send a recruit to an eligible neighboring hex. Ships launch from the harbor. Keeping the city garrison clear also leaves the option to buy a combat unit.
 
-A **Scout** keeps its exploration role throughout the campaign. Train **Light Cavalry** separately for fast ground combat. At sea, **Celestial Navigation** extends a vessel’s sight to three hexes. Later, a shipyard can build the **Coastal Corvette**.
+A **Scout** keeps its exploration role throughout the campaign. Train **Light Cavalry** separately for fast ground combat. A city with a Shipyard can train a **Coastal Corvette** after you research Naval Architecture.
+
+To cross open sea, research **Coastal Navigation**, then **Celestial Navigation**. Select a soldier, scout, settler or builder on shore and move onto an adjacent sea hex. The unit embarks there and spends the rest of its movement. On later turns it can sail up to two sea hexes. Move onto adjacent land to disembark and end movement for that turn. Transports can come under fire and cannot attack. A cutter makes a useful escort, especially since Celestial Navigation also gives ships and fishing crews three hexes of sight. Marked ferries work even before research. On inland rivers and lakes, use marked crossings or go around.
 
 Before attacking a contacted rival, open **Diplomacy**. Mobilizing with influence starts the war at even support. Striking first without mobilizing starts your side at −1. Each negative point reduces the damage your side deals to that opponent by 5%, up to 15%. Allies share support against that opponent. You can fund another rally every two rounds. The same influence also pays for land, so check your city’s next border quote before you commit.
 

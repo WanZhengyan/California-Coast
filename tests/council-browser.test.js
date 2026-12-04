@@ -57,6 +57,8 @@ test('each council shows actual unlocks from its own track, policies and success
   assert.match(card(science,'steam'),/Shipyard/);
   assert.match(card(science,'steam'),/Field Artillery/);
   assert.match(card(science,'steam'),/Caltech/);
+  assert.match(card(science,'celestialNavigation'),/Soldiers and civilians can embark from shore onto open sea/);
+  assert.match(card(science,'celestialNavigation'),/data-tree-jump="navigation"/);
   assert.match(card(science,'rocketry'),/Orbital Systems/);
   assert.doesNotMatch(card(science,'rocketry'),/Orbital Survey/);
   assert.match(card(civics,'charter'),/Public lectures/);
@@ -94,6 +96,7 @@ test('Chinese controls, costs, current order and income use the correct vocabula
       assert.match(capacityCard,/城市上限 \+1/);
       assert.match(capacityCard,/永久增加本文明的城市数量上限 1 座/);
       assert.ok(card(html,starter).includes(verb));assert.ok(card(html,starter).includes(unit));
+      if(track==='research')assert.match(card(html,'celestialNavigation'),/士兵和平民单位可从海岸登船出海/);
       assert.match(councilOverview(c,true),/每回合/);
       assert.ok(!matchesCouncilView(c.options.find(o=>o.item===starter),'complete',''));
     }

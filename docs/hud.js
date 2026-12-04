@@ -40,7 +40,9 @@ import {previewMove,sameMove,reviewPointerMove} from './move-review.js';
 import {mountDiplomacy,paintDiplomacy,publicContacts} from './diplomacy-ui.js';
 import {chartedWaterSites,knownCrossings,mountWaterKey,waterKind} from './water-key.js';
 import {getFreightManifest} from './rules.js';
-import {voyageQuote,voyageAllowance} from './voyage-stores.js';
+import {voyageQuote} from './voyage-stores.js';
+import {canEmbarkUnit,isEmbarkationWater,isEmbarkedUnit} from './embarkation.js';
+import {mapMoveAllowance,shoreOrder} from './embarkation-ui.js';
 import {freightCourse} from './freight-course.js';
 import {freightPanel,freightCoursePanel,voyagePanel} from './harbor-ledger-ui.js';
 import {fishingTask} from './maritime.js';
@@ -289,7 +291,7 @@ function surveySummary(test,here){
 function updateSurvey(){
   const u=kind==="unit"?getUnit():null;
   survey=new Map();
-  surveyUnitId=u?.type==="settler" && u.seat===view.seat && mayOrder() ? u.id:null;
+  surveyUnitId=u?.type==="settler" && u.seat===view.seat && mayOrder() && !isEmbarkedUnit(u,mapRegion) ? u.id:null;
   if(surveyUnitId){
     for(const tile of [u.tile,...(selectedOptions?.moves||[])]){
       survey.set(tile,getSettlementAssessment(view.state,u.id,tile));
@@ -357,6 +359,8 @@ function updateHint(id){
       hint+=" · Move costs "+route.cost+(route.cost===1?" point":" points")+" · "+left+(left===1?" point left":" points left");
       if(trainedAs(u,'scout') && view.state.intel)hint+=" · Newly charted hexes · "+unchartedFrom(view.state,id,explored).length;
       if(route.crossings.length)hint+=" · "+route.crossings.join(", ");
+      const transfer=shoreOrder(u,mapRegion,tile);
+      if(transfer)hint=translate(tile.name)+' · '+translate(transfer)+' · '+translate('Spends all remaining movement');
     }
   }
   if(surveyUnitId){
@@ -475,6 +479,7 @@ function inspect(){
   const featureName=primary?.pillaged ? mapFeatureText(primary,lang) : primary?.name;
   text("entity-name",activeUnit ? (items[activeUnit.type]||activeUnit.type) : activeCity?.name || featureName || tile.name);
   const context=[];
+  if(activeUnit && isEmbarkedUnit(activeUnit,mapRegion))context.push(translate('Embarked',lang));
   if(activeCity){
     if(Number.isInteger(activeCity.originalSeat) && activeCity.originalSeat!==activeCity.seat){
       context.push(translate('Controlled by',lang)+' '+translate(gov.name,lang),
@@ -498,22 +503,28 @@ function inspect(){
   selectedOptions=activeUnit?getUnitOptions(state,activeUnit.id):null;
   updateSurvey();
   if(activeUnit){
-    const u=activeUnit,o=selectedOptions;
-    info='<div class="entity-stats">'+stat("Health",u.hp,u.maxHp)+stat("Movement",u.moves,voyageAllowance(u))+(["builder","workboat"].includes(u.type)?stat("Charges",u.charges):(UNIT_TYPES[u.type].range?stat("Range",UNIT_TYPES[u.type].range):stat("Terrain",surface)))+'</div>'+healthBar(u.hp,u.maxHp);
+    const u=activeUnit,o=selectedOptions,embarked=isEmbarkedUnit(u,mapRegion);
+    info='<div class="entity-stats">'+stat("Health",u.hp,u.maxHp)+stat("Movement",u.moves,mapMoveAllowance(u,tile))+(["builder","workboat"].includes(u.type)?stat("Charges",u.charges):(embarked?stat("Status","Embarked"):UNIT_TYPES[u.type].range?stat("Range",UNIT_TYPES[u.type].range):stat("Terrain",surface)))+'</div>'+healthBar(u.hp,u.maxHp);
     const training=militaryTraining(state,u,UNIT_TYPES[u.type]);
     info+=rankReadout(training,own,lang);
     const position=fieldPosition(state,u,UNIT_TYPES[u.type],tile.terrain);
-    info+=fieldPositionPanel(position,u,false,disabled);
-    if (training?.drill) info+=trainingPanel(training,own,disabled);
+    if(!embarked)info+=fieldPositionPanel(position,u,false,disabled);
+    if (!embarked && training?.drill) info+=trainingPanel(training,own,disabled);
     if (own) info+=retainedTraining(u.serviceHistory);
     const owner=state.players[u.seat];
     const radius=UNIT_TYPES[u.type].domain==='sea' && state.researchPace===2 && !owner?.technologies ? '2–3' : getSightRadius(u.type,owner);
     info+='<div class="unit-sight"><span>'+icon("inspect")+' <span>Sight radius</span></span><strong>'+radius+' <small>'+(radius===1?'hex':'hexes')+'</small></strong></div>';
+    if(embarked)info+=note('Aboard a transport. Sail up to two sea hexes per turn. Landing uses all remaining movement.');
+    else if(own && UNIT_TYPES[u.type].domain!=='sea' && mapRegion.neighbors(u.tile).some(id=>explored.has(id) && isEmbarkationWater(mapRegion.byId[id]))){
+      info+=note(canEmbarkUnit(state,u)?'Select a reachable sea hex to embark. Boarding uses all remaining movement.':'Research Celestial Navigation to embark from this shore.');
+    }
     if(own){
       const moving=o.moves.length>0 && order!=="inspect" && order!=="attack";
-      actions+=actionButton("move",moving?"Move unit":"Show moves",moving?o.moves.length+" hexes":u.moves?"Select":"Spent","green",disabled||!o.moves.length,moving);
-      if(trainedAs(u,'scout') && state.intel && o.moves.length)actions+=actionButton('scout-routes','Scouting routes','Compare new ground','',disabled);
-      if(u.type==="settler"){
+      actions+=actionButton("move",embarked?"Sail or disembark":moving?"Move unit":"Show moves",moving?o.moves.length+" hexes":u.moves?"Select":"Spent","green",disabled||!o.moves.length,moving);
+      if(!embarked && trainedAs(u,'scout') && state.intel && o.moves.length)actions+=actionButton('scout-routes','Scouting routes','Compare new ground','',disabled);
+      if(embarked){
+        explanation=UNIT_TYPES[u.type].strength>0?'Land before issuing an attack order.':'Land before issuing orders ashore.';
+      }else if(u.type==="settler"){
         actions+=actionButton("found",foundingLabel(state,view.seat),o.canFound && o.penaltyPercentAfterFound ? (getLanguage()==='zh-CN'?'全境产出':'Empire output')+' −'+o.penaltyPercentAfterFound+'%' : o.canFound?'Settle here':'Unavailable',"gold",disabled||!o.canFound);
         const assessment=survey.get(u.tile);
         explanation=assessment?surveySummary(assessment,true):"Settle at least three hexes from every city, with movement remaining.";
@@ -541,7 +552,7 @@ function inspect(){
         const definition=UNIT_TYPES[u.type];
         explanation=definition.description||itemDesc[u.type]||("Attack range · "+definition.range+" hexes.");
       }
-      const raid=getPillageOffer(state,u.id);
+      const raid=!embarked && getPillageOffer(state,u.id);
       if(raid){
         const names=siteItemNames(raid.items,lang);
         const cost=lang==='zh-CN'?names+' · +'+raid.gold+' 金币，耗尽移动力':names+' · +'+raid.gold+' gold, uses all movement';
@@ -553,25 +564,27 @@ function inspect(){
           actionButton("sleepUnit","Sleep","Until woken or ordered","",disabled || !canSetUnitSleep(state,view.seat,u.id));
         actions=u.sleeping ? posture+actions : actions+posture;
       }
-      const journal=notebookReport(state,u,mapRegion,hexDistance);
-      const visit=fieldStationReport(state,u);
-      if(visit){
-        info+=note(visit.name)+note(visit.visited?'Your expedition has visited this station.':'Each civilization can visit once. An exchange uses the scout’s remaining movement.');
-        if(!visit.visited)for(const choice of visit.choices)actions+=actionButton('station:'+choice.key,choice.name,choice.label,'gold',disabled||!choice.enabled);
-      }else if(trainedAs(u,'scout')){
-        const nearest=nearestKnownStation(state,u,explored,hexDistance);
-        if(nearest)actions+=actionButton('locate-station','Nearest known station',FIELD_STATIONS[state.board[nearest].fieldStation].name);
+      if(!embarked){
+        const journal=notebookReport(state,u,mapRegion,hexDistance);
+        const visit=fieldStationReport(state,u);
+        if(visit){
+          info+=note(visit.name)+note(visit.visited?'Your expedition has visited this station.':'Each civilization can visit once. An exchange uses the scout’s remaining movement.');
+          if(!visit.visited)for(const choice of visit.choices)actions+=actionButton('station:'+choice.key,choice.name,choice.label,'gold',disabled||!choice.enabled);
+        }else if(trainedAs(u,'scout')){
+          const nearest=nearestKnownStation(state,u,explored,hexDistance);
+          if(nearest)actions+=actionButton('locate-station','Nearest known station',FIELD_STATIONS[state.board[nearest].fieldStation].name);
+        }
+        if(journal) actions+=actionButton('field-desk',getLanguage()==='zh-CN'?'野外考察':'Field expeditions',getLanguage()==='zh-CN'?'委托、观察与交付':'Commission, observe and file');
+        actions+=notebookPanel(journal,disabled,actionButton,esc);
+        if(canSurvey(state,u)) actions+=actionButton('survey','Survey resources','1 movement','gold',disabled);
+        const plans=getUpgradePlans(state,u.id,view.seat);
+        if (!training?.drill) actions+=trainingPanel(training,true,disabled || !u.moves);
+        if (!u.fortified) actions+=fieldPositionPanel(position,u,true,disabled);
+        const previous=el("entity-commands").querySelector("[data-service-plans]");
+        actions+=voyagePanel(voyageQuote(state,u,UNIT_TYPES[u.type]),esc,actionButton,disabled);
+        actions+=recoveryPanel(u,getRecoveryForecast(state,u.id,view.seat),disabled);
+        actions+=advancementPanel(plans,previous?.open && previous.dataset.unit===String(u.id),disabled,u.id);
       }
-      if(journal) actions+=actionButton('field-desk',getLanguage()==='zh-CN'?'野外考察':'Field expeditions',getLanguage()==='zh-CN'?'委托、观察与交付':'Commission, observe and file');
-      actions+=notebookPanel(journal,disabled,actionButton,esc);
-      if(canSurvey(state,u)) actions+=actionButton('survey','Survey resources','1 movement','gold',disabled);
-      const plans=getUpgradePlans(state,u.id,view.seat);
-      if (!training?.drill) actions+=trainingPanel(training,true,disabled || !u.moves);
-      if (!u.fortified) actions+=fieldPositionPanel(position,u,true,disabled);
-      const previous=el("entity-commands").querySelector("[data-service-plans]");
-      actions+=voyagePanel(voyageQuote(state,u,UNIT_TYPES[u.type]),esc,actionButton,disabled);
-      actions+=recoveryPanel(u,getRecoveryForecast(state,u.id,view.seat),disabled);
-      actions+=advancementPanel(plans,previous?.open && previous.dataset.unit===String(u.id),disabled,u.id);
     }else explanation=allied?"Your teammate commands this unit.":"Select a friendly unit to give orders.";
   }else if(activeCity){
     const c=activeCity;
@@ -701,7 +714,10 @@ function paintMove(){
   text("move-place",tile.name);
   text("move-coord",tile.q+" / "+tile.r);
   text("move-cost",moveDraft.cost);
-  text("move-left",moveDraft.left+" / "+voyageAllowance(getUnit()));
+  const unit=getUnit(),transfer=shoreOrder(unit,mapRegion,tile);
+  const allowance=transfer==='Disembark' ? UNIT_TYPES[unit.type].moves : mapMoveAllowance(unit,tile);
+  text("move-left",moveDraft.left+" / "+allowance);
+  moveBar.querySelector('[data-move-confirm]').textContent=translate(transfer || 'Confirm move');
   el('move-frontier').hidden=!moveDraft.frontier;
   if(moveDraft.frontier)text('move-new',moveDraft.frontier.length);
 }
@@ -748,9 +764,10 @@ function roster(){
     const active=unitTab ? kind==="unit"&&sameId(o.id,selectedUnit) : kind==="city"&&o.tile===selectedTile;
     const label=unitTab ? items[o.type]||o.type : o.name;
     const turns=unitTab?null:projectTurns(o);
-    const subtitle=unitTab?o.moves+' / '+o.maxMoves+' movement':o.queue?(items[o.queue.item]||o.queue.item)+' · '+(turns===null?queueWaitReason(o):turns?turnsText(turns):'Awaiting deployment'):'Awaiting production';
+    const subtitle=unitTab?o.moves+' / '+mapMoveAllowance(o,mapRegion.byId[o.tile])+' movement':o.queue?(items[o.queue.item]||o.queue.item)+' · '+(turns===null?queueWaitReason(o):turns?turnsText(turns):'Awaiting deployment'):'Awaiting production';
     const skipped=unitTab && o.sleeping ? ' · <span>Sleeping</span>' : unitTab && o.skippedRound===view.state.round ? ' · <span>Skipped this turn</span>' : '';
-    return '<button class="roster-unit" aria-pressed="'+active+'" data-roster-id="'+esc(o.id)+'"><span class="roster-symbol">'+icon(unitTab?o.type:'city')+'</span><span><b'+(unitTab?'':cityNameAttrs(o))+'>'+esc(label)+'</b><small><span>'+esc(subtitle)+'</span>'+skipped+'</small></span></button>';
+    const embarked=unitTab && isEmbarkedUnit(o,mapRegion) ? ' · <span>Embarked</span>' : '';
+    return '<button class="roster-unit" aria-pressed="'+active+'" data-roster-id="'+esc(o.id)+'"><span class="roster-symbol">'+icon(unitTab?o.type:'city')+'</span><span><b'+(unitTab?'':cityNameAttrs(o))+'>'+esc(label)+'</b><small><span>'+esc(subtitle)+'</span>'+embarked+skipped+'</small></span></button>';
   }).join('')||'<div class="roster-empty">'+(unitTab?'You have no units in the field.':'You have no cities.')+'</div>');
   el("next-unit").disabled=!mayOrder()||!readyUnits().length;
 }

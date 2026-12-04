@@ -1,3 +1,6 @@
+import {UNIT_TYPES} from './unit-types.js';
+import {EMBARKED_MOVES,canEmbarkUnit,isEmbarkedUnit,isEmbarkationWater} from './embarkation.js';
+export {UNIT_TYPES};
 import {buildingDamaged,buildingWorks,operatingCity} from './operating-buildings.js';
 import {completeRepair,commitPillage,occupiedRepairSite,orderRepair,pillageOffer,repairOptions} from './site-repairs.js';
 import {ageRazePenalties,repairCityAtHarvest,restoreCaptureForecasts,getCaptureDecision,getRazePenalty,governorCaptureOrder,occupyCity,resolveCityCapture} from './city-capture.js';
@@ -38,7 +41,7 @@ import {revisionOf, advanceProduction, verifyProduction, parkedProduction, parkP
 import {NATURAL_WONDERS, placeNaturalWonders, neighboringWonders} from './natural-wonders.js';
 import {SCENIC_WORKS, getScenicWorkStatus,rememberScenicWorks} from './scenic-works.js';
 export {SCENIC_WORKS,getScenicWorkStatus};
-import {REGIMENTS, matchup, formationChoices, signalPosition} from './regiments.js';
+import {matchup, formationChoices, signalPosition} from './regiments.js';
 import {WONDERS, CIVIL_WONDERS, WORLD_WONDERS, universityYield, surveyCampus, campusStatus, updateCampusRegistry, settleCampusRace} from './wonders.js';
 import {getVision, getVisibleTiles, projectForSeat, rememberVision, sightFrom} from './vision.js';
 import {RESOURCES, populateDeposits, canSeeDeposits, canSurvey, SPECIAL_IMPROVEMENTS, serviceCity, connectedDeposit, resourceAccounts, bankHarvest, isProduce, shipGoods, planShipment} from './resources.js';
@@ -56,9 +59,9 @@ import {validDifficulty,AI_STARTING_CITIES} from './ai-levels.js';
 import {actingPerspective,activeTeamSeats,newTeamPhase,nextTeamPhase,seatMayOrder} from './team-turns.js';
 import {getTeamId,sameTeam,teamLabel} from './teams.js';
 export {getTeamId,sameTeam,teamLabel};
-import { PORT_BUILDINGS, VESSELS, findPortSite, fisheryPort } from "./maritime.js";
+import { PORT_BUILDINGS, findPortSite, fisheryPort } from "./maritime.js";
 import {nextTechnology} from './applied-science.js';
-import {TECHS, CIVICS, ERAS, ERA_UNITS, eraFor, councilTree} from './progression.js';
+import {TECHS, CIVICS, ERAS, eraFor, councilTree} from './progression.js';
 export {TECHS, CIVICS, ERAS, councilTree} from './progression.js';
 export function getTradeDiversions(state,seat,id) {
   if(!state?.players[seat] || state.intel && state.intel.seat!==seat)return [];
@@ -292,17 +295,6 @@ export function neighbors(id,stateOrId) {
 function isProductive(terrain) {
   return terrain === "coast" || terrain === "plains" || terrain === "urban";
 }
-export const UNIT_TYPES = {
-  settler: {name:"Settler", description:"Founds a new city at least three hexes from another city. Train or buy at " + SETTLER_MIN_POPULATION + " or more residents. One resident leaves when the settler deploys.", era:"frontier", maxHp:60, moves:2, range:0, strength:0, required:14},
-  scout: {name:"Scout", era:"frontier", role:"Recon unit", moves:3, maxHp:65, range:1, strength:22, required:7, captures:false,
-    description:"Scouts have 3 movement points and can lead field expeditions or attack units outside cities. They cannot attack cities, upgrade or choose combat drills."},
-  builder: {name:"Builder", era:"frontier", maxHp:60, moves:2, range:0, strength:0, required:9},
-  melee: {name:"Militia", era:"frontier", captures:true, upgrade:"riflemen", upgradeCost:10, maxHp:100, moves:2, range:1, strength:42, required:10},
-  ranged: {name:"Rangers", era:"frontier", captures:false, upgrade:"artillery", upgradeCost:38, maxHp:80, moves:2, range:2, strength:35, required:12},
-  ...ERA_UNITS,
-  ...VESSELS,
-  ...REGIMENTS
-};
 export const BUILDINGS = {
   ...WORLD_WONDERS,
   ...SCENIC_WORKS,
@@ -929,33 +921,42 @@ export function getActions(state,seat,id,visible) {
 }
 
 function movementCost(state,unit,tileId,map=getMap(state)) {
-  const terrain=map.byId[tileId].terrain;
+  const tile=map.byId[tileId],terrain=tile.terrain;
+  if(UNIT_TYPES[unit.type].domain==='sea')return Number(terrain==='ocean');
+  if(terrain==='ocean')return Number(isEmbarkationWater(tile) && canEmbarkUnit(state,unit));
   const reconnaissance = trainedAs(unit,'scout') || trainedAs(unit,'cavalry');
   if (terrain==='hills' && reconnaissance && knows(state,unit.seat,'cartography')) return 1;
   if (trainedAs(unit,'skirmisher') && (terrain==='forest'||terrain==='hills')) return 1;
-  return UNIT_TYPES[unit.type].domain==='sea' ? Number(terrain==='ocean') : terrainCost[terrain];
+  return terrainCost[terrain];
 }
 function bridgeTo(state,from,to,map=getMap(state)) {
   return map.bridgesByTile?.[from]?.find(bridge=>bridge.to===to);
 }
-function routeStepCost(state,unit,from,to,map=getMap(state)) {
+function routeStepCost(state,unit,from,to,map=getMap(state),remaining=unit.moves) {
   const ground=UNIT_TYPES[unit.type].domain!=='sea';
   const crossing=ground && bridgeTo(state,from,to,map);
   if (crossing?.kind==='ferry') return 2;
   const step=crossing ? 2 : movementCost(state,unit,to,map);
+  if(!step)return 0;
+  if(ground && !crossing && isEmbarkationWater(map.byId[from])!==isEmbarkationWater(map.byId[to])){
+    if(!canEmbarkUnit(state,unit))return 0;
+    return Math.max(1,remaining);
+  }
   if (step===2 && ground && state.board[from].owner===unit.seat && state.board[to].owner===unit.seat && knows(state,unit.seat,'railways')) return 1;
   return step;
 }
 export function getRouteDetail(state,unitId,target) {
-  const unit=unitOrNull(state,unitId),path=getMovePath(state,unitId,target);
-  if(!unit || !path.length)return null;
-  let cost=0;
+  const unit=unitOrNull(state,unitId);
+  if(!active(state,unit) || target===unit.tile)return null;
+  const {parents,costs}=findRoutes(state,unit);
+  if(!parents.has(target))return null;
+  const path=[target],map=getMap(state);
+  while(path[0]!==unit.tile)path.unshift(parents.get(path[0]));
   const crossings=[];
   for(let i=1;i<path.length;i++){
-    cost+=routeStepCost(state,unit,path[i-1],path[i]);
-    const bridge=bridgeTo(state,path[i-1],path[i]);if(bridge)crossings.push(bridge.name);
+    const bridge=bridgeTo(state,path[i-1],path[i],map);if(bridge)crossings.push(bridge.name);
   }
-  return {path,cost,crossings};
+  return {path,cost:costs.get(target),crossings};
 }
 // The search budget is the unit's remaining movement on this turn.
 function orderSight(state,unit) {
@@ -975,7 +976,7 @@ function findRoutes(state,unit,seen=orderSight(state,unit)) {
     const directions=bridges ? [...nearby,...bridges.map(link=>link.to)] : nearby;
     for (const next of directions) {
       if (blocked.has(next) || (seen && !seen.has(next))) continue;
-      const step=routeStepCost(state,unit,here,next,map);
+      const step=routeStepCost(state,unit,here,next,map,unit.moves-costs.get(here));
       if (!step)continue;
       const cost=costs.get(here)+step;
       if (cost>unit.moves || cost>=(costs.get(next)??Infinity)) continue;
@@ -988,13 +989,7 @@ function active(state,unit) {
   return unit && seatMayOrder(state,unit.seat) && unit.moves>0 && !state.players[unit.seat]?.pendingCapture;
 }
 export function getMovePath(state,unitId,target) {
-  const unit=unitOrNull(state,unitId);
-  if (!active(state,unit) || target===unit.tile) return [];
-  const {parents}=findRoutes(state,unit);
-  if (!parents.has(target)) return [];
-  const path=[target];
-  while (path[0]!==unit.tile) path.unshift(parents.get(path[0]));
-  return path;
+  return getRouteDetail(state,unitId,target)?.path || [];
 }
 function nearestSettlement(state, tileId) {
   let nearest = null;
@@ -1114,7 +1109,7 @@ function improvementAt(state,seat,id) {
 }
 function unitImprovement(state,unit,tile) {
   const map=getMap(state);
-  if (!unit.charges) return null;
+  if (!unit.charges || (unit.type==='builder' && waterKind(map.byId[tile]))) return null;
   if (state.intel?.workSites) return state.intel.workSites[unit.id]?.[tile] ?? null;
   if (unit.type==='workboat') {
     if(unit.fishCargo || unit.freight)return null;
@@ -1150,7 +1145,9 @@ function attackRangeBlocker(unit,tile,range,crossings){
 function siegeCrossings(state,unit){
   return UNIT_TYPES[unit.type].captures ? getMap(state).bridgesByTile?.[unit.tile] : undefined;
 }
+const DISEMBARK_FIRST='Disembark on land before giving this order.';
 function siegeBlocker(state,unit,city){
+  if(isEmbarkedUnit(unit,getMap(state)))return DISEMBARK_FIRST;
   if(city.occupiedBy!=null)return 'This city is awaiting an occupation decision.';
   const def=UNIT_TYPES[unit.type];
   if(!def.range)return 'This unit has no attack.';
@@ -1173,7 +1170,7 @@ export function getCityAttackBlocker(state,unitId,cityId){
 }
 function attackTargets(state,unit,sight) {
   const range=UNIT_TYPES[unit.type].range;
-  if (!range) return [];
+  if (!range || isEmbarkedUnit(unit,getMap(state))) return [];
   if(sight===undefined)sight=orderSight(state,unit);
   const crossings=siegeCrossings(state,unit);
   const inRange=tile=>(!sight || sight.has(tile)) && !attackRangeBlocker(unit,tile,range,crossings);
@@ -1223,14 +1220,14 @@ function fieldUpgrade(state,unit) {
 }
 export function getRecoveryForecast(state,unitId,seat) {
   const unit=unitOrNull(state,unitId);
-  if (!unit || unit.seat!==seat || (state.intel && state.intel.seat!==seat)) return null;
+  if (!unit || unit.seat!==seat || (state.intel && state.intel.seat!==seat) || isEmbarkedUnit(unit,getMap(state))) return null;
   const definition=UNIT_TYPES[unit.type];
   const forecast=recoveryAt(state,unit,definition,hexDistance);
   return {...forecast,nearest:nearestServiceStation(state,unit,definition,hexDistance)};
 }
 export function getPillageOffer(state,unitId){
   const unit=unitOrNull(state,unitId);
-  if(!unit || !Number.isFinite(state.players[unit.seat]?.capital))return null;
+  if(!unit || !Number.isFinite(state.players[unit.seat]?.capital) || isEmbarkedUnit(unit,getMap(state)))return null;
   return pillageOffer(state,unit,UNIT_TYPES,BUILDINGS,IMPROVEMENTS);
 }
 export function getRepairOptions(state,cityId){
@@ -1723,12 +1720,15 @@ function startNextRound(state) {
   return true;
 }
 function refreshSeat(state,next) {
+  const map=getMap(state);
   for (const unit of state.units) if (unit.seat===next) {
     const def=UNIT_TYPES[unit.type];
     if (def.domain==='sea' && knows(state,next,'hydrography')) unit.maxMoves=def.moves+1;
+    const embarked=isEmbarkedUnit(unit,map);
+    if(embarked)unit.maxMoves=EMBARKED_MOVES;
     unit.moves=unit.maxMoves;
     if(state.campaignVariety===1 && def.domain==='sea')beginVoyageTurn(unit);
-    unit.hp=recoveryAt(state,unit,def,hexDistance).hpAfter;
+    unit.hp=recoveryAt(state,unit,def,hexDistance,embarked).hpAfter;
     if (unit.resting) delete unit.resting;
   }
 }
@@ -1874,13 +1874,16 @@ function forecastTarget(state,unit,target) {
   }
   retaliation = Math.min(supportedDamage(retaliation,support.counter), unit.hp);
   const attackerHpAfter = unit.hp - retaliation;
-  const mayOccupy=Boolean(town && canCapture && melee && attackerHpAfter>0 && movementCost(state,unit,target)>0);
+  // A victorious ground formation can advance ashore. Launching its transport
+  // is a separate movement order, even when the last offshore defender falls.
+  const mayAdvance=melee && attackerHpAfter>0 && Boolean(terrainCost[terrain]);
+  const mayOccupy=Boolean(town && canCapture && mayAdvance);
   if(!defender && (!mayOccupy || garrison))damage=Math.min(damage,town.hp-1);
   const defenderHpAfterHit=opponent.hp-damage;
   const defeated=Boolean(defender && defenderHpAfterHit===0);
   const lastGuard=defeated && town && !occupants.some(other=>other!==defender && UNIT_TYPES[other.type]?.strength>0 && other.hp>0);
   const capture=mayOccupy && (lastGuard || (!defender && defenderHpAfterHit===0));
-  const advances=melee && movementCost(state,unit,target)>0 && attackerHpAfter>0 &&
+  const advances=mayAdvance &&
     (capture || (!town && defeated && occupants.length===1));
   const cityHpAfter=town && (defender ? town.hp : Math.max(1,defenderHpAfterHit));
   const defenderHpAfter=town && !defender ? cityHpAfter : defenderHpAfterHit;
@@ -1972,6 +1975,7 @@ function unitOrder(state,seat,action) {
   const unit=unitOrNull(state,action.unit);
   if (!unit || unit.seat!==seat) throw new Error('Choose one of your units.');
   if (!unit.moves) throw new Error('This unit has spent its movement for the turn.');
+  if (action.type!=='move' && isEmbarkedUnit(unit,getMap(state))) throw new Error(DISEMBARK_FIRST);
   const id=unit.tile, label=UNIT_TYPES[unit.type].name;
   if (unit.fortified && action.type!=='fortify') delete unit.fortified;
   if (unit.sleeping) delete unit.sleeping;
@@ -1982,11 +1986,14 @@ function unitOrder(state,seat,action) {
     holdGround(state,unit,UNIT_TYPES[unit.type],getMap(state).byId[id].terrain);
     record(state,seat,'fortify','The unit prepared a defensive position.',id,{unit:unit.id});
   } else if (action.type==='move') {
-    const path=getMovePath(state,unit.id,action.tile);
-    if (!path.length) throw new Error('Choose a reachable tile with an open slot for this unit.');
-    unit.moves-=path.slice(1).reduce((sum,k,i)=>sum+routeStepCost(state,unit,path[i],k),0);
+    const route=getRouteDetail(state,unit.id,action.tile);
+    if (!route) throw new Error('Choose a reachable tile with an open slot for this unit.');
+    const map=getMap(state),wasEmbarked=isEmbarkedUnit(unit,map),{path,cost}=route;
+    unit.moves-=cost;
     unit.tile=action.tile;
-    record(state,seat,'move',label+' moved to '+getMap(state).byId[unit.tile].name+'.',unit.tile,{from:id,unit:unit.id,path});
+    const embarked=isEmbarkedUnit(unit,map);
+    if(embarked!==wasEmbarked)unit.maxMoves=embarked ? EMBARKED_MOVES : UNIT_TYPES[unit.type].moves;
+    record(state,seat,'move',label+' moved to '+map.byId[unit.tile].name+'.',unit.tile,{from:id,unit:unit.id,path});
   } else if (action.type==='survey') {
     if (!canSurvey(state,unit)) throw new Error('This unit cannot start a resource survey.');
     unit.moves--;
@@ -2131,6 +2138,7 @@ function resolveOrder(source,seat,action) {
   // so a rejected order leaves the original stance intact.
   if (fieldOrders.includes(action.type)) {
     const unit=unitOrNull(next,action.unit);
+    if (unit?.seat===seat && isEmbarkedUnit(unit,getMap(next))) throw new Error(DISEMBARK_FIRST);
     if (unit?.seat===seat && unit.sleeping) delete unit.sleeping;
   }
   if(action.type==='pillage'){
@@ -2280,12 +2288,14 @@ function botBuildingSites(state,city,item,options) {
   return alternatives.length ? alternatives : sites;
 }
 
-// A colony needs a surveyed land route and space to feed and employ its first residents.
+// A colony needs a safe, charted route and land that can support its first residents.
 function settlementRoute(state,seat,origin,commissioning=false,settler) {
   const capacity=getCityCapacity(state,seat);
   if(!capacity?.remaining)return null;
   const map=getMap(state), charted=new Set(state.intel.explored);
-  const blocked=blockedUnitTiles(state,settler || {type:'settler',seat},UNIT_TYPES);
+  const pioneer=settler || {type:'settler',seat};
+  const blocked=blockedUnitTiles(state,pioneer,UNIT_TYPES);
+  const range=canEmbarkUnit(state,pioneer) ? 12 : 6;
   const threats=state.units.filter(unit=>!sameTeam(state,seat,unit.seat) && UNIT_TYPES[unit.type].strength)
     .map(unit=>({tile:unit.tile,range:Math.max(2,UNIT_TYPES[unit.type].range)}));
   for(const camp of [...(state.barbarians?.camps || []),...(state.barbarians?.parties || [])]) {
@@ -2309,10 +2319,10 @@ function settlementRoute(state,seat,origin,commissioning=false,settler) {
         if(score>rating){best=tile;rating=score;}
       }
     }
-    if(steps===6)continue;
+    if(steps===range || (best && 6-2*(steps+1)<=rating))continue;
     const bridges=map.bridgesByTile?.[tile] || [];
     for(const next of [...neighbors,...bridges.map(link=>link.to)]){
-      if(from.has(next) || !charted.has(next) || blocked.has(next) || !terrainCost[map.byId[next].terrain])continue;
+      if(from.has(next) || !charted.has(next) || blocked.has(next) || !movementCost(state,pioneer,next,map))continue;
       const owner=state.board[next].owner;
       if((owner!=null && owner!==seat) || exposed(next))continue;
       from.set(next,tile);depth.set(next,steps+1);queue.push(next);
@@ -2523,14 +2533,17 @@ function citiesUnderNavalFire(state,seat) {
 
 // Trace a short overland approach backward from the observed city. A river
 // detour can take infantry farther away by hex distance while saving turns.
-function shoreApproach(state,unit,target,moves,charted,occupied) {
-  const map=getMap(state),costs=new Map([[target,0]]),queue=[target];
+function shoreApproach(state,unit,target,moves,charted,occupied,landfall) {
+  const map=getMap(state);
+  const queue=landfall ? map.neighbors(target).filter(id=>charted.has(id) && terrainCost[map.byId[id].terrain] &&
+    (id===unit.tile || !occupied.has(id))) : [target];
+  const costs=new Map(queue.map(id=>[id,0]));
   for (let i=0;i<queue.length;i++) {
     const here=queue[i],bridges=map.bridgesByTile?.[here] || [];
     const incoming=[...map.neighbors(here),...bridges.map(bridge=>bridge.to)];
     for (const from of incoming) {
       if (!charted.has(from) || !movementCost(state,unit,from) || (occupied.has(from) && from!==unit.tile)) continue;
-      const step=routeStepCost(state,unit,from,here),cost=costs.get(here)+step;
+      const step=routeStepCost(state,unit,from,here,map,unit.maxMoves),cost=costs.get(here)+step;
       if (!step || cost>18 || cost>=(costs.get(from)??Infinity)) continue;
       costs.set(from,cost);
       queue.push(from);
@@ -2545,9 +2558,16 @@ function shoreAssault(state,plans) {
   const seat=state.turn;
   const troops=plans.filter(([unit])=>readyToOccupy(unit));
   if (!troops.length) return {};
+  const map=getMap(state),charted=new Set(state.intel.explored);
   const targets=citiesUnderNavalFire(state,seat);
+  const supported=new Set(targets.map(city=>city.id));
+  if(troops.some(([unit])=>canEmbarkUnit(state,unit))){
+    for(const city of state.cities){
+      if(!sameTeam(state,seat,city.seat) && !supported.has(city.id) &&
+        map.neighbors(city.tile).some(id=>charted.has(id) && isEmbarkationWater(map.byId[id])))targets.push(city);
+    }
+  }
   if (!targets.length) return {};
-  const charted=new Set(state.intel.explored);
   const obstacles=[...state.cities,...(state.barbarians?.camps||[]),...(state.barbarians?.parties||[])];
   let advance,bestCost=Infinity;
   for (const city of targets) {
@@ -2563,7 +2583,11 @@ function shoreAssault(state,plans) {
       if (garrison && state.units.some(enemy=>!sameTeam(state,seat,enemy.seat) && UNIT_TYPES[enemy.type].strength && hexDistance(enemy.tile,unit.tile)<=2)) continue;
       const occupied=blockedUnitTiles(state,unit,UNIT_TYPES);
       for(const piece of obstacles)occupied.add(piece.tile);
-      const approach=shoreApproach(state,unit,city.tile,options.moves,charted,occupied);
+      const here=map.byId[unit.tile],there=map.byId[city.tile];
+      const landfall=isEmbarkedUnit(unit,map) || canEmbarkUnit(state,unit) &&
+        ((here.island && there.island && here.island!==there.island) || options.moves.some(id=>isEmbarkationWater(map.byId[id])));
+      if(!supported.has(city.id) && !landfall)continue;
+      const approach=shoreApproach(state,unit,city.tile,options.moves,charted,occupied,landfall);
       if (approach && approach.cost<bestCost) {
         bestCost=approach.cost;
         advance={type:'move',unit:unit.id,tile:approach.tile};
@@ -2631,6 +2655,8 @@ function botMovement(state,unit,options,difficulty) {
       return 20+territory*0.3+(map.byId[tile].landmark ? 1:0)-costs.get(tile)*0.2;
     }
     if (!builder && !settle) {
+      // A transport cannot fight from an offshore firing position.
+      if(UNIT_TYPES[unit.type].domain!=='sea' && isEmbarkationWater(map.byId[tile]))return -distance-1-costs.get(tile)*0.04;
       const inRange=state.units.some(u=>hostile(u) && hexDistance(u.tile,tile)<=UNIT_TYPES[unit.type].range) ||
         state.cities.some(c=>hostile(c) && hexDistance(c.tile,tile)<=UNIT_TYPES[unit.type].range);
       const immediate=inRange && costs.get(tile)<unit.moves;
@@ -2891,7 +2917,8 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
     }
   }
   if (state.campaignVariety===1) {
-    const ready=available.find(unit=>unit.type!=='scout' && !unit.drill && unit.combatXP>=TRAINING_XP && UNIT_TYPES[unit.type].strength);
+    const ready=available.find(unit=>unit.type!=='scout' && !unit.drill && unit.combatXP>=TRAINING_XP &&
+      UNIT_TYPES[unit.type].strength && !isEmbarkedUnit(unit,getMap(state)));
     // A finishing blow takes priority over spending the formation's turn on training.
     if (ready && bestValue<80) {
       const defending=state.cities.some(city=>city.seat===seat && city.tile===ready.tile);
@@ -2934,9 +2961,10 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
     if (order) return order;
   }
   for (const [unit,options] of plans) {
-    const station=volunteerStationOrder(state,unit);
+    const embarked=isEmbarkedUnit(unit,getMap(state));
+    const station=!embarked && volunteerStationOrder(state,unit);
     if(station)return station;
-    if(trainedAs(unit,'scout')){
+    if(!embarked && trainedAs(unit,'scout')){
       const fieldwork=expeditionOrder(state,unit,options.moves,getMap(state),hexDistance);
       if(fieldwork)return fieldwork;
     }

@@ -430,11 +430,24 @@ function armoredColumn(g,b,color,phase,strike,casemate=false) {
 }
 
 function vessel(g,b,type,color,phase,strike) {
-  const p=pigment(color), wave=Math.sin(phase), sail=type==='cutter', steam=type==='frigate', size=steam?22:sail?18:15.3;
+  const p=pigment(color), wave=Math.sin(phase), sail=type==='cutter', steam=type==='frigate', transport=type==='troopTransport'||type==='civilTransport', size=steam?22:transport?18.4:sail?18:15.3;
   g.save();g.rotate(wave*(steam?.018:.036));g.translate(0,-Math.abs(wave)*.65);
   const flag=(x,y)=>{b.line([[x,y+4.5],[x,y-2.5]],'#615646',.76);b.polygon([[x+.3,y-2.35],[x+5.8,y-2.8-wave*.4],[x+4.1,y-.9],[x+5,y+.1],[x+.25,y+.65]],p.base,EDGE,.45);};
   const mast=(x,y)=>{b.line([[x,-8],[x,y]],EDGE,1.85);b.line([[x-.3,-8],[x-.3,y]],'#dfc596',.86);};
-  if(sail){
+  if(transport){
+    const troops=type==='troopTransport';
+    mast(-10,-19);flag(-10,-19);
+    b.polygon([[-17,-8],[-11,-12],[8,-12],[16,-10],[9,-7],[-6,-6]],'#b99f74',EDGE,.65);
+    for(const [x,y] of (troops?[[-5,-11],[2,-11],[9,-11],[-2,-8],[5,-8]]:[[-5,-10],[0,-8]])){
+      b.polygon([[x-2.2,y+.7],[x-1.5,y-3.5],[x+1.4,y-3.5],[x+2.2,y+.7]],p.base,EDGE,.6);
+      b.oval(x,y-4.6,1.45,1.8,SKIN,EDGE,.45);
+      b.oval(x,y-5.9,troops?1.8:2.05,.85,troops?'#aab3a8':BRASS,EDGE,.5);
+    }
+    if(!troops)for(const x of [5,10]){
+      b.polygon([[x-2.3,-9],[x-2.3,-13],[x+1.4,-14],[x+2.4,-10]],HIDE,EDGE,.55);
+      b.line([[x-1,-13.3],[x,-9.4]],LIGHT,.8);
+    }
+  } else if(sail){
     mast(-6.2,-27);mast(3.2,-32.2);
     b.line([[-13,-8],[-6.2,-26],[3.2,-30.5],[17,-8]],'#a69f83',.65);
     b.polygon([[-6.2,-24],[-6.1,-12.2],[-16.3,-11.2],[-13.6,-15.2]],'#dbc6a0',EDGE,.66);
@@ -469,7 +482,7 @@ function vessel(g,b,type,color,phase,strike) {
 }
 
 const KINDS = new Map([
-  ['crossbow','crossbow'],['corvette','corvette'],['tankdestroyer','tankDestroyer'],['ironclad','ironclad'],['destroyer','destroyer'],['sappers','sappers'],['signals','signals'],['pikes','pikes'],['skirmisher','skirmisher'],['settler','settler'],['scout','scout'],['builder','builder'],
+  ['trooptransport','troopTransport'],['civiltransport','civilTransport'],['crossbow','crossbow'],['corvette','corvette'],['tankdestroyer','tankDestroyer'],['ironclad','ironclad'],['destroyer','destroyer'],['sappers','sappers'],['signals','signals'],['pikes','pikes'],['skirmisher','skirmisher'],['settler','settler'],['scout','scout'],['builder','builder'],
   ['warrior','guard'],['guard','guard'],['melee','guard'],
   ['archer','archer'],['ranger','archer'],['ranged','archer'],
   ['cavalry','cavalry'],['horseman','cavalry'],['riflemen','riflemen'],['artillery','artillery'],
@@ -493,7 +506,7 @@ export function drawUnitArt(g,kind,x,y,options={}) {
   else if(type==='riflemen') rifleCompany(g,b,color,phase,strike);
   else if(type==='artillery') fieldArtillery(g,b,color,phase,strike);
   else if(type==='armor'||type==='tankDestroyer') armoredColumn(g,b,color,phase,strike,type==='tankDestroyer');
-  else if(type==='workboat'||type==='cutter'||type==='frigate') vessel(g,b,type,color,phase,strike);
+  else if(['workboat','cutter','frigate','troopTransport','civilTransport'].includes(type)) vessel(g,b,type,color,phase,strike);
   else figure(b,type,color,phase,strike);
   g.restore();
 }

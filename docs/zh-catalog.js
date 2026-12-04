@@ -11,6 +11,18 @@ export const catalog = new Map();
 section(catalinaCopy);
 section(channelIslandsCopy);
 section(`
+Status|状态
+Embarked|已登船
+Embark|登船
+Disembark|登陆
+Sail or disembark|航行或登陆
+Aboard a transport. Sail up to two sea hexes per turn. Landing uses all remaining movement.|当前搭乘运输船，每回合可在海上航行两格。登陆将耗尽剩余移动力。
+Select a reachable sea hex to embark. Boarding uses all remaining movement.|选择可到达的海面地块即可登船。登船将耗尽剩余移动力。
+Research Celestial Navigation to embark from this shore.|研究“天文航海术”后，可从此处登船出海。
+Land before issuing an attack order.|登陆后才能发动攻击。
+Land before issuing orders ashore.|登陆后可执行陆上任务。
+`);
+section(`
 Pacific swells reach deep inside Santa Cruz Island. Patches of lichen and algae color the rock at the cave mouth.|海浪深入圣克鲁斯岛的海蚀洞，成片的地衣与藻类在洞口的岩石上留下斑斓色彩。
 Island Torrey pines grow in the fog above Bechers Bay on Santa Rosa Island.|圣罗莎岛的比彻斯湾上方，海雾滋养着坡上的岛生托里松。
 Painted Cave Tide Station|彩绘海蚀洞潮位站
@@ -296,7 +308,8 @@ Market Charters|市场特许
 Public Sanitation|公共卫生
 Research Endowments|科研基金
 Unlocks Barracks and Crossbow Companies. Barracks train combat units 25% faster.|解锁兵营和弩兵连。兵营使战斗单位的训练速度提高 25%。
-Ships and fishing crews can see three hexes away, including vessels already in service.|舰船和渔业船队的视野扩大至 3 格，已服役的船只同样受益。
+Soldiers and civilians can embark from shore onto open sea. Ships and fishing crews can see three hexes away.|士兵和平民单位可从海岸登船出海。舰船和渔船队的视野扩大至 3 格。
+Disembark on land before giving this order.|请先登陆，再执行此指令。
 Allows a city with a shipyard to train Coastal Corvettes for fast attacks on enemy ships.|设有船厂的城市可以训练近海护卫舰，快速打击敌舰。
 Each city center observes three hexes in every direction.|每座城市中心的视野扩大至周围 3 格。
 Each city with a Shop earns 2 additional gold per turn.|建有商店的城市每回合额外获得 2 金币。

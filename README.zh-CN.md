@@ -16,7 +16,7 @@
 
 跟着开拓者的篷车走进山间，或拉近镜头，看工坊的锯齿形屋顶。点选一格土地，就能查看它的地形和设施。在洛杉矶的山地建起威尔逊山天文台后，同城的研究实验室还能提高它的科研产出。换张地图，也能争建旧金山的缆车动力站，或圣迭戈的洛马角老灯塔。
 
-想打海战，可以选择加州海峡群岛。八座岛屿都能登陆，在北部群岛建港后，可以向南侦察通往圣卡塔利娜岛的渡口。大陆上的三张地图也可以在开局时选择「大湖与河流」，让舰船驶入内陆。[前往加州海峡群岛](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo&region=channel-islands)
+想打海战，可以选择加州海峡群岛。沿着渡线就能登岛，也可以研究「天文航海术」，让开拓者乘船前往自己选中的海滩，派巡逻舰探路、护航。大陆上的三张地图也可以在开局时选择「大湖与河流」，让舰船驶入内陆。[前往加州海峡群岛，探索八座岛屿](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo&region=channel-islands)
 
 [中文玩家指南](./PLAYER-GUIDE.zh-CN.md) · [观看科技与市政树演示（MP4）](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough-zh.mp4)
 

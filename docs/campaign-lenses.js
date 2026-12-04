@@ -5,6 +5,7 @@ import {FIELD_STATIONS,fieldStationReport} from './field-stations.js';
 import {seatMayOrder} from './team-turns.js';
 import {getRouteDetail,hexDistance,UNIT_TYPES} from './rules.js';
 import {recoveryAt} from './unit-service.js';
+import {isEmbarkedUnit} from './embarkation.js';
 import {BUILDINGS} from './rules.js';
 import {getPopulationReport} from './rules.js';
 import {SETTLER_MIN_POPULATION,SETTLER_RESIDENT_COST} from './population.js';
@@ -240,14 +241,15 @@ const lenses=[
   }),
   definition('recovery','Medical evacuation routes','部队疗养路线','Compare the recovery available to an injured unit in place or at a destination it can reach this turn. Rest requires spare movement.','比较受伤单位留在原地或在本回合可抵达地点休整后的恢复量。主动休息需要剩余移动力。',[
     ['No recovery','无恢复'],['Rest only','仅休息可恢复'],['Medical service','驻地疗养'],['Service and rest','驻地疗养加休息']
-  ],({state,seat})=>{
+  ],({state,seat,map})=>{
     const rows=new Map(),sites=new Map();
     for(const unit of state.units.filter(u=>u.seat===seat && u.hp<u.maxHp)){
       const def=UNIT_TYPES[unit.type];
       for(const tile of [unit.tile,...getUnitOptions(state,unit.id).moves]){
         const cost=tile===unit.tile?0:getRouteDetail(state,unit.id,tile)?.cost;
         if(cost==null)continue;
-        const report=recoveryAt(state,{...unit,tile,moves:unit.moves-cost},def,hexDistance);
+        const arrival={...unit,tile,moves:unit.moves-cost};
+        const report=recoveryAt(state,arrival,def,hexDistance,isEmbarkedUnit(arrival,map));
         const extra=report.canRest?report.restGain-report.gain:0;
         const band=report.rate>0?(extra>0?3:2):extra>0?1:0;
         const list=sites.get(tile)||[];list.push({unit,def,report,extra,band});sites.set(tile,list);

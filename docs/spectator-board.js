@@ -1,3 +1,4 @@
+import {isEmbarkedUnit} from './embarkation.js';
 import {createFullscreenControl} from './fullscreen-control.js';
 import {createMapTiltControl,preferredMapTilt,preferredMapBearing} from './map-tilt-control.js';
 import {unitRank,rankLabel} from './combat-training.js';
@@ -181,7 +182,7 @@ export function spectatorInspection(state,id,locale) {
   if(city)entries.push(zh?city.population+' 人口':'Population '+city.population,health(city),...citySiegeReadout(state,city,locale));
   for(const unit of state.units.filter(u=>u.tile===id)){
     const rank=unitRank(state,unit,UNIT_TYPES[unit.type]);
-    entries.push(translate(UNIT_TYPES[unit.type]?.name || unit.type,locale)+' '+health(unit)+(rank?' · '+rankLabel(rank,locale):''));
+    entries.push(translate(UNIT_TYPES[unit.type]?.name || unit.type,locale)+(isEmbarkedUnit(unit,null,tile)?(zh?'（已登船）':' (embarked)'):'')+' '+health(unit)+(rank?' · '+rankLabel(rank,locale):''));
   }
   return entries.join(' · ');
 }

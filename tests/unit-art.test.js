@@ -25,7 +25,7 @@ function drawing(type,options={}) {
 
 test('era units and ships have distinct faction-colored miniatures and moving poses',()=>{
   const portraits=new Set([drawing('settler')]);
-  for(const type of pieces) {
+  for(const type of [...pieces,'troopTransport','civilTransport']) {
     const rest=drawing(type);
     assert.ok(!portraits.has(rest),type+' must have its own miniature');
     portraits.add(rest);
