@@ -1,4 +1,5 @@
 import {W,H,ROW,dX,dY,idFor,pos} from './hex-survey.js';
+import {cameraUnproject} from './map-camera.js';
 import {makeMesh,projectMeshPoint} from './scene-mesh.js';
 import {sculptLandmark} from './terrain-landmarks.js';
 
@@ -352,8 +353,7 @@ export function pickTerrainTile(camera,sx,sy,byId,{isExplored,isOccupied}={}){
   const pitch=camera.pitch??1,scale=camera.scale;
   if(!(pitch>0 && scale>0) || !byId)return null;
   const yaw=camera.yaw||0,cos=Math.cos(yaw),sin=Math.sin(yaw);
-  const u=(sx-camera.width/2)/scale,v=(sy-camera.height/2)/(scale*pitch);
-  const x0=camera.cx+u*cos+v*sin,y0=camera.cy-u*sin+v*cos;
+  const [x0,y0]=cameraUnproject(camera,sx,sy);
   const travel=44*Math.sqrt(Math.max(0,1-pitch*pitch))/pitch;
   const x1=x0+travel*sin,y1=y0+travel*cos;
   const minRow=Math.ceil((Math.min(y0,y1)-H)/ROW),maxRow=Math.floor(Math.max(y0,y1)/ROW);

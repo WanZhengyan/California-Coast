@@ -200,21 +200,7 @@ export function makeMesh() {
   return builder;
 }
 
-// The atlas overlay and picking code use CSS pixels. A positive camera yaw rotates
-// the projected ground clockwise; pitch=1 is overhead, pitch=0 is horizontal.
-export function projectMeshPoint(camera, x, y, z = 0) {
-  const dx = x - camera.cx,
-    dy = y - camera.cy,
-    yaw = camera.yaw || 0;
-  const cos = Math.cos(yaw),
-    sin = Math.sin(yaw),
-    pitch = camera.pitch ?? 1;
-  return [
-    camera.width / 2 + camera.scale * (dx * cos - dy * sin),
-    camera.height / 2 +
-      camera.scale * ((dx * sin + dy * cos) * pitch - z * Math.sqrt(Math.max(0, 1 - pitch * pitch)))
-  ];
-}
+export {cameraProject as projectMeshPoint} from './map-camera.js';
 
 function prepareFrame(camera, instances) {
   const pitch = camera.pitch ?? 1,

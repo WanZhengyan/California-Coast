@@ -38,7 +38,18 @@ body:not(.on-title) .map-workspace {
 .map-tilt[aria-expanded="true"]::after {transform:rotate(225deg);margin-bottom:0}
 .tilt-control :focus-visible {outline:2px solid #f1d398;outline-offset:2px}
 .tilt-panel {position:absolute;z-index:10;top:calc(100% + 6px);left:0;box-sizing:border-box;width:min(16rem,calc(100vw - 16px));padding:.8rem .9rem;display:grid;gap:.42rem;border:1px solid #68746b;border-radius:7px;color:#f3ead4;background:#202e31;box-shadow:0 6px 18px #101a1dc9;font:400 .9rem/1.35 var(--sans,system-ui,sans-serif);text-align:left}
+.tilt-panel {overflow-y:auto;overscroll-behavior:contain}
 .tilt-panel[hidden]{display:none}
+.tilt-label {display:flex;align-items:baseline;justify-content:space-between;gap:.6rem}
+.tilt-label span {color:#ecd7a7;font-variant-numeric:tabular-nums}
+.tilt-presets + .tilt-label {margin-top:.25rem;padding-top:.65rem;border-top:1px solid #50605c}
+.tilt-control .tilt-north {width:100%;min-height:2.1rem;padding:.2rem .4rem;color:#f2e9d2;background:#293b3d;border:1px solid #65716b;border-radius:4px;font:inherit;cursor:pointer}
+.tilt-control .tilt-north:hover {background:#42574d;border-color:#c6ac74}
+.atlas-north {z-index:1}
+.atlas-north svg {display:block;width:100%;height:100%}
+.atlas-north-dial {transform-origin:40px 40px;transform:rotate(var(--north-angle,0deg))}
+.atlas-north-letter {transform:rotate(calc(0deg - var(--north-angle,0deg)))}
+.watch-map .atlas-north {position:absolute;bottom:8px;left:8px;width:44px;height:44px;pointer-events:none}
 .tilt-panel.opens-up {top:auto;bottom:calc(100% + 6px)}
 .tilt-panel label {font-weight:650;color:#eee0b7}
 .tilt-panel input[type="range"] {display:block;width:100%;height:1.9rem;margin:0;padding:0;accent-color:#e9c37d;cursor:pointer;touch-action:pan-y}

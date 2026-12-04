@@ -23,7 +23,7 @@ import {geographicSurvey,geographicLayout,surveyedBox,clearOfMapSymbols,cartogra
 import {createAtlasScene,armySilhouette,armyHit} from './atlas-scene.js';
 import {createMeshRenderer,projectMeshPoint} from './scene-mesh.js';
 import {surroundExtent,perimeterTiles,surroundSurvey,exteriorPath,createSurroundPlate} from './chart-surround.js';
-import {cameraProject,cameraUnproject,centeredCamera,zoomedCamera,pannedCamera,mapFitZoom,minMapTilt,maxMapTilt,normalizeMapTilt} from './map-camera.js';
+import {cameraProject,cameraUnproject,centeredCamera,zoomedCamera,pannedCamera,mapFitZoom,cameraGroundBounds,minMapTilt,maxMapTilt,normalizeMapTilt,normalizeMapBearing} from './map-camera.js';
 /* Illustrated, pointy-top, odd-row-offset California campaign maps. */
 const places = {
   griffith: 'Griffith Observatory', hollywood: 'Hollywood', pier: 'Santa Monica',
@@ -569,6 +569,7 @@ function tacticalLayer(g,model,scale) {
         g.setLineDash(attack?[]:[4/scale,3/scale]);line(g,e,attack?'#ffa884':'#bbf5e5',1.8/Math.max(.82,scale));g.setLineDash([]);
       }
       const [mx,my]=tilePoint(model,t);
+      g.save();g.rotate(-model.yaw);
       if(attack){
         g.save();g.translate(mx-22,my-10);g.scale(1,1/(model.pitch||1));g.lineCap='round';ellipse(g,0,0,6.8,6.8,'#763e38');
         line(g,[-2.6,-2.6,2.6,2.6],'#ffe1bc',1.55);line(g,[-2.6,2.6,2.6,-2.6],'#ffe1bc',1.55);g.restore();
@@ -576,6 +577,7 @@ function tacticalLayer(g,model,scale) {
         g.save();g.beginPath();g.moveTo(mx,my+1);g.lineTo(mx+3,my+4);g.lineTo(mx,my+7);g.lineTo(mx-3,my+4);g.closePath();
         g.fillStyle='#e3f6c9ce';g.fill();g.strokeStyle='#34766c';g.lineWidth=.85;g.stroke();g.restore();
       }
+      g.restore();
     }
   }
   g.save();overlay(moveTiles,false);overlay(attackTiles,true);g.restore();
@@ -771,12 +773,21 @@ function unitPoses(model,now) {
     }
     paint.push({u,xy,stride,strike,facing,factor:figure.factor,side:figure.side});
   }
-  paint.sort((a,b)=>a.xy[1]-b.xy[1]);
+  paint.sort((a,b)=>(a.xy[0]-b.xy[0])*model.sinYaw+(a.xy[1]-b.xy[1])*model.cosYaw);
   return {paint,effects,paths,faded,active:motion.length>0};
+}
+// Nameplates, health bars and ellipses use camera-aligned ground axes so
+// their anchors turn with the map while the symbols themselves remain upright.
+function overlayPoint(model,x,y) {
+  return [x*model.cosYaw-y*model.sinYaw,x*model.sinYaw+y*model.cosYaw];
+}
+function overlayToWorld(model,u,v) {
+  return [u*model.cosYaw+v*model.sinYaw,v*model.cosYaw-u*model.sinYaw];
 }
 function elevatedPoint(model,x,y,z) {
   if(!model.scene)return [x,y];
-  return [x,y-(z??model.scene.height(x,y))*Math.sqrt(1-model.pitch**2)/model.pitch];
+  const [u,v]=overlayPoint(model,x,y);
+  return [u,v-(z??model.scene.height(x,y))*Math.sqrt(1-model.pitch**2)/model.pitch];
 }
 function tilePoint(model,tile) {return elevatedPoint(model,...pos(tile.q,tile.r));}
 
@@ -811,10 +822,11 @@ function spatialUnits(model,poses,now,cam) {
     const progress=defeated ? Math.max(0,(now-defeated.start)/(defeated.end-defeated.start)) : 0;
     const z=scene.height(x,y),sinking=progress>.65?(progress-.65)*mesh.bounds[5]*2.6:0;
     // A unit on a hill follows its actual contact point throughout its march.
-    const yaw=(facing<0?Math.PI:0)-.25,baseY=elevatedPoint(model,x,y,z)[1];
-    const outline=armySilhouette(mesh,yaw,cam.pitch),badgeScale=Math.min(1.4,1.04/cam.scale);
-    pose.layout={baseX:x,baseY,z,factor,outline,badgeScale,
-      bx:x+outline.head*factor,by:baseY+outline.top*factor-(11.9*badgeScale+1/cam.scale)/cam.pitch};
+    const yaw=(facing<0?Math.PI:0)-.25;
+    const [baseX,baseY]=elevatedPoint(model,x,y,z-sinking);
+    const outline=armySilhouette(mesh,yaw+cam.yaw,cam.pitch),badgeScale=Math.min(1.4,1.04/cam.scale);
+    pose.layout={baseX,baseY,z:z-sinking,factor,outline,badgeScale,
+      bx:baseX+outline.head*factor,by:baseY+outline.top*factor-(11.9*badgeScale+1/cam.scale)/cam.pitch};
     pose.z=z;
     const shadow=scene.contactShadow(x,y,Math.round(Math.min(17,Math.max(5,(mesh.bounds[3]-mesh.bounds[0])*.36))*factor));
     if(shadow)instances.push(shadow);
@@ -995,13 +1007,13 @@ function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes,vi
   const labelBounds=[],printedWater=new Set(),language=getLanguage();
   const surveyed=id=>model.byId.has(id) && (!model.fog || model.fog.explored.has(id));
   const inView=([left,top,right,bottom])=>left>=viewport[0] && top>=viewport[1] && right<=viewport[2] && bottom<=viewport[3];
-  const clearChart=rect=>inView(rect) && surveyedBox(rect,surveyed);
+  const clearChart=rect=>inView(rect) && surveyedBox(rect,surveyed,model.yaw);
   function placeLabel(x,y,name){
     g.save();g.font='600 12.2px Georgia,serif';
     const half=(g.measureText(name).width+16)*labelScale/2,height=9.5*labelScale/pitch;g.restore();
     let best,minimum=Infinity;
     for(const [dx,dy] of [[0,0],[12,-7],[-12,-7],[23,-4],[-23,-4],[9,11],[-9,11],[25,8],[-25,8],[0,-11]]){
-      const [xx,yy]=fitAtlasCaption(x+dx,y+dy,half,height,region);
+      const [xx,yy]=model.yaw ? [x+dx,y+dy] : fitAtlasCaption(x+dx,y+dy,half,height,region);
       const rect=[xx-half,yy-height,xx+half,yy+height];
       if(!clearChart(rect) || cityBoxes.some(box=>boxesOverlap(rect,box,2/scale)))continue;
       let score=Math.abs(xx-x)*.7+Math.abs(yy-y);
@@ -1032,7 +1044,7 @@ function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes,vi
       g.save();g.font=cartographicFont(size,language);g.textAlign='center';g.textBaseline='middle';
       const half=g.measureText(caption).width/2+2,occupied=[...cityBoxes,...unitBoxes,...labelBounds];
       for(const candidate of [tile,...alternates]){
-        const [x,y]=pos(candidate.q,candidate.r),box=[x-half,y+5+size/2-size/(2*pitch),x+half,y+5+size/2+size/(2*pitch)];
+        const [x,y]=overlayPoint(model,...pos(candidate.q,candidate.r)),box=[x-half,y+5+size/2-size/(2*pitch),x+half,y+5+size/2+size/(2*pitch)];
         if(occupied.some(other=>boxesOverlap(box,other,2/scale)))continue;
         if(!clearChart(box) || !clearOfMapSymbols(box,model,pitch))continue;
         upright(g,x,y+5+size/2,pitch,()=>{
@@ -1045,7 +1057,7 @@ function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes,vi
   }
   const fixedBoxes=cityBoxes.concat(unitBoxes);
   function paintGroundName(tile,text,district){
-    const [x,y]=pos(tile.q,tile.r);
+    const [x,y]=overlayPoint(model,...pos(tile.q,tile.r));
     // Skip offscreen tiles before measuring or testing nearby resource icons.
     if(x<viewport[0]-W || x>viewport[2]+W || y<viewport[1]-H || y>viewport[3]+H)return;
     const name=translate(text),height=(district?9:8)/pitch;
@@ -1081,7 +1093,7 @@ function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes,vi
     model.nameTiles=tiles;model.nameRegion=region;model.nameSurvey=geographicSurvey(region,tiles);
   }
   const occupied=[...cityBoxes,...unitBoxes,...labelBounds];
-  for(const name of geographicLayout(g,model.nameSurvey,scale,pitch,language)){
+  for(const name of geographicLayout(g,model.nameSurvey,scale,pitch,language,model.yaw)){
     if(printedWater.has(name.text))continue;
     const anchor=name.positions.find(({rect})=>inView(rect) && !occupied.some(b=>boxesOverlap(rect,b,3/scale)) && clearOfMapSymbols(rect,model,pitch));
     if(!anchor)continue;
@@ -1110,13 +1122,18 @@ export function createAtlas(host, options = {}) {
   let replay=null,returnCamera=null,lastCameraInput=-Infinity,spectatorSpeed=1;
   function manualCamera(){returnCamera=null;lastCameraInput=performance.now();}
   let background=null,boxW=1,boxH=1,base=1,zoom=1,cx=0,cy=0,request=0,resizeFrame=0,tween=0;
-  let reliefView=options.reliefView!==false,tilt=normalizeMapTilt(options.tilt);
+  let reliefView=options.reliefView!==false,tilt=normalizeMapTilt(options.tilt),bearing=normalizeMapBearing(options.bearing);
   const pitch=()=>reliefView?Math.cos(tilt*Math.PI/180):1;
+  function syncProjection(){
+    model.pitch=pitch();
+    model.yaw=reliefView?bearing*Math.PI/180:0;
+    model.cosYaw=Math.cos(model.yaw);model.sinYaw=Math.sin(model.yaw);
+  }
   const scene=createAtlasScene(model,seat=>factionColor(model,seat));
   let renderer=null;
   model.scene=reliefView?scene:null;
-  const camera=()=>({cx,cy,scale:base*zoom,pitch:pitch(),width:boxW,height:boxH});
-  model.pitch=pitch();
+  const camera=()=>({cx,cy,scale:base*zoom,pitch:model.pitch,yaw:model.yaw,width:boxW,height:boxH});
+  syncProjection();
   let labels=true,territories=true,grid=true,fresh=true,pendingFocus=null,gesture=null,didDrag=false,disposed=false;
   let frame=chartFrame(tiles), mesh=chartMesh(tiles), extent=chartExtent(tiles);
   let scenicBounds=surroundExtent(extent),rim=perimeterTiles(tiles),outside=exteriorPath(scenicBounds,frame);
@@ -1155,17 +1172,19 @@ export function createAtlas(host, options = {}) {
     }else ensureBackground();
     const groundProject=(x,y)=>cameraProject(cam,x,y);
     const project=reliefView?(x,y)=>projectMeshPoint(cam,x,y,scene.height(x,y)):groundProject;
-    const unitBoxes=overlayUnitBoxes(model,s,poses);
+    const unitBoxes=overlayUnitBoxes(model,s,poses),[u0,v0]=overlayPoint(model,cx,cy);
+    const overlayScreen=(u,v)=>[boxW/2+(u-u0)*s,boxH/2+(v-v0)*sy];
+    const screenOverlay=(x,y)=>[u0+(x-boxW/2)/s,v0+(y-boxH/2)/sy];
     ctx.font=cityFont(s);
     cityMarks=planCityLabels({forecasts:model.borderForecasts,cities:model.cities,byId:model.byId,visible:model.fog?.visible,seat:model.state?.intel?.seat,
       selectedTile:model.selectedId,project,view:clearView(),scale:s,
-      unitBoxes:unitBoxes.map(([a,b,c,d])=>[...groundProject(a,b),...groundProject(c,d)]),measure:name=>ctx.measureText(name).width});
-    cityCamera={s,cx,cy,boxW,boxH,pitch:pitch()};
+      unitBoxes:unitBoxes.map(([a,b,c,d])=>[...overlayScreen(a,b),...overlayScreen(c,d)]),measure:name=>ctx.measureText(name).width});
+    cityCamera={s,cx,cy,boxW,boxH,pitch:cam.pitch,yaw:cam.yaw};
     const cityBoxes=cityMarks.flatMap(({x,y,radius,box})=>[[x-radius,y-radius,x+radius,y+radius],...(box?[box]:[])])
-      .map(([a,b,c,d])=>[...toWorld(a,b),...toWorld(c,d)]);
-    ctx.save();ctx.translate(boxW/2,boxH/2);ctx.scale(s,sy);ctx.translate(-cx,-cy);
+      .map(([a,b,c,d])=>[...screenOverlay(a,b),...screenOverlay(c,d)]);
+    ctx.save();ctx.translate(boxW/2,boxH/2);ctx.scale(s,sy);ctx.rotate(cam.yaw);ctx.translate(-cx,-cy);
     const surveyed=model.fog?.knownTiles || tiles,halfW=boxW/(2*s),halfH=boxH/(2*sy);
-    const bounds={left:cx-halfW,right:cx+halfW,top:cy-halfH,bottom:cy+halfH};
+    const bounds=cameraGroundBounds(cam);
     if(reliefView){
       paintCampaignLens(ctx,model.campaignLens,model,hexPath,bounds,s);
       paintCitySiteBoundary(ctx,model.citySiteBoundary,s,pitch());
@@ -1241,20 +1260,25 @@ export function createAtlas(host, options = {}) {
     }
     ctx.save();ctx.clip(frame);
     if(model.fog)ctx.clip(model.fog.window);
-    tacticalLayer(ctx,model,s);projectedRoute(ctx,model,s);settlementMarkers(ctx,model,s);
-    if(labels)paintChartLabels(ctx,surveyed,model,s,territories,unitBoxes,cityBoxes,[cx-halfW,cy-halfH,cx+halfW,cy+halfH]);
+    tacticalLayer(ctx,model,s);
+    ctx.rotate(-cam.yaw);
+    projectedRoute(ctx,model,s);settlementMarkers(ctx,model,s);
+    if(labels)paintChartLabels(ctx,surveyed,model,s,territories,unitBoxes,cityBoxes,[u0-halfW,v0-halfH,u0+halfW,v0+halfH]);
     if(model.fog && !reliefView){ctx.fillStyle='#24333c9c';ctx.fill(model.fog.memory);}
     ctx.restore();
+    ctx.save();ctx.rotate(-cam.yaw);
     if(reliefView)hostileHealth(ctx,model,s);
     if(paintUnits(ctx,model,s,now,poses))schedule();
+    ctx.restore();
     paintHexFocus(ctx,model,s);
-    paintWorkSurvey(ctx,model,s,hexPath,(q,r)=>elevatedPoint(model,...pos(q,r)));
+    paintWorkSurvey(ctx,model,s,hexPath,(q,r)=>overlayToWorld(model,...elevatedPoint(model,...pos(q,r))));
     // The pin must be in sight; its linked nameplate may extend beyond the
     // explored terrain or the coast without disclosing neighbouring tiles.
     ctx.save();ctx.setTransform(dpi,0,0,dpi,0,0);
     paintCityLabels(ctx,cityMarks,s,seat=>factionColor(model,seat));ctx.restore();
     ctx.save();if(model.fog)ctx.clip(model.fog.pieces,'evenodd');
     if(replay){
+      ctx.rotate(-cam.yaw);
       const markers=reliefView?{...replay,to:elevatedPoint(model,...replay.to),from:replay.from&&elevatedPoint(model,...replay.from)}:replay;
       if(paintBattleReport(ctx,markers,s,now,pitch(),reliefView))schedule();
     }
@@ -1267,8 +1291,8 @@ export function createAtlas(host, options = {}) {
   function schedule(){if(!request&&!disposed)request=requestAnimationFrame(draw);}
   function updateTiltHelp(){
     canvas.setAttribute('aria-description',!reliefView?'':getLanguage()==='zh-CN'
-      ? '按住鼠标右键或按住 Shift 键拖动可调整倾角。触屏上用双指一起上下滑动。向上拖动可增大倾角。'
-      : 'Right-drag or hold Shift and drag to tilt. On a touchscreen, slide two fingers up or down together. Drag up for a steeper angle.');
+      ? '按住鼠标右键或按住 Shift 键拖动：左右旋转地图，上下调整倾角。触屏上用双指同向滑动可调整视角，捏合或张开可缩放。'
+      : 'Right-drag or hold Shift and drag. Move left or right to rotate the map and up or down to tilt it. On touchscreens, slide two fingers together to turn and tilt, or pinch to zoom.');
   }
   updateTiltHelp();
   document.addEventListener('civitas-language',()=>{updateTiltHelp();schedule();},{signal:input.signal});
@@ -1279,7 +1303,7 @@ export function createAtlas(host, options = {}) {
     // An edge tile must be pannable into the middle of the open map.
     // Retain a small strip of the survey at the furthest manual pan.
     const view=clearView(),s=base*zoom;
-    const shiftX=(boxW/2-view.x)/s,shiftY=(boxH/2-view.y)/(s*pitch());
+    const [shiftX,shiftY]=overlayToWorld(model,(boxW/2-view.x)/s,(boxH/2-view.y)/(s*pitch()));
     const padX=Math.min(W*.55,.12*view.width/s),padY=Math.min(H*.65,.12*view.height/(s*pitch()));
     cx=Math.max(extent.left+shiftX-padX,Math.min(extent.right+shiftX+padX,cx));
     cy=Math.max(extent.top+shiftY-padY,Math.min(extent.bottom+shiftY+padY,cy));
@@ -1323,16 +1347,17 @@ export function createAtlas(host, options = {}) {
       const id=chartHit(wx,wy,id=>model.byId.has(id));
       if(id && !model.fog.explored.has(id))return null;
     }
+    const [ux,uy]=overlayPoint(model,wx,wy);
     const shield=model.hitUnits.findLast(u=>{
       const [left,top,right,bottom]=u.shieldBounds;
-      return wx>=left && wx<=right && wy>=top && wy<=bottom;
+      return ux>=left && ux<=right && uy>=top && uy<=bottom;
     });
     if(shield)return {unit:shield,shield:true};
     let unit,nearest=-Infinity;
     if(reliefView){
       for(const hit of model.hitUnits){
         if(!hit.layout)continue;
-        const depth=armyHit(hit.layout,wx,wy);
+        const depth=armyHit(hit.layout,ux,uy);
         if(depth>nearest){nearest=depth;unit=hit;}
       }
     }else unit=model.hitUnits.findLast(u=>Math.abs(wx-u.x)<=u.width && wy>u.y-u.height && wy<u.y+5);
@@ -1345,7 +1370,7 @@ export function createAtlas(host, options = {}) {
     const piece=hitUnitAt(x,y),unit=piece?.unit,tile=hit(x,y);
     const siegeHex=model.cityLabelPicking!==false && model.cityTiles.has(tile) && model.attackTiles.includes(tile);
     const current=cityCamera && cityCamera.s===base*zoom && cityCamera.cx===cx && cityCamera.cy===cy &&
-      cityCamera.boxW===boxW && cityCamera.boxH===boxH && cityCamera.pitch===pitch();
+      cityCamera.boxW===boxW && cityCamera.boxH===boxH && cityCamera.pitch===pitch() && cityCamera.yaw===model.yaw;
     // Nameplates and HP plates paint above the armies. An available order
     // underneath a different city's plate still passes through cityLabelAt.
     const city=current && cityLabelAt(cityMarks,x,y,siegeHex ? tile : unit?.tile || tile,model);
@@ -1359,7 +1384,7 @@ export function createAtlas(host, options = {}) {
     if(unit && (!site || piece.depth>=site.depth))return {id:unit.tile,unit};
     return {id:site?.tile||tile,city:Boolean(site && model.cityTiles.has(site.tile))};
   }
-  function overviewZoom(){return mapFitZoom(clearView(),extent,base,pitch());}
+  function overviewZoom(){return mapFitZoom(clearView(),extent,base,pitch(),model.yaw);}
   function clampZoom(target){return Math.max(Math.min(.75,overviewZoom()),Math.min(3,target));}
   function setZoom(target,x=boxW/2,y=boxH/2) {
     if(options.centerZoom?.()){const view=clearView();x=view.x;y=view.y;}
@@ -1375,26 +1400,31 @@ export function createAtlas(host, options = {}) {
     tween=requestAnimationFrame(tick);
   }
   function on(name,fn,extra={}){canvas.addEventListener(name,fn,{...extra,signal:input.signal});}
-  function setTilt(degrees,source){
-    if(!Number.isFinite(degrees))return;
-    const next=normalizeMapTilt(degrees);
-    if(next===tilt)return;
+  function setCameraAngles(tiltDegrees,bearingDegrees,source){
+    const nextTilt=Number.isFinite(tiltDegrees)?normalizeMapTilt(tiltDegrees):tilt;
+    const nextBearing=Number.isFinite(bearingDegrees)?normalizeMapBearing(bearingDegrees):bearing;
+    const tiltChanged=nextTilt!==tilt,bearingChanged=nextBearing!==bearing;
+    if(!tiltChanged && !bearingChanged)return;
     const view=clearView(),point=toWorld(view.x,view.y),previousZoom=zoom;
-    tilt=next;model.pitch=pitch();cityCamera=null;model.hitUnits=[];
-    base=referenceScale();zoom=clampZoom(zoom);centerAt(...point);schedule();
+    tilt=nextTilt;bearing=nextBearing;syncProjection();
+    cityCamera=null;model.hitUnits=[];
+    if(tiltChanged){base=referenceScale();zoom=clampZoom(zoom);}
+    centerAt(...point);schedule();
     if(zoom!==previousZoom)options.onZoom?.(Math.round(zoom*100));
-    options.onTilt?.(tilt,source);
+    if(tiltChanged)options.onTilt?.(tilt,source);
+    if(bearingChanged)options.onBearing?.(bearing,source);
   }
   function beginPair(){
     const [a,b]=pointers.values(),mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    gesture={kind:'pair',touch:true,mode:reliefView?'pending':'pinch',a,b,mid,startY:mid[1],
-      dist:Math.max(2,Math.hypot(a[0]-b[0],a[1]-b[1])),initialZoom:zoom,initialTilt:tilt};
+    gesture={kind:'pair',touch:true,mode:reliefView?'pending':'pinch',a,b,mid,startX:mid[0],startY:mid[1],
+      dist:Math.max(2,Math.hypot(a[0]-b[0],a[1]-b[1])),initialZoom:zoom,initialTilt:tilt,initialBearing:bearing};
   }
-  function dragTilt(y){
-    const target=gesture.initialTilt+(gesture.startY-y)/4;
-    setTilt(target,'drag');
-    // At the end of the range, allow an immediate change of direction.
-    if(target<minMapTilt || target>maxMapTilt){gesture.startY=y;gesture.initialTilt=tilt;}
+  function orbit(x,y){
+    const targetTilt=gesture.initialTilt+(gesture.startY-y)/4;
+    const targetBearing=gesture.initialBearing+(x-gesture.startX)/3;
+    setCameraAngles(targetTilt,targetBearing,'drag');
+    // Once tilt reaches its limit, reversing the drag takes effect immediately.
+    if(targetTilt<minMapTilt || targetTilt>maxMapTilt){gesture.startY=y;gesture.initialTilt=tilt;}
   }
   function updatePair(finishing=false){
     const [a,b]=pointers.values(),g=gesture;
@@ -1402,40 +1432,42 @@ export function createAtlas(host, options = {}) {
     const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
     const distance=Math.hypot(a[0]-b[0],a[1]-b[1]);
     if(g.mode==='pending'){
-      const vertical=Math.abs((dyA+dyB)/2), horizontal=Math.abs((dxA+dxB)/2);
-      const spread=Math.abs(distance-g.dist);
+      const travel=Math.hypot(mx-g.mid[0],my-g.mid[1]),spread=Math.abs(distance-g.dist);
       const bothMoving=Math.min(Math.hypot(dxA,dyA),Math.hypot(dxB,dyB))>=3;
-      const together=dyA*dyB>0 && Math.abs(dyA-dyB)<=Math.max(6,vertical*.55);
-      if(bothMoving && together && vertical>=6 && vertical>horizontal*1.5 && spread<=Math.max(5,vertical*.35)){
-        g.mode='tilt';
+      const together=dxA*dxB+dyA*dyB>0 && Math.hypot(dxA-dxB,dyA-dyB)<=Math.max(6,travel*.65);
+      if(bothMoving && together && travel>=6 && spread<=Math.max(5,travel*.35)){
+        g.mode='orbit';
       }else{
-        // Touch hardware dispatches an event for each finger separately. A
-        // one-sided sample of a parallel slide must not look like a pinch.
+        // Touch hardware sends one finger's update at a time. Wait for its
+        // partner before interpreting a partly reported slide as a pinch.
         const now=performance.now();g.firstMove??=now;
         if(!bothMoving && !finishing && now-g.firstMove<100)return;
-        if(spread<6 && horizontal<6 && !finishing)return;
+        if(spread<6 && travel<6 && !finishing)return;
         g.mode='pinch';
         manualCamera();
       }
     }
-    if(g.mode==='tilt'){dragTilt(my);return;}
+    if(g.mode==='orbit'){orbit(mx,my);return;}
     setZoom(g.initialZoom*distance/g.dist,...g.mid);
-    if(!options.centerZoom?.()){cx+=(g.mid[0]-mx)/(base*zoom);cy+=(g.mid[1]-my)/(base*zoom*pitch());}
+    if(!options.centerZoom?.()){
+      const next=pannedCamera(camera(),mx-g.mid[0],my-g.mid[1]);
+      cx=next.cx;cy=next.cy;
+    }
     g.mid=[mx,my];bound();schedule();
   }
   on('pointerdown',e=>{
     const mouse=e.pointerType==='mouse';
-    const tiltDrag=mouse && reliefView && (e.button===2 || (e.button===0 && e.shiftKey));
-    if(mouse && e.button!==0 && !tiltDrag)return;
+    const orbitDrag=mouse && reliefView && (e.button===2 || (e.button===0 && e.shiftKey));
+    if(mouse && e.button!==0 && !orbitDrag)return;
     // Don't combine mouse/stylus button gestures with a touch already in progress.
     if(pointers.size && (e.pointerType!=='touch' || !gesture?.touch))return;
     const xy=local(e);pointers.set(e.pointerId,xy);cancelAnimationFrame(tween);
     canvas.setPointerCapture(e.pointerId);hoverTile(null);
     if(pointers.size===1){
-      didDrag=tiltDrag;
-      gesture=tiltDrag?{kind:'tilt',startY:xy[1],initialTilt:tilt}
+      didDrag=orbitDrag;
+      gesture=orbitDrag?{kind:'orbit',startX:xy[0],startY:xy[1],initialTilt:tilt,initialBearing:bearing}
         :{kind:'pan',start:xy,center:[cx,cy],touch:e.pointerType==='touch'};
-      canvas.style.cursor=tiltDrag?'ns-resize':'grabbing';
+      canvas.style.cursor=orbitDrag?'move':'grabbing';
     }else{
       didDrag=true;
       if(pointers.size===2)beginPair();
@@ -1449,7 +1481,7 @@ export function createAtlas(host, options = {}) {
       const {id}=pointerTarget(...xy);if(model.hoverId!==id){hoverTile(id);canvas.style.cursor=id?'pointer':'grab';}return;
     }
     pointers.set(e.pointerId,xy);
-    if(gesture?.kind==='tilt')dragTilt(xy[1]);
+    if(gesture?.kind==='orbit')orbit(...xy);
     else if(gesture?.kind==='pair')updatePair();
     else if(gesture?.kind==='pan'){
       const dx=xy[0]-gesture.start[0],dy=xy[1]-gesture.start[1];
@@ -1470,11 +1502,11 @@ export function createAtlas(host, options = {}) {
       const {id,unit,city}=pointerTarget(...local(e));
       if(id){model.selectedId=id;schedule();options.onSelect?.(id,unit?.id,city,e.pointerType);if(unit)options.onUnitSelect?.(unit.id,id);}
     }
-    const wasTilting=gesture?.mode==='tilt';
+    const wasOrbiting=gesture?.mode==='orbit';
     pointers.delete(e.pointerId);
     if(pointers.size===2)beginPair();
     else if(pointers.size===1){
-      gesture=wasTilting?{kind:'paused',touch:true}
+      gesture=wasOrbiting?{kind:'paused',touch:true}
         :{kind:'pan',start:[...pointers.values()][0],center:[cx,cy],touch:true};
     }else if(!pointers.size){gesture=null;canvas.style.cursor='grab';}
     if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
@@ -1490,7 +1522,24 @@ export function createAtlas(host, options = {}) {
     const t=model.byId.get(model.hoverId)||model.byId.get(model.selectedId)||model.byId.get(home?.tile)||model.byId.get('11,7')||tiles[0];
     let target=null;
     const dirs={ArrowRight:1,ArrowLeft:4,ArrowUp:5,ArrowDown:2};
-    if(e.key in dirs&&t){target=model.byId.get(idFor(...adjacent(t.q,t.r,dirs[e.key])));e.preventDefault();}
+    if(e.key in dirs&&t){
+      let side=dirs[e.key];
+      if(reliefView && bearing){
+        const cam=camera(),[sx,sy]=cameraProject(cam,...pos(t.q,t.r));
+        const axisX=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+        const axisY=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;
+        // Compare all six projected edges. Start from north-up's usual
+        // neighbor so exact diagonal ties retain the familiar navigation.
+        let alignment=-Infinity;
+        for(let i=0;i<6;i++){
+          const candidate=(dirs[e.key]+i)%6;
+          const [x,y]=cameraProject(cam,...pos(...adjacent(t.q,t.r,candidate)));
+          const score=(axisX*(x-sx)+axisY*(y-sy))/Math.hypot(x-sx,y-sy);
+          if(score>alignment+1e-10){alignment=score;side=candidate;}
+        }
+      }
+      target=model.byId.get(idFor(...adjacent(t.q,t.r,side)));e.preventDefault();
+    }
     if(target){options.onNavigate?.();hoverTile(target.id);const [px,py]=pos(target.q,target.r);if(obscured(px,py,24))centerAt(px,py);schedule();}
     if(['+','=','-','Home'].includes(e.key)){e.preventDefault();if(e.key==='Home')api.reset();else api.zoomBy(e.key==='-'?1/1.2:1.2);}
     if((e.key==='Enter'||e.key===' ')&&t){
@@ -1666,12 +1715,12 @@ export function createAtlas(host, options = {}) {
     },
     cameraView(){
       const view=clearView(),[x,y]=toWorld(view.x,view.y);
-      return {zoom,x,y,tilt};
+      return {zoom,x,y,tilt,bearing};
     },
     restoreCamera(view){
       if(!Number.isFinite(view?.zoom) || view.zoom<=0)return;
       cancelAnimationFrame(tween);
-      setTilt(view.tilt,'restore');
+      setCameraAngles(view.tilt,view.bearing,'restore');
       const area=clearView();
       setZoom(view.zoom,area.x,area.y);
       if(Number.isFinite(view.x) && Number.isFinite(view.y))centerAt(view.x,view.y);
@@ -1681,13 +1730,15 @@ export function createAtlas(host, options = {}) {
       const next=Boolean(show);if(next===reliefView)return;
       manualCamera();cancelAnimationFrame(tween);
       const view=clearView(),point=toWorld(view.x,view.y);
-      reliefView=next;model.pitch=pitch();model.scene=next?scene:null;updateTiltHelp();
+      reliefView=next;syncProjection();model.scene=next?scene:null;updateTiltHelp();
       forgetBackground();cityCamera=null;model.hitUnits=[];
       base=referenceScale();zoom=clampZoom(zoom);centerAt(...point);
       options.onZoom?.(Math.round(zoom*100));schedule();
     },
     get3DTilt(){return tilt;},
-    set3DTilt(degrees){setTilt(degrees,'control');},
+    set3DTilt(degrees){setCameraAngles(degrees,bearing,'control');},
+    get3DBearing(){return bearing;},
+    set3DBearing(degrees){setCameraAngles(tilt,degrees,'control');},
     setGrid(show){grid=Boolean(show);schedule();},
     setLabels(show){labels=Boolean(show);schedule();},
     setTerritories(show){territories=Boolean(show);schedule();},
