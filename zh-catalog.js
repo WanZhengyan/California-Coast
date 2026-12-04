@@ -436,7 +436,7 @@ Estimated turns at current income|按当前收入预计所需回合
 Plan the science victory route|规划科技胜利路线
 Legacy Orbital Survey|原有轨道勘测计划
 Completing the survey grants 60 science.|完成勘测可获得 60 科研点。
-Switching projects preserves invested production. Each city after your first adds 10% of the base cost to buildings and wonders, including charter fees and deposits. Units keep their base production cost. Each remaining point costs 4 gold in the Frontier era, 6 in the Industrial era, 8 in the Modern era and 10 in the Future era. Wonders and scenic works require city production.|切换项目会保留已投入的生产力。从第二座城市起，每增加一座城市，建筑与奇观的生产成本、特许费和保证金各增加基础值的 10%。单位所需的生产力保持不变。用金币购买剩余生产力时，每点在拓荒、工业、现代和未来时代分别需要 4、6、8 和 10 金币。奇观和自然景观工程须由城市生产完成。
+Switching projects saves the work already done. To buy a unit or building, pay for its remaining production at your civilization’s current rate. With 10 points left, the price is 40 gold in Frontier, 80 in Industrial, 140 in Modern and 220 in Future. Each additional city raises the base cost of buildings, wonders and their deposits by 10%. Wonders and scenic works finish through city production. Pillaged sites have a separate repair rate.|切换项目会保留已投入的生产力。购买单位或建筑时，按己方文明当前时代的单价支付剩余工程量。若还差 10 点生产力，拓荒时代需要 40 金币，工业时代 80 金币，现代 140 金币，未来时代 220 金币。从第二座城市起，每多一城，建筑、奇观及相关押金的费用各增加基础值的 10%。奇观和自然景观工程须由城市生产完成。被掠夺的设施另按修复单价结算。
 Playing on|实际地图尺寸
 Additional city costs|城市数量加成
 Deposit refund|退还保证金
@@ -576,7 +576,7 @@ Construction site|施工地点
 gold|金币
 Specialty terrain|特色地形
 Changing projects saves invested production in this city. Pausing a world wonder or university returns its deposit and releases its site.|更换项目后，已投入的生产力仍保存在本城。暂停世界奇观或大学建设时会退还保证金并释放用地。
-Buy the remaining work at your current era’s rate.|按当前时代的价格购买剩余生产力，项目立即完成。
+Units and buildings use your current era’s rate for the production still needed.|购买单位或建筑时，按己方文明当前时代的单价结算剩余生产力。
 Current purchase rate|当前时代的购买单价
 gold per production point|金币／点生产力
 Choose a construction tile|选择建造地块

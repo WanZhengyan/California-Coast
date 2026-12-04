@@ -6,6 +6,7 @@ import {scenicLandmark,scenicSiteHint} from './scenic-project-ui.js';
 import {CIVIL_WONDERS,WORLD_WONDERS} from './wonders.js';
 import {goldPerProduction,revisionOf} from './works.js';
 import {ERAS} from './progression.js';
+import {roundHarvest} from './harvest-math.js';
 
 function escape(value) { return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
 export function purchaseRateMarkup(eraId) {
@@ -57,7 +58,7 @@ export function trainingSummary(option) {
 function workQuote(draft,city,option) {
   const purchase=draft.type==='buyProduction';
   const invested=city.queue?.item===option.item ? city.queue.progress : option.saved || 0;
-  const remaining=Math.max(0,option.required-invested);
+  const remaining=roundHarvest(Math.max(0,option.required-invested));
   const row=(name,value,unit='')=>'<div><dt>'+name+'</dt><dd>'+escape(value)+
     (unit?' <span>'+unit+'</span>':'')+'</dd></div>';
   const timing=purchase ? 'Immediately' : option.turns===null ? (option.productionRate===0?'Awaiting production income':option.reason) : option.turns===0 && option.kind==='unit' ? 'Awaiting deployment' :
@@ -76,7 +77,7 @@ function workQuote(draft,city,option) {
   if (purchase) {
     const rate=goldPerProduction[option.purchaseEra];
     const subtotal=remaining+' × '+rate;
-    const calculation=Number.isInteger(remaining*rate) ? subtotal : '⌈'+subtotal+'⌉';
+    const calculation=Number.isInteger(roundHarvest(remaining*rate)) ? subtotal : '⌈'+subtotal+'⌉';
     rows+=row('Gold cost',calculation+' = '+draft.gold,'gold')+
       '<div><dt>Current purchase rate</dt><dd>'+purchaseRateMarkup(option.purchaseEra)+'</dd></div>';
   } else {
