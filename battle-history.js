@@ -15,7 +15,7 @@ const labels={
   attackerHp:['Attacker HP','攻方生命'], defenderHp:['Defender HP','守方生命'],
   arrivalHp:['Attacker HP on arrival','攻方到达时生命'],
   earlier:['Earlier battle','上一场'], later:['Later battle','下一场'], back:['Return to map','返回地图'],
-  list:['Report list','战报列表'],
+  list:['Report list','战报列表'], pending:['Review pending attacks','回放待确认攻击'],
   history:['Battle reports','战报'], incoming:['Under attack','我方遇袭'], outgoing:['Your attack','我方进攻'],
   witnessed:['Observed battle','目击交战'], unidentified:['Unidentified attacker','未辨明的攻击者'],
   replay:['Replay on map','在地图上回放'], dismiss:['Dismiss','收起'], close:['Close battle reports','关闭战报'],
@@ -99,10 +99,14 @@ export function pendingIncoming(reports,seat,played,dismissed,round) {
   return reports.filter(r=>incoming(r,seat) && r.id>Math.max(played,dismissed) && (played>0 || r.round>=round-1)).slice(-maxPlayback);
 }
 
+export function outstandingIncoming(reports,seat,dismissed,round) {
+  return reports.filter(r=>incoming(r,seat) && r.id>dismissed && r.round>=round-1);
+}
+
 // Only acknowledge a complete set of current alerts. A newer room snapshot
 // may contain a report that was not in the list when this review started.
 export function reviewedIncomingThrough(reports,seat,dismissed,round,seen) {
-  const alerts=reports.filter(r=>incoming(r,seat) && r.id>dismissed && r.round>=round-1);
+  const alerts=outstandingIncoming(reports,seat,dismissed,round);
   return alerts.length && alerts.every(r=>seen.has(r.id)) ? alerts.at(-1).id : dismissed;
 }
 
@@ -140,7 +144,8 @@ export function mountBattleReports(atlas) {
   title.id='battle-history-title';close.textContent='×';
   const filters=make('div','battle-filters'),all=button('battle-filter'),received=button('battle-filter');
   filters.setAttribute('role','group');filters.append(all,received);
-  const body=make('div','modal-body');head.append(title,close);shell.append(head,filters,body);dialog.append(shell);document.body.append(dialog);
+  const pending=button('battle-link');
+  const body=make('div','modal-body');head.append(title,pending,close);shell.append(head,filters,body);dialog.append(shell);document.body.append(dialog);
 
   function persist() {
     const old=readHistory();
@@ -175,11 +180,18 @@ export function mountBattleReports(atlas) {
   }
   function drawHistory() {
     const locale=getLanguage();
-    const version=[key,locale,records.at(-1)?.id,records[0]?.id,incomingOnly].join('|');
+    const version=[key,locale,records.at(-1)?.id,records[0]?.id,incomingOnly,dismissed,lastRound].join('|');
     if(listVersion===version)return;
     listVersion=version;
     const fragment=document.createDocumentFragment();
     const attacks=records.filter(r=>incoming(r,view.seat));
+    const outstanding=outstandingIncoming(records,view.seat,dismissed,lastRound);
+    pending.hidden=!incomingOnly || outstanding.length<2;
+    pending.textContent=words('pending',locale);
+    pending.onclick=()=>{
+      dialog.close();
+      replay(outstanding[0],true);
+    };
     filters.setAttribute('aria-label',words('filter',locale));
     all.textContent=words('all',locale)+' ('+records.length+')';
     received.textContent=words('received',locale)+' ('+attacks.length+')';
