@@ -1,5 +1,11 @@
 # Development notes
 
+## Choosing which incoming attack to replay first
+
+Repeat the six-attack opening below at reference `a192bd2`. Open the incoming journal on a 390 × 844 touch viewport. Test whether an explicit journal action reaches the earliest outstanding report with one tap and zero scrolling, while the newest attack remains directly selectable. In Chinese Los Angeles and English San Francisco the baseline list started at scroll position zero with reports 6, 5 and 4 reachable. Report 1 required scrolling. With the shortcut the same three buttons remained reachable and one tap on the header action opened 1 / 6. Stepping forward through all six and returning to the map cleared the alert. The map alert measured 126 CSS pixels in Chinese and 145 in English in both builds. In an authenticated two-seat Los Angeles room, seat 1 submitted six attacks and ended its turn. Reconnecting seat 0 could replay them in order, and both seats still read revision 12.
+
+Keep the journal shortcut. It adds a control to the incoming journal header when multiple recent attacks await acknowledgment. It uses the existing seat-specific dismissal record, so a partial review can start again at a previously viewed attack. Next, test whether restoring the last manually reviewed report across a reconnect saves taps without skipping attacks when players review them out of order.
+
 ## Reconnecting with six incoming attacks
 
 At `658f149`, test whether opening the incoming battle journal at the earliest outstanding attack lets a returning player reach it immediately while keeping the newest attack within one tap. Use a 390 × 844 touch viewport and the two-player classic Los Angeles or San Francisco board. Clear units, cities, owners and barbarians, enable sight, and give seat 1 the first turn. In map tile order take six unused land pairs, each with the first available unused land neighbor. Place a full-health ranged attacker on the first tile and the defending militia on its neighbor. Attack once with each pair and end the turn. Resume as seat 0 with six fresh reports. In the Los Angeles room trial both players read their private snapshots and the defender rejoined by room code after the six orders and end turn.

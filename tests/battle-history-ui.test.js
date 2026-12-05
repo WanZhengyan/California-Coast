@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {describeBattle,witnessedHealth,pendingIncoming,recentIncomingReport,reviewedIncomingThrough} from '../docs/battle-history.js';
+import {describeBattle,witnessedHealth,pendingIncoming,recentIncomingReport,outstandingIncoming,reviewedIncomingThrough} from '../docs/battle-history.js';
 import {battleMarkers,paintBattleReport} from '../docs/battle-overlay.js';
 import {createGame,getMap} from '../docs/rules.js';
 
@@ -88,4 +88,12 @@ test('return to the map clears only a fully reviewed set of current incoming ale
   assert.equal(through([outgoing]),0);
   assert.equal(reviewedIncomingThrough([first,second],0,0,10,new Set([2])),0);
   assert.equal(reviewedIncomingThrough([first,second],0,2,10,new Set()),2);
+});
+
+test('manual review starts at the earliest outstanding attack even beyond the autoplay limit',()=>{
+  const records=Array.from({length:12},(_,i)=>({...report,id:i+1}));
+  records[1]={...records[1],round:4};
+  records[2]={...records[2],attacker:target,target:attacker};
+  assert.deepEqual(outstandingIncoming(records,0,1,10).map(r=>r.id),[4,5,6,7,8,9,10,11,12]);
+  assert.deepEqual(outstandingIncoming(records,0,12,10),[]);
 });
