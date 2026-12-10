@@ -78,14 +78,17 @@ test('a stepped map review holds the witnessed impact without another animation 
 });
 
 
-test('return to the map clears only a fully reviewed set of current incoming alerts',()=>{
+test('manual review acknowledges only a contiguous prefix of current incoming attacks',()=>{
   const first={...report,id:1},second={...report,id:2},third={...report,id:3};
   const outgoing={...report,id:4,attacker:target,target:attacker};
   const seen=new Set([1,2]);
   const through=records=>reviewedIncomingThrough(records,0,0,10,seen);
   assert.equal(through([first,second,outgoing]),2);
-  assert.equal(through([first,second,third]),0);
+  assert.equal(through([first,second,third]),2);
   assert.equal(through([outgoing]),0);
+  assert.equal(reviewedIncomingThrough([first,second,third],0,0,10,new Set([1,3])),1);
+  assert.equal(reviewedIncomingThrough([first,second,third],0,1,10,new Set([3])),1);
+  assert.equal(reviewedIncomingThrough([first,second,third],0,1,10,new Set([2,3])),3);
   assert.equal(reviewedIncomingThrough([first,second],0,0,10,new Set([2])),0);
   assert.equal(reviewedIncomingThrough([first,second],0,2,10,new Set()),2);
 });

@@ -1,5 +1,13 @@
 # Development notes
 
+## Resume incoming reports after an interrupted review
+
+Use the six-attack opening documented below at reference `4a27bda`. On a 390 × 844 touch viewport, open the first pending report, advance to the second, and reload directly from the pinned replay. In a second fresh game, open report 6 first and reload. A useful checkpoint should remove two repeated reviews in the first case and preserve reports 1 through 5 in the second.
+
+The reference shortcut restarted at 1 / 6 in both cases. With a checkpoint at the last consecutive reviewed incoming report, the first case resumed at 3 / 6 and the second at 1 / 6 in Chinese Los Angeles, English San Francisco and Chinese San Diego. In a separate Los Angeles two-seat room, the defender viewed the first two of five reports. The opponent made a sixth attack and ended the turn while the replay was open. After reconnecting the defender stepped through reports 3 to 6, returned to the map and cleared the alert. Both seats still read room revision 12.
+
+Keep the checkpoint. It uses the existing per-seat browser record and leaves campaign saves and room state intact. A manual review is recorded when its replay opens. Quickly advancing past a report therefore counts it as viewed. Out-of-order views beyond the first gap can repeat after reconnect. Next, test whether visibly marking such already-opened reports in the journal helps defenders find missed attacks without increasing the map alert's height.
+
 ## Choosing which incoming attack to replay first
 
 Repeat the six-attack opening below at reference `a192bd2`. Open the incoming journal on a 390 × 844 touch viewport. Test whether an explicit journal action reaches the earliest outstanding report with one tap and zero scrolling, while the newest attack remains directly selectable. In Chinese Los Angeles and English San Francisco the baseline list started at scroll position zero with reports 6, 5 and 4 reachable. Report 1 required scrolling. With the shortcut the same three buttons remained reachable and one tap on the header action opened 1 / 6. Stepping forward through all six and returning to the map cleared the alert. The map alert measured 126 CSS pixels in Chinese and 145 in English in both builds. In an authenticated two-seat Los Angeles room, seat 1 submitted six attacks and ended its turn. Reconnecting seat 0 could replay them in order, and both seats still read revision 12.
