@@ -103,11 +103,15 @@ export function outstandingIncoming(reports,seat,dismissed,round) {
   return reports.filter(r=>incoming(r,seat) && r.id>dismissed && r.round>=round-1);
 }
 
-// Only acknowledge a complete set of current alerts. A newer room snapshot
-// may contain a report that was not in the list when this review started.
+// Stop at the first unreviewed incoming alert, including any new room reports.
 export function reviewedIncomingThrough(reports,seat,dismissed,round,seen) {
   const alerts=outstandingIncoming(reports,seat,dismissed,round);
-  return alerts.length && alerts.every(r=>seen.has(r.id)) ? alerts.at(-1).id : dismissed;
+  let through=dismissed;
+  for(const alert of alerts){
+    if(!seen.has(alert.id))break;
+    through=alert.id;
+  }
+  return through;
 }
 
 function readHistory() {
@@ -186,7 +190,7 @@ export function mountBattleReports(atlas) {
     const fragment=document.createDocumentFragment();
     const attacks=records.filter(r=>incoming(r,view.seat));
     const outstanding=outstandingIncoming(records,view.seat,dismissed,lastRound);
-    pending.hidden=!incomingOnly || outstanding.length<2;
+    pending.hidden=!incomingOnly || !outstanding.length || attacks.length<2;
     pending.textContent=words('pending',locale);
     pending.onclick=()=>{
       dialog.close();
@@ -240,6 +244,11 @@ export function mountBattleReports(atlas) {
     review.index=index;
     playing=notice=review.reports[index];
     review.seen.add(notice.id);
+    const through=reviewedIncomingThrough(records,view.seat,dismissed,lastRound,review.seen);
+    if(through>dismissed){
+      dismissed=through;
+      persist();
+    }
     recent=recent.filter(report=>report.id!==notice.id);
     renderNotice();atlas.playBattle(notice,true,exposure);
     if(document.activeElement===earlier && earlier.disabled)later.focus({preventScroll:true});
@@ -260,13 +269,6 @@ export function mountBattleReports(atlas) {
   }
   function stopReview(toList) {
     const id=notice.id,attacks=review.attacks;
-    if(!toList && !recent.length){
-      const through=reviewedIncomingThrough(records,view.seat,dismissed,lastRound,review.seen);
-      if(through>dismissed){
-        dismissed=through;
-        persist();
-      }
-    }
     halt();
     notice=recentIncomingReport(records,view.seat,dismissed,lastRound);
     renderNotice();
