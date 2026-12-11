@@ -18,6 +18,7 @@ const labels={
   list:['Report list','战报列表'], pending:['Review pending attacks','回放待确认攻击'],
   history:['Battle reports','战报'], incoming:['Under attack','我方遇袭'], outgoing:['Your attack','我方进攻'],
   witnessed:['Observed battle','目击交战'], unidentified:['Unidentified attacker','未辨明的攻击者'],
+  replayAgain:['Replay again','再次回放'],
   replay:['Replay on map','在地图上回放'], dismiss:['Dismiss','收起'], close:['Close battle reports','关闭战报'],
   empty:['No battles have been reported.','目前没有战报。'], city:['City','城市'], unit:['Unit','部队'],
   destroyed:['Defender defeated','守方被击败'], occupied:['City occupied','城市被占领'], captured:['City captured','城市被占领'], repelled:['Raid repelled','劫掠被击退'],
@@ -114,6 +115,12 @@ export function reviewedIncomingThrough(reports,seat,dismissed,round,seen) {
   return through;
 }
 
+// The journal already bounds the set of report IDs visible to this seat.
+export function retainedOpenedReports(records,opened,saved) {
+  const known=new Set(Array.isArray(saved) ? saved : []);
+  return records.map(report=>report.id).filter(id=>opened.has(id) || known.has(id));
+}
+
 function readHistory() {
   try {return JSON.parse(localStorage.getItem(storageKey)) || {};} catch {return {};}
 }
@@ -130,6 +137,7 @@ function button(cls) {
 export function mountBattleReports(atlas) {
   let view,region,key,records=[],recent=[],notice,playing,review=null,timer,lastQueued=0,lastRound=0;
   let played=0,dismissed=0,listVersion='',incomingOnly=false;
+  let opened=new Set();
   const frame=document.getElementById('map-frame');
   const strip=make('aside','battle-dispatch');strip.id='battle-dispatch';strip.hidden=true;
   strip.setAttribute('translate','no');
@@ -153,8 +161,10 @@ export function mountBattleReports(atlas) {
 
   function persist() {
     const old=readHistory();
+    const retained=retainedOpenedReports(records,opened,old[key]?.opened);
+    opened=new Set(retained);
     delete old[key];
-    old[key]={played,dismissed};
+    old[key]={played,dismissed,opened:retained};
     try{localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(Object.entries(old).slice(-24))));}catch{}
   }
   function describe(r){return describeBattle(r,view.state.players,region,view.seat);}
@@ -184,7 +194,7 @@ export function mountBattleReports(atlas) {
   }
   function drawHistory() {
     const locale=getLanguage();
-    const version=[key,locale,records.at(-1)?.id,records[0]?.id,incomingOnly,dismissed,lastRound].join('|');
+    const version=[key,locale,records.at(-1)?.id,records[0]?.id,incomingOnly,dismissed,lastRound,[...opened].join(',')].join('|');
     if(listVersion===version)return;
     listVersion=version;
     const fragment=document.createDocumentFragment();
@@ -218,7 +228,7 @@ export function mountBattleReports(atlas) {
         row.append(health);
       }
       const foot=make('div','battle-record-foot'),loc=make('span','',d.location),b=button('battle-link');
-      b.textContent=words('replay',getLanguage());b.dataset.report=String(r.id);
+      b.textContent=words(opened.has(r.id)?'replayAgain':'replay',locale);b.dataset.report=String(r.id);
       b.setAttribute('aria-label',b.textContent+' · '+step+' · '+d.location+' · '+d.action);foot.append(loc,b);row.append(foot);fragment.append(row);
     }
     const scroll=body.scrollTop,active=document.activeElement?.dataset.report;
@@ -245,7 +255,8 @@ export function mountBattleReports(atlas) {
     playing=notice=review.reports[index];
     review.seen.add(notice.id);
     const through=reviewedIncomingThrough(records,view.seat,dismissed,lastRound,review.seen);
-    if(through>dismissed){
+    if(through>dismissed || !opened.has(notice.id)){
+      opened.add(notice.id);
       dismissed=through;
       persist();
     }
@@ -328,6 +339,7 @@ export function mountBattleReports(atlas) {
     if(changed){
       halt();if(dialog.open)dialog.close();
       key=nextKey;const saved=readHistory()[key]||{};
+      opened=new Set(Array.isArray(saved.opened) ? saved.opened : []);
       played=Number(saved.played)||0;dismissed=Number(saved.dismissed)||0;
       lastQueued=0;recent=[];notice=null;
     }

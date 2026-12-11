@@ -2,6 +2,7 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
+- Reports you have manually opened show **Replay again** in the battle journal. This includes out-of-order reviews after reconnecting on the same browser.
 - Reopening a campaign on the same browser resumes pending attack review at the first gap in the reports you have reviewed in order. You can still replay any attack from the journal.
 - In the incoming battle journal, **Review pending attacks** starts at the earliest outstanding attack. The newest reports stay at the top for individual replay.
 - Phone spectators can follow and zoom the map while the roster, city picker and action history sit under **More**. In computer and external-agent matches, spectators on phone and desktop can set the shared playback speed up to 32×.

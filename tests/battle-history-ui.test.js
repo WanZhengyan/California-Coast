@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {describeBattle,witnessedHealth,pendingIncoming,recentIncomingReport,outstandingIncoming,reviewedIncomingThrough} from '../docs/battle-history.js';
+import {describeBattle,witnessedHealth,pendingIncoming,recentIncomingReport,outstandingIncoming,reviewedIncomingThrough,retainedOpenedReports} from '../docs/battle-history.js';
 import {battleMarkers,paintBattleReport} from '../docs/battle-overlay.js';
 import {createGame,getMap} from '../docs/rules.js';
 
@@ -99,4 +99,11 @@ test('manual review starts at the earliest outstanding attack even beyond the au
   records[2]={...records[2],attacker:target,target:attacker};
   assert.deepEqual(outstandingIncoming(records,0,1,10).map(r=>r.id),[4,5,6,7,8,9,10,11,12]);
   assert.deepEqual(outstandingIncoming(records,0,12,10),[]);
+});
+
+test('replay labels retain explicit opens from this journal, including older browser records',()=>{
+  const records=[{id:4},{id:5},{id:6}];
+  assert.deepEqual(retainedOpenedReports(records,new Set([4]),undefined),[4]);
+  assert.deepEqual(retainedOpenedReports(records,new Set([2,4]),[1,6]),[4,6]);
+  assert.deepEqual(retainedOpenedReports(records,new Set(),{}),[]);
 });

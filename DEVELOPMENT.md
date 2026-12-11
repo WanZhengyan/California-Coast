@@ -1,5 +1,13 @@
 # Development notes
 
+## Distinguish reports opened out of order
+
+At `f7c7e4c`, repeat the six-attack opening below on a 390 × 844 touch viewport. From the incoming journal, open reports 6 and 4, returning to the list each time. Reload the campaign and compare the three immediately reachable replay buttons. Test whether a defender can distinguish report 5 from its two manually reviewed neighbors using the button labels alone.
+
+The baseline showed the same replay action for all three. The candidate showed “Replay again” for 6 and 4 and “Replay on map” for 5. Tapping 5 reached 5 / 6. The pending-attack shortcut still reached 1 / 6. The list kept 6, 5 and 4 within tap reach. The map alert stayed at 126 CSS pixels on Chinese Los Angeles and 145 on English San Francisco. Chinese San Diego reproduced the candidate result. A defender rejoining an authenticated two-seat Los Angeles room saw the same labels after six attacks.
+
+Keep the labels. Manual opens are recorded per seat on this browser within the retained journal. Automatic playback leaves the standard action in place. Earlier browser records contain no individual open history, so their labels begin accumulating on the next manual review. This trial measured which reports could be identified and tapped. Player reading speed is still unmeasured. Next, test whether the city production picker on a 320-pixel screen leaves enough of the map exposed to select a legal construction parcel on the first tap.
+
 ## Resume incoming reports after an interrupted review
 
 Use the six-attack opening documented below at reference `4a27bda`. On a 390 × 844 touch viewport, open the first pending report, advance to the second, and reload directly from the pinned replay. In a second fresh game, open report 6 first and reload. A useful checkpoint should remove two repeated reviews in the first case and preserve reports 1 through 5 in the second.
