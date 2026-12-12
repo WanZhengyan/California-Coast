@@ -2,6 +2,7 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
+- On phones up to 480 pixels wide in portrait, the construction site picker sits below the map’s focus. You can tap land on either side of your city and confirm the parcel from the bottom panel.
 - Reports you have manually opened show **Replay again** in the battle journal. This includes out-of-order reviews after reconnecting on the same browser.
 - Reopening a campaign on the same browser resumes pending attack review at the first gap in the reports you have reviewed in order. You can still replay any attack from the journal.
 - In the incoming battle journal, **Review pending attacks** starts at the earliest outstanding attack. The newest reports stay at the top for individual replay.

@@ -1,5 +1,19 @@
 # Development notes
 
+## Reach the parcels on both sides of a city on a phone
+
+At `ecd8e7a`, load the first seat of a two-player classic campaign with Public Works completed. At 320 × 700 CSS pixels, open Planning, tap the first city and choose city production for a granary. Use the initial camera and test each legal parcel at its projected center, without dragging, zooming or using the parcel list. Moving the picker below the city and centering the camera in the exposed area should make the missing parcel directly selectable.
+
+| Opening and language | Directly reachable centers before | After | Previously missed parcel |
+| --- | --- | --- | --- |
+| Los Angeles, Chinese | 2 of 3 | 3 of 3 | 10,7 under the panel |
+| San Francisco, English | 2 of 3 | 3 of 3 | 5,5 under the panel |
+| San Diego, Chinese | 2 of 3 | 3 of 3 | 11,6 beyond the right edge |
+
+Chromium touch input selected each exposed center and the city saved the last confirmed parcel. The map itself measured 320 × 700 throughout. A large Channel Islands opening (seed 1212, found on the starting hex) also queued the chosen parcel. The same workflow succeeded in English San Francisco at 320 × 568, landscape Los Angeles at 700 × 390 and desktop Los Angeles at 1280 × 800. In a local authenticated two-human Los Angeles room, start both seats normally and load the same classic game into the test room. Seat 0 queued a granary on 11,8 by touch. Both seats then read revision 6, one above the pre-order revision.
+
+Keep the bottom panel for portrait widths up to 480 pixels. It opens up the sides at the cost of space below the city. In Chinese Los Angeles it initially covered the lower 189 pixels above the dock, and a longer quote can require scrolling within the panel. The test measured parcel centers in a browser touch viewport. It did not measure finger accuracy on physical devices or reachability of all parcels in mature cities. Next, check whether switching a partly built project to a university on a 320 × 568 screen keeps both the charter cost and the confirmation button in view after a site is selected.
+
 ## Distinguish reports opened out of order
 
 At `f7c7e4c`, repeat the six-attack opening below on a 390 × 844 touch viewport. From the incoming journal, open reports 6 and 4, returning to the list each time. Reload the campaign and compare the three immediately reachable replay buttons. Test whether a defender can distinguish report 5 from its two manually reviewed neighbors using the button labels alone.
