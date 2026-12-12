@@ -117,10 +117,11 @@ export function chartViewInsets() {
   // At phone sizes the drawers slide above the map. Fit uses its resting view
   // so opening the orders sheet never causes a spontaneous camera movement.
   const placement=document.querySelector('#production-modal[open]') || app.querySelector('.work-sitebar:not([hidden])');
-  const left=placement ? bounds(placement).right-viewport.left+6 :
+  const bottomSheet=placement && getComputedStyle(placement).getPropertyValue('--sitebar-edge').trim()==='bottom';
+  const left=placement && !bottomSheet ? bounds(placement).right-viewport.left+6 :
     overlayDrawers() ? 0 : bounds(panels.get('plan').panel).right-viewport.left;
   const right=overlayDrawers() ? 0 : viewport.right-bounds(panels.get('command').panel).left;
   const top=bounds(app.querySelector('.map-heading')).bottom-viewport.top+4;
-  const bottom=viewport.bottom-bounds(dock).top+8;
+  const bottom=viewport.bottom-bounds(bottomSheet ? placement : dock).top+8;
   return {left,right,top,bottom};
 }

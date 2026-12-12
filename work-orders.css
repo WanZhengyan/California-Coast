@@ -93,6 +93,20 @@ body:not(.on-title) dialog#production-modal::backdrop {background:transparent;ba
   .work-sitebar .work-quote {display:grid}
 }
 
+/* On narrow portrait maps, leave the full width available for tapping parcels. */
+@media (max-width:480px) and (orientation:portrait) {
+  .map-workspace>.work-sitebar:not([hidden]) {
+    --sitebar-edge:bottom;
+    top:auto;bottom:calc(76px + env(safe-area-inset-bottom));
+    right:max(var(--gutter),env(safe-area-inset-right));width:auto;max-height:34dvh;
+    grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;
+  }
+  .work-sitebar>:is(p,small,.work-quote,.site-choice,.work-bar-actions) {grid-column:1 / -1}
+  .work-sitebar .work-quote {display:flex}
+  .work-sitebar .site-choice {grid-template-columns:auto minmax(0,1fr);align-items:center}
+  .work-sitebar .work-bar-actions {grid-template-columns:1fr 1fr}
+}
+
 #production-modal #production-coordinates {display:block;margin-top:.2rem;color:#c5cfc8;font-variant-numeric:tabular-nums}
 #production-modal #production-city {overflow-wrap:anywhere}
 @media(max-width:510px) {
