@@ -1,5 +1,20 @@
 # Development notes
 
+## Checking a university charter before switching construction on a phone
+
+Use the fixed two-seat classic opening at `86a4235`. Give the first seat Charter, Public Works and 20 gold. Start a granary in the capital and set its progress to 4 of 10. In a 320 × 568 touch viewport, open Planning, select the city, choose UCLA and tap the center of a legal parcel. Check whether the player can read the 5-gold charter fee and saved granary progress while confirming the selected land.
+
+| Immediately after the parcel tap | Current panel | Trial with buttons pinned to the bottom |
+| --- | --- | --- |
+| Charter fee fully visible | Yes | Yes |
+| Confirm site fully visible | No | Yes |
+| Selected parcel selector and terrain fully visible | Yes | No |
+| Saved production fully visible | No | No |
+
+English Los Angeles (10,7) and Chinese San Francisco (5,5) gave the same results. The panel measured 193 CSS pixels high in both layouts. In the current panel, scrolling the confirm button into view moved the panel by 79 pixels in English and 78 in Chinese. At those positions saved production was readable in both languages, and the complete fee row remained visible only in English. In the trial the enabled button could be tapped immediately, overlapping content the player needed to check. In a local two-human Los Angeles room using the same opening, a Chinese seat confirmed the charter and both seats read revision 6. The owner had 15 gold, the chosen UCLA site and 4 production banked for the granary.
+
+Discard the pinned controls. Touch emulation and element hit tests measured which controls and text were exposed. Reading speed and physical-device accuracy remain unmeasured. Next, try a compact review row after a university parcel is selected: show the parcel, fee and banked work beside confirmation, with the full quote available on demand. Repeat the same two openings and require all three values and the enabled button to be readable together without a scroll.
+
 ## Reach the parcels on both sides of a city on a phone
 
 At `ecd8e7a`, load the first seat of a two-player classic campaign with Public Works completed. At 320 × 700 CSS pixels, open Planning, tap the first city and choose city production for a granary. Use the initial camera and test each legal parcel at its projected center, without dragging, zooming or using the parcel list. Moving the picker below the city and centering the camera in the exposed area should make the missing parcel directly selectable.
