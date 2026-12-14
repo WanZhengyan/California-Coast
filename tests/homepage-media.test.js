@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync} from 'node:fs';
 import test from 'node:test';
-import {NATURAL_WONDERS} from '../docs/natural-wonders.js';
+import {regionThumbnail} from '../docs/regions-ui.js';
+import {CAMPAIGN_MAPS, getMap} from '../docs/rules.js';
+import {DEFAULT_MAP_SIZE} from '../docs/maps.js';
 
 const site = new URL('../docs/', import.meta.url);
 const staticHome = new URL('index.html', site);
@@ -23,10 +25,10 @@ function attribute(tag, name) {
   return match[1];
 }
 
-function checkLocalizedCaptures(urls) {
+function checkLocalizedCaptures(urls, inGuide = true) {
   assert.equal(urls[1].split('?')[0], urls[0].split('?')[0].replace(/\.webp$/, '-zh.webp'));
   const captures = urls.map((url, language) => {
-    assert.ok(playerGuides[language].includes('./docs/' + url.slice(2).split('?')[0]), url);
+    if (inGuide) assert.ok(playerGuides[language].includes('./docs/' + url.slice(2).split('?')[0]), url);
     const bytes = readFileSync(new URL(url, site));
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
@@ -122,11 +124,10 @@ test('showcase media, including social previews and both languages, use release-
   for (const [, url] of references) assert.doesNotMatch(url, /(?:^|[\/_.?=-])v?\d+\.\d+|[\/_-]v\d+/i, url);
 });
 
-test('changing a homepage screenshot, film, stylesheet or script changes its browser cache key', () => {
-  const urls = [...homepage.matchAll(/\b(?:href|src|poster)="(\.\/(?:[\w-]+\.(?:css|js)|(?:art|film)\/[\w-]+\.(?:webp|mp4))[^"]*)"/g)].map(match => match[1]);
-  assert.ok(urls.some(url => url.startsWith('./art/coast-in-3d-zh.webp')));
-  assert.ok(urls.some(url => url.startsWith('./art/turn-orders-zh.webp')));
-  assert.ok(urls.some(url => url.startsWith('./film/research-walkthrough.mp4')));
+test('homepage shots, maps, stylesheets and scripts have current cache keys', () => {
+  const urls = [...homepage.matchAll(/\b(?:href|src)="(\.\/(?:[\w-]+\.(?:css|js)|art\/[\w-]+\.(?:webp|svg))[^"]*)"/g)].map(match => match[1]);
+  assert.equal(urls.filter(url => url.startsWith('./art/feature-')).length, 6);
+  assert.equal(urls.filter(url => url.startsWith('./art/region-')).length, CAMPAIGN_MAPS.length);
   for (const url of new Set(urls)) {
     const target = new URL(url, site);
     const hash = createHash('sha256').update(readFileSync(target)).digest('hex').slice(0, 12);
@@ -151,82 +152,55 @@ test('the player guides still provide the localized gameplay captures and films'
   }
 });
 
-test('each homepage screen opens its full capture and matches the player guide in the selected language', () => {
-  const panels = homepage.match(/<article\b[^>]*data-screen="[^"]+"[^>]*>[\s\S]*?<\/article>/g);
-  assert.ok(panels?.length >= 3);
-  const initialScreen = homepage.match(/<input\b[^>]*name="screen"[^>]*\bchecked[^>]*>/)[0];
-  const featuredId = attribute(initialScreen, 'aria-controls');
-  assert.equal(attribute(initialScreen, 'value'), 'buildings');
-  assert.equal(attribute(panels[0], 'id'), featuredId);
-  for (const panel of panels) {
+test('the homepage presents bilingual features without videos or links to image files', () => {
+  assert.doesNotMatch(homepage, /<(?:video|iframe|embed)\b|\/film\/|\.(?:mp4|webm|mov)\b|enlarge|放大|查看大图/i);
+  for (const [link] of homepage.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)) {
+    assert.doesNotMatch(link, /\bhref="[^"]+\.(?:webp|avif|svg|png|gif|jpe?g)\b|<img\b[^>]*src="\.\/art\//i);
+  }
+  const panels = [...homepage.matchAll(/<article class="feature" id="([^"]+)">([\s\S]*?)<\/article>/g)];
+  assert.deepEqual(panels.map(panel => panel[1]), ['cities','research','multiplayer']);
+  for (const [index, [, , panel]] of panels.entries()) {
     const image = panel.match(/<img\b[^>]*>/)[0];
-    const links = panel.match(/<a\b[^>]*href="[^"]+\.webp(?:\?[^"]*)?"[^>]*>/g);
-    const previews = [attribute(image, 'src'), attribute(image, 'data-zh-src')];
-    assert.ok(links?.length);
-    const full = [attribute(links[0], 'href'), attribute(links[0], 'data-zh-href')];
-    for (const link of links) {
-      assert.deepEqual([attribute(link, 'href'), attribute(link, 'data-zh-href')], full);
-    }
-    const captures = checkLocalizedCaptures(full);
-    assert.deepEqual(previews, full);
+    const pair = [attribute(image, 'src'), attribute(image, 'data-zh-src')];
+    assert.equal(pair[0].split('?')[0], './art/feature-' + ['city','research','watch'][index] + '.webp');
+    assert.match(attribute(image, 'data-zh-alt'), /[\u3400-\u9fff]/u);
+    assert.ok(attribute(image, 'alt'));
+    assert.match(panel, /<h3 data-zh="[^"]+">[^<]+<\/h3>/);
     const size = ['width', 'height'].map(name => Number(attribute(image, name)));
-    for (const capture of captures) assert.deepEqual(imageSize(capture), size);
-    if (attribute(panel, 'id') === featuredId) {
-      assert.equal(full[0].split('?')[0], './art/coast-in-3d.webp');
-      for (const language of captures.keys()) {
-        const path = './docs/' + full[language].slice(2).split('?')[0];
-        assert.ok(readmes[language].includes('](' + path + ')](' + path + ')'));
-        assert.ok(playerGuides[language].includes('](' + path + ')](' + path + ')'));
-      }
-    }
-    if (attribute(panel, 'data-screen') === 'opening') {
-      assert.equal(full[0].split('?')[0], './art/turn-orders.webp');
-      for (const [language, url] of full.entries()) {
-        const map = './docs/' + url.slice(2).split('?')[0];
-        const detail = map.replace('turn-orders', 'turn-orders-detail');
-        assert.ok(playerGuides[language].includes('](' + detail + ')](' + map + ')'));
-        assert.ok(existsSync(new URL(url.replace('turn-orders', 'turn-orders-detail'), site)));
-      }
-    }
+    for (const capture of checkLocalizedCaptures(pair, false)) assert.deepEqual(imageSize(capture), size);
   }
 });
 
-test('every campaign card illustrates a landmark from its region and links to that campaign', () => {
+test('each campaign uses its setup thumbnail and starts the corresponding region', () => {
   const regions = [...homepage.matchAll(/<article class="region" data-region="([^"]+)">([\s\S]*?)<\/article>/g)];
-  assert.ok(regions.some(([, region]) => region === 'channel-islands'));
-  for (const [, region, panel] of regions) {
-    const picture = panel.match(/<img\b[^>]+>/)[0];
-    const src = attribute(picture, 'src');
-    const landmark = NATURAL_WONDERS[new URL(src, site).pathname.split('/').pop().replace(/\.webp$/, '')];
-    assert.equal(landmark?.region, region, src);
-    assert.deepEqual(imageSize(readFileSync(new URL(src, site))), [680, 300]);
-    assert.match(attribute(picture, 'data-zh-alt'), /[\u3400-\u9fff]/u);
-    const caption = panel.match(/<figcaption\b([^>]*)>([^<]+)<\/figcaption>/);
-    assert.equal(caption?.[2], landmark.name);
-    assert.ok(attribute(caption[0], 'data-zh'));
-    assert.ok(panel.includes('game.html?setup=solo&amp;region=' + region + '&amp;'));
-    if (region === 'channel-islands') {
-      const mapLink = panel.match(/<a\b[^>]+href="\.\/art\/channel-islands-overview\.webp[^>]*>/)[0];
-      checkLocalizedCaptures([attribute(mapLink, 'href'), attribute(mapLink, 'data-zh-href')]);
-    }
+  assert.deepEqual(regions.map(region => region[1]), CAMPAIGN_MAPS.map(map => map.id));
+  for (const [, id, panel] of regions) {
+    const img = panel.match(/<img\b[^>]+>/)[0];
+    const path = new URL(attribute(img, 'src'), site);
+    assert.equal(readFileSync(path, 'utf8').trim(), regionThumbnail(getMap(id, DEFAULT_MAP_SIZE)));
+    assert.ok(panel.includes('game.html?setup=solo&amp;region=' + id + '&amp;'));
   }
 });
 
-test('the 3D map and research walkthrough link to localized, playable films in the guides', () => {
-  const feature = homepage.match(/<article id="screen-buildings"[\s\S]*?<\/article>/)[0];
-  const films = [...homepage.matchAll(/<a\b[^>]*data-zh-href="[^"]+\.mp4(?:\?[^"]*)?"[^>]*>[^<]*<\/a>/g)].map(match => match[0]);
+test('the guides retain their localized full map and detail links', () => {
+  for (const name of ['coast-in-3d','turn-orders','turn-orders-detail','channel-islands-overview']) {
+    checkLocalizedCaptures(['./art/' + name + '.webp', './art/' + name + '-zh.webp']);
+  }
+  for (const [language, guide] of playerGuides.entries()) {
+    const ext = language ? '-zh.webp' : '.webp';
+    const bay = './docs/art/coast-in-3d' + ext;
+    for (const doc of [guide, readmes[language]]) assert.ok(doc.includes('](' + bay + ')](' + bay + ')'));
+    assert.ok(guide.includes('](./docs/art/turn-orders-detail' + ext + ')](./docs/art/turn-orders' + ext + ')'));
+  }
+});
+
+test('existing guide films still play through their original links', () => {
   for (const name of ['coast-in-3d', 'research-walkthrough']) {
-    const link = films.find(tag => attribute(tag, 'href').split('?')[0] === './film/' + name + '.mp4');
-    assert.ok(link, name);
-    assert.doesNotMatch(link, /v\d+\.\d+/i);
-    if (name === 'coast-in-3d') assert.ok(feature.includes(link));
-    const urls = [attribute(link, 'href'), attribute(link, 'data-zh-href')];
-    const videos = urls.map((url, language) => {
+    const videos = playerGuides.map((guide, language) => {
       const path = './film/' + name + (language ? '-zh' : '') + '.mp4';
-      assert.equal(url.split('?')[0], path);
       const guideLink = '](' + new URL(path, gameHome).href + ')';
-      assert.ok(playerGuides[language].includes(guideLink));
-      const video = readFileSync(new URL(url, site));
+      assert.ok(guide.includes(guideLink));
+      const video = readFileSync(new URL(path, site));
       assert.equal(video.toString('ascii', 4, 8), 'ftyp');
       if (name === 'research-walkthrough') {
         assert.ok(readmes[language].includes(guideLink));

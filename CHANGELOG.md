@@ -2,6 +2,7 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
+- The homepage pairs each feature with an in-game view in English or Chinese. Compare the four campaign maps and select a region to start there.
 - **Follow** now pans to the action from your current view. Drag or turn it off to stop the camera. Zoom and tilt stay under your control. If your device requests reduced motion, the camera goes straight to the target.
 - Turn your phone sideways and tap the four corners to give the map more room. The game tools share one row in landscape, and spectator controls float over the map. Browsers without native fullscreen can still use the visible window.
 - After selecting a university site on a phone, review the parcel, terrain, charter fee and saved production together with **Confirm site**. Tap **Details** for the full quote. The home page now links to this changelog from the top menu.

@@ -22,11 +22,18 @@ if (mode==='--refresh-room-assets') {
   // Entering any campaign from the homepage should load this release's game shell.
   const home=new URL('index.html',shell);
   const original=readFileSync(home,'utf8');
+  // Export the actual setup maps without shipping the rules engine on the homepage.
+  const {regionThumbnail}=await import('../docs/regions-ui.js');
+  const {CAMPAIGN_MAPS,getMap}=await import('../docs/rules.js');
+  const {DEFAULT_MAP_SIZE}=await import('../docs/maps.js');
+  for(const {id} of CAMPAIGN_MAPS){
+    writeFileSync(new URL('./art/region-'+id+'.svg',home),regionThumbnail(getMap(id,DEFAULT_MAP_SIZE))+'\n');
+  }
   // Pages and the room host serve the same shell with different API origins.
   const key=digest(after.replace(/(<meta name="california-coast-api-origin" content=")[^"]*/, '$1'));
   const updated=original.replace(/(\.\/[\w-]+\.js)\?asset=[\da-f]+/g,(_,file)=>
     file+'?asset='+digest(readFileSync(new URL(file,home))))
-    .replace(/(\b(?:href|src|poster)=")(\.\/(?:[\w-]+\.(?:css|js)|(?:art|film)\/[\w-]+\.(?:webp|mp4)))(?:\?asset=[\da-f]+)?"/g,
+    .replace(/(\b(?:href|src)=")(\.\/(?:[\w-]+\.(?:css|js)|art\/[\w-]+\.(?:webp|svg)))(?:\?asset=[\da-f]+)?"/g,
     (_,attribute,file)=>attribute+file+'?asset='+digest(readFileSync(new URL(file,home)))+'"')
     .replace(/href="(\.\/game\.html\?setup=[^"]+)"/g,(_,url)=>
     'href="'+url.replace(/&amp;ui=[\da-f]+/g,'')+'&amp;ui='+key+'"');

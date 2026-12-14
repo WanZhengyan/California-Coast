@@ -39,7 +39,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="mask-icon" color="#31574f" href="./safari-pinned-tab.svg">
   <link rel="preload" as="image" href="./art/california-coast.webp?asset=fa616c89b86a">
-  <link rel="stylesheet" href="./official.css?asset=cc0c26951b5b">
+  <link rel="stylesheet" href="./official.css?asset=d508095580a2">
   <link rel="stylesheet" href="./visitor-counts.css?asset=f7c6d9c3f7cb">
   <script type="importmap">
 {
@@ -60,7 +60,7 @@
   }
 }
   </script>
-  <script type="module" src="./official.js?asset=4748af7cd25b"></script>
+  <script type="module" src="./official.js?asset=f1033b45420f"></script>
   <script type="module" src="./visitor-counts.js?asset=b8052acb5dca"></script>
 </head>
 <body>
@@ -69,8 +69,8 @@
     <div class="mast-inner">
       <a class="wordmark" href="./"><img src="./favicon.svg" width="32" height="36" alt=""><span><span data-zh="加州">California </span><i data-zh="海岸">Coast</i></span></a>
       <nav aria-label="Main menu" data-zh-label="主导航">
-        <a href="#first-turns" data-zh="玩法">Gameplay</a>
-        <a href="#regions" data-zh="选地图">Maps</a>
+        <a href="#first-turns" data-zh="游戏特色">Features</a>
+        <a href="#regions" data-zh="地图">Maps</a>
         <a href="./game.html?setup=guide&amp;ui=6a29f1536482" data-zh="游戏指南">Field guide</a>
         <a class="version-link" href="https://github.com/WanZhengyan/California-Coast/blob/main/CHANGELOG.md" data-zh="更新报告">Changelog</a>
       </nav>
@@ -89,7 +89,7 @@
         <div class="invitation">
           <p class="kicker"><span class="horizon" aria-hidden="true"></span><span data-zh="回合制 4X 策略游戏">Turn-based 4X strategy</span></p>
           <h1 id="hero-title"><span data-zh="加州">California </span><em data-zh="海岸">Coast</em></h1>
-          <p class="intro" data-zh="从一名开拓者出发，沿加州海岸建城、通航。率先完成未来科技，或征服所有对手。">Start with one settler. Build port cities along the California coast and win by science or conquest.</p>
+          <p class="intro" data-zh="带着一名开拓者，在加州海岸选址建城。率先完成五项未来科技，或与盟友一起征服对手。">Start with one settler on the California coast. Build your first city, then race to finish five Future technologies or lead your allies to conquest.</p>
           <nav class="hero-actions" aria-label="Play options" data-zh-label="游戏模式">
             <a class="button primary" href="./game.html?setup=solo&amp;ui=6a29f1536482"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17L20 12Z" fill="currentColor"/></svg><span data-zh="单人游戏">Play solo</span></a>
             <a class="button glass host-choice" href="./game.html?setup=host&amp;ui=6a29f1536482"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20v-2a6.5 5 0 0 1 13 0v2M16 5a3.2 3.2 0 0 1 0 6.2m2 2a5 5 0 0 1 4 5V20"/></svg><span data-zh="创建房间">Create room</span></a>
@@ -106,175 +106,81 @@
         <figure class="model-stage">
           <canvas id="bay-model" width="960" height="660" tabindex="0" role="img" aria-label="San Francisco Bay in miniature. Drag or use the left and right keys to rotate. Home resets the view." data-zh-label="旧金山湾立体模型。拖动或按左右方向键旋转，按 Home 复位。"></canvas>
           <figcaption><button type="button" data-orbit><svg viewBox="0 0 32 24" aria-hidden="true"><ellipse cx="16" cy="13" rx="14" ry="6"/><path d="m10 7 6-4 6 4v7l-6 4-6-4Zm0 0 6 4 6-4m-6 4v7"/></svg><span data-zh="旋转模型">Rotate model</span></button>
-            <span class="location" data-zh="旧金山湾">San Francisco Bay</span>
+            <span class="location" data-zh="旧金山湾微缩模型">San Francisco Bay in miniature</span>
           </figcaption>
         </figure>
       </div>
     </section>
 
-    <section id="first-turns" class="first-turns page-width" aria-labelledby="first-title">
-      <div class="lesson-heading">
-        <p class="kicker" data-zh="实机画面">Gameplay</p>
-        <h2 id="first-title" data-zh="战役一览">Inside a campaign</h2>
-      </div>
-      <fieldset class="screen-switch" hidden>
-        <legend class="sr-only" data-zh="选择实机画面">Choose a gameplay screen</legend>
-        <label><input type="radio" name="screen" aria-controls="screen-buildings" value="buildings" checked><span data-zh="立体地图">3D map</span></label>
-        <label><input type="radio" name="screen" aria-controls="screen-opening" value="opening"><span data-zh="开局地图">Opening map</span></label>
-        <label><input type="radio" name="screen" aria-controls="screen-repairs" value="repairs"><span data-zh="掠夺与修复">Pillage &amp; repair</span></label>
-        <label><input type="radio" name="screen" aria-controls="screen-scenic" value="scenic"><span data-zh="奇观选址">Scenic construction</span></label>
-        <label><input type="radio" name="screen" aria-controls="screen-technology" value="technology"><span data-zh="科技树">Technology tree</span></label>
-        <label><input type="radio" name="screen" aria-controls="screen-civics" value="civics"><span data-zh="市政树">Civics tree</span></label>
-        <label><input type="radio" name="screen" aria-controls="screen-setup" value="setup"><span data-zh="战役设置">Campaign setup</span></label>
-      </fieldset>
-      <article id="screen-buildings" class="screen-view" data-screen="buildings">
-        <figure class="game-figure">
-          <a href="./art/coast-in-3d.webp?asset=2b0ec8824ca6" data-zh-href="./art/coast-in-3d-zh.webp?asset=07661faa8471" aria-label="Enlarge the 3D campaign map" data-zh-label="放大立体战役地图">
-            <img src="./art/coast-in-3d.webp?asset=2b0ec8824ca6" data-zh-src="./art/coast-in-3d-zh.webp?asset=07661faa8471" width="1360" height="800" loading="lazy" alt="The Golden Gate Bridge spans the channel between Sausalito and the Presidio. Harbor cranes, workshops and artillery line the shallow edges of the bay." data-zh-alt="金门大桥横跨索萨利托与普雷西迪奥之间的水道。海湾两岸的浅水带旁可见港口起重机、工坊和火炮。">
-          </a>
-        </figure>
-        <div class="screen-copy">
-          <h3 data-zh="俯瞰旧金山湾">Above San Francisco Bay</h3>
-          <p data-zh="沿岸边的起重机找到大桥，再往内陆看，锯齿形屋顶就是工坊。点选地块可以查看设施。按住 Shift 左右拖动，可以绕到桥的另一侧，上下拖动可以看清山坡的高度。触屏上用双指同向滑动。">Follow the waterfront cranes to the bridge, then look inland for the sawtooth roofs of workshops. Select a hex to inspect the site. Hold Shift and drag sideways to see the other side of the bridge, or drag up and down to tilt over the hills. On a touchscreen, slide two fingers together.</p>
-          <div class="map-media-links">
-            <a class="map-link" href="./art/coast-in-3d.webp?asset=2b0ec8824ca6" data-zh-href="./art/coast-in-3d-zh.webp?asset=07661faa8471" data-zh="查看战役地图大图">Enlarge campaign map</a>
-            <a class="map-link" href="./film/coast-in-3d.mp4?asset=600997d6756c" data-zh-href="./film/coast-in-3d-zh.mp4?asset=e7e3cbb8b49c" data-zh="观看地图旋转（4 秒）">Watch the map rotate (4s)</a>
-          </div>
+    <section id="first-turns" class="features page-width" aria-labelledby="first-title">
+      <h2 class="sr-only" id="first-title" data-zh="游戏特色">Game features</h2>
+      <article class="feature" id="cities">
+        <div class="feature-copy">
+          <p class="kicker" data-zh="城市与地形">Cities &amp; terrain</p>
+          <h3 data-zh="沿河建城，靠海建港">A river town or a port?</h3>
+          <p data-zh="河边的城市人口增长更快。靠海建城，可以修港口、造船，去海峡对岸寻找下一处落脚点。">A city by fresh water grows faster. Settle on the coast and you can build a harbor, launch ships and scout the far shore for your next city.</p>
+          <p data-zh="城市扩张后，每块地都有新的用途。在这座旧金山，果园、港口和两所大学共享一段海岸。">As your borders grow, choose how to use each hex. In this San Francisco campaign, citrus groves, a working harbor and two universities share one stretch of coast.</p>
         </div>
-      </article>
-      <article id="screen-opening" class="screen-view" data-screen="opening">
-        <figure class="game-figure">
-          <a href="./art/turn-orders.webp?asset=b9463616b73e" data-zh-href="./art/turn-orders-zh.webp?asset=19c7278601f3" aria-label="Enlarge the Los Angeles opening map" data-zh-label="放大洛杉矶开局地图">
-            <img src="./art/turn-orders.webp?asset=b9463616b73e" data-zh-src="./art/turn-orders-zh.webp?asset=19c7278601f3" width="1363" height="936" loading="lazy" alt="A settler in East Los Angeles, with founding sites on the map and the Unit needs orders and Skip turn controls at lower right." data-zh-alt="东洛杉矶的开拓者与可建城地点，右下角显示「给单位下令」和「跳过回合」。">
-          </a>
+        <figure>
+          <img src="./art/feature-city.webp?asset=e5d7c1cb8862" data-zh-src="./art/feature-city-zh.webp?asset=cc05ebf96d2d" width="1200" height="750" loading="lazy" alt="San Francisco with seven residents, Stanford, UCLA and a harbor beside the citrus groves." data-zh-alt="旧金山有七名居民，斯坦福大学、加州大学洛杉矶分校和港口坐落在果园旁。">
         </figure>
-        <div class="screen-copy">
-          <h3 data-zh="在东洛杉矶选一处首都">Choosing a capital in East Los Angeles</h3>
-          <p data-zh="教程里的开拓者从东洛杉矶出发，距可玩地图边缘五格。旗帜标出可建城的位置，右下角可以选择「给单位下令」或「跳过回合」。你可以就地建都并开始训练侦察兵，也可以先移到相邻地块，再比较它的粮食和生产力。">Your tutorial settler starts in East Los Angeles, five hexes inside the map. Flags mark possible city sites. Choose Unit needs orders to act or Skip turn to wait. Found your capital here to begin training a scout, or move to a nearby tile to compare its food and production.</p>
-          <a class="map-link" href="./art/turn-orders.webp?asset=b9463616b73e" data-zh-href="./art/turn-orders-zh.webp?asset=19c7278601f3" data-zh="放大开局地图">Enlarge opening map</a>
-        </div>
       </article>
-      <article id="screen-repairs" class="screen-view" data-screen="repairs">
-        <figure class="game-figure">
-          <a href="./art/site-repair.webp?asset=11cf1692058b" data-zh-href="./art/site-repair-zh.webp?asset=89f046683116" aria-label="Enlarge the printing house repair quote" data-zh-label="放大印刷所的修复报价">
-            <img src="./art/site-repair.webp?asset=11cf1692058b" data-zh-src="./art/site-repair-zh.webp?asset=89f046683116" width="685" height="266" loading="lazy" alt="San Mateo offers to repair its pillaged printing house for 19 production or 190 gold beside the campaign map." data-zh-alt="圣马特奥的印刷所被掠夺后，地图旁的面板列出 19 生产力或 190 金币两种修复方式。">
-          </a>
+
+      <article class="feature" id="research">
+        <div class="feature-copy">
+          <p class="kicker" data-zh="科技与市政">Technology &amp; civics</p>
+          <h3 data-zh="让开拓者驶向远海">Take your settlers to sea</h3>
+          <p data-zh="用科研点研究科技，用文化点解锁市政。两条路线可以同时推进。">Your cities earn science and culture separately, so you can research a technology and adopt a civic at the same time.</p>
+          <p data-zh="想去外岛建城？从「近海航行」研究到「天文航海术」，开拓者就能登船出海。推行「港务委员会」后，每座拥有港口的城市还能多赚金币。">Follow Coastal Navigation with Celestial Navigation to send settlers across open water. Adopt Harbor Commissions to earn extra gold in every city with a harbor.</p>
+        </div>
+        <figure>
+          <img src="./art/feature-research.webp?asset=b0bacbe83a63" data-zh-src="./art/feature-research-zh.webp?asset=ffa09690d509" width="1200" height="750" loading="lazy" alt="The technology tree connects Coastal Navigation to Celestial Navigation and shows the next era of research." data-zh-alt="科技树上，「近海航行」连接到「天文航海术」，下方可见工业时代的研究项目。">
         </figure>
-        <div class="screen-copy">
-          <h3 data-zh="夺回地块后，怎样恢复生产？">Getting a pillaged site working again</h3>
-          <p data-zh="敌军撤出后，圣马特奥可以花一回合投入 19 点生产力修好印刷所，也可以支付 190 金币立即恢复它的产出，同时让城市继续原有工程。">After the raiders leave, San Mateo can spend one turn and 19 production repairing its printing house. Paying 190 gold restores it immediately and leaves the city free to work on another project.</p>
-          <a class="map-link" href="./art/site-repair.webp?asset=11cf1692058b" data-zh-href="./art/site-repair-zh.webp?asset=89f046683116" data-zh="放大实机修复面板">Enlarge repair panel</a>
-        </div>
       </article>
-      <article id="screen-scenic" class="screen-view" data-screen="scenic">
-        <figure class="game-figure">
-          <a href="./art/scenic-construction.webp?asset=73494b953aec" data-zh-href="./art/scenic-construction-zh.webp?asset=a76eea41a2ef" aria-label="View the full-size Mission Gorge construction map" data-zh-label="查看米申峡谷工程选址大图">
-            <img src="./art/scenic-construction.webp?asset=73494b953aec" data-zh-src="./art/scenic-construction-zh.webp?asset=a76eea41a2ef" width="1363" height="936" loading="lazy" alt="The San Diego campaign map shows where the city can build the Mission Gorge Geology Trail beside the gorge" data-zh-alt="圣迭戈战役地图上显示米申峡谷的位置，以及城市可以修建地质步道的相邻地块">
-          </a>
+
+      <article class="feature" id="multiplayer">
+        <div class="feature-copy">
+          <p class="kicker" data-zh="联机与观战">Multiplayer &amp; spectators</p>
+          <h3 data-zh="与好友组队，看 AI 交锋">Team up or watch the AI play</h3>
+          <p data-zh="把房间码发给朋友，在同一张地图上交手，或结盟共享视野。每局有 2 至 8 个参战席，另有两个观战席。">Share a room code to play against friends or form a team and share vision. A match has room for two to eight players and up to two spectators.</p>
+          <p data-zh="坐上观战席，镜头会跟随行动平滑移动。拖动地图就能自由查看战局。全员由电脑或外部智能体控制时，最高可开到 32 倍速。">Follow the action as the camera pans across the map, or drag to explore on your own. When computers or external agents control every seat, spectators can speed up the match to 32×.</p>
+        </div>
+        <figure>
+          <img src="./art/feature-watch.webp?asset=bf7ff2db1410" data-zh-src="./art/feature-watch-zh.webp?asset=b575d58e5786" width="1200" height="750" loading="lazy" alt="Three computer players contest San Francisco Bay in round 16, with Follow enabled at 4× speed." data-zh-alt="三名电脑玩家在旧金山湾交锋。观战席已开启跟随，正以四倍速观看第 16 回合。">
         </figure>
-        <div class="screen-copy">
-          <h3 data-zh="在米申峡谷旁修一条步道">A trail beside Mission Gorge</h3>
-          <p data-zh="发现米申峡谷并研究「应用力学」后，打开附近城市的生产面板，选择「米申峡谷地质步道」。在亮起的地块中选一格开工。地块须属于这座城市、紧邻峡谷，并且与该市中心相距不超过两格。">Discover Mission Gorge and research Applied Mechanics. Open a nearby city’s production panel and choose Mission Gorge Geology Trail. Pick a highlighted plot to start work. The plot must belong to this city, sit next to the gorge and lie within two hexes of its center.</p>
-          <a class="map-link" href="./art/scenic-construction.webp?asset=73494b953aec" data-zh-href="./art/scenic-construction-zh.webp?asset=a76eea41a2ef" data-zh="查看选址地图大图">Enlarge construction map</a>
-        </div>
       </article>
-      <article id="screen-technology" class="screen-view" data-screen="technology">
-        <figure class="game-figure">
-          <a href="./art/technology-tree.webp?asset=abadda00b0c1" data-zh-href="./art/technology-tree-zh.webp?asset=576c266a5995" aria-label="View the full-size technology tree screenshot" data-zh-label="查看科技树实机大图">
-            <img src="./art/technology-tree.webp?asset=abadda00b0c1" data-zh-src="./art/technology-tree-zh.webp?asset=576c266a5995" width="1080" height="990" loading="lazy" alt="Ballistics selected on the technology tree, with two highlighted lines from Field Tactics and Applied Mechanics" data-zh-alt="科技树中选中弹道学，野战战术和应用力学通过亮色连线汇入该项目">
-          </a>
-        </figure>
-        <div class="screen-copy">
-          <h3 data-zh="从应用力学到弹道学">From Applied Mechanics to Ballistics</h3>
-          <p data-zh="在科技树中点「弹道学」。两条亮色连线分别来自「野战战术」和「应用力学」。这一局已经可以选「野战战术」。点尚未解锁的「应用力学」，就能往回找到「工坊工程」。">Select Ballistics in the technology tree. Two bright lines lead into it, one from Field Tactics and one from Applied Mechanics. In this opening, Field Tactics is available. Select the locked Applied Mechanics card to trace its branch back to Workshop Engineering.</p>
-          <a class="map-link" href="./art/technology-tree.webp?asset=abadda00b0c1" data-zh-href="./art/technology-tree-zh.webp?asset=576c266a5995" data-zh="查看科技树大图">Enlarge technology tree</a>
-        </div>
-      </article>
-      <article id="screen-civics" class="screen-view" data-screen="civics">
-        <figure class="game-figure">
-          <a href="./art/civics-tree.webp?asset=19c243a0a53a" data-zh-href="./art/civics-tree-zh.webp?asset=8b410424a605" aria-label="View the full-size civics tree screenshot" data-zh-label="查看市政树实机大图">
-            <img src="./art/civics-tree.webp?asset=19c243a0a53a" data-zh-src="./art/civics-tree-zh.webp?asset=8b410424a605" width="1080" height="1075" loading="lazy" alt="Harbor Commissions selected on the civics tree, showing its Public Works and County Federation prerequisites" data-zh-alt="市政树中选中港务委员会，公共工程和郡县联邦是它的两项直接前置">
-          </a>
-        </figure>
-        <div class="screen-copy">
-          <h3 data-zh="让港口为城市带来收入">Earning gold from harbors</h3>
-          <p data-zh="在市政树里找到「港务委员会」。先完成「公共工程」和「郡县联邦」，才能通过这项市政。点开「郡县联邦」，还可以看到这一分支需要先完成「土地登记」。">Find Harbor Commissions in the civics tree. You need both Public Works and County Federation before you can adopt it. Select County Federation to see where Land Registry fits on that branch.</p>
-          <a class="map-link" href="./art/civics-tree.webp?asset=19c243a0a53a" data-zh-href="./art/civics-tree-zh.webp?asset=8b410424a605" data-zh="查看市政树大图">Enlarge civics tree</a>
-        </div>
-      </article>
-      <article id="screen-setup" class="screen-view" data-screen="setup">
-        <figure class="game-figure">
-          <a href="./art/campaign-setup.webp?asset=4f86230608d6" data-zh-href="./art/campaign-setup-zh.webp?asset=5a3ab880a846" aria-label="View the full-size campaign setup screenshot" data-zh-label="查看战役设置实机大图">
-            <img src="./art/campaign-setup.webp?asset=4f86230608d6" data-zh-src="./art/campaign-setup-zh.webp?asset=5a3ab880a846" width="1348" height="926" loading="lazy" alt="Standard victory selected in Los Angeles solo setup, with seven Easy computer rivals and eight civilizations in total" data-zh-alt="洛杉矶单人战役选择了标准胜利和七名简单电脑对手，共八个文明">
-          </a>
-        </figure>
-        <div class="screen-copy">
-          <h3 data-zh="选择你的对手">Choose your opponents</h3>
-          <p data-zh="选 0 名对手可以独自练习。图中选择了标准胜利和七名简单难度的电脑对手，共八个文明，每名电脑对手开局有一座城市。多人房间最多容纳八名参战者和两名观众。进大厅后，房主和朋友都可以选择空着的参战席或观战席。全员准备好后，房主可立即开局，也可等 8 秒自动开始。纯内置电脑对局由房主入座观战并点「准备就绪」。参战者全是电脑或外部智能体时，手机和电脑上的观众都可在 1× 到 32× 之间选择观战速度。">Choose zero rivals to practice on your own. This setup uses Standard victory and seven Easy rivals for eight civilizations in total. Each computer rival starts with one city. Multiplayer rooms have up to eight playing seats and two optional spectator seats. The host and guests pick an open playing or spectator seat in the lobby. Once everyone is ready, the host can start immediately or let the eight-second countdown finish. For an all-computer match, the host takes a spectator seat and presses Ready up. When only computers or external agents are playing, spectators on phones and desktops can choose a speed from 1× to 32×.</p>
-          <a class="map-link" href="./game.html?setup=solo&amp;ui=6a29f1536482" data-zh="设置单人战役">Set up a solo campaign</a>
-        </div>
-      </article>
-      <p class="walkthrough-link"><a href="./film/research-walkthrough.mp4?asset=7756a40cd4eb" data-zh-href="./film/research-walkthrough-zh.mp4?asset=26af1824bcff" data-zh="观看科技、市政与征服模式的未来研究（MP4）">Watch the technology and civics walkthrough, including Future research in Conquest (MP4)</a></p>
-      <div class="opening-guide">
-        <h3 data-zh="开局的三个选择">Three opening decisions</h3>
-        <ol class="turn-guide">
-          <li><h4 data-zh="选址建都">Found your capital</h4><p data-zh="用初始开拓者建城，训练侦察兵探路。本城有 5 名居民后才能训练或购买下一个开拓者，出城时会带走 1 名居民。新城通常需要先建粮仓来增加住房。">Settle your starting unit and train a scout. Your city needs 5 residents to train or buy another settler. A Granary gives a new city room to grow. One resident leaves with it.</p></li>
-          <li><h4 data-zh="选第一项科技">Choose your first technology</h4><p data-zh="在金币旁点「资产」，可以查看文明总值和每回合产出。科研与文化也分别显示储备和收入。想让城市先长人口，可以研究「农学」。想加快建设，可以研究「工坊工程」，再从城市的生产面板建造工坊。">Select Assets beside gold to see what your civilization owns and produces per turn. Science and culture each show their reserve and income. Choose Agronomy to help your city grow. If you want to speed up construction, research Workshop Engineering and build a Workshop from the city’s production panel.</p></li>
-          <li><h4 data-zh="决定何时扩地">Choose when to expand</h4><p data-zh="打开「影响力」比较自然扩张时间和提前购地报价。只能购买无主地块。同一座城市反复买地或向更远处扩张会加价，最远距市中心五格。影响力也能用来争取战争支持。">Open Influence to compare natural growth with the price of buying an unclaimed parcel. Distant land and repeat purchases cost more. A city can expand up to five hexes from its center. You can also save influence to rally support for a war.</p></li>
-        </ol>
-      </div>
     </section>
 
     <section class="atlas" id="regions" aria-labelledby="atlas-heading">
       <div class="page-width">
-        <div class="atlas-heading">
-          <p class="kicker" data-zh="战役地图">Campaign atlas</p>
-          <h2 id="atlas-heading" data-zh="选择你的战役地图">Choose your campaign map</h2>
-          <p class="section-intro" data-zh="每张地图都有三处真实的加州自然景点。派侦察兵找到一处，再打开「奇观」日志，看看附近城市能建什么、需要先研究哪项科技或市政。">Each map holds three natural wonders drawn from real places in California. Send out a scout, then open the Wonders journal to see what a nearby city can build and which technology or civic it needs.</p>
-          <p class="section-intro" data-zh="开局通过「公共工程」就能种下海岸常绿栎林。继续解锁「灌溉合作区」，可在平原设立加州罂粟保护区。工业时代初期，研究「地形测绘」后还能修建山脊观景步道。">Plant a coast live oak grove with Public Works, then adopt Irrigation Districts to protect a field of California poppies on the plains. In the early Industrial era, research Topographic Mapping to lay out a ridge lookout trail.</p>
+        <p class="kicker" data-zh="战役地图">Campaign maps</p>
+        <h2 id="atlas-heading" data-zh="从哪里出发？">Where will you settle?</h2>
+        <div class="regions">
+          <article class="region" data-region="la">
+            <img src="./art/region-la.svg?asset=2e84f545d3d0" width="320" height="204" alt="" loading="lazy">
+            <h3 data-zh="洛杉矶">Los Angeles</h3>
+            <p data-zh="向西穿过盆地，抵达太平洋。也可以向山地扩张，争建威尔逊山天文台。">Cross the basin to reach the Pacific, or head into the hills to build Mount Wilson Observatory.</p>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=la&amp;ui=6a29f1536482" data-zh="在洛杉矶开局">Play Los Angeles</a>
+          </article>
+          <article class="region" data-region="sf">
+            <img src="./art/region-sf.svg?asset=fb498f8e1a0d" width="320" height="204" alt="" loading="lazy">
+            <h3 data-zh="旧金山湾">San Francisco Bay</h3>
+            <p data-zh="造船往返两岸，或沿着南湾的盐沼向对岸扩张。">Connect the two shores by sea or expand around the salt marshes at the southern end of the bay.</p>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=sf&amp;ui=6a29f1536482" data-zh="在旧金山湾开局">Play San Francisco</a>
+          </article>
+          <article class="region" data-region="sd">
+            <img src="./art/region-sd.svg?asset=fbf13aae28f9" width="320" height="204" alt="" loading="lazy">
+            <h3 data-zh="圣迭戈湾">San Diego Bay</h3>
+            <p data-zh="在银线沙洲内侧建港，派侦察兵去洛马角寻找潮池。">Build a harbor behind the Silver Strand and explore the tide pools at Point Loma.</p>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=sd&amp;ui=6a29f1536482" data-zh="在圣迭戈湾开局">Play San Diego</a>
+          </article>
+          <article class="region" data-region="channel-islands">
+            <img src="./art/region-channel-islands.svg?asset=bb8b1a880a20" width="320" height="204" alt="" loading="lazy">
+            <h3 data-zh="加州海峡群岛">Channel Islands</h3>
+            <p data-zh="先沿渡线去邻岛，学会远洋航行后，再为八座岛屿之间的往来开辟新航线。">Reach neighboring islands by ferry, then chart your own course across the eight islands.</p>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=channel-islands&amp;ui=6a29f1536482" data-zh="在群岛开局">Play the islands</a>
+          </article>
         </div>
-        <fieldset class="region-switch" hidden>
-          <legend class="sr-only" data-zh="查看地区">Explore a region</legend>
-          <label><input type="radio" name="region" value="la" checked><span data-zh="洛杉矶">Los Angeles</span></label>
-          <label><input type="radio" name="region" value="sf"><span data-zh="旧金山湾">San Francisco Bay</span></label>
-          <label><input type="radio" name="region" value="sd"><span data-zh="圣迭戈湾">San Diego Bay</span></label>
-          <label><input type="radio" name="region" value="channel-islands"><span data-zh="加州海峡群岛">Channel Islands</span></label>
-        </fieldset>
-        <article class="region" data-region="la">
-          <figure><img src="./art/ballonaWetlands.webp?asset=f6f1406917ec" width="680" height="300" loading="lazy" alt="A white egret wading in a winding tidal channel at Ballona Wetlands" data-zh-alt="巴洛纳湿地的潮沟蜿蜒穿过盐沼，一只白鹭正涉水觅食"><figcaption data-zh="巴洛纳湿地">Ballona Wetlands</figcaption></figure>
-          <div class="region-copy"><h3 data-zh="洛杉矶盆地">Los Angeles Basin</h3>
-            <p data-zh="沿巴洛纳溪寻找入海处的盐沼。通过「灌溉合作区」后，附近的城市可投入 22 点生产力修建巴洛纳湿地栈道，每回合增加 2 点粮食和 2 点文化。">Follow Ballona Creek to the salt marsh near its mouth. Once you adopt Irrigation Districts, a nearby city can spend 22 production on the Ballona Wetlands Boardwalk and gain 2 food and 2 culture each turn.</p>
-            <p data-zh="研究「无线电网络」后，可以在合适的山坡附近修建威尔逊山天文台，每次收获提供 8 点科研。本城若有正常运作的研究实验室，天文台的产出增至 10 点。">Radio Networks unlocks Mount Wilson Observatory on a suitable hillside. The observatory earns 8 science per harvest, rising to 10 with a working Research Laboratory in the same city.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=la&amp;ui=6a29f1536482" data-zh="设置洛杉矶战役">Set up Los Angeles</a>
-          </div>
-        </article>
-        <article class="region" data-region="sf">
-          <figure><img src="./art/muirWoods.webp?asset=5214a9edf1ab" width="680" height="300" loading="lazy" alt="Towering redwoods and ferns beside a shaded creek in Muir Woods" data-zh-alt="缪尔红杉林中，高大的红杉与蕨丛环绕林荫下的溪流"><figcaption data-zh="缪尔红杉林">Muir Woods</figcaption></figure>
-          <div class="region-copy"><h3 data-zh="旧金山湾">San Francisco Bay</h3>
-            <p data-zh="到旧金山湾以北探索缪尔红杉林。通过「公园保护区」后，附近的城市可投入 27 点生产力修建缪尔红杉林树冠步道，每回合增加 3 点文化和 2 点科研。">Explore the redwood groves north of San Francisco. Adopt Park Conservancies to build the Muir Woods Canopy Walk. It costs 27 production and brings the city 3 culture and 2 science each turn.</p>
-            <p data-zh="研究「蒸汽动力」后，可在山坡一带修建缆车动力站。每次收获为本城增加 4 点生产力，另有 3 金币。">Steam Power unlocks the Cable Car Powerhouse on or beside a hill. It adds 4 production to its city and earns 3 gold each harvest.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=sf&amp;ui=6a29f1536482" data-zh="设置旧金山湾战役">Set up San Francisco Bay</a>
-          </div>
-        </article>
-        <article class="region" data-region="sd">
-          <figure><img src="./art/missionGorge.webp?asset=749a48d33899" width="680" height="300" loading="lazy" alt="The San Diego River winding between sunlit granite outcrops at Mission Gorge" data-zh-alt="米申峡谷中，圣迭戈河从阳光下的花岗岩之间蜿蜒流过"><figcaption data-zh="米申峡谷">Mission Gorge</figcaption></figure>
-          <div class="region-copy"><h3 data-zh="圣迭戈湾">San Diego Bay</h3>
-            <p data-zh="沿圣迭戈河向内陆探索米申峡谷。研究「应用力学」后，附近的城市可用 23 点生产力修建米申峡谷地质步道，每回合增加 2 点生产力和 2 点科研。">Follow the San Diego River inland to Mission Gorge. Research Applied Mechanics to unlock the Mission Gorge Geology Trail. The trail costs 23 production and gives the city 2 production and 2 science each turn.</p>
-            <p data-zh="沿海城市可以争建洛马角老灯塔。先修建剧院广场，再通过市政「公共广播」，即可争建斯普雷克尔斯管风琴亭，每次收获可获得 7 点文化和 2 金币。">Coastal cities can compete for the Old Point Loma Lighthouse. With a Theatre Square and Public Broadcasting, a city can build the Spreckels Organ Pavilion for 7 culture and 2 gold per harvest.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=sd&amp;ui=6a29f1536482" data-zh="设置圣迭戈湾战役">Set up San Diego Bay</a>
-          </div>
-        </article>
-        <article class="region" data-region="channel-islands">
-          <figure><img src="./art/paintedCave.webp?asset=25f8f0b8da3e" width="680" height="300" loading="lazy" alt="Blue water at the mouth of Painted Cave beneath the cliffs of Santa Cruz Island" data-zh-alt="圣克鲁斯岛的海崖下，蓝色海水涌向彩绘海蚀洞的洞口"><figcaption data-zh="彩绘海蚀洞">Painted Cave</figcaption></figure>
-          <div class="region-copy"><h3 data-zh="加州海峡群岛">Channel Islands of California</h3>
-            <p data-zh="从北部圣米格尔岛到南部圣克利门蒂岛，八座岛屿共享一片海域。沿渡线前往邻岛，或研究「天文航海术」，让开拓者乘船寻找适合建城的海岸。">All eight islands share a sea, from San Miguel in the north to San Clemente in the south. Take a ferry to the next island, or research Celestial Navigation and sail a settler out to find a coast worth settling.</p>
-            <p data-zh="圣克鲁斯岛北岸有彩绘海蚀洞。向西驶往圣罗莎岛，可以找到海风吹拂的托里松林。">Look for Painted Cave on the north shore of Santa Cruz, then sail west to the windswept Torrey pine grove on Santa Rosa.</p>
-            <div class="map-media-links">
-              <a class="map-link" href="./game.html?setup=solo&amp;region=channel-islands&amp;ui=6a29f1536482" data-zh="设置加州海峡群岛战役">Set up the Channel Islands</a>
-              <a class="map-link" href="./art/channel-islands-overview.webp?asset=144fcd81ff49" data-zh-href="./art/channel-islands-overview-zh.webp?asset=de22fa2a11c0" data-zh="查看八岛全图">View the eight-island map</a>
-            </div>
-          </div>
-        </article>
       </div>
     </section>
   </main>

@@ -1,5 +1,11 @@
 # Development notes
 
+## Refreshing the homepage screenshots
+
+Run `npm run capture:features -- ../homepage-review` with Playwright and Chromium installed. Set `CHROMIUM_PATH` to use a local browser. The script plays three seeded openings offline and renders each position twice in the game client, once in English and once in Chinese. Without a directory argument it writes to a fresh temporary folder.
+
+Check the city, technology tree and spectator view against the captions and alt text in `docs/index.html`. Copy the six reviewed `feature-*.webp` files to `docs/art/`, then run `node scripts/publish-pages.mjs --refresh-room-assets` to regenerate the four map previews from the setup screen and refresh asset URLs. Run `node --test tests/homepage-media.test.js` before publishing.
+
 ## Following the action and rotating a phone
 
 In a local two-player room with a separate observer, end a turn and follow the public handoff. Check for intermediate positions and an exact landing with the original zoom and tilt. Repeat while dragging, toggling Follow and enabling reduced motion. The camera moves locally. Room revisions, speed controls and the action queue are unchanged. Run `node --test tests/atlas-camera.test.js tests/fullscreen-control.test.js` for controlled frame timing, rapid changes at 32×, interrupted WebKit requests and browser-initiated exits.
