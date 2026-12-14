@@ -62,6 +62,10 @@ Each group contains one order per city in the same playing seat. Eligible orders
 
 When `view.intel.unitSleep` is true, send `{type:'sleepUnit', unit:id}` to leave an owned unit on station across turns. A sleeping unit keeps its movement, sight and usual recovery. Send `{type:'wakeUnit', unit:id}` to resume its reminders, or give it a legal field order to wake it immediately. The one-round alternative is `{type:'skipUnit', unit:id}`.
 
+## Benchmark decisions locally
+
+From the repository root, run `npm run benchmark:estimate` for a cost forecast, then `npm run benchmark:smoke` for an offline match series. Both work without a room or API keys. The benchmark calls `await chooseAction(view, context)` on the current seat's private view and checks each decision against the game rules. All mock seats use the same governor, so the results check the runner and seat rotation. See the [benchmark guide](./benchmark/README.md) or [中文说明](./benchmark/README.zh-CN.md) for replay, model configuration and spending limits.
+
 ## Connect another language to the room API
 
 Use `/api/room` on the room-service origin. Seat indexes in the API start at zero.

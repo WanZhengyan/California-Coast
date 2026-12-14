@@ -14,6 +14,8 @@
 - **和朋友联机。** 把房间码发给朋友即可加入。每局有 2–8 个参战席，另可开放两个观战席。组队的玩家可以共享视野。[创建房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) · [加入房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=join)
 - **让 AI 对战。** 从自己的电脑接入用 JavaScript 写的策略，也可以坐上观战席，跟随双方的行动。[智能体接入指南与示例（英文）](./AGENTS-PLAY.md)
 
+在仓库根目录运行 `npm run benchmark:smoke` 即可离线模拟对战。[多模型评测与费用估算](./benchmark/README.zh-CN.md)
+
 ## 沿海岸探索
 
 跟着开拓者的篷车走进山间，或拉近镜头，看工坊的锯齿形屋顶。点选一格土地，就能查看它的地形和设施。在洛杉矶的山地建起威尔逊山天文台后，同城的研究实验室还能提高它的科研产出。换张地图，也能争建旧金山的缆车动力站，或圣迭戈的洛马角老灯塔。

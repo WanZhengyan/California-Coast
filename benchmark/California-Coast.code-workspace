@@ -1,0 +1,27 @@
+{
+  "folders": [{"path": ".."}],
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {"label":"Coast · Estimate API costs offline","type":"npm","script":"benchmark:estimate","problemMatcher":[]},
+      {"label":"Coast · Test the benchmark offline","type":"npm","script":"benchmark:test","problemMatcher":[],"group":"test"},
+      {"label":"Coast · Run 12 offline smoke games","type":"npm","script":"benchmark:smoke","problemMatcher":[]},
+      {"label":"Coast · Run 16 standard offline games","type":"npm","script":"benchmark:mock","problemMatcher":[]}
+    ]
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "name": "Coast · Debug two offline agents",
+        "type": "node",
+        "request": "launch",
+        "cwd": "${workspaceFolder}",
+        "program": "${workspaceFolder}/benchmark/cli.mjs",
+        "args": ["mock", "--rules", "civic", "--models", "gpt,claude", "--seeds", "417003", "--fault-every", "37"],
+        "console": "integratedTerminal",
+        "skipFiles": ["<node_internals>/**"]
+      }
+    ]
+  }
+}

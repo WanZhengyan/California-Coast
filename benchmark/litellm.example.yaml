@@ -1,0 +1,23 @@
+# Run the proxy separately. Use an isolated environment and supply the keys there.
+model_list:
+  - model_name: coast-gpt
+    litellm_params:
+      model: openai/gpt-6-luna
+      api_key: os.environ/OPENAI_API_KEY
+  - model_name: coast-claude
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: coast-gemini
+    litellm_params:
+      model: gemini/gemini-3.1-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+  - model_name: coast-deepseek
+    litellm_params:
+      model: deepseek/deepseek-flash
+      api_key: os.environ/DEEPSEEK_API_KEY
+litellm_settings:
+  cache: false
+  num_retries: 0
+router_settings:
+  num_retries: 0

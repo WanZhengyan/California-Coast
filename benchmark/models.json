@@ -1,0 +1,31 @@
+{
+  "asOf": "2026-12-14",
+  "models": [
+    {
+      "id": "gpt", "vendor": "openai", "native": "gpt-6-luna",
+      "openrouter": "openai/gpt-6-luna", "litellm": "coast-gpt",
+      "input": 0.10, "output": 0.50,
+      "source": "https://developers.openai.com/api/docs/models/gpt-6-luna"
+    },
+    {
+      "id": "claude", "vendor": "anthropic", "native": "claude-haiku-5-5",
+      "openrouter": "anthropic/claude-haiku-5.5", "litellm": "coast-claude",
+      "input": 0.10, "output": 0.50,
+      "source": "https://platform.claude.com/docs/en/models/haiku-5-5/overview"
+    },
+    {
+      "id": "gemini", "vendor": "google", "native": "gemini-3.1-flash-lite",
+      "openrouter": "google/gemini-3.1-flash-lite", "litellm": "coast-gemini",
+      "input": 0.25, "output": 1.50,
+      "source": "https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite"
+    },
+    {
+      "id": "deepseek", "vendor": "deepseek", "native": "deepseek-flash",
+      "openrouter": "deepseek/deepseek-v4.1-flash", "litellm": "coast-deepseek",
+      "input": 0.30, "output": 1.20,
+      "routeRates": {"openrouter":{"input":0.0498,"output":0.1992}},
+      "source": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "routeSource": "https://openrouter.ai/deepseek/deepseek-v4.1-flash"
+    }
+  ]
+}

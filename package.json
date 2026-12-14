@@ -16,6 +16,11 @@
     "dev": "node dev.mjs",
     "test": "node --test",
     "playtest": "node scripts/playtest.mjs",
-    "playtest:city": "node scripts/playtest-city.mjs"
+    "playtest:city": "node scripts/playtest-city.mjs",
+    "benchmark": "node benchmark/cli.mjs",
+    "benchmark:estimate": "node benchmark/cli.mjs estimate --routes all",
+    "benchmark:test": "node --test \"benchmark/test/*.test.mjs\"",
+    "benchmark:smoke": "node benchmark/cli.mjs mock --rules civic --routes all --seeds 417003 --fault-every 37",
+    "benchmark:mock": "node benchmark/cli.mjs mock"
   }
 }
