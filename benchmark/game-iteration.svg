@@ -1,0 +1,437 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="2112" viewBox="0 0 1360 2112" role="img" aria-labelledby="title desc">
+<title id="title">California Coast · From feedback to four builds</title>
+<desc id="desc">Four groups of 100 agents play, propose and vote separately. One shared developer makes four independent builds. Five ablations, three player outcomes and twelve design and technical checks form the proposed study.</desc>
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="1" y2=".2">
+<stop stop-color="#0b303b"/>
+<stop offset=".49" stop-color="#103e49"/>
+<stop offset="1" stop-color="#317575"/>
+</linearGradient>
+<linearGradient id="surf" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#418d88"/>
+<stop offset="1" stop-color="#194e59"/>
+</linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#ffeaaf"/>
+<stop offset="1" stop-color="#e79d5c"/>
+</linearGradient>
+<clipPath id="landscape">
+<rect x="350" y="0" width="1010" height="245"/>
+</clipPath>
+</defs>
+<rect x="0" y="0" width="1360" height="2112" rx="0" fill="#f8f9f5" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1360" height="245" rx="0" fill="url(#sky)" stroke="none" stroke-width="1.5"/>
+<g clip-path="url(#landscape)">
+<circle cx="1113" cy="111" r="103" fill="none" stroke="#528b88" stroke-width="1.15"/>
+<circle cx="1113" cy="111" r="130" fill="none" stroke="#528b88" stroke-width="1.15"/>
+<circle cx="1113" cy="111" r="157" fill="none" stroke="#528b88" stroke-width="1.15"/>
+<circle cx="1113" cy="111" r="184" fill="none" stroke="#528b88" stroke-width="1.15"/>
+<circle cx="1113" cy="111" r="211" fill="none" stroke="#528b88" stroke-width="1.15"/>
+<circle cx="1113" cy="111" r="238" fill="none" stroke="#528b88" stroke-width="1.15"/>
+<circle cx="1113" cy="111" r="72" fill="url(#gold)" stroke="none" stroke-width="1"/>
+<path d="M708 157L823 128 862 135 922 106 975 116 992 105 1052 129 1140 123 1241 142 1365 102V191H708Z" fill="#5e9990" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M717 158L809 153 898 130 929 132 961 141 1000 135 1065 155 1217 144 1300 112 1360 118V181H717Z" fill="#326f71" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M694 158L1365 158V248H630Z" fill="url(#surf)" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1052 161 L1165 161" fill="none" stroke="#e3bc78" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1065 166 L1143 166" fill="none" stroke="#e3bc78" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1078 171 L1157 171" fill="none" stroke="#e3bc78" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1064 176 L1135 176" fill="none" stroke="#e3bc78" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1077 181 L1149 181" fill="none" stroke="#e3bc78" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1090 186 L1127 186" fill="none" stroke="#e3bc78" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1076 191 L1141 191" fill="none" stroke="#e3bc78" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1089 196 L1119 196" fill="none" stroke="#e3bc78" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1102 201 L1133 201" fill="none" stroke="#e3bc78" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1088 206 L1111 206" fill="none" stroke="#e3bc78" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1101 211 L1125 211" fill="none" stroke="#e3bc78" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1114 216 L1103 216" fill="none" stroke="#e3bc78" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1192 169l37-21 39 6 49-25 43-6v55l-86 8Z" fill="#225b5c" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M751 176l66-34 59 0 49 22 30 7 25 12-93 4Z" fill="#15515a" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M893 122L1244 100 1244 112 1183 116 1185 157 1174 156 1170 124Q1070 85 987 182L969 181 966 129 893 134Z" fill="#c19b6c" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M892 123L1244 101 1244 106 892 128Z" fill="#f5d397" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M968 178L966 125 975 124 979 178ZM1173 157L1170 112 1177 111 1182 157Z" fill="#e7c38b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M982 171Q1063 86 1172 125" fill="none" stroke="#f3ce8c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M982 121 L982 171" fill="none" stroke="#e7c38b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M998.4800000000001 119.97823999999999 L998.4800000000001 155.24" fill="none" stroke="#e7c38b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1015.5200000000002 118.92175999999999 L1015.5200000000002 141.96000000000004" fill="none" stroke="#e7c38b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1033.12 117.83056 L1033.12 131.16" fill="none" stroke="#e7c38b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1051.28 116.70464 L1051.28 122.84" fill="none" stroke="#e7c38b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1070 115.544 L1070 117" fill="none" stroke="#e7c38b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1089.28 114.34864 L1089.28 113.64000000000001" fill="none" stroke="#e7c38b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1109.12 113.11856 L1109.12 112.75999999999999" fill="none" stroke="#e7c38b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1129.52 111.85376 L1129.52 114.36000000000001" fill="none" stroke="#e7c38b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1150.48 110.55424 L1150.48 118.44" fill="none" stroke="#e7c38b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1172 109.22 L1172 125" fill="none" stroke="#e7c38b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1192 150l12-48 39-7 33-32 28-1 56-25v164l-60-13-54-11Z" fill="#174e54" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1192 150l12-48 39-7 33-32 28-1-43 23-24 42 10 35Z" fill="#548375" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1192 150l12-48 12 9-11 46Z" fill="#d79a64" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M956 172l42 8-12 12-62 6 151 9-37 11-141 1M1160 170l48-2 26 8 70 9M1146 223l117-14 26-7" fill="none" stroke="#8ec0a9" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M640 186l74-7 37-22 47-10 39-31 51-10 37 12 17 30 19 9 20 25-78 10 92 5 72 11-115 13-77 25H585Z" fill="#183f45" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M752 166l80-48 52-14 42 14 17 33 21 10 17 21-36-9-6-11-22-7-17-27-47 2Z" fill="#c39063" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M797 143l38-33 50-10 46 14-22 9-61-4Z" fill="#669278" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1043 248l87-18 60 1 76-37 94-22v76Z" fill="#103642" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1185 233l70-40 105-30v12l-94 30Z" fill="#38675c" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(1280 93) scale(0.86)">
+<path d="M-2 3l1-42-6-18 6-1 4 22 1 39Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-1-23q4-12 20-15l-8 5-11 16M1-40l-22-12 13 2 13 6Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-41-52q-4-5 8-6 1-7 13-5 2-4 14-4 11-9 27-2 14 0 16 8 12 2 12 8-4 4-21 4l-26-1-10 4-7-4-20 1Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-8-35q5-4 13-4 6-6 18-4 9-1 11 4 6 4-1 5l-25 1Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(1320 71) scale(0.67)">
+<path d="M-2 3l1-42-6-18 6-1 4 22 1 39Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-1-23q4-12 20-15l-8 5-11 16M1-40l-22-12 13 2 13 6Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-41-52q-4-5 8-6 1-7 13-5 2-4 14-4 11-9 27-2 14 0 16 8 12 2 12 8-4 4-21 4l-26-1-10 4-7-4-20 1Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-8-35q5-4 13-4 6-6 18-4 9-1 11 4 6 4-1 5l-25 1Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(866 124) scale(0.87)">
+<path d="M-2 3l1-42-6-18 6-1 4 22 1 39Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-1-23q4-12 20-15l-8 5-11 16M1-40l-22-12 13 2 13 6Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-41-52q-4-5 8-6 1-7 13-5 2-4 14-4 11-9 27-2 14 0 16 8 12 2 12 8-4 4-21 4l-26-1-10 4-7-4-20 1Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-8-35q5-4 13-4 6-6 18-4 9-1 11 4 6 4-1 5l-25 1Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(806 139) scale(0.61)">
+<path d="M-2 3l1-42-6-18 6-1 4 22 1 39Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-1-23q4-12 20-15l-8 5-11 16M1-40l-22-12 13 2 13 6Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-41-52q-4-5 8-6 1-7 13-5 2-4 14-4 11-9 27-2 14 0 16 8 12 2 12 8-4 4-21 4l-26-1-10 4-7-4-20 1Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-8-35q5-4 13-4 6-6 18-4 9-1 11 4 6 4-1 5l-25 1Z" fill="#103944" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M405 245l211-47 57-19 47 3 72-23 49 11 38 18 32 32 65 25Z" fill="#103b46" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M624 236l96-33 73-8 62 14 49 37Z" fill="#0e333d" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(956 52) scale(1)">
+<path d="M-13-5Q-5-6 0 0Q4-7 13-8" fill="none" stroke="#f7e6bd" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(929 62) scale(0.62)">
+<path d="M-13-5Q-5-6 0 0Q4-7 13-8" fill="none" stroke="#f7e6bd" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(1002 77) scale(0.68)">
+<path d="M-13-5Q-5-6 0 0Q4-7 13-8" fill="none" stroke="#f7e6bd" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(1201 41) scale(0.55)">
+<path d="M-13-5Q-5-6 0 0Q4-7 13-8" fill="none" stroke="#f7e6bd" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+</g>
+<g transform="translate(59 37) scale(2.85)">
+  <path fill="#ebc880" d="M8 .2 15.1 3.7v8.6L8 15.8.9 12.3V3.7Z"/>
+  <path fill="#183d3a" d="m8 1.6 5.9 2.9v7.1L8 14.5l-5.9-2.9V4.5Z"/>
+  <g fill="#ffe1a0">
+    <path d="M3.35 9.65a2.9 2.9 0 0 1 5.62 0Z"/>
+    <path d="M9.52 9.66a8.1 8.1 0 0 1 .16-3.73c-.71.06-1.48.49-2.13 1.12.14-1 .74-1.65 1.63-1.99-.74-.22-1.47-.15-2.28.14.5-.94 1.46-1.27 2.54-1.03a3.8 3.8 0 0 0-1.13-1.45c1.01.08 1.78.7 2.14 1.63a3.48 3.48 0 0 1 2.18-1.12c-.52.44-1.03 1.01-1.28 1.58a3.14 3.14 0 0 1 2.08.75c-.83-.06-1.55-.05-2.23.15.78.44 1.18 1.13 1.22 2.07-.56-.68-1.15-1.22-1.71-1.56a7.8 7.8 0 0 0 .14 3.44Z"/>
+    <path d="M3.1 10.45h9.8l-.72 1.05H3.87Zm2.36 1.98h5.08L8 13.67Z"/>
+  </g>
+</g>
+<text xml:space="preserve" x="121" y="70" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#f2d099" text-anchor="start" letter-spacing="3.3">CALIFORNIA COAST</text>
+<text xml:space="preserve" x="59" y="151" font-family="Inter, Arial, Helvetica, sans-serif" font-size="48" font-weight="700" fill="#fffdf4" text-anchor="start" letter-spacing="0">From feedback to four builds</text>
+<text xml:space="preserve" x="62" y="204" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="400" fill="#c9e6e1" text-anchor="start" letter-spacing="0">With one developer, whose feedback helps most?</text>
+<rect x="0" y="245" width="1360" height="68" rx="0" fill="#fbedd1" stroke="none" stroke-width="1.5"/>
+<g transform="translate(64.5 262.5) scale(1.03125)" stroke="#80501a" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M11 3h10M13 3v9L4 26q-1 3 3 3h18q4 0 3-3l-9-14V3M10 18h12"/>
+</g>
+<text xml:space="preserve" x="112" y="288" font-family="Inter, Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#744716" text-anchor="start" letter-spacing="0">Study design</text>
+<path d="M312 266 L312 292" fill="none" stroke="#d7b77f" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="339" y="287" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="400" fill="#744716" text-anchor="start" letter-spacing="0">400 agents   /   400 games   /   4 shortlists</text>
+<text xml:space="preserve" x="1295" y="287" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#744716" text-anchor="end" letter-spacing="0">Proposed model groups</text>
+<text xml:space="preserve" x="63" y="375" font-family="Inter, Arial, Helvetica, sans-serif" font-size="34" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Main study</text>
+<text xml:space="preserve" x="923" y="373" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="end" letter-spacing="0">Private views. No cross-group play or voting.</text>
+<text xml:space="preserve" x="963" y="375" font-family="Inter, Arial, Helvetica, sans-serif" font-size="34" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Ablations</text>
+<rect x="62" y="403" width="202" height="158" rx="16" fill="#e3f3eb" stroke="none" stroke-width="1.5"/>
+<g transform="translate(77.5 429.5) scale(0.90625)" stroke="#0b766b" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M16 2 7 14h5L4 24h24l-8-10h5ZM16 24v6"/>
+</g>
+<text xml:space="preserve" x="181" y="454" font-family="Inter, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" fill="#0b766b" text-anchor="middle" letter-spacing="0">GPT</text>
+<text xml:space="preserve" x="163" y="493" font-family="Inter, Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#102f3c" text-anchor="middle" letter-spacing="0">100 agents</text>
+<text xml:space="preserve" x="163" y="533" font-family="Inter, Arial, Helvetica, sans-serif" font-size="18.2" font-weight="400" fill="#0b766b" text-anchor="middle" letter-spacing="0">50 pairs · 100 games</text>
+<path d="M163 563 L163 587" fill="none" stroke="#229782" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M156 584l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="282" y="403" width="202" height="158" rx="16" fill="#ffede0" stroke="none" stroke-width="1.5"/>
+<g transform="translate(297.5 429.5) scale(0.90625)" stroke="#a84a2b" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M2 21h28M9 21a7 7 0 0 1 14 0M16 5v4M4 10l3 3M28 10l-3 3M7 26h18"/>
+</g>
+<text xml:space="preserve" x="401" y="454" font-family="Inter, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" fill="#a84a2b" text-anchor="middle" letter-spacing="0">Claude</text>
+<text xml:space="preserve" x="383" y="493" font-family="Inter, Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#102f3c" text-anchor="middle" letter-spacing="0">100 agents</text>
+<text xml:space="preserve" x="383" y="533" font-family="Inter, Arial, Helvetica, sans-serif" font-size="18.2" font-weight="400" fill="#a84a2b" text-anchor="middle" letter-spacing="0">50 pairs · 100 games</text>
+<path d="M383 563 L383 587" fill="none" stroke="#d97849" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M376 584l7 11 7 -11Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="502" y="403" width="202" height="158" rx="16" fill="#eeedfb" stroke="none" stroke-width="1.5"/>
+<g transform="translate(517.5 429.5) scale(0.90625)" stroke="#4c55a0" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M2 25 13 6l11 19ZM17 13l5-5 9 17h-7M9 13l4 3 4-3"/>
+</g>
+<text xml:space="preserve" x="621" y="454" font-family="Inter, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" fill="#4c55a0" text-anchor="middle" letter-spacing="0">Gemini</text>
+<text xml:space="preserve" x="603" y="493" font-family="Inter, Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#102f3c" text-anchor="middle" letter-spacing="0">100 agents</text>
+<text xml:space="preserve" x="603" y="533" font-family="Inter, Arial, Helvetica, sans-serif" font-size="18.2" font-weight="400" fill="#4c55a0" text-anchor="middle" letter-spacing="0">50 pairs · 100 games</text>
+<path d="M603 563 L603 587" fill="none" stroke="#8185d4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M596 584l7 11 7 -11Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="722" y="403" width="202" height="158" rx="16" fill="#e4f1fb" stroke="none" stroke-width="1.5"/>
+<g transform="translate(737.5 429.5) scale(0.90625)" stroke="#1e65a0" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M2 12q4-5 9 0t10 0q5-5 9 0M2 19q4-5 9 0t10 0q5-5 9 0M2 26q4-5 9 0t10 0q5-5 9 0"/>
+</g>
+<text xml:space="preserve" x="841" y="454" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#1e65a0" text-anchor="middle" letter-spacing="0">DeepSeek</text>
+<text xml:space="preserve" x="823" y="493" font-family="Inter, Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#102f3c" text-anchor="middle" letter-spacing="0">100 agents</text>
+<text xml:space="preserve" x="823" y="533" font-family="Inter, Arial, Helvetica, sans-serif" font-size="18.2" font-weight="400" fill="#1e65a0" text-anchor="middle" letter-spacing="0">50 pairs · 100 games</text>
+<path d="M823 563 L823 587" fill="none" stroke="#4e99cd" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M816 584l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="62" y="598" width="862" height="236" rx="18" fill="#fff" stroke="#c3d5d1" stroke-width="2"/>
+<text xml:space="preserve" x="493" y="636" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="middle" letter-spacing="0">Within each group</text>
+<path d="M95 628 L334 628" fill="none" stroke="#cbded9" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M652 628 L890 628" fill="none" stroke="#cbded9" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(143 664) scale(1.25)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M8 6h15l-4-4M24 26H9l4 4M2 21v-2q0-3 6-3t6 3v2M18 21v-2q0-3 6-3t6 3v2M11 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0M27 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/>
+</g>
+<text xml:space="preserve" x="163" y="739" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#102f3c" text-anchor="middle" letter-spacing="0">Swap seats</text>
+<text xml:space="preserve" x="163" y="774" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#48616a" text-anchor="middle" letter-spacing="0">Same opening</text>
+<path d="M242 687 L300 687" fill="none" stroke="#8aa9a4" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M294 681l10 6 -10 6Z" fill="#8aa9a4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(363 664) scale(1.25)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M7 4h18q4 0 4 4v11q0 4-4 4H14l-8 6v-6q-3 0-3-4V8q0-4 4-4ZM9 11h14M9 16h9"/>
+</g>
+<text xml:space="preserve" x="383" y="739" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#102f3c" text-anchor="middle" letter-spacing="0">Propose</text>
+<text xml:space="preserve" x="383" y="774" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#48616a" text-anchor="middle" letter-spacing="0">One per agent</text>
+<path d="M462 687 L520 687" fill="none" stroke="#8aa9a4" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M514 681l10 6 -10 6Z" fill="#8aa9a4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(583 664) scale(1.25)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M6 3v6q0 6 10 8 10-2 10-8V3M16 17v12M10 23l6 6 6-6"/>
+</g>
+<text xml:space="preserve" x="603" y="739" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#102f3c" text-anchor="middle" letter-spacing="0">Merge ideas</text>
+<text xml:space="preserve" x="603" y="774" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#48616a" text-anchor="middle" letter-spacing="0">Keep coauthors</text>
+<path d="M682 687 L740 687" fill="none" stroke="#8aa9a4" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M734 681l10 6 -10 6Z" fill="#8aa9a4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(803 664) scale(1.25)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M3 18h26v11H3ZM8 18V3h16v15M12 10l3 3 5-6M12 23h8"/>
+</g>
+<text xml:space="preserve" x="823" y="739" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#102f3c" text-anchor="middle" letter-spacing="0">Blind vote</text>
+<text xml:space="preserve" x="823" y="774" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#48616a" text-anchor="middle" letter-spacing="0">Five per agent</text>
+<path d="M95 788 L891 788" fill="none" stroke="#dce7e4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="493" y="819" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#48616a" text-anchor="middle" letter-spacing="0">No author can vote for their own idea. Rank by votes divided by eligible voters.</text>
+<path d="M163 835 L163 861" fill="none" stroke="#229782" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M156 858l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="62" y="872" width="202" height="68" rx="12" fill="#e3f3eb" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="163" y="916" font-family="Inter, Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#0b766b" text-anchor="middle" letter-spacing="0">Top 10</text>
+<path d="M163 941 L163 974" fill="none" stroke="#229782" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M156 971l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M383 835 L383 861" fill="none" stroke="#d97849" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M376 858l7 11 7 -11Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="282" y="872" width="202" height="68" rx="12" fill="#ffede0" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="383" y="916" font-family="Inter, Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#a84a2b" text-anchor="middle" letter-spacing="0">Top 10</text>
+<path d="M383 941 L383 974" fill="none" stroke="#d97849" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M376 971l7 11 7 -11Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M603 835 L603 861" fill="none" stroke="#8185d4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M596 858l7 11 7 -11Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="502" y="872" width="202" height="68" rx="12" fill="#eeedfb" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="603" y="916" font-family="Inter, Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#4c55a0" text-anchor="middle" letter-spacing="0">Top 10</text>
+<path d="M603 941 L603 974" fill="none" stroke="#8185d4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M596 971l7 11 7 -11Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M823 835 L823 861" fill="none" stroke="#4e99cd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M816 858l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="722" y="872" width="202" height="68" rx="12" fill="#e4f1fb" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="823" y="916" font-family="Inter, Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#1e65a0" text-anchor="middle" letter-spacing="0">Top 10</text>
+<path d="M823 941 L823 974" fill="none" stroke="#4e99cd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M816 971l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="62" y="984" width="862" height="112" rx="18" fill="#123e48" stroke="none" stroke-width="1.5"/>
+<g transform="translate(96 1013) scale(1.6875)" stroke="#f3ce8b" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M10 7 1 16l9 9M22 7l9 9-9 9M19 3l-6 26"/>
+</g>
+<text xml:space="preserve" x="178" y="1032" font-family="Inter, Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#fffdf6" text-anchor="start" letter-spacing="0">One shared developer model</text>
+<text xml:space="preserve" x="178" y="1071" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="400" fill="#d2eae6" text-anchor="start" letter-spacing="0">One anonymous list per build. Same baseline and budget.</text>
+<path d="M163 1097 L163 1121" fill="none" stroke="#229782" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M156 1118l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="62" y="1133" width="202" height="146" rx="16" fill="#fff" stroke="#cfdbd7" stroke-width="1.7"/>
+<g transform="translate(163 1196)">
+<path d="M-50-7l49-24L49-7V8L0 31-50 8Z" fill="#0b766b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M0 15L49-7V8L0 31Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-50-7L-1-31 49-7 0 16Z" fill="#e3f3eb" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-50-7L-1-31 19-21-31 2Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M19-21L49-7 0 16-10 11 8 1-6-10Z" fill="#c3dacf" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-8-10L12-20 27-12 6-1Z" fill="#eecc87" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M7-6v-17l19-9v16Z" fill="#0b766b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M7-23L-7-30v17l14 7Z" fill="#f3cf8d" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-7-30L-1-42 13-34 7-23Z" fill="#ffeabc" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-1-42L16-50 31-41 13-34 7-23 29-33 31-41Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M13-34L31-41 29-33 7-23Z" fill="#0b766b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-2 -22 L-2 -15" fill="none" stroke="#725732" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M15 -22 L15 -18" fill="none" stroke="#e3f3eb" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M21 -25 L21 -21" fill="none" stroke="#e3f3eb" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-25 0l8-17 8 17-8 4Z" fill="#0b766b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-17 4l8-4-8-17Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-34-5l6-15 6 15-6 3Z" fill="#0b766b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-28-2l6-3-6-15Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-5 8 L2 5" fill="none" stroke="#229782" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M4 8 L17 2" fill="none" stroke="#229782" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<text xml:space="preserve" x="163" y="1260" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#0b766b" text-anchor="middle" letter-spacing="0">Build A</text>
+<path d="M163 1280 L163 1302" fill="none" stroke="#72928d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M383 1097 L383 1121" fill="none" stroke="#d97849" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M376 1118l7 11 7 -11Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="282" y="1133" width="202" height="146" rx="16" fill="#fff" stroke="#cfdbd7" stroke-width="1.7"/>
+<g transform="translate(383 1196)">
+<path d="M-50-7l49-24L49-7V8L0 31-50 8Z" fill="#a84a2b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M0 15L49-7V8L0 31Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-50-7L-1-31 49-7 0 16Z" fill="#ffede0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-50-7L-1-31 19-21-31 2Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M19-21L49-7 0 16-10 11 8 1-6-10Z" fill="#c3dacf" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-8-10L12-20 27-12 6-1Z" fill="#eecc87" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M7-6v-17l19-9v16Z" fill="#a84a2b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M7-23L-7-30v17l14 7Z" fill="#f3cf8d" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-7-30L-1-42 13-34 7-23Z" fill="#ffeabc" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-1-42L16-50 31-41 13-34 7-23 29-33 31-41Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M13-34L31-41 29-33 7-23Z" fill="#a84a2b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-2 -22 L-2 -15" fill="none" stroke="#725732" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M15 -22 L15 -18" fill="none" stroke="#ffede0" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M21 -25 L21 -21" fill="none" stroke="#ffede0" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-25 0l8-17 8 17-8 4Z" fill="#a84a2b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-17 4l8-4-8-17Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-34-5l6-15 6 15-6 3Z" fill="#a84a2b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-28-2l6-3-6-15Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-5 8 L2 5" fill="none" stroke="#d97849" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M4 8 L17 2" fill="none" stroke="#d97849" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<text xml:space="preserve" x="383" y="1260" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#a84a2b" text-anchor="middle" letter-spacing="0">Build B</text>
+<path d="M383 1280 L383 1302" fill="none" stroke="#72928d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M603 1097 L603 1121" fill="none" stroke="#8185d4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M596 1118l7 11 7 -11Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="502" y="1133" width="202" height="146" rx="16" fill="#fff" stroke="#cfdbd7" stroke-width="1.7"/>
+<g transform="translate(603 1196)">
+<path d="M-50-7l49-24L49-7V8L0 31-50 8Z" fill="#4c55a0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M0 15L49-7V8L0 31Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-50-7L-1-31 49-7 0 16Z" fill="#eeedfb" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-50-7L-1-31 19-21-31 2Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M19-21L49-7 0 16-10 11 8 1-6-10Z" fill="#c3dacf" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-8-10L12-20 27-12 6-1Z" fill="#eecc87" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M7-6v-17l19-9v16Z" fill="#4c55a0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M7-23L-7-30v17l14 7Z" fill="#f3cf8d" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-7-30L-1-42 13-34 7-23Z" fill="#ffeabc" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-1-42L16-50 31-41 13-34 7-23 29-33 31-41Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M13-34L31-41 29-33 7-23Z" fill="#4c55a0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-2 -22 L-2 -15" fill="none" stroke="#725732" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M15 -22 L15 -18" fill="none" stroke="#eeedfb" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M21 -25 L21 -21" fill="none" stroke="#eeedfb" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-25 0l8-17 8 17-8 4Z" fill="#4c55a0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-17 4l8-4-8-17Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-34-5l6-15 6 15-6 3Z" fill="#4c55a0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-28-2l6-3-6-15Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-5 8 L2 5" fill="none" stroke="#8185d4" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M4 8 L17 2" fill="none" stroke="#8185d4" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<text xml:space="preserve" x="603" y="1260" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#4c55a0" text-anchor="middle" letter-spacing="0">Build C</text>
+<path d="M603 1280 L603 1302" fill="none" stroke="#72928d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M823 1097 L823 1121" fill="none" stroke="#4e99cd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M816 1118l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="722" y="1133" width="202" height="146" rx="16" fill="#fff" stroke="#cfdbd7" stroke-width="1.7"/>
+<g transform="translate(823 1196)">
+<path d="M-50-7l49-24L49-7V8L0 31-50 8Z" fill="#1e65a0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M0 15L49-7V8L0 31Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-50-7L-1-31 49-7 0 16Z" fill="#e4f1fb" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-50-7L-1-31 19-21-31 2Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M19-21L49-7 0 16-10 11 8 1-6-10Z" fill="#c3dacf" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-8-10L12-20 27-12 6-1Z" fill="#eecc87" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M7-6v-17l19-9v16Z" fill="#1e65a0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M7-23L-7-30v17l14 7Z" fill="#f3cf8d" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-7-30L-1-42 13-34 7-23Z" fill="#ffeabc" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-1-42L16-50 31-41 13-34 7-23 29-33 31-41Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M13-34L31-41 29-33 7-23Z" fill="#1e65a0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-2 -22 L-2 -15" fill="none" stroke="#725732" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M15 -22 L15 -18" fill="none" stroke="#e4f1fb" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M21 -25 L21 -21" fill="none" stroke="#e4f1fb" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-25 0l8-17 8 17-8 4Z" fill="#1e65a0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-17 4l8-4-8-17Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-34-5l6-15 6 15-6 3Z" fill="#1e65a0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-28-2l6-3-6-15Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-5 8 L2 5" fill="none" stroke="#4e99cd" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M4 8 L17 2" fill="none" stroke="#4e99cd" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<text xml:space="preserve" x="823" y="1260" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#1e65a0" text-anchor="middle" letter-spacing="0">Build D</text>
+<path d="M823 1280 L823 1302" fill="none" stroke="#72928d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M163 1302 L823 1302" fill="none" stroke="#72928d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M493 1302 L493 1325" fill="none" stroke="#54817d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M486 1322l7 11 7 -11Z" fill="#54817d" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="963" y="403" width="335" height="164" rx="15" fill="#eef4f1" stroke="#c2d6d0" stroke-width="1.7"/>
+<circle cx="999" cy="436" r="18" fill="#116c69" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="999" y="443" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="0">A</text>
+<text xml:space="preserve" x="1028" y="445" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Visual input</text>
+<text xml:space="preserve" x="985" y="483" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Same game records</text>
+<text xml:space="preserve" x="985" y="517" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">Text alone or text plus</text>
+<text xml:space="preserve" x="985" y="547" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">a fixed reader’s captions</text>
+<rect x="963" y="581" width="335" height="164" rx="15" fill="#eef4f1" stroke="#c2d6d0" stroke-width="1.7"/>
+<circle cx="999" cy="614" r="18" fill="#116c69" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="999" y="621" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="0">B</text>
+<text xml:space="preserve" x="1028" y="623" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Developer</text>
+<text xml:space="preserve" x="985" y="661" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Same Top 10</text>
+<text xml:space="preserve" x="985" y="695" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">Shared developer or</text>
+<text xml:space="preserve" x="985" y="725" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">the group’s own model</text>
+<rect x="963" y="759" width="335" height="164" rx="15" fill="#eef4f1" stroke="#c2d6d0" stroke-width="1.7"/>
+<circle cx="999" cy="792" r="18" fill="#116c69" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="999" y="799" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="0">C</text>
+<text xml:space="preserve" x="1028" y="801" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Voting</text>
+<text xml:space="preserve" x="985" y="839" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Same pool of ideas</text>
+<text xml:space="preserve" x="985" y="873" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">Elected ten or repeated</text>
+<text xml:space="preserve" x="985" y="903" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">random draws of ten</text>
+<rect x="963" y="937" width="335" height="164" rx="15" fill="#eef4f1" stroke="#c2d6d0" stroke-width="1.7"/>
+<circle cx="999" cy="970" r="18" fill="#116c69" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="999" y="977" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="0">D</text>
+<text xml:space="preserve" x="1028" y="979" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Feedback</text>
+<text xml:space="preserve" x="985" y="1017" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Same developer budget</text>
+<text xml:space="preserve" x="985" y="1051" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">Top 10 or the developer’s</text>
+<text xml:space="preserve" x="985" y="1081" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">own review alone</text>
+<rect x="963" y="1115" width="335" height="164" rx="15" fill="#eef4f1" stroke="#c2d6d0" stroke-width="1.7"/>
+<circle cx="999" cy="1148" r="18" fill="#116c69" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="999" y="1155" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="0">E</text>
+<text xml:space="preserve" x="1028" y="1157" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Play experience</text>
+<text xml:space="preserve" x="985" y="1195" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Separate elections</text>
+<text xml:space="preserve" x="985" y="1229" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">Review own replays or a</text>
+<text xml:space="preserve" x="985" y="1259" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">shared set of replays</text>
+<rect x="62" y="1335" width="1236" height="120" rx="17" fill="#fff" stroke="#bed2cd" stroke-width="1.9"/>
+<g transform="translate(95 1369) scale(1.625)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M16 3v24M9 28h14M2 8h28M7 8 1 20h12ZM25 8l-6 12h12ZM1 20q6 9 12 0M19 20q6 9 12 0"/>
+</g>
+<text xml:space="preserve" x="175" y="1386" font-family="Inter, Arial, Helvetica, sans-serif" font-size="31" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Blind tests against the baseline</text>
+<text xml:space="preserve" x="175" y="1426" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">Fresh seeds, matched starts, random order. Testers can report a tie.</text>
+<path d="M991 1358 L991 1432" fill="none" stroke="#c3d8d3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="1146" y="1385" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#116c69" text-anchor="middle" letter-spacing="0">Revert regressions</text>
+<text xml:space="preserve" x="1146" y="1422" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="middle" letter-spacing="0">No auto-deploy</text>
+<text xml:space="preserve" x="62" y="1522" font-family="Inter, Arial, Helvetica, sans-serif" font-size="33" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Three player outcomes</text>
+<text xml:space="preserve" x="1294" y="1520" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="end" letter-spacing="0">Separate stated intent from observed behavior</text>
+<path d="M62 1547 L1298 1547" fill="none" stroke="#b9cdca" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(65.5 1575.5) scale(1.28125)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 15l8 8 15-16M27 16v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h15"/>
+</g>
+<text xml:space="preserve" x="125" y="1605" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Functionality</text>
+<text xml:space="preserve" x="65" y="1650" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.4" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Can players finish key tasks?</text>
+<path d="M456 1577 L456 1655" fill="none" stroke="#c9d8d4" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(486.5 1575.5) scale(1.28125)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M3 14q1-7 7-7l6 1 6-1q6 0 7 7l2 10q-1 6-7 2l-4-5h-8l-4 5q-6 4-7-2ZM7 14h6M10 11v6M23 12h.3M20 16h.3"/>
+</g>
+<text xml:space="preserve" x="546" y="1605" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Entertainment</text>
+<text xml:space="preserve" x="486" y="1650" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.4" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Are the decisions enjoyable?</text>
+<path d="M877 1577 L877 1655" fill="none" stroke="#c9d8d4" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(907.5 1575.5) scale(1.28125)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M25 10a12 12 0 1 0 2 11M26 3v8h-8"/>
+</g>
+<text xml:space="preserve" x="967" y="1605" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Continue playing</text>
+<text xml:space="preserve" x="907" y="1650" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.4" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Would they play again? Do they?</text>
+<text xml:space="preserve" x="62" y="1731" font-family="Inter, Arial, Helvetica, sans-serif" font-size="33" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Twelve design and technical checks</text>
+<text xml:space="preserve" x="1294" y="1729" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="end" letter-spacing="0">Investigate why outcomes changed</text>
+<rect x="62" y="1762" width="294" height="217" rx="16" fill="#e3f3eb" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="82" y="1810" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22.5" font-weight="700" fill="#0b766b" text-anchor="start" letter-spacing="0">Presentation</text>
+<path d="M82 1832 L336 1832" fill="none" stroke="#229782" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="82" y="1875" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Art and map clarity</text>
+<text xml:space="preserve" x="82" y="1915" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">3D models and motion</text>
+<text xml:space="preserve" x="82" y="1955" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Audio and feedback</text>
+<rect x="376" y="1762" width="294" height="217" rx="16" fill="#ffede0" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="396" y="1810" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22.5" font-weight="700" fill="#a84a2b" text-anchor="start" letter-spacing="0">Usability</text>
+<path d="M396 1832 L650 1832" fill="none" stroke="#d97849" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="396" y="1875" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">UI and controls</text>
+<text xml:space="preserve" x="396" y="1915" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Accessibility</text>
+<text xml:space="preserve" x="396" y="1955" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Onboarding</text>
+<rect x="690" y="1762" width="294" height="217" rx="16" fill="#eeedfb" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="710" y="1810" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22.5" font-weight="700" fill="#4c55a0" text-anchor="start" letter-spacing="0">Gameplay</text>
+<path d="M710 1832 L964 1832" fill="none" stroke="#8185d4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="710" y="1875" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Strategic depth</text>
+<text xml:space="preserve" x="710" y="1915" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Balance and fairness</text>
+<text xml:space="preserve" x="710" y="1955" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Pacing and progression</text>
+<rect x="1004" y="1762" width="294" height="217" rx="16" fill="#e4f1fb" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="1024" y="1810" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22.5" font-weight="700" fill="#1e65a0" text-anchor="start" letter-spacing="0">Technical quality</text>
+<path d="M1024 1832 L1278 1832" fill="none" stroke="#4e99cd" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="1024" y="1875" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Performance and stability</text>
+<text xml:space="preserve" x="1024" y="1915" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Sync and reconnection</text>
+<text xml:space="preserve" x="1024" y="1955" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Spectator camera</text>
+<rect x="0" y="2016" width="1360" height="96" rx="0" fill="#103641" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="62" y="2075" font-family="Inter, Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#f2c276" text-anchor="start" letter-spacing="0">Evidence</text>
+<text xml:space="preserve" x="222" y="2075" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="400" fill="#fff" text-anchor="start" letter-spacing="0">Test clarity with screenshots, fun with players and retention with return visits.</text>
+</svg>

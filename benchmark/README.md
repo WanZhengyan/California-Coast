@@ -4,7 +4,7 @@
 
 Run the game engine locally to compare GPT, Claude, Gemini and DeepSeek across native APIs, LiteLLM Proxy and OpenRouter. **All commands below are offline and cost $0.** No API keys, npm dependencies or room server are needed.
 
-[Game iteration protocol](#game-iteration-protocol) · Four independent groups, visual feedback and developer comparisons.
+[Game iteration protocol](#game-iteration-protocol) · [English diagram](./game-iteration.svg) · [中文流程图](./game-iteration.zh-CN.svg) · 3 outcomes, 12 checks and 5 ablations
 
 ## Start in VS Code
 
@@ -63,33 +63,65 @@ LiteLLM assumes the configured upstream prices and excludes hosting. Review mode
 
 ## Game iteration protocol
 
-The research question is which group of playtesters produces feedback that improves the game. This repository records the study design. The iteration simulator, candidate builds, ballots and run results are kept separately.
+**With the developer and budget held fixed, which group produces and selects the most useful feedback?** The diagram shows a proposed study. Model names identify planned groups. The offline mock commands above test the benchmark and cannot establish a model ranking. The iteration simulator, ballots, candidate builds and results live outside this repository.
+
+[Open the English diagram](./game-iteration.svg) · [查看中文大图](./game-iteration.zh-CN.svg)
+
+![Four groups play, propose and vote separately. One developer builds four candidates for independent blind tests. The right column shows five ablations. The bottom shows three player outcomes and twelve design and technical checks.](./game-iteration.svg)
 
 ### From playtests to four candidates
 
-1. **Play within groups.** GPT, Claude, Gemini and DeepSeek each have 100 agents. Form 50 pairs per group and play each opening twice with seats reversed. Match maps, seeds, pairings and initiative across groups. Preserve fog of war for each seat.
-2. **Propose one change per agent.** Describe a problem, an edit and a way to check it. Consider art direction, 3D silhouettes, UI, fairness, strategic choices and reasons to play again. Distinguish observations from hypotheses.
-3. **Vote anonymously within groups.** Merge proposals with the same target and direction, retaining all coauthors. Keep opposing directions separate. Hide authors and models, shuffle options and collect five distinct choices per voter. Exclude all coauthors from voting for that proposal. Rank by votes divided by eligible voters and select ten proposals per group.
-4. **Use one developer.** Give the same developer model four separate anonymous shortlists. Build each candidate independently from the same baseline. Record which changes were implemented, their size and why any were deferred. Selection alone only sends a proposal for consideration.
-5. **Validate independently.** Freeze all changes before evaluating old and new builds with fresh seeds and testers. Compare matched openings. For visual edits, also compare blind A/B views of the same position and seat. Keep the baseline on regressions, failed checks or insufficient evidence. No automatic deployment.
+1. **Play within groups.** GPT, Claude, Gemini and DeepSeek each have 100 agents. Form 50 pairs per group and play each opening twice with seats reversed. The four groups play 400 games in total. Match maps, seeds, pairing rules and initiative across groups. Preserve each seat’s fog of war.
+2. **Propose one change per agent.** Describe the situation, the problem, a specific edit, the player outcome it should improve and a test for both benefits and side effects. Use the twelve checks below to identify issues. Separate observations from hypotheses.
+3. **Cast five anonymous votes within the group.** Merge proposals only when their target, change and direction agree. Retain all coauthors. Hide authors and models and shuffle options for each voter. Each voter picks five distinct proposals and cannot vote for any they helped write. Rank by votes divided by eligible voters for each proposal. Break ties with a preset random seed. Each group elects its own Top 10.
+4. **Use one developer model for four independent builds.** Start a fresh session from the same baseline for each anonymous shortlist. Fix the developer version, instructions, tools and budget. Record which changes were implemented, their scope, how to check them and why others were deferred. Selection only sends a proposal for review.
+5. **Run independent blind tests against the original.** Freeze edits before testing. Use fresh testers and matched openings with held-out seeds. Hide build identities, authors and vote counts. Randomize A/B order and allow ties. For visual edits, also compare screenshots from the same seat, position and zoom. Keep the baseline if a critical check fails, a regression exceeds tolerance or evidence is insufficient. Never deploy automatically.
 
-### Separate the two ablations
+**Test first impressions and retention separately.** Randomly assign each first-time human player to just one build, either the original or a candidate. Match opening and device distributions across builds so people cannot carry experience from one version into another.
 
-| Question | Hold fixed | Vary |
+**Vision and budget.** Verify image support for the specific model version and interface. Native vision agents see only their own seat’s screenshots. In assisted conditions, one fixed visual model describes screenshots for all groups. It cannot choose actions, propose, vote or edit the game. Audit captions for omissions and errors. Report each group’s input mode. Differences in input mode can also affect the comparison. Cap requests and spending in advance, including play, image inputs, captions, proposals, voting, development, evaluation and retries.
+
+### Three player outcomes
+
+| Outcome | Player question | How to measure it |
 | --- | --- | --- |
-| Which group's feedback helps? | Baseline, developer, development budget and evaluation | The group's Top 10 |
-| How well does a model improve the game itself? | The same frozen shortlist | Shared developer or the group's own model |
-| Does visual evidence improve feedback? | Player model, recorded games and developer | Text alone or text plus a fixed reader's descriptions. Collect proposals and votes separately |
-| How does vision affect gameplay? | Player model, openings and seats | Switch visual evidence on or off during decisions and replay separately. Outcomes include changes in play |
+| Functionality | Can I understand and complete the task? | Ask players to select a city, queue production and end a turn. Report successes per attempt, time and blockers by task. |
+| Entertainment | Were the decisions enjoyable? | Use the same post-play scale for human testers, such as 1–7. Ask for the most interesting trade-off and the most repetitive task. |
+| Continue playing | Do I want to play again? Did I actually return? | Separate stated intent, voluntary starts of another game and day 1 and day 7 returns. For each day, count only first-time players with a full observation window in the denominator. Exclude required retests and agent games. |
 
-Image-enabled players see their own game screenshots. Assign access for the specific model version and interface. A single fixed helper describes screenshots for assisted players. It has no role in action selection, proposals or voting. Audit descriptions for omissions and errors. Set request and spending limits in advance, counting images, descriptions, retries, voting and development.
+### Twelve design and technical checks
 
-### What counts as improvement?
+Give each group the same checklist and rotate its order. Tag each suggestion with one primary dimension. Compare the mix of topics in initial suggestions, merged proposals, the Top 10 and implemented changes to see where concerns such as art or onboarding drop out. Report the three player outcomes separately so a total score cannot hide trade-offs.
 
-| Dimension | Player question | Suggested evidence |
+| Area | Check | Reproducible test |
 | --- | --- | --- |
-| Functionality | Can I understand and complete the task? | Successes, errors and blockers when finding a resource, selecting a city or starting construction |
-| Entertainment | Were the choices enjoyable? | Post-play ratings and accounts of meaningful decisions or repetitive tasks |
-| Continue playing | Do I want to keep playing, and do I actually continue? | Measure intent, voluntary starts of another game and later return visits separately |
+| Presentation | Art and map clarity | At fixed zoom, time how long players take to find oranges, capitals and borders. Count errors and separately rate visual consistency in a blind review. |
+| Presentation | 3D models and motion | Vary camera angle and distance. Measure unit recognition from silhouettes, occlusion and whether players can tell where a move began and ended. |
+| Presentation | Audio and feedback | Ask whether an order took effect. Compare incorrect answers and repeated clicks with sound on and off. |
+| Usability | UI and controls | Select a city and switch production in both languages at a 320 × 568 mobile viewport. Record missed taps, clipped text and completion time. |
+| Usability | Accessibility | Enlarge text, mute sound or remove color cues. Check whether shapes and labels still identify factions and pending actions. |
+| Usability | Onboarding | Ask first-time players to found a city unaided. Record success, time, help requests and where they got stuck. |
+| Gameplay | Strategic depth | Try expansion and science openings on matched maps. Track which remain competitive and which trade-offs make players change plans. |
+| Gameplay | Balance and fairness | Swap seats to assess initiative and spawn advantages. Define a deficit at a preset turn, then track how much trailing players close the gap and how often they win. |
+| Gameplay | Pacing and progression | Measure gaps between key technology unlocks, consecutive turns without a meaningful choice and perceived waiting time. |
+| Technical quality | Performance and stability | Use the same device and late-game save. Record 95th percentile frame time, turn duration, freezes and crashes. |
+| Technical quality | Sync and reconnection | Disconnect on a specified turn. Measure reconnect success and recovery time. Compare visible state and order logs for the same turn before and after reconnecting. |
+| Technical quality | Spectator camera | Replay the same route. Track abrupt camera jumps, time the target spends off screen and recovery time after rotating the device. |
 
-For example, a larger orange icon could help players find a resource while hiding a nearby unit. Compare recognition time and errors at the same zoom level. Pixel differences, win rates and the development of the trailing player cannot establish enjoyment or retention on their own.
+A larger orange icon may help players find a resource faster while making a nearby unit harder to spot. Test both recognition tasks. Screenshots can establish legibility, and a narrowing deficit can show a change in match dynamics. Enjoyment needs human playtests. Retention needs actual return visits.
+
+### Five ablations
+
+The main study combines finding problems, writing suggestions and selecting them. Run each comparison separately with the same baseline, development budget and blind evaluation rules. Prioritize **C and D** to test the value of voting and player feedback.
+
+| Comparison | Hold fixed | Vary | Question |
+| --- | --- | --- | --- |
+| A · Visual input | Player model, identical private game records and developer | Text alone vs. the same text with a fixed helper’s captions. Collect new proposals and votes in each condition. | Does visual evidence improve suggestions? |
+| B · Developer | One group’s frozen Top 10, tools and budget | Shared developer vs. that group’s own model. | Who implements the same feedback better? The own-model condition also shows end-to-end performance. |
+| C · Voting | The group’s deduplicated pool and developer | Elected ten vs. repeated uniform draws of ten without replacement within each draw. Hide ranks and counts, shuffle every list and build each independently. | Does voting select more useful ideas than random sampling? |
+| D · Feedback | Developer, baseline code, review tools and budget | Give the Top 10 vs. have the developer review and edit the game without player feedback. Test both against the baseline. | How much does player feedback add beyond the developer’s own review? |
+| E · Play experience | Replay count, presentation, seat visibility rules and separate elections | Each group reviews its own replays vs. all groups reviewing identical anonymous replays. Collect fresh proposals and votes in both conditions. | Do feedback differences persist when everyone sees the same situations? |
+
+**Scope of the vision test.** A holds gameplay fixed and works for text-only models. For a model with native vision, add a third condition with direct screenshots. To study how seeing the game changes decisions, replay matched openings and seats with vision on or off during play. Report that comparison separately.
+
+**Interpreting results.** Prespecify primary measures and tolerable regressions. Report changes from baseline with uncertainty. Preserve tester or opening pairs in paired tests. Compare first impressions and retention by original randomized assignment. To compare model performance across runs, independently repeat the full process from play through voting and development. A group’s 500 votes yield one shortlist per run. They do not represent 500 independent builds.
