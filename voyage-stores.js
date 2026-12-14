@@ -51,7 +51,7 @@ export function chartSortie(state,unit,map,types,distance) {
     (distance(other.tile,unit.tile)<=types[other.type].range ||
      types[other.type].captures && distance(other.tile,port.tile)<=2)))return null;
   const range=types[unit.type].range, maxSteps=quote.after-1;
-  const targets=[...enemies,...state.cities.filter(city=>city.hp>1 &&
+  const targets=[...enemies,...state.cities.filter(city=>city.occupiedBy==null &&
     visible.has(city.tile) && !sameTeam(state,unit.seat,city.seat))]
     .filter(target=>distance(unit.tile,target.tile)<=maxSteps+range);
   if(!targets.length)return null;

@@ -705,8 +705,8 @@ function battleFX(g,e,model,f) {
     line(g,[-12,0,1,0],'#352f2b',2.6);line(g,[-12,0,0,0],'#fff1bc',1.15);
     poly(g,[2,0,-3,-2,-2,0,-3,2],'#f6e3b5');g.restore();
   }
-  if((['artillery','cutter','frigate','ironclad','corvette','destroyer','armor','tankDestroyer','riflemen'].includes(e.unit.type))&&f>=.22&&f<.52){
-    const k=(f-.22)/.30,arc=e.unit.type==='artillery'?17:4;
+  if((['cannon','artillery','cutter','frigate','ironclad','corvette','destroyer','armor','tankDestroyer','riflemen'].includes(e.unit.type))&&f>=.22&&f<.52){
+    const k=(f-.22)/.30,arc=['artillery','cannon'].includes(e.unit.type)?17:4;
     const x=ax+dx*k,y=ay-18+dy*k-Math.sin(k*Math.PI)*arc;
     g.save();g.globalAlpha=1-k*.35;
     line(g,[x-dx*.042,y-dy*.042,x,y],'#ffe0a2',1.7);
@@ -736,7 +736,7 @@ function battleFX(g,e,model,f) {
 }
 const UNIT_INSIGNIA = {
   corvette:'V',crossbow:'X',tankDestroyer:'T',ironclad:'I', destroyer:'D', sappers:'E', signals:'S', pikes:'P', skirmisher:'K', melee:'M', ranged:'R', settler:'S', builder:'B', scout:'◈', cavalry:'C', riflemen:'R',
-  artillery:'A', armor:'T', cutter:'C', frigate:'F', workboat:'W'
+  cannon:'G', artillery:'A', armor:'T', cutter:'C', frigate:'F', workboat:'W'
 };
 function unitPoses(model,now) {
   let motion=model.motions.filter(e=>e.end>now);model.motions=motion;model.hitUnits=[];
@@ -1203,6 +1203,7 @@ export function createAtlas(host, options = {}) {
     ctx.setTransform(dpi,0,0,dpi,0,0);
     paintChartMargin(ctx,boxW,boxH,reliefView);
     ctx.save();ctx.translate(boxW/2,boxH/2);ctx.scale(s,sy);ctx.rotate(cam.yaw);ctx.translate(-cx,-cy);
+    ctx.clip(frame);
     paintMist(ctx,scenicBounds,banks);ctx.restore();
     if(reliefView){
       renderer ||= createMeshRenderer({onInvalidate:schedule});
@@ -1275,7 +1276,6 @@ export function createAtlas(host, options = {}) {
         if((!model.fog || model.fog.explored.has(tile.id)) && tile.landmark && !model.clearedTiles.has(tile.id))printedLandmark(ctx,tile);
       }
       ctx.restore();
-      inkChartFrame(ctx,frame,s);
       if(model.fog){ctx.save();ctx.clip(model.fog.pieces,'evenodd');}
       paintBoardPieces(ctx,surveyed,model,s,territories,sitesInView,bounds);
       if(model.fog)ctx.restore();
@@ -1288,6 +1288,7 @@ export function createAtlas(host, options = {}) {
     if(labels)paintChartLabels(ctx,surveyed,model,s,territories,unitBoxes,cityBoxes,[u0-halfW,v0-halfH,u0+halfW,v0+halfH]);
     if(model.fog && !reliefView){ctx.fillStyle='#24333c9c';ctx.fill(model.fog.memory);}
     ctx.restore();
+    inkChartFrame(ctx,frame,cam,dpi);
     ctx.save();ctx.rotate(-cam.yaw);
     if(reliefView)hostileHealth(ctx,model,s);
     if(paintUnits(ctx,model,s,now,poses))schedule();

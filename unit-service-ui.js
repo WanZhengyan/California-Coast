@@ -1,5 +1,6 @@
 import {serviceSpecialties} from './unit-service.js';
 import {unitUpkeep} from './unit-upkeep.js';
+import {attackMode,fieldStrength} from './attack-mode.js';
 import {CIVICS,ERAS,TECHS,UNIT_TYPES} from './rules.js';
 
 function esc(value) {
@@ -26,10 +27,14 @@ export function advancementPanel(plans,open=false,disabled=false,unitId='') {
     if (plan.civic) gates.push(prerequisite(CIVICS[plan.civic].name,plan.civicReady));
     gates.push(prerequisite(plan.station==='shipyard'?'Own shipyard waters':'Own land',plan.legalSite));
     const old=plan.current;
-    const stats=metric('Strength',change(old.strength,out.strength))+metric('Range',change(old.range,out.range))+
+    const source=UNIT_TYPES[plan.from];
+    const stats=metric('Strength',change(fieldStrength(source),fieldStrength(def)))+
+      metric('Defense',change(source.defense+'%',def.defense+'%'))+
+      metric('Vs cities',change(old.strength,out.strength))+metric('Range',change(old.range,out.range))+
       metric('Movement',change(old.maxMoves,out.maxMoves))+metric('HP',change(old.hp+' / '+old.maxHp,out.hp+' / '+out.maxHp))+
       metric('HP restored on upgrade','+'+(out.hp-old.hp));
-    const capture=def.captures ? 'Can capture cities' : 'Cannot capture cities';
+    const capture=def.captures ? 'Can capture cities' :
+      attackMode(def)==='ranged' ? 'Can capture cities at 0 HP' : 'Cannot capture cities';
     const training=retainedTraining(plan.retained);
     const gains=serviceSpecialties[plan.to] ? '<p>'+label(serviceSpecialties[plan.to])+'</p>' : '';
     const budget=metric('Gold upkeep per turn',change(unitUpkeep(plan.from),unitUpkeep(plan.to)))+metric('Price in gold',plan.cost)+metric('Treasury',plan.capital)+metric('Remaining movement',plan.moves);

@@ -7,10 +7,23 @@ export function attackMode(definition) {
   return definition.domain==='sea' || definition.range>1 ? 'ranged' : 'melee';
 }
 
-// Wounds scale base strength. Earned rank then adds its flat attack bonus.
-export function currentAttackStrength(unit,definition,state) {
+// Scale formation combat by equipment era. Against city structures, retain
+// the separate siege values that walls and garrison bonuses are priced for.
+export function fieldStrength(definition) {
+  const factor=definition.era==='modern' ? 1.8 : definition.era==='industrial' ? 1.3 : 1;
+  return Math.round(definition.strength*factor);
+}
+
+export function afterDefense(power,defender) {
+  return Math.round(power*(100-(defender?.defense ?? 0))/100);
+}
+
+// Defense applies to the wounded formation's power before flat bonuses.
+export function currentAttackStrength(unit,definition,state,{defender,againstCity}={}) {
   const maxHp=unit.maxHp ?? definition.maxHp;
-  return Math.round(definition.strength*(0.75+0.25*(unit.hp??maxHp)/maxHp))+(unitRank(state,unit,definition)?.attack || 0);
+  const base=againstCity ? definition.strength : fieldStrength(definition);
+  const power=Math.round(base*(0.75+0.25*(unit.hp??maxHp)/maxHp));
+  return afterDefense(power,defender)+(unitRank(state,unit,definition)?.attack || 0);
 }
 
 export function witnessedMode(report,definitions) {
@@ -32,7 +45,7 @@ export function garrisonImpact(unit,cityDamage,captured) {
   return {id:unit.id,seat:unit.seat,type:unit.type,hpBefore:unit.hp,hpAfter,maxHp:unit.maxHp};
 }
 
-export const captureOrderHint='Finish the capture with a ground unit such as Militia.';
+export const captureOrderHint='At 0 HP, another ranged or naval strike can take the city once the last guard falls.';
 
 export function combatOutcome(forecast,defender,attackerDefinition) {
   if(forecast.defenderType==='wild' && defender.type==='camp' && forecast.defeated)
@@ -48,15 +61,17 @@ export function combatOutcome(forecast,defender,attackerDefinition) {
 export function cityAttackHint(forecast,definition,city) {
   if(!city)return '';
   if(forecast.siegeStage==='garrison'){
-    if(forecast.capture)return 'A surviving ground melee attacker defeats the last guard and occupies the city in this assault.';
-    if(forecast.defeated)return 'This attack removes the guard. A ground melee unit that can occupy cities must take the city.';
-    return 'The city stays at 1 HP. This strike hits the defending combat unit.';
+    if(forecast.capture)return 'This attack defeats the last guard and occupies the city in this assault.';
+    if(forecast.defeated)return 'This attack removes the guard. Clear any remaining guards before taking the city.';
+    return 'This strike hits the defending combat unit directly.';
   }
-  if(forecast.siegeStage==='occupation')return 'No armed garrison remains. A capture-capable ground melee unit can enter without retaliation.';
-  if(forecast.siegeStage==='city' && forecast.garrisonType)return 'This strike hits the city first. Each garrison unit loses 25% of the HP actually lost by the city. At 1 city HP, attack the surviving guard directly.';
+  if(forecast.siegeStage==='occupation')return forecast.advances ?
+    'No armed garrison remains. Your unit can enter without retaliation.' :
+    'Your unit takes the undefended city from its current position.';
+  if(forecast.siegeStage==='city' && forecast.garrisonType)return 'This strike hits the city first. Each garrison unit loses 25% of the city’s HP loss. At 1 HP or less, attack the surviving guard directly.';
   if(forecast.defenderType==='city' && forecast.cityGarrison?.length)
     return forecast.capture?'On capture, the city garrison is defeated and removed.':'Each garrison unit loses 25% of the HP lost by the city, rounded to the nearest whole point.';
-  if(forecast.defenderType==='city' && !definition.captures)return 'This unit can weaken a city down to 1 HP.';
+  if(forecast.defenderType==='city' && !definition.captures)return 'Reaching 0 HP pauses city repairs for one owner harvest.';
   return '';
 }
 

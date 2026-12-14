@@ -225,21 +225,6 @@ The city battery fired on a field formation.|城防炮台攻击了一支野战�
 `);
 section(serviceTranslations);
 section(`
-Field expedition commissioned.|已委托野外考察。
-Field observation recorded.|已记录野外观察。
-Field notes handed to another scout.|已将考察笔记移交给另一名侦察兵。
-Recovered a lost field notebook.|已找回遗失的考察笔记。
-Touring exhibition dispatched.|巡展展品已启程。
-Touring exhibition opened.|巡回展览已开幕。
-Regional field collection inaugurated.|地区常设馆藏已开放。
-Field camp established.|已设立野外营地。
-Field report deposited.|已交付考察报告。
-Choose your scout with movement remaining.|请选择仍有移动力的己方侦察兵。
-Commission a field study at a city or camp with enough gold.|请在己方城市附近或野外营地准备足够金币后领取新课题。
-Field notes changed. Review the expedition.|考察记录已更新，请重新查看课题。
-This field order is unavailable here.|此地无法执行这项考察指令。
-`);
-section(`
 Review your remaining turn decisions.|请先处理本回合待办事项。
 Choose a ready unit you control.|请选择仍可行动的己方单位。
 This room does not support border charters.|当前房间版本暂不支持使用影响力扩地。
@@ -833,6 +818,11 @@ Provides housing for 3 more citizens.|为三名额外居民提供住房。
 Provides 2 food and housing for 2 more citizens.|提供两份粮食和两名额外居民的住房。
 A new city has room for three citizens. A granary adds two places. Public Works unlocks residential quarters, which add three. A full city keeps one growth reserve and can grow after more housing opens. Choose a housing investment in the citizen panel.|新城可容纳三名居民。粮仓增加两处住房。完成公共工程后可建造住宅区，再增加三处住房。住房满额时，城市可以储备下一次人口增长所需的粮食；扩建住房后即可继续增长。可在「管理居民」中启动住房项目。
 Stored food|存粮
+Water access|水源
+River or lake|河流或湖泊
+Inland|内陆
+Explore adjacent tiles to assess water access.|探索相邻地块以确认水源。
+To grow from one resident to two, a city needs 6 stored food beside a river or lake, 8 on the coast or beside the sea, or 10 inland. Fresh water takes priority. Each additional resident raises the next target by 2 food.|城市从 1 人增长到 2 人，邻近河流或湖泊需 6 份存粮，海岸地块或临海需 8 份，内陆需 10 份。河口优先按淡水计算。每增加 1 人，下一次增长所需的存粮增加 2 份。
 Harvest|粮食产量
 Consumption|粮食消耗
 Food balance|粮食结余
@@ -928,6 +918,9 @@ Combat forecast|战斗预测
 Cancel attack|取消攻击
 Stand down|取消
 Confirm attack|确认攻击
+Preview capture|预览占城
+Confirm capture|确认占城
+After occupation|占领后生命值
 Current site|当前位置
 Current hex|当前地块
 Move here|移至此处
@@ -977,7 +970,7 @@ Updating orders…|正在同步指令…
 Found city|建造城市
 Settle here|在此建城
 Unavailable|不可用
-Settle at least three hexes from every city, with movement remaining.|保留至少一点移动力，在距离所有城市至少三格的地块建城。
+Settle at least four hexes from every city, with movement remaining.|保留至少一点移动力，在距离所有城市至少四格的地块建城。
 Build farm|修建农场
 Build mine|修建矿场
 Build on an unimproved, friendly district outside a city.|选择城市外尚未改良的己方地块施工。
@@ -1023,19 +1016,19 @@ Discover now|立即研究
 Attacker|进攻方
 Defender|防守方
 No retaliation|无反击伤害
-A surviving ground melee attacker defeats the last guard and occupies the city in this assault.|地面近战部队将在这次攻击中击败最后的驻军并占领城市。
-This attack removes the guard. A ground melee unit that can occupy cities must take the city.|此次攻击将击败驻军，随后仍需可占城的地面近战单位入城。
-The city stays at 1 HP. This strike hits the defending combat unit.|本次攻击打击守城部队，城市仍为 1 生命。
-No armed garrison remains. A capture-capable ground melee unit can enter without retaliation.|城内已无作战驻军。可占城的地面近战单位可以入城，城市不会反击。
-This strike hits the city first. Each garrison unit loses 25% of the HP actually lost by the city. At 1 city HP, attack the surviving guard directly.|此次攻击先打城市。每支驻军将承受城市实际生命损失的 25%；城市剩 1 生命时，可直接攻击幸存驻军。
-Finish the capture with a ground unit such as Militia.|用民兵等可占城的地面部队完成占领。
+This attack defeats the last guard and occupies the city in this assault.|此次攻击将击败最后一支驻军并占领城市。
+This attack removes the guard. Clear any remaining guards before taking the city.|此次攻击将击败驻军。若还有其他驻军，需先将其击败。
+This strike hits the defending combat unit directly.|本次攻击将直接打击守城部队。
+No armed garrison remains. Your unit can enter without retaliation.|城内已无作战驻军。部队可直接进城，不会受到反击。
+This strike hits the city first. Each garrison unit loses 25% of the city’s HP loss. At 1 HP or less, attack the surviving guard directly.|此次攻击先打城市。每支驻军将承受城市实际生命损失的 25%。城市生命不超过 1 时，可直接攻击幸存驻军。
+At 0 HP, another ranged or naval strike can take the city once the last guard falls.|城市生命归零后，远程部队或战舰可再次攻击，在最后一支驻军倒下时占领城市。
 On capture, the city garrison is defeated and removed.|城市陷落时，城内驻军将被击败并移除。
 Each garrison unit loses 25% of the HP lost by the city, rounded to the nearest whole point.|每支驻军受到城市实际损失生命值的 25% 作为伤害，四舍五入取整。
 Garrison|驻军
-This unit can weaken a city down to 1 HP.|此单位最多可将城市削弱至 1 点生命。
+Reaching 0 HP pauses city repairs for one owner harvest.|城市生命归零后，所属方下次收获时城市不会回血。
 Ranged strike|远程攻击
 Melee strike|近战攻击
-Attacks hit the city first. The strongest armed garrison reduces incoming city damage and strengthens melee retaliation. Each garrison unit loses 25% of the city’s actual HP loss. At 1 city HP, attacks target the surviving guard. A capture-capable ground melee unit can occupy the city as it defeats the last guard. Ranged units can clear the guard, and scouts cannot assault cities.|攻城时先扣城市生命。战力最高的作战驻军能减少城市受击伤害，增强近战反击。城内每支单位承受城市实际生命损失的 25%。城市降至 1 生命后，再次攻击将打击驻军。可占城的地面近战部队击败最后的驻军后即可占领；远程单位可以清除驻军，侦察兵不能攻城。
+Attack the city first. Its strongest guard reduces city damage and boosts melee retaliation. Each garrison unit takes 25% of the city’s HP loss. At 1 HP or less, attacks hit any remaining guards. Melee troops can occupy immediately when they defeat the last guard. Ranged units and warships can reduce a city to 0 HP and attack again to take it once the last guard falls. Each hit at 0 HP delays repairs through the next owner harvest. Scouts cannot assault cities.|攻城时先扣城市生命。最强的驻军能减少城市受击伤害并增强近战反击。城内每支单位承受城市实际生命损失的 25%。城市生命不超过 1 时，攻击会直接打击驻军。近战部队击败最后的驻军后可立即占领。远程部队和战舰可将城市生命降至 0，再次攻击时若已无驻军或击败了最后的驻军，即可原地占领。城市生命归零时和归零后每次遭到攻击，所属方下次收获时城市都不会回血。侦察兵不能攻城。
 Your militia will capture this city.|你的民兵将占领这座城市。
 Both units will fall.|双方单位均会阵亡。
 Your unit will fall in this attack.|你的单位会在这次进攻中阵亡。
@@ -1137,7 +1130,7 @@ Each city produces 2 more food per turn.|每座城市每回合粮食产量增加
 Each city produces 2 more production per turn.|每座城市每回合生产力增加 2。
 Military units deal 7 more attack damage and 3 more retaliation damage.|军事单位的攻击伤害增加 7，反击伤害增加 3。
 Each city earns 2 more gold, 1 influence and 1 point toward natural border growth per turn.|每座城市每回合额外获得 2 金币、1 影响力和 1 点自然扩地进度。
-Founds a new city at least three hexes from another city. Train or buy at 5 or more residents. One resident leaves when the settler deploys.|在距离其他城市至少三格的位置建立新城。本城达到 5 人口才能训练或购买开拓者，部署时迁出 1 名居民。
+Founds a new city at least four hexes from another city. Train or buy at 5 or more residents. One resident leaves when the settler deploys.|在距离其他城市至少四格的位置建立新城。本城达到 5 人口才能训练或购买开拓者，部署时迁出 1 名居民。
 Settlers need 5 residents in this city.|本城达到 5 人口才能招募开拓者。
 Waiting for 5 residents|等待本城达到 5 人口
 Train your next settler|训练下一名开拓者
@@ -1146,7 +1139,7 @@ Current residents|本城当前人口
 Residents leaving on deployment|部署时迁出的人口
 Increase housing so the city can grow to five residents. A Granary adds two spaces.|增加住房后，城市才能增长到 5 人口。粮仓可提供 2 个住房名额。
 City of 5 or more residents|本城至少 5 人口
-Founds a new city at least three hexes from another city.|在距离其他城市至少三格的位置建立新城。
+Founds a new city at least four hexes from another city.|在距离其他城市至少四格的位置建立新城。
 Builds farms and mines in your territory. Three charges.|在领土内修建农场或矿场，可使用三次。
 Fights adjacent enemies and captures weakened cities.|攻击相邻敌人，占领防御薄弱的城市。
 Strikes enemies up to two hexes away.|可攻击两格以内的敌人。
@@ -1189,7 +1182,7 @@ Choose an enemy unit or city within range.|请选择射程内的敌方单位或�
 Choose one of your units.|请选择己方单位。
 This unit has spent its movement for the turn.|该单位本回合移动力已耗尽。
 Choose an unoccupied tile within movement range.|请选择移动范围内的空地块。
-Found a city on neutral land at least three hexes from every other city.|在中立陆地上建城，与其他城市至少相距三格。
+Found a city on neutral land at least four hexes from every other city.|在中立陆地上建城，与其他城市至少相距四格。
 Build a suitable improvement on one of your unimproved districts.|请在己方尚未改良的地区修建合适的设施。
 Choose an action.|请选择行动。
 Choose one of your cities.|请选择己方城市。
@@ -1232,7 +1225,7 @@ City markers use the owner’s color. A crown marks the first capital and stays 
 Send out your settler|派出开拓者
 Select the Settler on the map or in your roster. Point at a highlighted hex to preview the route. Click a reachable hex to move. You can also tap a highlighted destination on a touch screen.|在地图或名册中选择开拓者。指向高亮地块可预览路线，点击即可移动；触屏上直接轻点目的地。
 Found a city|建立城市
-With movement remaining, a settler can found a city on neutral land at least three hexes from any city. Choose Found capital for your first city or Found city for a later settlement. Nearby open land joins your territory.|开拓者还有移动力时，可以在距任何城市至少三格的中立陆地上建城。首座城市选择「建立首都」，之后选择「建造城市」。附近的空地会并入领土。
+With movement remaining, a settler can found a city on neutral land at least four hexes from any city. Choose Found capital for your first city or Found city for a later settlement. Nearby open land joins your territory.|开拓者还有移动力时，可以在距任何城市至少四格的中立陆地上建城。首座城市选择「建立首都」，之后选择「建造城市」。附近的空地会并入领土。
 Give your capital a project|安排首府生产
 Open Cities in the Empire roster, select your capital and choose production. Your cities add food and production when you end your turn.|在名册中打开「城市」，选择首府并指定生产项目。结束回合时，城市会积累粮食与生产力。
 Open the Research council and select a project. Your cities generate science each turn. Completed research gives the whole faction a lasting benefit.|打开科技议会并选择项目。城市每回合产出科研点；完成研究后，全阵营都会获得长期收益。
@@ -1404,9 +1397,10 @@ Generates 6 science per harvest. Requires an Academy to build.|每次收获提�
 Crossbows against infantry · +8 damage|弩兵攻击步兵 · 伤害 +8
 Corvette against a warship · +10 damage|护卫舰攻击军舰 · 伤害 +10
 Anti-armor fire · +20 damage|反装甲射击 · 伤害 +20
-Scouts have 3 movement points and can lead field expeditions or attack units outside cities. They cannot attack cities, upgrade or choose combat drills.|侦察兵有 3 点移动力，可以带队进行野外考察，也可以攻击城外单位。侦察兵无法攻城、升级兵种或接受战斗训练。
+Scouts have 3 movement points and can survey resources or attack units outside cities. They cannot attack cities, upgrade or choose combat drills.|侦察兵有 3 点移动力，可以勘探资源，也可以攻击城外单位。侦察兵无法攻城、升级兵种或接受战斗训练。
 Rifle Company|步枪连
-Field Artillery|野战炮兵
+Cannon Company|加农炮连
+Self-Propelled Artillery|自行火炮
 Armored Column|装甲纵队
 Tech tree|科技树
 Civics tree|市政树
@@ -1579,7 +1573,8 @@ Starting over replaces the saved campaign on the selected map. Your other region
 Recon unit|侦察单位
 Fast riders move four hexes and can occupy a weakened city.|轻骑兵可移动四格，并能占领防御薄弱的城市。
 Durable infantry fight at close range and capture weakened cities.|耐久的步兵擅长近战，可以攻占防御薄弱的城市。
-Guns bombard targets up to three hexes away. A ground unit must occupy the city.|野战炮可炮击三格内的目标。占领城市需要地面部队。
+Fires up to two hexes away. A follow-up shot can take an undefended city at 0 HP.|射程为两格。无守军的城市降至 0 生命值后，再次攻击即可占领。
+Fires up to three hexes away with a spotter. A follow-up shot can take an undefended city at 0 HP.|借助友方视野，射程可达三格。无守军的城市降至 0 生命值后，再次攻击即可占领。
 Armored columns move four hexes, break defended positions and occupy cities.|装甲纵队可移动四格，突破防线并占领城市。
 Move into your territory to upgrade.|进入己方领土后才能升级。
 Your treasury cannot cover this upgrade.|金库中的资金不足以升级。
@@ -1603,7 +1598,7 @@ Found on the shore or connect a city to your own coast within two hexes. Choose 
 Put a crew to work|派渔船出海
 Train a Fishing crew at a harbor. Sail to open water within two water hexes of a friendly harbor and build a Fishery. Each crew has two charges.|在港口训练渔船队，驶入距己方港口两格水路内的空水域，再选择建设渔场。每支渔船队可施工两次。
 Launch a fleet|组建舰队
-A harbor trains Revenue cutters. Research Steam Power to unlock the Shipyard, then build one to train Steam frigates. Ships bombard the shore; bring a land unit to occupy a city.|港口可训练海岸巡逻舰。研究蒸汽动力可解锁船厂，在港口建好船厂即可训练蒸汽护卫舰。战舰可以炮击海岸，占领城市还需要陆军。
+A harbor trains Revenue cutters. Research Steam Power to unlock the Shipyard, then build one to train Steam frigates. Warships can occupy an undefended city at 0 HP by attacking again from the water.|港口可训练海岸巡逻舰。研究蒸汽动力可解锁船厂，在港口建好船厂即可训练蒸汽护卫舰。城市生命降为 0 且无作战驻军时，战舰可从水上再次攻击以占领城市。
 `);
 section(`
 Harbor district|港区
@@ -2067,7 +2062,7 @@ This unit has no attack.|该单位没有攻击能力。
 Scouts can fight in the field but cannot attack cities.|侦察兵可以在野外作战，但无法攻城。
 This bridge attack needs 2 movement points.|跨桥攻击需要 2 点移动力。
 The city is outside this unit’s attack range.|这座城市超出了该单位的攻击范围。
-The city is at 1 HP with no armed garrison. Use a ground melee unit to occupy it.|这座城市只剩 1 点生命，且没有作战驻军。请用可占城的地面近战单位进入城市。
+Your unit takes the undefended city from its current position.|部队将在原地占领这座没有驻军的城市。
 `);
 
 section(`

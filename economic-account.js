@@ -33,7 +33,7 @@ export function getEconomicAccount(state,seat,stats){
     ownIds.add(city.id);centers.add(city.tile);counts.centers++;
     counts.residents+=city.population;
     counts.depots+=Number(Boolean(city.wagonDepot));
-    counts.records+=(city.atlasCopies || 0)+Number(Boolean(city.fieldCollection))+Number(Boolean(city.charter));
+    counts.records+=(city.atlasCopies || 0)+Number(Boolean(city.charter));
     for(const item of city.buildings || [])completedBuilding(city.id,item);
     for(const item of Object.keys(city.buildingSites || {}))completedBuilding(city.id,item);
     const {food,production}=getCityYield(state,city.id);

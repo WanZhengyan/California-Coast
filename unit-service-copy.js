@@ -11,9 +11,10 @@ HP restored on upgrade|升级恢复生命
 Price in gold|所需金币
 Gold upkeep per turn|每回合金币维护费
 Can capture cities|可以占领城市
+Can capture cities at 0 HP|可以占领生命为 0 的城市
 Cannot capture cities|无法占领城市
 Retained training|保留的专长
-Survey resources, chart routes and carry out field expeditions.|勘探资源、规划侦察路线并执行野外考察任务。
+Survey resources, chart routes and record terrain.|勘探资源、规划侦察路线并记录地形。
 With Topographic Mapping, foothills cost one movement point.|研究地形测绘后，进入丘陵仅需 1 点移动力。
 Gain 14 attack and defense against light cavalry.|对抗轻骑兵时，增加 14 点攻击伤害并少受 14 点冲锋伤害。
 Woodland and foothills cost one movement point.|进入森林与丘陵仅需 1 点移动力。
@@ -27,6 +28,9 @@ Movement spent|消耗移动力
 Own land|己方陆地
 Own shipyard waters|己方船厂邻近海域
 Strength|战力
+Defense|防御
+Vs cities|攻城
+Strength is your attack against units. Defense reduces incoming base damage before flat bonuses. Attacks on city structures use the separate Vs cities rating.|战力用于攻击单位。防御按百分比减免基础伤害，随后结算固定加成。攻击城市本体时使用攻城数值。
 Upgrade to|升级为
 Full health|生命值已满
 Military unit|军事单位

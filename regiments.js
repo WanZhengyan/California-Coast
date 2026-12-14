@@ -7,47 +7,47 @@ import {sameTeam} from './teams.js';
 export const REGIMENTS = {
   crossbow: {
     name:'Crossbow Company', role:'Ranged infantry unit', era:'frontier', tech:'militaryEngineering',
-    moves:2, range:2, maxHp:85, strength:38, required:15, captures:false,
+    moves:2, range:2, maxHp:85, strength:38, defense:4, required:15, captures:false,
     description:'Fires from two hexes away. Deals 8 extra damage to infantry formations.'
   },
   corvette: {
     name:'Coastal Corvette', role:'Patrol ship', domain:'sea', era:'industrial', tech:'shipbuilding', shipyard:true,
-    moves:5, range:2, maxHp:95, strength:39, required:23, captures:false,
+    moves:5, range:2, maxHp:95, strength:39, defense:18, required:23, captures:false,
     description:'A fast coastal warship with five movement points. Deals 10 extra damage to armed ships. Requires a shipyard.'
   },
   tankDestroyer: {
     name:'Tank Destroyer', role:'Anti-armor unit', era:'modern', tech:'motorization',
-    moves:3, range:2, maxHp:100, strength:50, required:34, captures:false,
+    moves:3, range:2, maxHp:100, strength:50, defense:40, required:34, captures:false,
     description:'Mobile anti-armor fire from two hexes away. Deals 20 extra damage to Armored Columns and Tank Destroyers.'
   },
   ironclad: {
     name:'Harbor Ironclad', role:'Coastal siege unit', domain:'sea', era:'industrial', tech:'metallurgy',
-    shipyard:true, moves:3, range:2, maxHp:125, strength:40, required:25, captures:false,
+    shipyard:true, moves:3, range:2, maxHp:125, strength:40, defense:32, required:25, captures:false,
     description:'An armored ship that deals 14 extra damage to cities. Requires a shipyard.'
   },
   destroyer: {
     name:'Escort Destroyer', role:'Fleet escort unit', domain:'sea', era:'modern', tech:'radar',
-    shipyard:true, moves:4, range:2, maxHp:130, strength:52, required:40, captures:false,
+    shipyard:true, moves:4, range:2, maxHp:130, strength:52, defense:45, required:40, captures:false,
     description:'A fast escort with four movement points. It deals 18 extra damage to armed ships. Requires a shipyard.'
   },
   sappers: {
     name:'Siege Engineers', role:'Siege infantry unit', era:'industrial', tech:'steam',
-    moves:2, range:1, maxHp:105, strength:45, required:16, captures:true,
+    moves:2, range:1, maxHp:105, strength:45, defense:25, required:16, captures:true,
     description:'Siege Engineers deal 18 extra damage to a walled city and can capture it.'
   },
   signals: {
     name:'Signal Corps', role:'Communications unit', era:'modern', tech:'radio',
-    moves:3, range:0, maxHp:70, strength:0, required:14, captures:false,
+    moves:3, range:0, maxHp:70, strength:0, defense:12, required:14, captures:false,
     description:'Supports adjacent friendly formations. They deal 8 more damage against rival civilizations. Multiple signal units do not stack.'
   },
   skirmisher: {
     name:'Trail Skirmishers', role:'Light infantry unit', era:'frontier', tech:'tactics',
-    moves:3, range:2, maxHp:85, strength:37, required:11, captures:false,
+    moves:3, range:2, maxHp:85, strength:37, defense:5, required:11, captures:false,
     description:'Light ranged infantry. Woodland and foothills cost only one movement point.'
   },
   pikes: {
     name:'Pike Guard', role:'Defensive infantry unit', era:'frontier', civic:'mutualAid',
-    moves:2, range:1, maxHp:105, strength:42, required:12, captures:true,
+    moves:2, range:1, maxHp:105, strength:42, defense:8, required:12, captures:true,
     description:'Guards gain 14 attack damage against light cavalry and cut their incoming charge damage by 14.'
   }
 };

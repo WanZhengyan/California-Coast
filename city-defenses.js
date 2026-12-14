@@ -1,4 +1,5 @@
 import {drillDefense,recordExperience} from './combat-training.js';
+import {afterDefense} from './attack-mode.js';
 import {getVisibleTiles} from './vision.js';
 import {sameTeam} from './teams.js';
 import {seatMayOrder} from './team-turns.js';
@@ -52,7 +53,8 @@ export function batteryTargets(state,seat,city,distance,units) {
   return [...enemyUnits,...parties].filter(piece=>piece.hp>0 && visible.has(piece.tile) &&
     !cityTiles.has(piece.tile) && distance(city.tile,piece.tile)<=battery.range).map(piece=>{
     const support=battleSupport(state,seat,piece.seat).attack;
-    const damage=Math.min(supportedDamage(battery.damage-drillDefense(state,piece),support),piece.hp);
+    const hit=afterDefense(battery.damage,units[piece.type])-drillDefense(state,piece);
+    const damage=Math.min(supportedDamage(hit,support),piece.hp);
     return {id:piece.id,tile:piece.tile,type:piece.type,seat:piece.seat ?? null,hp:piece.hp,maxHp:piece.maxHp,
       damage,...(support && {supportPenalty:support}),hpAfter:piece.hp-damage,distance:distance(city.tile,piece.tile)};
   }).sort((a,b)=>a.hpAfter-b.hpAfter || a.distance-b.distance || String(a.id).localeCompare(String(b.id)));

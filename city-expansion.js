@@ -30,6 +30,7 @@ export function borderFee(state,seat,city,tile,type) {
 // Direct claims must connect back to a city inside its five-hex footprint.
 // Older land outside a footprint stays owned, but cannot become an expansion origin.
 export function districtOrigin(state, seat, target, map) {
+  if (state.board[target]?.owner !== null) return null;
   const cities = state.cities.filter(city => city.seat === seat && hexDistance(city.tile, target) <= MAX_CITY_RADIUS)
     .sort((a,b) => hexDistance(a.tile, target) - hexDistance(b.tile, target) || a.tile.localeCompare(b.tile) || a.id.localeCompare(b.id));
   for (const city of cities) {
@@ -62,6 +63,7 @@ const availableLand = new Set(['coast', 'plains', 'urban', 'hills', 'forest']);
 export function borderParcels(state, city, map, visible) {
   const occupied = new Set([...state.units.filter(u=>u.seat!==city.seat),
     ...(state.barbarians?.camps || []), ...(state.barbarians?.parties || []), ...state.cities].map(e=>e.tile));
+  const overlapping = state.cities.some(c=>c.seat===city.seat && c.id!==city.id && hexDistance(c.tile,city.tile)<=2*MAX_CITY_RADIUS);
   const visited = new Set([city.tile]), parcels = [];
   let ring = [city.tile];
   while (ring.length) {
@@ -75,8 +77,12 @@ export function borderParcels(state, city, map, visible) {
         const holding = state.board[id];
         if (!holding || !availableLand.has(map.byId[id].terrain)) continue;
         if (isCityTile(state,city,id)) next.push(id);
-        else if (holding.owner === null && (!visible || visible.has(id)) && !occupied.has(id) && !holding.improvement && !holding.wonder)
-          parcels.push({id, distance});
+        else if (holding.owner === null && (!visible || visible.has(id)) && !occupied.has(id) &&
+          !holding.improvement && !holding.wonder && !holding.facility && !holding.naturalWonder) {
+          // Direct purchases, charters, the border lens, and automatic growth
+          // must all name the same connected city, independent of list order.
+          if (!overlapping || districtOrigin(state,city.seat,id,map)?.id===city.id) parcels.push({id, distance});
+        }
       }
     }
     ring = next;
@@ -87,11 +93,10 @@ export function borderParcels(state, city, map, visible) {
 
 // Fix all nominations against one snapshot. Nearby cities can never promise the same parcel.
 export function planCityBorders(state, seat, map, visible) {
-  const allocated = new Set(), reports = new Map();
+  const reports = new Map();
   for (const city of state.cities.filter(c=>c.seat===seat)) {
     const budget = borderBudget(city, state.players[seat]);
-    const parcel = borderParcels(state, city, map, visible).find(site=>!allocated.has(site.id));
-    if (parcel) allocated.add(parcel.id);
+    const [parcel] = borderParcels(state,city,map,visible);
     reports.set(city.id, {...budget, tile:parcel?.id || null, turns:parcel ? budget.turns : null});
   }
   return reports;

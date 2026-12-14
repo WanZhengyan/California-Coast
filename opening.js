@@ -26,6 +26,7 @@ const habitable = terrain => terrain !== 'mountains' && terrain !== 'ocean';
 const fertile = terrain => ['urban','plains','coast'].includes(terrain);
 
 export const MIN_START_EDGE_DEPTH=5;
+export const MIN_CITY_DISTANCE=4;
 const depthsByShape=new WeakMap();
 
 // The outermost playable hex has depth zero. Water on the chart is part of
@@ -55,7 +56,7 @@ function islandHomes(map,candidates,count,distance) {
     }
   }
   const coast=candidates.filter(id=>islandOf.has(id) && map.neighbors(id).some(next=>map.byId[next].terrain==='ocean'));
-  const minimum=count>4?3:4*(map.scaleFactor||1)+1;
+  const minimum=count>4?MIN_CITY_DISTANCE:4*(map.scaleFactor||1)+1;
   if(count<=map.starts.length){
     if(new Set(coast.map(id=>islandOf.get(id))).size<count)return null;
     function choose(coasts,homes) {
@@ -136,7 +137,7 @@ export function selectStarts(map, count, seed, neighbors, distance, firstHomeNea
         nearest.set(id,gap);
         if(gap>separation){best=id;separation=gap;}
       }
-      if(separation<3)return null;
+      if(separation<MIN_CITY_DISTANCE)return null;
       homes.push(best);
     }
     // Edge sites tend to be picked early. Give every seat the same draw from the final set.
@@ -149,41 +150,41 @@ export function selectStarts(map, count, seed, neighbors, distance, firstHomeNea
 }
 
 // On the 17-column archived chart every hex can be represented by a bit in
-// its row. A town only excludes sites in its own row and the next two rows.
+// its row. A town only excludes sites in its own row and the next three rows.
 function packCompactSites(map,candidates,count,distance) {
   const rows=Array.from({length:map.rowsCount},()=>[]);
   for(const tile of candidates)rows[tile.r].push(tile);
   const options=rows.map((row,r)=>{
-    const choices=[{sites:[],mask:0,first:0,second:0}];
+    const choices=[{sites:[],mask:0,first:0,second:0,third:0}];
     for(const tile of row){
       const bit=1<<tile.q;
       const blocked=targets=>(targets || []).reduce((mask,next)=>
-        distance(tile.id,next.id)<3 ? mask | (1<<next.q) : mask,0);
-      const first=blocked(rows[r+1]),second=blocked(rows[r+2]);
+        distance(tile.id,next.id)<MIN_CITY_DISTANCE ? mask | (1<<next.q) : mask,0);
+      const first=blocked(rows[r+1]),second=blocked(rows[r+2]),third=blocked(rows[r+3]);
       for(const choice of [...choices]){
-        if(choice.mask & ((bit>>1) | (bit>>2)))continue;
+        if(choice.mask & ((bit>>1) | (bit>>2) | (bit>>3)))continue;
         choices.push({sites:[...choice.sites,tile.id],mask:choice.mask|bit,
-          first:choice.first|first,second:choice.second|second});
+          first:choice.first|first,second:choice.second|second,third:choice.third|third});
       }
     }
     return choices.sort((a,b)=>b.sites.length-a.sites.length);
   });
   const capacity=Array(rows.length+1).fill(0),failed=new Map();
   for(let r=rows.length-1;r>=0;r--)capacity[r]=capacity[r+1]+options[r][0].sites.length;
-  function fill(r,needed,blocked,carry){
+  function fill(r,needed,blocked,carry,later){
     if(!needed)return [];
     if(capacity[r]<needed)return null;
-    const key=[r,blocked,carry].join('/');
+    const key=[r,blocked,carry,later].join('/');
     if((failed.get(key) ?? Infinity)<=needed)return null;
     for(const option of options[r]){
       if(option.mask & blocked || option.sites.length>needed)continue;
-      const rest=fill(r+1,needed-option.sites.length,carry|option.first,option.second);
+      const rest=fill(r+1,needed-option.sites.length,carry|option.first,later|option.second,option.third);
       if(rest)return [...option.sites,...rest];
     }
     failed.set(key,needed);
     return null;
   }
-  return fill(0,count,0,0);
+  return fill(0,count,0,0,0);
 }
 
 // Farms, workshops and ships use normal city rules from the first harvest.
@@ -204,7 +205,7 @@ export function planGovernorTowns(map, homes, quotas, seed, distance, protectedH
     return steps;
   });
   const candidates=map.tiles.filter(tile=>habitable(tile.terrain) && walking[0].has(tile.id) &&
-    !protectedHexes.has(tile.id) && homes.every((home,seat)=>distance(home,tile.id)>=(quotas[seat] ? 3 : 4)) &&
+    !protectedHexes.has(tile.id) && homes.every((home,seat)=>distance(home,tile.id)>=MIN_CITY_DISTANCE+Number(!quotas[seat])) &&
     map.neighbors(tile.id).some(id=>fertile(map.byId[id].terrain)));
   const scored=quotas.map((quota,seat)=>{
     if(quota<2)return [];
@@ -227,7 +228,7 @@ export function planGovernorTowns(map, homes, quotas, seed, distance, protectedH
         const left=quotas[i]-1-assigned[i].length;
         if(left>need){need=left;seat=i;}
       }
-      const tile=choices[seat].find(id=>used.every(other=>distance(other,id)>=3));
+      const tile=choices[seat].find(id=>used.every(other=>distance(other,id)>=MIN_CITY_DISTANCE));
       if(!tile)return null;
       assigned[seat].push(tile);used.push(tile);pending--;
     }

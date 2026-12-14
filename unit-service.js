@@ -10,7 +10,7 @@ const specializations={
   melee:[{to:'pikes',cost:7},{to:'sappers',cost:11}],
   ranged:[{to:'skirmisher',cost:7}],
   pikes:[{to:'riflemen',cost:9}],
-  skirmisher:[{to:'artillery',cost:41}],
+  skirmisher:[{to:'artillery',cost:75}],
   sappers:[{to:'armor',cost:84}]
 };
 // Existing save files identify formations by type. Derive their service paths from
@@ -28,7 +28,7 @@ export function trainedAs(unit,type) {
 }
 
 export const serviceSpecialties={
-  scout:'Survey resources, chart routes and carry out field expeditions.',
+  scout:'Survey resources, chart routes and record terrain.',
   cavalry:'With Topographic Mapping, foothills cost one movement point.',
   pikes:'Gain 14 attack and defense against light cavalry.',
   skirmisher:'Woodland and foothills cost one movement point.',

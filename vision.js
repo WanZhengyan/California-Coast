@@ -238,7 +238,7 @@ export function projectForSeat(state,seat) {
   const players=state.players.map((player,index)=>index===seat ? player :
     publicShape(player,['name','bot','faction','color','eliminated',...(state.phase==='finished'?['score']:[])]));
   const cities=state.cities.filter(c=>c.seat===seat || visible.has(c.tile)).map(c=>c.seat===seat ? c :
-    {...publicShape(c,['id','name','seat','tile','hp','maxHp','population','originalSeat','occupiedBy','occupationHarvests']),buildings:[]});
+    {...publicShape(c,['id','name','seat','tile','hp','maxHp','population','originalSeat','occupiedBy','occupationHarvests','breach']),buildings:[]});
   const units=state.units.filter(u=>u.seat===seat || visible.has(u.tile)).map(u=>u.seat===seat ? u :
     {...publicShape(u,['id','seat','type','tile','hp','maxHp','maxMoves','fortified','drill']),
       ...observedRank(state,u)});

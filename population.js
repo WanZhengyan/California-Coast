@@ -16,16 +16,36 @@ export function housingCapacity(city) {
     + (buildingWorks(city,'californiaAqueduct') ? 2 : 0);
 }
 
-export function foodForecast(city, harvest, bonusHousing = 0) {
+// A river mouth counts as fresh water. A settler looking into fog cannot
+// rule out a better water source until the neighboring tiles are charted.
+export function waterAccess(map, id, explored) {
+  let coast = map.byId[id].terrain === 'coast';
+  let incomplete = false;
+  for (const neighbor of map.neighbors(id)) {
+    if (explored && !explored.includes(neighbor)) {
+      incomplete = true;
+      continue;
+    }
+    const tile = map.byId[neighbor];
+    if (tile.waterway === 'river' || tile.waterway === 'lake') return 'fresh';
+    if (tile.terrain === 'ocean') coast = true;
+  }
+  if (incomplete) return null;
+  return coast ? 'coast' : 'inland';
+}
+
+export const FIRST_GROWTH_FOOD = {fresh:6, coast:8, inland:10};
+
+export function foodForecast(city, harvest, bonusHousing = 0, water = 'coast') {
   const population = city.population;
   const consumption = population * 2;
   const surplus = harvest - consumption;
   const food = Math.max(0, city.food || 0);
-  const threshold = 6 + population * 2;
+  const threshold = FIRST_GROWTH_FOOD[water] + (population - 1) * 2;
   const housing=housingCapacity(city) + bonusHousing;
   const housingLimited=population >= housing;
   return {
-    population, food, harvest, consumption, surplus, threshold, housing, housingLimited,
+    population, food, harvest, consumption, surplus, water, threshold, housing, housingLimited,
     growthTurns: housingLimited || surplus < 0 ? null : food >= threshold ? 1 :
       surplus > 0 ? Math.max(1, Math.ceil((threshold - food) / surplus)) : null,
     starvationTurns: surplus < 0 && population > 1 ? Math.floor(food / -surplus) + 1 : null

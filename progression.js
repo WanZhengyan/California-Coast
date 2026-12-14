@@ -149,14 +149,17 @@ export function councilTree(state,focus) {
 export const ERA_UNITS = {
   cavalry: {name:'Light Cavalry', era:'frontier', role:'Cavalry unit', tech:'agronomy', captures:true,
     description:'Fast riders move four hexes and can occupy a weakened city.',
-    maxHp:80, moves:4, range:1, strength:32, required:12, upgrade:'armor', upgradeCost:96},
+    maxHp:80, moves:4, range:1, strength:32, defense:0, required:12, upgrade:'armor', upgradeCost:96},
   riflemen: {name:'Rifle Company', era:'industrial', role:'Infantry unit', tech:'ballistics', captures:true,
     description:'Durable infantry fight at close range and capture weakened cities.',
-    maxHp:110, moves:2, range:1, strength:55, required:18, upgrade:'armor', upgradeCost:78},
-  artillery: {name:'Field Artillery', era:'industrial', role:'Siege unit', tech:'steam', captures:false,
-    description:'Guns bombard targets up to three hexes away. A ground unit must occupy the city.',
-    maxHp:90, moves:3, range:3, strength:46, required:28},
+    maxHp:110, moves:2, range:1, strength:55, defense:25, required:18, upgrade:'armor', upgradeCost:78},
+  cannon: {name:'Cannon Company', era:'industrial', role:'Siege unit', tech:'steam', captures:false,
+    description:'Fires up to two hexes away. A follow-up shot can take an undefended city at 0 HP.',
+    maxHp:85, moves:2, range:2, strength:42, defense:17, required:20, upgrade:'artillery', upgradeCost:48},
+  artillery: {name:'Self-Propelled Artillery', era:'modern', role:'Siege unit', tech:'motorization', captures:false,
+    description:'Fires up to three hexes away with a spotter. A follow-up shot can take an undefended city at 0 HP.',
+    maxHp:90, moves:3, range:3, strength:46, defense:30, required:36},
   armor: {name:'Armored Column', era:'modern', role:'Armored unit', tech:'motorization', captures:true,
     description:'Armored columns move four hexes, break defended positions and occupy cities.',
-    maxHp:130, moves:4, range:1, strength:68, required:44}
+    maxHp:130, moves:4, range:1, strength:68, defense:50, required:44}
 };
