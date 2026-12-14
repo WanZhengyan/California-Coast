@@ -14,7 +14,7 @@ export function opening(c,job) {
 
 // Never award a win on a time limit. Separate engine-accepted selections
 // from neutral forced passes, including when a capture must first be resolved.
-export async function play(c,job,{meter,providers,onEvent=()=>{}}) {
+export async function play(c,job,{meter,providers,onEvent=()=>{},mockChoice}) {
   let state=opening(c,job);
   const initialHash=hash(state), firstSeat=state.turn;
   const factions=state.players.map(p=>p.faction);
@@ -24,7 +24,7 @@ export async function play(c,job,{meter,providers,onEvent=()=>{}}) {
     const complete=providers?.get(route+'/'+id);
     if(c.mode==='live' && !complete)throw Error('Missing transport for '+id);
     return makeStrategy({model:c.models.find(m=>m.id===id),route,seed,meter,
-      complete,onAttempt:e=>{meta=e},faultEvery:c.faultEvery});
+      complete,mockChoice:mockChoice?.get(id),onAttempt:e=>{meta=e},faultEvery:c.faultEvery});
   });
   let status='round_limit',stopReason=null,attempts=0,forced=0,seq=0;
   try {

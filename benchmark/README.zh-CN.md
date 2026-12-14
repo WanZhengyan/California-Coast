@@ -4,6 +4,8 @@
 
 在本地用游戏引擎比较 GPT、Claude、Gemini、DeepSeek 的决策和费用。下列命令全部离线，不需要 API Key、npm 依赖或游戏服务器。
 
+要让四个模型各自组织 100 个 Agent 对战和投票，见[自主迭代实验](./iteration/README.zh-CN.md)。运行 `npm run iteration:smoke` 可离线检查投票、独立改版和回退。
+
 ## 用 VS Code 跑第一局
 
 安装 Node.js 22.13 或更高版本。在 VS Code 打开 California-Coast 仓库根目录，选择 **终端 → 新建终端**。

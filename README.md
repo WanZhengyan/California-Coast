@@ -17,7 +17,7 @@ Drag the bay on the [home page](https://wanzhengyan.github.io/California-Coast/)
 - **With friends.** Share a room code for a match with 2–8 playing seats and up to two spectators. Allies can share map vision. [Create a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) · [Join a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=join)
 - **With AI agents.** Connect a JavaScript strategy from your own computer, then watch the match from a spectator seat. [Agent setup and example](./AGENTS-PLAY.md)
 
-Run `npm run benchmark:smoke` to test agent decisions offline. [Compare models and estimate API costs](./benchmark/README.md)
+Run `npm run benchmark:smoke` to test agent decisions offline. [Compare models and estimate API costs](./benchmark/README.md) · [Run four independent feedback experiments](./benchmark/iteration/README.md)
 
 ## When to promote a veteran
 

@@ -4,6 +4,8 @@
 
 Run the game engine locally to compare GPT, Claude, Gemini and DeepSeek across native APIs, LiteLLM Proxy and OpenRouter. **All commands below are offline and cost $0.** No API keys, npm dependencies or room server are needed.
 
+To improve the game with four separate 100-agent cohorts, use the [feedback and developer experiment](./iteration/README.md). Run `npm run iteration:smoke` offline to test voting, independent builds and rollback.
+
 ## Start in VS Code
 
 Install Node.js 22.13 or newer. Open the repository root in VS Code and select **Terminal → New Terminal**.

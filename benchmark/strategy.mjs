@@ -12,7 +12,7 @@ export function decode(text,length) {
 
 // Only the two strings cross the transport boundary. Index and action mapping
 // stay local, including the engine policy used as an offline control.
-export function makeStrategy({model,route,complete,meter,onAttempt,seed=0,faultEvery=0}) {
+export function makeStrategy({model,route,complete,meter,onAttempt,mockChoice,seed=0,faultEvery=0}) {
   let sequence=0;
   return async function chooseAction(view, context) {
     const index=++sequence;
@@ -36,7 +36,8 @@ export function makeStrategy({model,route,complete,meter,onAttempt,seed=0,faultE
       }
       event.latencyMs=Math.round(performance.now()-start);
     } else {
-      text=JSON.stringify({id:faultEvery && index%faultEvery===0?actions.length:governorIndex});
+      const choice=mockChoice?.(actions,governorIndex,view.round) ?? governorIndex;
+      text=JSON.stringify({id:faultEvery && index%faultEvery===0?actions.length:choice});
       event.inputTokens=Math.ceil(promptBytes(prompt)/3)+12;
       event.outputTokens=Math.ceil(Buffer.byteLength(text)/3);
     }

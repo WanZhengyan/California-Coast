@@ -22,6 +22,12 @@
     "benchmark:estimate": "node benchmark/cli.mjs estimate --routes all",
     "benchmark:test": "node --test \"benchmark/test/*.test.mjs\"",
     "benchmark:smoke": "node benchmark/cli.mjs mock --rules civic --routes all --seeds 417003 --fault-every 37",
-    "benchmark:mock": "node benchmark/cli.mjs mock"
+    "benchmark:mock": "node benchmark/cli.mjs mock",
+    "iteration": "node benchmark/iteration/cli.mjs",
+    "iteration:estimate": "node benchmark/iteration/cli.mjs estimate --arm both",
+    "iteration:test": "node --test \"benchmark/test/iteration-*.test.mjs\"",
+    "iteration:smoke": "node benchmark/iteration/cli.mjs mock --arm both --agents 12 --rounds 2 --holdouts 1 --eval-rounds 4",
+    "iteration:mock": "node benchmark/iteration/cli.mjs mock",
+    "iteration:ablation": "node benchmark/iteration/cli.mjs mock --arm both"
   }
 }

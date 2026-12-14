@@ -14,7 +14,7 @@
 - **和朋友联机。** 把房间码发给朋友即可加入。每局有 2–8 个参战席，另可开放两个观战席。组队的玩家可以共享视野。[创建房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) · [加入房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=join)
 - **让 AI 对战。** 从自己的电脑接入用 JavaScript 写的策略，也可以坐上观战席，跟随双方的行动。[智能体接入指南与示例（英文）](./AGENTS-PLAY.md)
 
-在仓库根目录运行 `npm run benchmark:smoke` 即可离线模拟对战。[多模型评测与费用估算](./benchmark/README.zh-CN.md)
+在仓库根目录运行 `npm run benchmark:smoke` 即可离线模拟对战。[多模型评测与费用估算](./benchmark/README.zh-CN.md) · [四组 Agent 独立改版实验](./benchmark/iteration/README.zh-CN.md)
 
 ## 老兵如何成长
 
