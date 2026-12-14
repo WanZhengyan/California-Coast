@@ -60,14 +60,22 @@ test('the homepage links directly to the changelog in both languages without an 
   for (const readme of readmes) assert.doesNotMatch(readme, /#whats-new/);
 });
 
-test('campaign setup, project READMEs and changelog identify the same release', () => {
+test('campaign setup and changelog identify the same release', () => {
   const game = readFileSync(new URL('game.html', site), 'utf8');
   const notes = readFileSync(new URL('CHANGELOG.md', guideDir), 'utf8');
   const release = 'v' + version;
   const header = game.match(/<header\b[\s\S]*?<\/header>/)[0];
   assert.ok(header.includes('>' + release + '</a>'));
-  for (const readme of readmes) assert.ok(readme.includes('[' + release + ' '));
   assert.ok(notes.match(/^## .+$/m)[0].startsWith('## ' + release + ' '));
+});
+
+test('each README has one stable changelog link in its introduction', () => {
+  for (const [language, readme] of readmes.entries()) {
+    const intro = readme.split(/^## /m)[0];
+    const label = language ? '更新日志' : 'Changelog';
+    assert.ok(intro.includes('[' + label + '](./CHANGELOG.md)'));
+    assert.equal(readme.match(/\bCHANGELOG\.md\b/g)?.length, 1);
+  }
 });
 
 test('each project introduction connects play, its player guide and the other language', () => {

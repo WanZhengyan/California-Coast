@@ -1,55 +1,63 @@
 # ![California Coast](./media/california-coast-banner.webp)
 
-One settler, an unexplored coast and a choice. Settle by a river for faster growth, or claim a bay for an early port? Play this turn-based 4X strategy game in English or Chinese, solo or with friends, right in your browser.
+**[Play](https://wanzhengyan.github.io/California-Coast/)** · [Tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [Player guide](./PLAYER-GUIDE.md) · [Changelog](./CHANGELOG.md) · [简体中文](./README.zh-CN.md)
 
-**[Play in your browser](https://wanzhengyan.github.io/California-Coast/)** · [Tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [简体中文](./README.zh-CN.md) · [Host a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) · [Player guide](./PLAYER-GUIDE.md)
-
-[![San Francisco Bay in play. Three cities with different town halls overlook the Golden Gate Bridge, a covered wagon, a rider and the harbor.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
-
-Drag the bay on the [home page](https://wanzhengyan.github.io/California-Coast/) to look behind the bridge towers. In a campaign, zoom in on the wagons, redwoods, citrus groves and city halls across eras. [See what’s new](./CHANGELOG.md)
+California Coast is a turn-based 4X strategy game for the browser, available in English and Chinese. Start with one settler in Los Angeles, San Francisco Bay, San Diego or the Channel Islands. Build cities, explore the coast and win through science or conquest.
 
 <a id="your-first-campaign"></a>
 <a id="set-up-a-campaign"></a>
 
-## Choose who plays
+[Play solo](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo) against the computer, [host a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) or [join with a code](https://wanzhengyan.github.io/California-Coast/game.html?setup=join). A room seats 2–8 players and up to two spectators. You can also [write a JavaScript agent](./AGENTS-PLAY.md) and watch it play.
 
-- **Solo.** Learn to play in Los Angeles against one Easy rival, or choose a map and face up to seven computer opponents. [Start a solo campaign](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo)
-- **With friends.** Share a room code for a match with 2–8 playing seats and up to two spectators. Allies can share map vision. [Create a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) · [Join a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=join)
-- **With AI agents.** Connect a JavaScript strategy from your own computer, then watch the match from a spectator seat. [Agent setup and example](./AGENTS-PLAY.md)
+[![A campaign on San Francisco Bay, looking across the Golden Gate Bridge toward the cities on both shores.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
 
-Run `npm run benchmark:smoke` to test agent decisions offline. [Compare models and estimate API costs](./benchmark/README.md)
-
-## When to promote a veteran
-
-Save a promotion for a turn when a wounded unit needs it. Even one movement point is enough. Spend the remaining movement to gain 2 permanent attack damage and restore up to 50 HP for free.
-
-Changing a unit’s equipment costs gold. A Militia unit can become an Armored Column for 102 gold in one turn. With Rifle Company unlocked, the same unit can take two turns and pay 10 + 78 = 88 gold. Both paths preserve experience, rank and drills.
-
-## Explore the coast
-
-Follow a settler’s covered wagon into the hills or zoom in on a workshop’s sawtooth roofs. Select the hex to inspect the land and its buildings. In the hills above Los Angeles, a research laboratory can boost the output of Mount Wilson Observatory. Other maps have their own landmarks, from the Cable Car Powerhouse in San Francisco to Old Point Loma Lighthouse in San Diego.
-
-For a naval campaign, choose the Channel Islands of California. Take a marked ferry between islands, or research **Celestial Navigation** and sail a settler to a beach of your choice. A cutter can scout ahead and protect the crossing. On any mainland map, choose **Large lakes and rivers** to give inland cities access to navigable water. [Play the eight Channel Islands](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo&region=channel-islands)
-
-[Player guide](./PLAYER-GUIDE.md) · [Watch the research walkthrough (MP4)](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough.mp4)
+*San Francisco Bay in play. [Watch the research walkthrough (MP4)](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough.mp4)*
 
 ## Run locally
 
-From the repository root, run `npm run dev` with Node.js 22.13 or newer, then open [the local game](http://127.0.0.1:8080/California-Coast/). Use `npm test` for the test suite or `npm run playtest` to replay 18 fixed campaigns twice.
+You need Node.js 22.13 or newer. The game and local server use no third-party npm packages.
+
+```sh
+git clone https://github.com/WanZhengyan/California-Coast.git
+cd California-Coast
+npm run dev
+```
+
+Open [the local game](http://127.0.0.1:8080/California-Coast/). To try multiplayer on one machine, create a room and join it from a private window.
+
+## Play one move in Node.js
+
+The browser and room server share the same [game engine](./docs/rules.js). To try it without a browser, run `node` in the repository root and paste this example.
+
+```js
+const { createGame, chooseBotAction, applyAction } = await import('./docs/rules.js')
+const players = [{ name: 'Ada' }, { name: 'Grace' }]
+const game = createGame(players, 'sf', { seed: 42 })
+const action = chooseBotAction(game)
+const next = applyAction(game, game.turn, action)
+console.log(action.type, next.cities[0].name)
+```
+
+The first action is `found`. With seed 42, the computer settles on the Alameda shore. Try `'la'` in place of `'sf'` to see where it settles in Los Angeles.
+
+## Working on the game
+
+- [Map renderer](./docs/atlas.js) · [Game interface](./docs/hud.js) · [Multiplayer rooms](./lib/room-service.js)
+- `npm test` runs the test suite. `npm run playtest` replays 18 fixed campaigns twice to check reproducibility.
+- `npm run benchmark:smoke` runs the [agent benchmark](./benchmark/README.md) offline with mock agents. No API keys are needed.
 
 <a id="publish-an-update"></a>
 <a id="host-your-own-room-service"></a>
 
-[Publish to GitHub Pages](./PLAYER-GUIDE.md#publish-an-update) · [Host a room service](./PLAYER-GUIDE.md#host-your-own-room-service) · [Development notes](./DEVELOPMENT.md) · [v7.4.1 release notes](./CHANGELOG.md)
+[Development notes](./DEVELOPMENT.md) · [Publish the website](./PLAYER-GUIDE.md#publish-an-update) · [Host a room service](./PLAYER-GUIDE.md#host-your-own-room-service)
 
-Found a bug or a confusing turn? [Open an issue](https://github.com/WanZhengyan/California-Coast/issues) with the map, turn number and what you saw.
+[Report a bug](https://github.com/WanZhengyan/California-Coast/issues) with the map, turn number and steps to reproduce it.
 
 <a id="design-inspiration-and-trademarks"></a>
+<a id="game-notice-and-design-credits"></a>
 
-## Game notice and design credits
+## Credits
 
-California Coast is an independent, unofficial turn-based strategy game set in California. Its hex map, city production, and separate technology and civics trees draw on *Sid Meier’s Civilization VI*. Andrej Karpathy’s [USACiv](https://karpathy.ai/usaciv/) inspired the way players can explore California geography on the map.
-
-Made together with ChatGPT.
+California Coast is an independent, unofficial game made with ChatGPT. *Sid Meier’s Civilization VI* inspired the hex map, city production and research trees. Andrej Karpathy’s [USACiv](https://karpathy.ai/usaciv/) inspired the idea of exploring real places through play.
 
 This project has no affiliation with, sponsorship from, or endorsement by Firaxis Games, 2K, Take-Two Interactive, or Andrej Karpathy. *Civilization* and *Sid Meier’s Civilization* are trademarks of Take-Two Interactive Software, Inc. [Asset sources and licenses](https://wanzhengyan.github.io/California-Coast/asset-credits.html#en)
