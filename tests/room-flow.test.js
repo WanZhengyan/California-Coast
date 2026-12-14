@@ -58,10 +58,10 @@ test('every seat is editable before the summary and computers expose their own d
 test('the home page offers one code-based entrance and preserves the separate create action',async()=>{
   const {readFile}=await import('node:fs/promises');
   const home=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
-  const shortcut=home.match(/<p class="join-shortcut">(.+?)<\/p>/)[1];
-  assert.equal((shortcut.match(/<a /g)||[]).length,1);
-  assert.match(shortcut,/setup=join/);
-  assert.match(home,/setup=host/);
+  const entrances=kind=>home.match(new RegExp('<a [^>]*href="[^"]*setup='+kind+'(?:&amp;|")','g'))||[];
+  assert.equal(entrances('join').length,1);
+  assert.equal(entrances('host').length,1);
+  assert.match(home,/<nav class="more-ways"[^>]*>[^]*?setup=join[^]*?<\/nav>/);
 });
 
 import {isComputerActing,roomSeatTurn} from '../docs/room-turn.js';

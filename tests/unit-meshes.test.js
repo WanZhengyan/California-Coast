@@ -38,3 +38,21 @@ test('old unit keys preserve their miniatures and marching changes the pose with
     assert.equal(left.bounds[2],right.bounds[2]);
   }
 });
+
+test('painted figures and decks stay within the map mesh budget across marching poses',()=>{
+  // A single formation can recur across a crowded late-game map. Count the
+  // card geometry once per type, with separate limits for the crew and wagon.
+  let bytes=0;
+  for(const kind of unitMeshKinds){
+    const model=buildUnitMesh(kind,factions[0]);
+    bytes+=model.vertices.byteLength;
+    const limit=kind==='settler'?1700:kind==='cannon'?1100:1000;
+    assert.ok(model.triangleCount<=limit,kind+' per-instance triangle budget');
+    for(const pose of [-1,1]){
+      const animated=buildUnitMesh(kind,factions[0],pose);
+      assert.equal(animated.triangleCount,model.triangleCount,kind+' keeps the same surface count in motion');
+      assert.ok(animated.vertices.every(Number.isFinite),kind+' finite vertices in motion');
+    }
+  }
+  assert.ok(bytes<=2*1024*1024,'one full set of unit models fits in 2 MiB');
+});

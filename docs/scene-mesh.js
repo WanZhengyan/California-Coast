@@ -248,7 +248,7 @@ function prepareFrame(camera, instances) {
     }
     group.push({ x, y, z, scale, ca, sa, ac, as, originU, originV, light });
   }
-  return { groups, cos, sin, pitch, lift, minDepth, maxDepth };
+  return { groups, cos, sin, pitch, lift, eyeX: sin * lift, eyeY: cos * lift, minDepth, maxDepth };
 }
 
 // Use the same world-space sun on the GPU and in the software rasterizer.
@@ -273,8 +273,20 @@ void main(){
   float depth=ground.y*uView.w+z*uView.z;
   gl_Position=vec4(vec2(ground.x,height)*uScale,(uDepth.x-depth)*uDepth.y,1.);
   vec3 n=vec3(model*aNormal.xy,aNormal.z);
-  float diffuse=max(dot(n,vec3(-0.49,-0.34,0.80)),0.);
-  vColor=aColor*(0.67+0.07*max(n.z,0.)+0.40*diffuse)*aOrientation.z;
+  // A broad Pacific sky fills the shadow side. Keep a little reflected
+  // sunlight past the terminator to round out domes, sails and figures.
+  float sun=max(0.,dot(n,vec3(-0.62,-0.43,0.66))+0.09);
+  vec3 sky=vec3(0.54,0.595,0.69)+max(n.z,0.)*vec3(0.09,0.055,0.044)
+    +min(n.z,0.)*vec3(0.11,0.16,0.24);
+  // A grazing reflection picks out the silhouette. Horizontal sea and
+  // ground planes keep their colour when the player tilts the camera.
+  vec3 eye=vec3(uView.yx*uView.w,uView.z);
+  float grazing=1.-abs(dot(n,eye));
+  float rim=grazing*grazing*(1.-abs(n.z))*(0.11+0.14*sun);
+  // Ease the top end so adjacent slabs of ivory and canvas stay distinct.
+  vec3 lit=aColor*(sky+vec3(0.63,0.548,0.38)*sun+rim);
+  vec3 hot=max(lit-0.84,0.);
+  vColor=(lit-hot*hot/(hot+0.27))*aOrientation.z;
 }`;
 const FRAGMENT_SOURCE = `
 precision mediump float;
@@ -437,15 +449,29 @@ function drawGPU(gpu, surface, frame, camera) {
 
 const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 
-function packedColor(verts, i, normalX, normalY, brightness) {
+function litByte(value, gain) {
+  if (value > 0.84) {
+    const hot = value - 0.84;
+    value -= hot * hot / (hot + 0.27);
+  }
+  return Math.max(0, Math.min(255, Math.round(value * gain)));
+}
+
+// Mirror the vertex shader once per flat-shaded triangle, outside the
+// rasterizer's pixel loop. Fog and memory attenuate every source of light.
+function packedColor(verts, i, normalX, normalY, brightness, frame) {
   const nz = verts[i + 5];
-  const dark =
-    (0.67 + 0.07 * Math.max(0, nz) + 0.4 * Math.max(0, -0.49 * normalX - 0.34 * normalY + 0.8 * nz)) *
-    brightness *
-    255;
-  const r = Math.max(0, Math.min(255, Math.round(verts[i + 6] * dark)));
-  const g = Math.max(0, Math.min(255, Math.round(verts[i + 7] * dark)));
-  const b = Math.max(0, Math.min(255, Math.round(verts[i + 8] * dark)));
+  const sun = Math.max(0, -0.62 * normalX - 0.43 * normalY + 0.66 * nz + 0.09);
+  const sky = Math.max(0, nz), ground = Math.min(0, nz);
+  const grazing = 1 - Math.abs(normalX * frame.eyeX + normalY * frame.eyeY + nz * frame.pitch);
+  const rim = grazing * grazing * (1 - Math.abs(nz)) * (0.11 + 0.14 * sun);
+  const red = 0.54 + 0.09 * sky + 0.11 * ground + 0.63 * sun + rim;
+  const green = 0.595 + 0.055 * sky + 0.16 * ground + 0.548 * sun + rim;
+  const blue = 0.69 + 0.044 * sky + 0.24 * ground + 0.38 * sun + rim;
+  const gain = brightness * 255;
+  const r = litByte(verts[i + 6] * red, gain);
+  const g = litByte(verts[i + 7] * green, gain);
+  const b = litByte(verts[i + 8] * blue, gain);
   return littleEndian ? r | (g << 8) | (b << 16) | (255 << 24) : (r << 24) | (g << 16) | (b << 8) | 255;
 }
 
@@ -560,7 +586,7 @@ function drawSoftware(target, frame, camera) {
         }
         const nx = vertices[i + 3],
           ny = vertices[i + 4];
-        const color = packedColor(vertices, i, nx * p.ca - ny * p.sa, nx * p.sa + ny * p.ca, p.light);
+        const color = packedColor(vertices, i, nx * p.ca - ny * p.sa, nx * p.sa + ny * p.ca, p.light, frame);
         fillTriangle(target, points, color);
       }
     }

@@ -95,3 +95,11 @@ function connectPicker(fieldset, panels) {
 }
 connectPicker(document.querySelector('.region-switch'), document.querySelectorAll('[data-region]'));
 connectPicker(document.querySelector('.screen-switch'), document.querySelectorAll('[data-screen]'));
+
+// Loading the optional model must never hold up play, saved games or language controls.
+const model=document.querySelector('#bay-model');
+if(model && typeof ResizeObserver==='function'){
+  import('./coast-showcase.js').then(({mountBay})=>mountBay(model)).catch(()=>{
+    model.closest('.model-stage').hidden=true;
+  });
+}

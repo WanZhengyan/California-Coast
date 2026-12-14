@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createClassicGame} from './classic-game.js';
-import {applyAction,campaignView,combatPreview,getMap,UNIT_TYPES} from '../docs/rules.js';
-import {SERVICE_RANKS,rankAttackNote,rankLabel,rankReadout,recordExperience,unitRank,attackTrainingNote,counterTrainingNote,defenseTrainingNote,militaryTraining,trainingPanel} from '../docs/combat-training.js';
+import {applyAction,campaignView,chooseBotAction,combatPreview,getMap,getUnitOptions,migrateGame,UNIT_TYPES} from '../docs/rules.js';
+import {SERVICE_RANKS,rankAttackNote,rankLabel,rankReadout,recordExperience,unitRank,attackTrainingNote,counterTrainingNote,defenseTrainingNote,militaryTraining,trainingPanel,promotionPanel} from '../docs/combat-training.js';
 import {translate} from '../docs/i18n.js';
 import {describeBattle} from '../docs/battle-history.js';
 import {galleryGame} from '../lib/room-gallery.js';
 import {spectatorInspection} from '../docs/spectator-board.js';
+
+import {roomFixture} from './room-fixture.js';
+import {captureRoomOrder} from '../docs/room-turn.js';
 
 function engagement() {
   const state=createClassicGame(['Arroyo','Valley']);
@@ -78,6 +81,7 @@ test('a kill earns a bonus and both field drills work on actual barbarian encoun
   assert.equal(unit(earned,'ranger').combatXP,2);
   for (const drill of ['guard','assault']) {
     const next=structuredClone(s);
+    next.manualPromotions=1;
     next.units[0].drill=drill;
     next.barbarians.parties[0]={id:'raid',type:'raider',tile,hp:44,maxHp:44};
     const expected=combatPreview(next,'ranger',tile);
@@ -139,7 +143,7 @@ test('rank attack damage survives a save and matches forecasts, observed outcome
   }
 });
 
-test('armed formations retain drills and keep earning ranks, while civilians and barbarian encounters cannot farm ranks',()=>{
+test('armed formations retain drills and keep earning XP, while civilians and barbarian encounters cannot farm ranks',()=>{
   const s=engagement(),soldier=s.units[0],def=UNIT_TYPES[soldier.type];
   const recruitView=unit(campaignView(s,1),soldier.id);
   for(const xp of [0,1,2]){
@@ -166,6 +170,122 @@ test('armed formations retain drills and keep earning ranks, while civilians and
     soldier.combatXP=xp;
     const before=unitRank(s,soldier,def).level;
     recordExperience(s,soldier,def,false);
-    assert.equal(unitRank(s,soldier,def).level,before+1);
+    assert.equal(unitRank(s,soldier,def).level,before);
   }
+});
+
+test('earning enough XP creates a private choice, even through a save and another turn',()=>{
+  const s=migrateGame(engagement()),target=s.units[1].tile;
+  Object.assign(s.units[0],{combatXP:2,hp:12});
+  assert.throws(()=>order(s,'promote','ranger'),/combat XP/);
+  const spent=shoot(s,'ranger',target);
+  assert.equal(spent.units[0].combatXP,3);
+  assert.equal(spent.units[0].moves,0);
+  assert.throws(()=>order(spent,'promote','ranger'),/spent/);
+  const training=militaryTraining(spent,spent.units[0],UNIT_TYPES.ranged);
+  assert.equal(training.rank.level,1);
+  for(const lang of ['en','zh-CN']) {
+    const button=promotionPanel(training,spent.units[0],false,lang);
+    assert.match(button,/disabled/);
+    assert.match(button,lang==='en'?/Needs 1 movement/:/至少需要 1 点移动力/);
+  }
+  const ready=migrateGame(JSON.parse(JSON.stringify(pass(pass(spent)))));
+  assert.equal(ready.units[0].hp,12);
+  assert.equal(unitRank(ready,ready.units[0],UNIT_TYPES.ranged).level,1);
+  const offer={level:2,attack:2,hpAfter:62};
+  assert.deepEqual(getUnitOptions(campaignView(ready,0),'ranger').promotion,offer);
+  for(const observer of [campaignView(ready,1),galleryGame(ready,[ready.turn])]){
+    const visible=unit(observer,'ranger');
+    assert.equal(visible.combatXP,undefined);
+    assert.equal(visible.serviceLevel,undefined);
+  }
+  const again=pass(pass(ready));
+  assert.equal(unitRank(again,again.units[0],UNIT_TYPES.ranged).level,1);
+  assert.deepEqual(getUnitOptions(again,'ranger').promotion,offer);
+  assert.throws(()=>order(again,'promote','second'),/one of your units/);
+  for(const moves of [1,again.units[0].maxMoves]){
+    const copy=structuredClone(again);
+    copy.units[0].moves=moves;
+    const after=order(copy,'promote','ranger',{level:5,hpAfter:100,attack:99});
+    assert.deepEqual(after.units[0],{...copy.units[0],hp:62,moves:0,serviceLevel:2});
+    assert.equal(after.players[0].capital,copy.players[0].capital);
+    assert.throws(()=>order(after,'promote','ranger'),/spent/);
+    assert.throws(()=>order(pass(pass(after)),'promote','ranger'),/combat XP/);
+  }
+});
+
+test('banked XP allows one permanent +2 promotion per turn and no further healing at max rank',()=>{
+  let s=migrateGame(engagement());
+  const target=s.units[1].tile,base=combatPreview(s,'ranger',target).damage;
+  s.units[0].combatXP=28;
+  for(let level=2;level<=5;level++) {
+    const next=order(s,'promote','ranger');
+    assert.equal(next.units[0].moves,0);
+    assert.equal(next.units[0].serviceLevel,level);
+    assert.equal(next.units[0].combatXP,28);
+    assert.throws(()=>order(next,'promote','ranger'),/spent/);
+    s=pass(pass(next));
+    assert.equal(combatPreview(s,'ranger',target).damage,base+2*(level-1));
+  }
+  s.units[0].hp=1;
+  assert.equal(getUnitOptions(s,'ranger').promotion,undefined);
+  assert.throws(()=>order(s,'promote','ranger'),/combat XP/);
+  for(const type of ['builder','settler','scout']){
+    s.units[0].type=type;
+    delete s.units[0].serviceLevel;
+    assert.throws(()=>order(s,'promote','ranger'),/combat XP/);
+  }
+});
+
+test('legacy automatic ranks are preserved once, without a bonus heal, and drills remain independent',()=>{
+  const s=engagement();
+  Object.assign(s.units[0],{combatXP:16,hp:8,moves:1,drill:'guard'});
+  s.units[1].drill='assault';
+  const migrated=migrateGame(s);
+  assert.equal(migrated.manualPromotions,1);
+  assert.equal(s.units[0].serviceLevel,undefined);
+  assert.deepEqual(migrated.units[0],{...s.units[0],serviceLevel:4});
+  assert.deepEqual(migrated.units[1],{...s.units[1],serviceLevel:2});
+  assert.throws(()=>order(migrated,'promote','ranger'),/combat XP/);
+  migrated.units[0].combatXP=28;
+  const ready=migrateGame(JSON.parse(JSON.stringify(migrated)));
+  assert.equal(ready.units[0].serviceLevel,4);
+  assert.deepEqual(order(ready,'promote','ranger').units[0],{...ready.units[0],serviceLevel:5,hp:58,moves:0});
+});
+
+test('all governor difficulties can choose promotion from their own observations',()=>{
+  const s=migrateGame(engagement());
+  Object.assign(s.units[0],{combatXP:3,hp:13,moves:1});
+  Object.assign(s.players[0],{research:'mining',civic:'craftsmanship'});
+  for(const difficulty of ['easy','normal','hard']) {
+    const action=chooseBotAction(campaignView(s,0),difficulty);
+    assert.deepEqual(action,{type:'promote',unit:'ranger'});
+    assert.equal(applyAction(s,0,action).units[0].hp,63);
+  }
+});
+
+test('room promotion publishes confirmed rank and HP once, keeping earned XP private on both sides of a retry',async t=>{
+  const f=roomFixture(t);
+  const host=await f.call('POST',{op:'create',name:'West'},null,201),code=host.room.code;
+  const guest=await f.call('POST',{op:'join',code,name:'East'});
+  await f.launch(code,host.token);
+  const s=migrateGame(engagement());
+  Object.assign(s.units[0],{combatXP:8,hp:10,moves:1,drill:'guard'});
+  f.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(s),code);
+  const read=async token=>(await f.call('GET',{code},token)).room;
+  const initial=await read(host.token),other=await read(guest.token);
+  assert.equal(unit(other.game,'ranger').serviceLevel,undefined);
+  assert.equal(unit(other.game,'ranger').combatXP,undefined);
+  assert.deepEqual(getUnitOptions(initial.game,'ranger').promotion,{level:2,attack:2,hpAfter:60});
+  const request=captureRoomOrder(initial,{type:'promote',unit:'ranger'});
+  const {room}=await f.call('POST',request,host.token);
+  await f.call('POST',request,host.token,409);
+  const saved=await read(host.token);
+  assert.equal(saved.revision,room.revision);
+  assert.ok(saved.orderReceipts.includes(request.actionId));
+  assert.deepEqual(unit(saved.game,'ranger'),{...unit(initial.game,'ranger'),hp:60,moves:0,serviceLevel:2});
+  const seen=unit((await read(guest.token)).game,'ranger');
+  assert.equal(seen.hp,60);
+  assert.equal(seen.serviceLevel,2);
+  assert.equal(seen.combatXP,undefined);
 });

@@ -94,7 +94,7 @@ export function spectatorNotice(state,event,locale) {
   const product=unit || building || (event.item===SCIENCE_PROJECT.id && SCIENCE_PROJECT);
   let title,detail;
   if(kind==='map'){
-    const labels={move:['Unit moved','部队移动'],claim:['Territory claimed','领土扩张'],contest:['Territory contested','争夺领土'],train:['Unit trained','部队训练'],upgrade:['Unit upgraded','部队升级']};
+    const labels={move:['Unit moved','部队移动'],claim:['Territory claimed','领土扩张'],contest:['Territory contested','争夺领土'],train:['Unit trained','部队训练'],promote:['Unit promoted','部队晋升'],upgrade:['Unit upgraded','部队升级']};
     title=labels[event.type][zh?1:0];
     const piece=state.units.find(u=>u.id===event.unit);
     detail=[piece && translate(UNIT_TYPES[piece.type]?.name,locale),place].filter(Boolean).join(' · ');

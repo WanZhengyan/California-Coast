@@ -29,22 +29,30 @@ const meshCache = new Map();
 const pavingHeight = 0.65;
 
 function parcel(m, terrain, burnt) {
-  // Low retaining edge: the model meets the terrain on all six sides.
-  const points = [
-    [0, -23],
-    [24, -12],
-    [24, 12],
-    [0, 23],
-    [-24, 12],
-    [-24, -12]
+  // Beveled stone coping and an inset strip frame the plaza. Place a soft
+  // band of darker paving under the footprint to ground the entire model.
+  const sides = [
+    [0, -24], [17, -20], [25, -12], [25, 12], [17, 20],
+    [0, 24], [-17, 20], [-25, 12], [-25, -12], [-17, -20]
   ];
-  const color = burnt ? '#99937d' : surfaceColors[terrain] || surfaceColors.plains;
-  for (let i = 0; i < points.length; i++) {
-    const [x, y] = points[i],
-      [u, v] = points[(i + 1) % points.length];
-    m.triangle([0, 0, pavingHeight], [x, y, pavingHeight], [u, v, pavingHeight], color);
-    m.triangle([x, y, -1.1], [u, v, -1.1], [u, v, pavingHeight], color);
-    m.triangle([x, y, -1.1], [u, v, pavingHeight], [x, y, pavingHeight], color);
+  const surface = burnt ? '#99937d' : surfaceColors[terrain] || surfaceColors.plains;
+  const band = [
+    [1, -1.25, '#716250'],
+    [1, 0.26, burnt ? '#92755c' : '#d3bd92'],
+    [0.96, pavingHeight, burnt ? '#a99077' : '#f0d6a7'],
+    [0.91, pavingHeight, surface],
+    [0.72, pavingHeight, burnt ? '#806b57' : '#9c9575']
+  ];
+  const point = ([x, y], [scale, z]) => [x * scale, y * scale, z];
+  for (let i = 0; i < sides.length; i++) {
+    const a = sides[i], b = sides[(i + 1) % sides.length];
+    for (let j = 0; j < band.length - 1; j++) {
+      const row = band[j], next = band[j + 1];
+      m.triangle(point(a, row), point(b, row), point(b, next), row[2]);
+      m.triangle(point(a, row), point(b, next), point(a, next), row[2]);
+    }
+    const inner = band.at(-1);
+    m.triangle([0, 0, pavingHeight], point(a, inner), point(b, inner), inner[2]);
   }
 }
 
@@ -136,7 +144,9 @@ export function buildSiteMesh(site, tile = {}, options = {}) {
   if (site.kind === 'city') buildCity(contents, site, color, options.era?.id || options.era || 'frontier');
   else if (site.kind !== 'works' && wallKinds.includes(site.item)) perimeter(contents, site.item);
   else builderFor(site)?.(contents, color);
-  const scale = site.kind === 'city' || wallKinds.includes(site.item) ? 1.03 : 1.18;
+  // The wider perimeter towers need a little more clearance at the hex edge.
+  const fortified = site.wall || wallKinds.includes(site.item);
+  const scale = fortified ? 1.04 : site.kind === 'city' ? 1.18 : 1.22;
   if (site.pillaged) {
     model.append(contents.finish(), 0, -2, base - 0.55, scale * 0.78, -0.18);
     ruins(model);
@@ -148,8 +158,11 @@ export function buildSiteMesh(site, tile = {}, options = {}) {
     scaffolding(works);
     model.append(works.finish(), 11, 6, base, 0.5, -0.3);
   }
-  if (['facility', 'campus', 'harbor'].includes(site.kind) && !site.pillaged)
-    mast(model, -15, 7, base, 8, color);
+  if (['facility', 'campus', 'harbor'].includes(site.kind) && !site.pillaged) {
+    const atPier = ['harbor', 'shipyard'].includes(site.item);
+    if (atPier) mast(model, -22.1, 12.7, 4.55, 13, color);
+    else mast(model, -19.3, 10.2, base, 11, color);
+  }
   const mesh = model.finish();
   // Late campaigns revisit a small, finite number of visual combinations.
   if (meshCache.size >= 192) meshCache.delete(meshCache.keys().next().value);

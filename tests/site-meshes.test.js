@@ -91,3 +91,27 @@ test('development respects terrain, ownership, pillage and reconstruction', () =
   assert.equal(buildSiteMesh({ ...site, owner: 'other-seat' }, plains, livery), original);
   assert.notEqual(siteMeshKey(site, plains, livery), siteMeshKey({ ...site, pillaged: true }, plains, livery));
 });
+
+test('city skylines and working piers keep a raised faction banner within the miniature budget', () => {
+  const subjects = [
+    ...['frontier', 'industrial', 'modern', 'future'].flatMap(era =>
+      [1, 3, 7].map(population => [{kind: 'city', item: 'cityCenter', city: {population}}, era])),
+    ...['ucla', 'stanford', 'berkeley', 'caltech'].map(item => [{kind: 'campus', item}]),
+    ...['harbor', 'shipyard'].map(item => [{kind: 'harbor', item}])
+  ];
+  for (const [site, era] of subjects) {
+    const mesh = buildSiteMesh(site, plains, {...livery, era});
+    validateSolid(site, mesh);
+    const flag = [], v = mesh.vertices;
+    for (let i = 0; i < v.length; i += 9) {
+      if ([0x54, 0x7b, 0x73].every((value, j) => Math.round(v[i + 6 + j] * 255) === value)) {
+        flag.push(v[i + 2]);
+      }
+    }
+    assert.ok(Math.max(...flag) - Math.min(...flag) >= 4, site.item);
+    if (site.kind === 'city') {
+      assert.ok(mesh.bounds[5] >= (era === 'future' ? 45 : era === 'modern' ? 40 : 33), era);
+      assert.ok(Math.min(...flag) > 12, 'the banner should fly above the ground floor');
+    }
+  }
+});

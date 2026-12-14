@@ -1,5 +1,27 @@
 # Development notes
 
+## Choosing a promotion and recognizing formations on the coast
+
+Baseline `2de53cc`. Give a 20 HP unit 3 combat XP and one remaining movement point. If experience unlocks an order, the player should be able to defer the reward, see the exact result and claim it once, at the same strength as with full movement. For a given Modern target, the most expensive Industrial upgrade must cost less than the cheapest Frontier upgrade. Avoid revealing pending decisions to another seat.
+
+| Check | Before | After |
+| --- | --- | --- |
+| Large, seed 12. LA and San Diego desktop in English, SF and Channel Islands at 390 × 844 in Chinese | Automatic level 2, no promotion order on all four maps | Level 1 until tapped. All four saves then show level 2, 70 HP, 3 XP and 0 movement. The roster hint clears. |
+| Rank tab in both projections | Confirmed level only | The owner sees a gold tab with enough XP and movement. A rival sees only the confirmed level. |
+| Authenticated two-seat promotion with 8 XP | XP set the level automatically | One level, 10 → 60 HP. The rival sees the level and HP. A retry returns 409. |
+| Four direct routes on the same seed using older saves | No direct order | Four selectable quotes. With 128 gold, Militia, Rangers, Revenue Cutter and Pike Guard left 26, 56, 35 and 32 respectively. |
+| Large and larger SF maps with full exploration | Two depictions of the Golden Gate Bridge | One spanning the crossing, with clear landings |
+
+Keep the changes. The 19 routes all cost less than a new unit. For armor, artillery and destroyers respectively the highest Industrial prices are 84, 48 and 60 gold. The lowest Frontier prices are 96, 72 and 93. A two-seat check charges 102 and 78 gold for the same armor target from different predecessors. The direct order trades gold for a saved turn. Going through an intermediate unit can still give a second heal on the later turn. Previously earned automatic ranks migrate once, without a heal. Lifetime XP and drills survive both promotion and refit.
+
+For the visual comparison use SF seed 12 at 1120 × 700, pitch 0.7, yaw 0.24 and zoom 0.64. The distant terrain sample fell from 82,143 to 68,683 triangles. A separate close classic SF view at zoom 2 rose from 16,919 to 24,104. The CPU renderer took a median 5.4 ms instead of 4.5 ms for 27 figures over 46 measured frames on this machine. The added near detail costs time. These measurements exclude the full interface and do not establish speed on phones. Check 216 color samples on WebGL and software rendering, 81 decoded catalog images including six resources, 36 bearings on the home model and six browser widths from 320 to 1440. The cover draws on interaction or resize and does not run an idle animation.
+
+Run `npm test` and `npm run playtest`. The spectator timing fixture now uses seed 12 to isolate a 500 ms turn handoff. Seed 2 can finish a Scout on that harvest and correctly plays a separate 2 s highlight. No production timers changed.
+
+Repeat each of 18 standard and scout-first AI openings twice using seed 417003 plus seat count. Both builds reproduced their own action hashes. Counting one run per opening, the new AI issued 1,338 promotion orders. Median length changed from 49 to 48 rounds. Capture decisions fell from 354 to 242, including 48 to 21 in four-seat San Diego. These counts alone do not identify immediate recaptures. Conquest wins rose from 8 to 10, and launches fell from 708 to 556. This small paired sample includes correlated openings and combines the refit and promotion changes.
+
+Next question: do governors defer new ships because they spend gold on direct upgrades? Replay the same seeds with only the bot's choice of direct versus staged upgrades changed. Compare ship launches per coastal city-turn, gold spent on refits and the first turn a ship is affordable.
+
 ## Water, city borders and taking a breached city
 
 Compare against `c1a47d3`. With a net two food per harvest, an opening site beside fresh water should gain its first resident before the coast, followed by inland sites. With two close cities, every way to acquire a particular parcel should identify the same sponsor. A ranged unit should be able to secure an undefended breach on its next turn, even when the defender collects an intervening harvest.

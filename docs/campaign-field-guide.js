@@ -40,9 +40,15 @@ const chapters = {
     ['Decide the fate of a captured city', '决定陷落城市的去留',
       'After the garrison falls, review the occupation decision. Keeping the city uses one city slot and retains half its population, rounded down to at least one. Each lost resident can release one naturally grown parcel. Razing clears the city and costs 4 gold and 3 influence per harvest for three harvests.',
       '攻下城市后打开占领决定。保留需一个城市名额，人口减半并向下取整，至少留一人。每失去一人最多失去一块自然扩张地。夷平会清除城市，之后三次收获各扣 4 金币、3 影响力。'],
-    ['Hold a ridge or train a veteran', '坚守山脊或训练老兵',
-      'With full movement, an armed land unit can fortify. While it holds, fieldworks absorb 4 additional damage in the open, 8 in woodland or 10 in foothills. The badge beside a military unit’s health bar shows its rank. At 3 XP choose a permanent assault or guard drill, spending remaining movement. At 8, 16 and 28 XP, rank adds 2, 4 and 6 attack damage respectively. Barbarians provide only the first 3 XP.',
-      '移动力全满时，武装陆地单位可以构筑工事。保持防守时，开阔地额外减伤 4 点，林地 8 点，丘陵 10 点。部队血条旁的标记显示军衔。达到 3 点经验可选择永久突击或防护训练，并耗尽剩余移动力。达到 8、16、28 点经验时，军衔分别增加 2、4、6 点攻击伤害。与蛮族交战最多升至 3 点经验。']
+    ['Hold a ridge', '坚守山脊',
+      'With full movement, an armed land unit can fortify. While it holds, fieldworks absorb 4 additional damage in the open, 8 in woodland or 10 in foothills.',
+      '移动力全满时，武装陆地单位可以构筑工事。保持防守时，开阔地额外减伤 4 点，林地 8 点，丘陵 10 点。'],
+    ['Promote a veteran', '晋升军衔',
+      'The badge beside the health bar shows rank. At 3, 8, 16 and 28 total XP, choose Promote in Field command for 2 extra attack damage and up to 50 HP. You can wait. Promotion is free and uses all remaining movement, even if only 1 is left. From 3 XP, a separate order spends movement on one permanent assault or guard drill. Barbarians provide only the first 3 XP.',
+      '血条旁的数字表示军衔。累计达到 3、8、16、28 点经验后，可在战场指挥中点「免费晋升」，增加 2 点攻击伤害并恢复最多 50 点生命。只剩 1 点移动力也能晋升，会耗尽剩余移动力。也可以留到以后再晋升。达到 3 点经验后，还可单独花费剩余移动力选择永久突击或防护训练。与蛮族交战最多练到 3 点经验。'],
+    ['Compare upgrade costs', '比较兵种升级费用',
+      'Open Upgrade paths. Militia can become an Armored Column for 102 gold in one turn. If Rifle Company is unlocked, spend 10 gold to form one, then 78 gold on a later turn. Both routes preserve rank, XP and drills.',
+      '打开「升级路线」。民兵直接升为装甲纵队需要 102 金币。若已解锁步枪连，可先花 10 金币升为步枪连，下回合再花 78 金币升为装甲纵队。两条路线都保留军衔、经验和训练。']
   ],
   coast: [
     ['Embark a land unit', '让陆地单位登船',

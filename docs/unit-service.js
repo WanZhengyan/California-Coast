@@ -1,24 +1,28 @@
 import {buildingDamaged} from './operating-buildings.js';
 import {seatMayOrder} from './team-turns.js';
 
-// Artillery, armor and destroyer refits charge 60% of the production difference
-// at fixed service tariffs (Industrial 4, Modern 5), rounded to the nearest gold.
+// Keep the original field tariffs distinct from the full price of city recruitment.
+// A direct Frontier → Modern refit is available along each existing two-era line.
+// It gives no extra HP or specialties for the formation the unit skipped.
 const specializations={
-  cutter:[{to:'frigate',cost:13},{to:'ironclad',cost:15}],
-  frigate:[{to:'destroyer',cost:60}],
-  ironclad:[{to:'destroyer',cost:45}],
-  melee:[{to:'pikes',cost:7},{to:'sappers',cost:11}],
-  ranged:[{to:'skirmisher',cost:7}],
-  pikes:[{to:'riflemen',cost:9}],
-  skirmisher:[{to:'artillery',cost:75}],
-  sappers:[{to:'armor',cost:84}]
+  cutter:[{to:'frigate',cost:13},{to:'ironclad',cost:15},{to:'destroyer'}],
+  frigate:[{to:'destroyer'}],
+  ironclad:[{to:'destroyer'}],
+  melee:[{to:'pikes',cost:7},{to:'sappers',cost:11},{to:'armor'}],
+  ranged:[{to:'skirmisher',cost:7},{to:'artillery'}],
+  pikes:[{to:'riflemen',cost:9},{to:'armor'}],
+  skirmisher:[{to:'artillery'}],
+  sappers:[{to:'armor'}]
 };
-// Existing save files identify formations by type. Derive their service paths from
-// the current unit catalogue, so veterans loaded from older campaigns retain them.
+// Modern refits credit the base production already invested at 60% of
+// the five-gold service tariff. The same target always uses the same rate.
 export function advancementRoutes(type, definitions) {
   const source=definitions[type];
-  const legacy=source?.upgrade ? [{to:source.upgrade,cost:source.upgradeCost}] : [];
-  return [...legacy,...(specializations[type] || [])];
+  const routes=source?.upgrade ? [{to:source.upgrade,cost:source.upgradeCost}] : [];
+  for(const {to,cost} of specializations[type] || []){
+    routes.push({to,cost:cost ?? 3*(definitions[to].required-source.required)});
+  }
+  return routes;
 }
 
 // A formation keeps the schools it has actually served in. A newly trained

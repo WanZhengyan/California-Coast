@@ -155,18 +155,24 @@ test('the territory layer follows current ownership and sight while preserving t
   function painted(){
     const source=h.calls.find(c=>c.kind==='image')?.args[0]?.context?.lastPixels;
     if(!source)return h.calls.filter(c=>c.kind==='stroke' && colors.includes(c.ink)).map(c=>c.ink);
-    // Directional lighting scales RGB by the same value on each border face.
-    const found=new Set();
+    // Warm sunlight and cool sky shift the six border faces differently.
+    // Check hue within five degrees and bound both saturation and value.
+    const pixels=[0,0];
+    const roseHue=360-60*(102-52)/(181-52),tealHue=180+60*(169-142)/(169-22);
     for(let i=0;i<source.length;i+=4)if(source[i+3]){
-      const [r,g,b]=[source[i],source[i+1],source[i+2]];
-      if(r>80 && Math.abs(g/r-52/181)<.012 && Math.abs(b/r-102/181)<.012)found.add(colors[0]);
-      if(b>80 && Math.abs(r/b-22/169)<.012 && Math.abs(g/b-142/169)<.012)found.add(colors[1]);
+      const r=source[i],g=source[i+1],b=source[i+2];
+      if(r>=160 && r<=230 && r>b && b>g && Math.abs(g/r-52/181)<.03 &&
+        Math.abs(360-60*(b-g)/(r-g)-roseHue)<5)pixels[0]++;
+      if(b>=145 && b<=195 && b>g && g>r && Math.abs(r/b-22/169)<.03 &&
+        Math.abs(180+60*(b-g)/(b-r)-tealHue)<5)pixels[1]++;
     }
-    return [...found];
+    for(const n of pixels)assert.ok(n===0 || n>100,'a visible faction must paint more than a few stray pixels');
+    return colors.filter((_,i)=>pixels[i]>0);
   }
-  h.atlas.update({tiles:h.tiles,players,board,selectedId:'3,3'});
-  h.atlas.setTerritories(true);
+  const explored=h.tiles.map(t=>t.id);
   for(const relief of [true,false]){
+    h.atlas.update({tiles:h.tiles,players,board,selectedId:'3,3'});
+    h.atlas.setTerritories(true);
     h.atlas.setReliefView(relief);h.flush();
     assert.deepEqual(new Set(painted()),new Set(colors));
     const lastBorder=h.calls.findLastIndex(c=>c.kind==='stroke' && colors.includes(c.ink));
@@ -174,12 +180,11 @@ test('the territory layer follows current ownership and sight while preserving t
     h.atlas.setTerritories(false);h.flush();
     assert.deepEqual(painted(),[]);
     h.atlas.setTerritories(true);
+    h.atlas.update({tiles:h.tiles,players,board,intel:{seat:0,explored,visible:explored.filter(id=>id!=='4,3')}});h.flush();
+    assert.deepEqual(new Set(painted()),new Set([colors[0]]),'a remembered rival hex draws no live border');
+    h.atlas.update({tiles:h.tiles,players,board:{...board,'4,3':{owner:0}}});h.flush();
+    assert.deepEqual(new Set(painted()),new Set([colors[0]]),'after a capture even the unrestricted map has only the new owner');
   }
-  const explored=h.tiles.map(t=>t.id);
-  h.atlas.update({tiles:h.tiles,players,board,intel:{seat:0,explored,visible:explored.filter(id=>id!=='4,3')}});h.flush();
-  assert.deepEqual(new Set(painted()),new Set([colors[0]]),'a remembered rival hex draws no live border');
-  h.atlas.update({tiles:h.tiles,players,board:{...board,'4,3':{owner:0}}});h.flush();
-  assert.deepEqual(new Set(painted()),new Set([colors[0]]),'after a capture even the unrestricted map has only the new owner');
 });
 
 test('actual wheel zoom, drag and view switching preserve the ground the player points at',t=>{
@@ -346,6 +351,27 @@ test('spectator wheel, buttons, keys and two-finger zoom hold the followed subje
   h.atlas.reset();h.atlas.restoreCamera(JSON.parse(JSON.stringify(saved)));h.flush();
   const restored=h.atlas.cameraView();
   for(const key of ['x','y','zoom'])assert.ok(Math.abs(restored[key]-saved[key])<1e-8,key);
+});
+
+test('only the owner sees a gold tab for an earned rank with movement left',t=>{
+  const h=harness(t),tile='3,3',visible=h.tiles.map(c=>c.id);
+  function draw(seat,moves,combatXP,serviceLevel){
+    const unit={id:'guard',type:'melee',seat:0,tile,hp:20,maxHp:100,moves,combatXP,serviceLevel};
+    const state={campaignVariety:1,manualPromotions:1,units:[unit],cities:[],board:{},players:[{color:'#efbb62'},{}],
+      intel:{seat,visible,explored:visible}};
+    h.atlas.update({state,tiles:h.tiles,selectedId:tile});h.flush();
+    assert.ok(h.calls.some(c=>c.kind==='text' && c.text==='L'+serviceLevel));
+    return h.calls.some(c=>c.kind==='rect' && c.ink==='#ffda76');
+  }
+  h.atlas.update({tiles:h.tiles});h.atlas.focus(tile,true);h.flush();
+  for(const relief of [true,false]){
+    h.atlas.setReliefView(relief);
+    assert.equal(draw(0,1,2,1),false);
+    assert.equal(draw(0,1,3,1),true);
+    assert.equal(draw(1,1,3,1),false);
+    assert.equal(draw(0,0,3,1),false);
+    assert.equal(draw(0,1,3,2),false);
+  }
 });
 
 test('rank tabs are readable and selectable beside the military HP bar, including at a shared civilian tile',t=>{

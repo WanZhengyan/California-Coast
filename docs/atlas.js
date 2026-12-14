@@ -1,5 +1,5 @@
 import {unitMapModel} from './embarkation-ui.js';
-import {unitRank} from './combat-training.js';
+import {unitRank,militaryTraining,promotionOffer} from './combat-training.js';
 import {attackMode,witnessedMode} from './attack-mode.js';
 import {onMapResolutionChange,standardMapResolution} from './map-resolution.js';
 import {paintCitySiteBoundary,updateCitySiteBoundary} from './city-site-boundary.js';
@@ -674,7 +674,7 @@ function updateBattleMotion(model,state,now) {
 function shieldBounds(x,y,scale,pitch,rankSide) {
   return [x-(rankSide<0?22:9)*scale,y-8*scale/pitch,x+(rankSide>0?22:9)*scale,y+12*scale/pitch];
 }
-function shield(g,x,y,color,letter,selected,hp,maxHp,unitScale,rank,side) {
+function shield(g,x,y,color,letter,selected,hp,maxHp,unitScale,rank,side,ready) {
   g.save();g.translate(x,y);g.scale(unitScale,unitScale);
   const width=8.4;
   g.shadowColor='#1b2830ce';g.shadowBlur=2.2;
@@ -685,9 +685,10 @@ function shield(g,x,y,color,letter,selected,hp,maxHp,unitScale,rank,side) {
   if(rank){
     // A gold rank tab extends outwards on stacked tiles, clear of the green HP bar.
     const tab=side*14.2;
-    g.fillStyle='#253139';g.fillRect(tab-7.3,-5.5,14.6,14.2);
+    g.fillStyle=ready?'#ffda76':'#253139';g.fillRect(tab-7.3,-5.5,14.6,14.2);
+    if(ready)poly(g,[tab-5,-5.5,tab,-8,tab+5,-5.5], '#ffda76','#253139',.6);
     g.strokeStyle='#dcbf83';g.lineWidth=.9;g.strokeRect(tab-7.3,-5.5,14.6,14.2);
-    g.font='bold 9.5px sans-serif';g.fillStyle='#ffdc90';g.fillText('L'+rank.level,tab,1.9);
+    g.font='bold 9.5px sans-serif';g.fillStyle=ready?'#192e35':'#ffdc90';g.fillText('L'+rank.level,tab,1.9);
   }
   if(Number.isFinite(hp)&&maxHp>0){
     g.fillStyle='#202d32';g.fillRect(-8,8.5,16,3.2);
@@ -880,9 +881,11 @@ function paintUnits(g,model,scale,now,poses) {
     }
     const badgeScale=layout?.badgeScale??Math.max(1,Math.min(1.4,1.04/scale));
     const bx=layout?.bx??(x+side*13.2*factor),by=layout?.by??(y-29*factor/pitch);
-    const rank=unitRank(model.state,u,UNIT_TYPES[u.type]);
-    upright(g,bx,by,pitch,()=>shield(g,bx,by,colour,UNIT_INSIGNIA[u.type]||'U',selected,u.hp,u.maxHp,badgeScale,rank,side));
-    if(!defeated)model.hitUnits.push({id:u.id,tile:u.tile,x,y,layout,width:(modelKind==='troopTransport'||modelKind==='civilTransport'?19:16)*factor,height:40*factor/pitch,shieldBounds:shieldBounds(bx,by,badgeScale,pitch,rank?side:0)});
+    const training=militaryTraining(model.state,u,UNIT_TYPES[u.type]);
+    const ready=training && u.seat===model.state.intel?.seat && u.moves>=1 && !replayOnly &&
+      modelKind!=='troopTransport' && promotionOffer(training,u);
+    upright(g,bx,by,pitch,()=>shield(g,bx,by,colour,UNIT_INSIGNIA[u.type]||'U',selected,u.hp,u.maxHp,badgeScale,training?.rank,side,ready));
+    if(!defeated)model.hitUnits.push({id:u.id,tile:u.tile,x,y,layout,width:(modelKind==='troopTransport'||modelKind==='civilTransport'?19:16)*factor,height:40*factor/pitch,shieldBounds:shieldBounds(bx,by,badgeScale,pitch,training?side:0)});
     g.restore();
   }
   for(const [e,f] of effects)battleFX(g,e,model,f);

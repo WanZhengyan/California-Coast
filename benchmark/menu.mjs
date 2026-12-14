@@ -51,6 +51,7 @@ function field(view, units, add) {
       add({type: 'attack', unit, tile}, f ? `damage ${f.damage} retaliation ${f.retaliation}` : '');
     }
     for (const item of o.improvements) add({type: 'improve', unit, item});
+    if (o.promotion) add({type: 'promote', unit}, `+${o.promotion.attack} attack, HP to ${o.promotion.hpAfter}, spends remaining movement`);
     if (o.upgrade?.enabled) add({type: 'upgrade', unit, item: o.upgrade.to}, `${o.upgrade.cost} gold`);
     // Include both a nearby and a more distant destination when available.
     for (const tile of new Set([o.moves[0], o.moves.at(-1)])) {

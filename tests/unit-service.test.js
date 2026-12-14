@@ -214,7 +214,7 @@ test('every field upgrade strengthens the original formation and charges its quo
     const {state,unit}=fixture(),city=state.cities[0], map=getMap(state);
     state.players[0].technologies=Object.keys(TECHS);
     state.players[0].civics=Object.keys(CIVICS);
-    state.players[0].capital=100;
+    state.players[0].capital=120;
     const sea=source.domain==='sea',baseMoves=source.moves+Number(sea);
     const tile=sea?map.tiles.find(t=>t.terrain==='ocean').id:city.tile;
     if(sea){city.portTile=tile;city.buildings=['harbor','shipyard'];}
@@ -236,10 +236,10 @@ test('every field upgrade strengthens the original formation and charges its quo
       [route.to,plan.outcome.hp,target.maxHp+20,plan.outcome.maxMoves,0]);
     assert.equal(piece.drill,'assault');assert.equal(piece.combatXP,28);
     assert.deepEqual(piece.serviceHistory,[id]);
-    assert.equal(upgraded.players[0].capital,100-route.cost);
+    assert.equal(upgraded.players[0].capital,120-route.cost);
     checked++;
   }
-  assert.equal(checked,15);
+  assert.equal(checked,19);
 });
 
 test('specialized gunnery and infantry training keep affecting actual combat matchups',()=>{
@@ -274,4 +274,104 @@ test('old formations migrate once with proportional wounds, mobilization health 
   assert.deepEqual([gun.hp,gun.maxHp,gun.maxMoves,gun.moves],[44,110,3,1]);
   assert.deepEqual(gun.serviceHistory,['ranged']);assert.equal(migrateGame(loaded),loaded);
   assert.equal(unit.maxHp,95);
+});
+
+import {goldPerProduction} from '../docs/works.js';
+test('refits cost less than a new unit and every Industrial approach beats every Frontier quote for the same target',()=>{
+  const groups=new Map();
+  for (const [from,source] of Object.entries(UNIT_TYPES)){
+    for(const {to,cost} of advancementRoutes(from,UNIT_TYPES)){
+      const target=UNIT_TYPES[to];
+      assert.ok(Number.isInteger(cost) && cost>0 && cost<target.required*goldPerProduction[target.era],from+' → '+to);
+      if(target.era!=='modern')continue;
+      if(!groups.has(to))groups.set(to,{frontier:[],industrial:[]});
+      groups.get(to)[source.era].push(cost);
+    }
+  }
+  assert.deepEqual([...groups.keys()].sort(),['armor','artillery','destroyer']);
+  for(const [target,{frontier,industrial}] of groups){
+    assert.ok(frontier.length && industrial.length,target);
+    assert.ok(Math.max(...industrial)<Math.min(...frontier),target);
+  }
+});
+
+test('a two-era refit honors the same unlock, site, upkeep and treasury gates, with one heal and one charge',()=>{
+  for(const [from,to,cost,via,first,last] of [
+    ['melee','armor',102,'riflemen',10,78],['pikes','armor',96,'riflemen',9,78],
+    ['ranged','artillery',72,'cannon',19,48],['cutter','destroyer',93,'ironclad',15,45]
+  ]){
+    const {state,unit}=fixture(),city=state.cities[0],player=state.players[0];
+    const def=UNIT_TYPES[from],sea=def.domain==='sea';
+    const tile=sea?getMap(state).tiles.find(t=>t.terrain==='ocean').id:city.tile;
+    if(sea){city.portTile=tile;city.buildings=['harbor'];}
+    Object.assign(unit,{type:from,tile,hp:11,maxHp:def.maxHp,moves:1,maxMoves:def.moves});
+    player.capital=cost;
+    const plans=()=>getUpgradePlans(state,unit.id,0);
+    const quote=()=>plans().find(p=>p.to===to);
+    const issue=()=>applyAction(state,0,{type:'upgrade',unit:unit.id,item:to});
+    player.technologies=Object.keys(TECHS).filter(t=>t!==UNIT_TYPES[to].tech);
+    assert.equal(quote().techReady,false);
+    assert.throws(issue,/required era/);
+    player.technologies.push(UNIT_TYPES[to].tech);
+    if(sea) {
+      assert.equal(quote().legalSite,false);
+      assert.throws(issue,/shipyard/);
+      city.buildings.push('shipyard');
+    }
+    player.maintenanceArrears=2;
+    assert.throws(issue,/maintenance/);
+    delete player.maintenanceArrears;
+    player.capital=cost-1;
+    assert.equal(quote().enabled,false);
+    assert.throws(issue,/treasury/);
+    const poorPanel=advancementPanel(plans());
+    assert.match(poorPanel,/Gold short<\/span><b>1<\/b>/);
+    player.capital=cost;
+    assert.equal(quote().cost,cost);
+    const panel=advancementPanel(plans());
+    assert.ok(panel.includes('Two turns via'));
+    assert.ok(panel.includes(UNIT_TYPES[via].name));
+    assert.ok(panel.includes(first+' + '+last+' = '+(first+last)));
+    assert.ok(first+last<cost);
+    const next=issue(),upgraded=next.units.find(u=>u.id===unit.id);
+    assert.deepEqual([next.players[0].capital,upgraded.type,upgraded.hp,upgraded.moves],[0,to,61,0]);
+    assert.deepEqual(upgraded.serviceHistory,[from]);
+    assert.deepEqual([player.capital,unit.type,unit.hp,unit.moves],[cost,from,11,1]);
+  }
+  for(const text of ['Gold short','Gold after upgrade','Two turns via'])assert.match(translate(text,'zh-CN'),/[\u4e00-\u9fff]/);
+});
+
+import {roomFixture} from './room-fixture.js';
+test('the same Modern target has different quotes on two seats and each pays its own price only once',async t=>{
+  const {call,launch,sqlite}=roomFixture(t);
+  const host=await call('POST',{op:'create',name:'Coast'},null,201);
+  const {code}=host.room;
+  const guest=await call('POST',{op:'join',name:'Bay',code});
+  const opening=await launch(code,host.token);
+  const state=createClassicGame(['Coast','Bay']);
+  const read=async token=>(await call('GET',{code},token)).room;
+  const issue=async(token,revision,action,status=200)=>(await call('POST',{op:'action',code,revision,action},token,status)).room;
+  const pieces=state.players.map((player,i)=>{
+    const unit=state.units.find(u=>u.seat===i && u.type==='melee');
+    const type=i?'riflemen':'melee';
+    Object.assign(unit,{type,tile:state.cities[i].tile,maxHp:UNIT_TYPES[type].maxHp,hp:21,moves:1});
+    Object.assign(player,{technologies:Object.keys(TECHS),capital:120});
+    return unit;
+  });
+  sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(state),code);
+  let revision=opening.room.revision;
+  for(const [i,{token}] of [host,guest].entries()){
+    const game=(await read(token)).game,unit=pieces[i].id,action={type:'upgrade',unit,item:'armor'};
+    const plan=getUpgradePlans(game,unit,i).find(p=>p.to==='armor');
+    assert.equal(plan.cost,i?78:102);
+    assert.ok(plan.enabled);
+    const result=await issue(token,revision,action);
+    await issue(token,revision,action,409);
+    const restored=await read(token),upgraded=restored.game.units.find(u=>u.id===unit);
+    assert.equal(restored.revision,result.revision);
+    const before=game.units.find(u=>u.id===unit);
+    assert.equal(restored.game.players[i].capital,game.players[i].capital-plan.cost);
+    assert.deepEqual([upgraded.type,upgraded.hp,upgraded.moves],['armor',before.hp+50,0]);
+    if(i===0)revision=(await issue(token,result.revision,{type:'end'})).revision;
+  }
 });

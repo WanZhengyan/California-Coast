@@ -152,3 +152,34 @@ test('navigable banks join the water at sea level, retain dry terrain, and never
   assert.notEqual(buildDepositMesh(shore,'stone'),buildDepositMesh(dry,'stone'));
   assert.equal(buildTerrainMesh(shore,{unknown:true}),buildTerrainMesh(dry,{unknown:true}));
 });
+
+test('close scenery varies across equal-height parcels, stays inside the hex and simplifies at survey zoom',()=>{
+  for(const kind of ['urban','forest','coast','plains','ocean']){
+    const geometries=new Set(),instances=new Set();
+    for(let q=0;q<60;q++){
+      const t=tile(kind,q,1),near=buildTerrainMesh(t),far=buildTerrainMesh(t,{detail:false});
+      instances.add(near);
+      geometries.add(fingerprint(near));
+      assert.ok(far.triangleCount<near.triangleCount && far.triangleCount<180,kind);
+      for(let i=0;i<near.vertices.length;i+=9){
+        const x=Math.abs(near.vertices[i]),y=Math.abs(near.vertices[i+1]);
+        assert.ok(x<=W/2 && y<=H/2-x*H/(2*W)+1e-5,kind);
+      }
+    }
+    assert.ok(geometries.size>4,kind+' should vary beyond the four relief profiles');
+    assert.equal(instances.size,geometries.size,kind+' should share identical meshes');
+  }
+});
+
+test('the silver backs and ore crests face the sky under directional light',()=>{
+  for(const [name,kind] of [['fish','ocean'],['iron','hills']]){
+    const {vertices:v,bounds}=buildDepositMesh(tile(kind),name,false);
+    let up=0,down=0;
+    for(let i=0;i<v.length;i+=27){
+      const top=Math.max(v[i+2],v[i+11],v[i+20]);
+      if(top<bounds[5]*.78)continue;
+      if(v[i+5]>0)up++;else down++;
+    }
+    assert.ok(up>0 && up>down,name);
+  }
+});

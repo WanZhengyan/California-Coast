@@ -39,9 +39,28 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="mask-icon" color="#31574f" href="./safari-pinned-tab.svg">
   <link rel="preload" as="image" href="./art/california-coast.webp?asset=fa616c89b86a">
-  <link rel="stylesheet" href="./official.css?asset=b628abc8a2da">
+  <link rel="stylesheet" href="./official.css?asset=004713dfa860">
   <link rel="stylesheet" href="./visitor-counts.css?asset=f7c6d9c3f7cb">
-  <script type="module" src="./official.js?asset=11a308fba7d8"></script>
+  <script type="importmap">
+{
+  "imports": {
+    "./architecture-mesh.js": "./architecture-mesh.js?asset=e60160356f7b",
+    "./coast-showcase.js": "./coast-showcase.js?asset=0f82e8c8fb3d",
+    "./coastal-crossings.js": "./coastal-crossings.js?asset=f424390531ae",
+    "./deposit-meshes.js": "./deposit-meshes.js?asset=01419403c359",
+    "./hex-survey.js": "./hex-survey.js?asset=f8d62dafcd68",
+    "./landscape-site-mesh.js": "./landscape-site-mesh.js?asset=096fb71c629b",
+    "./map-camera.js": "./map-camera.js?asset=ef3bb6622810",
+    "./scene-mesh.js": "./scene-mesh.js?asset=33b644c4123c",
+    "./site-meshes.js": "./site-meshes.js?asset=4fb703c1403a",
+    "./terrain-landmarks.js": "./terrain-landmarks.js?asset=59c2373549bf",
+    "./terrain-meshes.js": "./terrain-meshes.js?asset=b77c0de16b91",
+    "./tidal-shelf.js": "./tidal-shelf.js?asset=93bc1128d03a",
+    "./unit-meshes.js": "./unit-meshes.js?asset=f040b9ceb9da"
+  }
+}
+  </script>
+  <script type="module" src="./official.js?asset=4748af7cd25b"></script>
   <script type="module" src="./visitor-counts.js?asset=b8052acb5dca"></script>
 </head>
 <body>
@@ -52,9 +71,10 @@
       <nav aria-label="Main menu" data-zh-label="主导航">
         <a href="#first-turns" data-zh="玩法">Gameplay</a>
         <a href="#regions" data-zh="选地图">Maps</a>
-        <a href="./game.html?setup=guide&amp;ui=b5cd69ae01f5" data-zh="游戏指南">Field guide</a>
+        <a href="./game.html?setup=guide&amp;ui=cab2ffa11fbf" data-zh="游戏指南">Field guide</a>
         <a class="version-link" href="#whats-new" aria-label="Release notes for v7.4.1" data-zh-label="查看 v7.4.1 版本更新">v7.4.1</a>
       </nav>
+      <a class="repository" href="https://github.com/WanZhengyan/California-Coast" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.23.75-.52v-2.06c-3.06.67-3.7-1.29-3.7-1.29-.5-1.27-1.22-1.61-1.22-1.61-1-.69.08-.67.08-.67 1.11.07 1.7 1.14 1.7 1.14.98 1.69 2.59 1.2 3.22.92.1-.72.39-1.21.7-1.49-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.92 0 0 .92-.3 3.03 1.13a10.4 10.4 0 0 1 5.5 0c2.1-1.43 3.02-1.13 3.02-1.13.6 1.52.22 2.64.11 2.92.71.77 1.14 1.75 1.14 2.95 0 4.23-2.58 5.16-5.03 5.43.4.34.75 1.01.75 2.04v3.03c0 .29.2.63.76.52A11 11 0 0 0 12 1Z"/></svg></a>
       <div class="language" role="group" aria-label="Language" data-zh-label="语言">
         <button type="button" data-language="en" lang="en" aria-pressed="true">EN</button>
         <button type="button" data-language="zh-CN" lang="zh-CN" aria-pressed="false">中文</button>
@@ -66,81 +86,35 @@
       <img class="hero-art" src="./art/california-coast.webp?asset=fa616c89b86a" width="1536" height="1024" alt="" fetchpriority="high">
       <div class="hero-wash"></div>
       <div class="hero-content">
-        <p class="kicker"><span class="line"></span><span data-zh="回合制策略游戏">Turn-based strategy</span></p>
-        <h1 id="hero-title" data-zh="加州海岸">California Coast</h1>
-        <p class="intro" data-zh="你的第一座城，建在哪里？派侦察兵翻过山岭，扩大领土，争取比对手先进入下一个时代。">Where will you found your capital? Send a scout beyond the hills, expand your borders and race your rivals into the next era.</p>
-        <nav class="hero-actions" aria-label="Play options" data-zh-label="游戏模式">
-          <a class="button primary tutorial-choice" href="./game.html?setup=tutorial&amp;ui=b5cd69ae01f5"><span data-zh="新手教程">Play the tutorial</span><small data-zh="1 名简单对手">1 Easy rival</small></a>
-          <a class="button glass" href="./game.html?setup=solo&amp;ui=b5cd69ae01f5" data-zh="单人游戏">Play solo</a>
-          <a class="button glass host-choice" href="./game.html?setup=host&amp;ui=b5cd69ae01f5"><span data-zh="多人游戏">Multiplayer</span><small data-zh="创建房间">Create a room</small></a>
-        </nav>
-        <nav class="return-actions" aria-label="Resume play" data-zh-label="返回上次战局" hidden>
-          <a id="continue-campaign" href="./game.html#campaign" data-zh="继续单人战役" hidden>Continue campaign</a>
-          <a id="rejoin-room" data-zh="返回上次房间" hidden>Rejoin room</a>
-        </nav>
-        <p class="join-shortcut"><span data-zh="已有房间码？">Have a room code?</span> <a href="./game.html?setup=join&amp;ui=b5cd69ae01f5" data-zh="加入房间">Join a room</a></p>
-      </div>
-    </section>
-
-    <section id="whats-new" class="release-notes" aria-labelledby="release-title">
-      <div class="page-width">
-        <header class="release-heading">
-          <h2 id="release-title" data-zh="v7.4.1 玩法更新">What’s new in v7.4.1</h2>
-          <a href="https://github.com/WanZhengyan/California-Coast/blob/main/CHANGELOG.md" data-zh="完整更新记录">Full release notes</a>
-        </header>
-        <dl class="release-changes">
-          <div>
-            <dt data-zh="沿河选址，提前规划人口增长">Choose a site by the water</dt>
-            <dd data-zh="河湖旁、海岸与内陆的城市首次增长分别需要 6、8 和 10 份存粮。新城中心至少相距 4 格。地图金线标出可玩边界。">Your first new resident needs 6 food by a river or lake, 8 on the coast or 10 inland. Keep city centers at least four hexes apart. The gold line marks the playable edge.</dd>
-          </div>
-          <div>
-            <dt data-zh="比较战力，从海上占城">Compare defenses and take cities from sea</dt>
-            <dd data-zh="战场指挥现在列出战力和防御。工业时代的加农炮连射程 2 格，现代自行火炮射程 3 格。远程部队和战舰能从射程内占领生命值为 0 且失去守军的城市。">Field command shows strength and defense. Industrial cannons reach two hexes and modern self-propelled artillery reaches three. Ranged troops and warships can take undefended cities at 0 HP from within range.</dd>
-          </div>
-          <div>
-            <dt data-zh="沿浅水航行">Follow the shallows</dt>
-            <dd>
-              <video class="release-media" controls playsinline preload="none" src="./film/shared-shores.mp4?asset=01ecdefbb574" data-zh-src="./film/shared-shores-zh.mp4?asset=4b275a9484b2" poster="./art/shared-shores.webp?asset=9362e0bae481" data-zh-poster="./art/shared-shores-zh.webp?asset=94d105263b76" aria-label="A ship follows a navigable shore" data-zh-label="舰船沿可通航的浅岸航行">
-                <a href="./film/shared-shores.mp4?asset=01ecdefbb574" data-zh-href="./film/shared-shores-zh.mp4?asset=4b275a9484b2" data-zh="打开实机视频（MP4）">Open gameplay video (MP4)</a>
-              </video>
-              <p data-zh="海岸、湖岸上的浅蓝色水带和可通航河道都允许舰船与陆军进入。舰船只能沿相连的水面航行。陆军驶入外海仍需「天文航海术」。">Ships and land units can enter the blue shallows along coasts, lake shores and navigable rivers. Ships need a continuous water route. Land units still need Celestial Navigation to embark at sea.</p>
-              <a class="release-image-link" href="./art/shared-shores.webp?asset=9362e0bae481" data-zh-href="./art/shared-shores-zh.webp?asset=94d105263b76" data-zh="查看实机截图">View screenshot</a>
-            </dd>
-          </div>
-          <div>
-            <dt data-zh="跳过或继续本回合">Skip or resume a turn</dt>
-            <dd>
-              <video class="release-media" controls playsinline preload="none" src="./film/skip-turn.mp4?asset=789f8b6f639b" data-zh-src="./film/skip-turn-zh.mp4?asset=995824af9597" poster="./art/skip-turn.webp?asset=2d077af32c46" data-zh-poster="./art/skip-turn-zh.webp?asset=31dd4d151f08" aria-label="Skipping a turn while a city keeps building" data-zh-label="跳过本回合后，城市继续建设">
-                <a href="./film/skip-turn.mp4?asset=789f8b6f639b" data-zh-href="./film/skip-turn-zh.mp4?asset=995824af9597" data-zh="打开实机视频（MP4）">Open gameplay video (MP4)</a>
-              </video>
-              <p data-zh="「跳过回合」让待命单位休整，空闲城市暂缓选项目，在建项目继续推进。组队时，只要队友还在行动，就能点「继续本回合」回来下令。">Skip turn rests units still awaiting orders and leaves idle cities free to choose later. Work in progress continues. In team games, select Resume turn to give more orders while an ally is still playing.</p>
-              <a class="release-image-link" href="./art/skip-turn.webp?asset=2d077af32c46" data-zh-href="./art/skip-turn-zh.webp?asset=31dd4d151f08" data-zh="查看实机截图">View screenshot</a>
-            </dd>
-          </div>
-          <div>
-            <dt data-zh="征服模式也能研究未来科技">Future research in Conquest</dt>
-            <dd>
-              <a class="release-media" href="./art/conquest-research.webp?asset=3ed6b8445a17" data-zh-href="./art/conquest-research-zh.webp?asset=7579fbd0f667">
-                <img src="./art/conquest-research.webp?asset=3ed6b8445a17" data-zh-src="./art/conquest-research-zh.webp?asset=7579fbd0f667" alt="Planetary Engineering leads to Interstellar Navigation, a 2,025-science discovery in a Conquest campaign" data-zh-alt="征服模式下，行星工程连向需要 2,025 科研点的星际导航" loading="lazy" width="1170" height="904">
-              </a>
-              <p data-zh="标准模式下，完成五项未来科技或消灭所有敌对文明都能获胜。征服模式也开放这五项科技，胜利条件仍是消灭所有敌对文明。">In Standard, finish all five Future technologies or eliminate every rival civilization to win. Conquest offers the same five discoveries and ends only when all rival civilizations are eliminated.</p>
-            </dd>
-          </div>
-          <div>
-            <dt data-zh="规划后期建设">Plan late-game construction</dt>
-            <dd>
-              <a class="release-media" href="./art/defense-grid.webp?asset=32e530153248" data-zh-href="./art/defense-grid-zh.webp?asset=2fe563c69c1c">
-                <img src="./art/defense-grid.webp?asset=32e530153248" data-zh-src="./art/defense-grid-zh.webp?asset=2fe563c69c1c" alt="Alameda’s purchase panel quotes 576 gold to upgrade Modern Fortifications to an Integrated Defense Grid" data-zh-alt="阿拉米达的购买面板显示，从现代城防升级到一体化防御网需要 576 金币" loading="lazy" width="1280" height="720">
-              </a>
-              <p data-zh="七种建筑需要更多生产力。研究实验室从 38 提到 68 生产力，现代单城整购仍为 532 金币。一体化防御网仍需 88 生产力，单城整购降至 1,408 金币，从现代城防升级需 576 金币。">Seven buildings take more production. A Research Laboratory rises from 38 to 68, with its one-city Modern price still at 532 gold. An Integrated Defense Grid still takes 88 production. In a one-city empire it now costs 1,408 gold to buy or 576 to upgrade from Modern Fortifications.</p>
-            </dd>
-          </div>
-        </dl>
+        <div class="invitation">
+          <p class="kicker"><span class="horizon" aria-hidden="true"></span><span data-zh="回合制 4X 策略游戏">Turn-based 4X strategy</span></p>
+          <h1 id="hero-title"><span data-zh="加州">California </span><em data-zh="海岸">Coast</em></h1>
+          <p class="intro" data-zh="从一名开拓者出发，沿加州海岸建城、通航。率先完成未来科技，或征服所有对手。">Start with one settler. Build port cities along the California coast and win by science or conquest.</p>
+          <nav class="hero-actions" aria-label="Play options" data-zh-label="游戏模式">
+            <a class="button primary" href="./game.html?setup=solo&amp;ui=cab2ffa11fbf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17L20 12Z" fill="currentColor"/></svg><span data-zh="单人游戏">Play solo</span></a>
+            <a class="button glass host-choice" href="./game.html?setup=host&amp;ui=cab2ffa11fbf"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20v-2a6.5 5 0 0 1 13 0v2M16 5a3.2 3.2 0 0 1 0 6.2m2 2a5 5 0 0 1 4 5V20"/></svg><span data-zh="创建房间">Create room</span></a>
+          </nav>
+          <nav class="more-ways" aria-label="More ways to play" data-zh-label="更多玩法">
+            <a href="./game.html?setup=tutorial&amp;ui=cab2ffa11fbf" data-zh="新手教程">Play the tutorial</a>
+            <a href="./game.html?setup=join&amp;ui=cab2ffa11fbf" data-zh="输入房间码加入">Join with a code</a>
+          </nav>
+          <nav class="return-actions" aria-label="Resume play" data-zh-label="返回上次战局" hidden>
+            <a id="continue-campaign" href="./game.html#campaign" data-zh="继续单人战役" hidden>Continue campaign</a>
+            <a id="rejoin-room" data-zh="返回上次房间" hidden>Rejoin room</a>
+          </nav>
+        </div>
+        <figure class="model-stage">
+          <canvas id="bay-model" width="960" height="660" tabindex="0" role="img" aria-label="San Francisco Bay in miniature. Drag or use the left and right keys to rotate. Home resets the view." data-zh-label="旧金山湾立体模型。拖动或按左右方向键旋转，按 Home 复位。"></canvas>
+          <figcaption><button type="button" data-orbit><svg viewBox="0 0 32 24" aria-hidden="true"><ellipse cx="16" cy="13" rx="14" ry="6"/><path d="m10 7 6-4 6 4v7l-6 4-6-4Zm0 0 6 4 6-4m-6 4v7"/></svg><span data-zh="旋转模型">Rotate model</span></button>
+            <span class="location" data-zh="旧金山湾">San Francisco Bay</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
     <section id="first-turns" class="first-turns page-width" aria-labelledby="first-title">
       <div class="lesson-heading">
+        <p class="kicker" data-zh="实机画面">Gameplay</p>
         <h2 id="first-title" data-zh="战役一览">Inside a campaign</h2>
       </div>
       <fieldset class="screen-switch" hidden>
@@ -155,15 +129,15 @@
       </fieldset>
       <article id="screen-buildings" class="screen-view" data-screen="buildings">
         <figure class="game-figure">
-          <a href="./art/coast-in-3d.webp?asset=e355307e0171" data-zh-href="./art/coast-in-3d-zh.webp?asset=fcd4eeba12a3" aria-label="Enlarge the 3D campaign map" data-zh-label="放大立体战役地图">
-            <img src="./art/coast-in-3d.webp?asset=e355307e0171" data-zh-src="./art/coast-in-3d-zh.webp?asset=fcd4eeba12a3" width="1360" height="800" loading="lazy" alt="The Golden Gate Bridge spans the channel between Sausalito and the Presidio. Harbor cranes, workshops and artillery line the shallow edges of the bay." data-zh-alt="金门大桥横跨索萨利托与普雷西迪奥之间的水道。海湾两岸的浅水带旁可见港口起重机、工坊和火炮。">
+          <a href="./art/coast-in-3d.webp?asset=2b0ec8824ca6" data-zh-href="./art/coast-in-3d-zh.webp?asset=07661faa8471" aria-label="Enlarge the 3D campaign map" data-zh-label="放大立体战役地图">
+            <img src="./art/coast-in-3d.webp?asset=2b0ec8824ca6" data-zh-src="./art/coast-in-3d-zh.webp?asset=07661faa8471" width="1360" height="800" loading="lazy" alt="The Golden Gate Bridge spans the channel between Sausalito and the Presidio. Harbor cranes, workshops and artillery line the shallow edges of the bay." data-zh-alt="金门大桥横跨索萨利托与普雷西迪奥之间的水道。海湾两岸的浅水带旁可见港口起重机、工坊和火炮。">
           </a>
         </figure>
         <div class="screen-copy">
           <h3 data-zh="俯瞰旧金山湾">Above San Francisco Bay</h3>
           <p data-zh="沿岸边的起重机找到大桥，再往内陆看，锯齿形屋顶就是工坊。点选地块可以查看设施。按住 Shift 左右拖动，可以绕到桥的另一侧，上下拖动可以看清山坡的高度。触屏上用双指同向滑动。">Follow the waterfront cranes to the bridge, then look inland for the sawtooth roofs of workshops. Select a hex to inspect the site. Hold Shift and drag sideways to see the other side of the bridge, or drag up and down to tilt over the hills. On a touchscreen, slide two fingers together.</p>
           <div class="map-media-links">
-            <a class="map-link" href="./art/coast-in-3d.webp?asset=e355307e0171" data-zh-href="./art/coast-in-3d-zh.webp?asset=fcd4eeba12a3" data-zh="查看战役地图大图">Enlarge campaign map</a>
+            <a class="map-link" href="./art/coast-in-3d.webp?asset=2b0ec8824ca6" data-zh-href="./art/coast-in-3d-zh.webp?asset=07661faa8471" data-zh="查看战役地图大图">Enlarge campaign map</a>
             <a class="map-link" href="./film/coast-in-3d.mp4?asset=600997d6756c" data-zh-href="./film/coast-in-3d-zh.mp4?asset=e7e3cbb8b49c" data-zh="观看地图旋转（4 秒）">Watch the map rotate (4s)</a>
           </div>
         </div>
@@ -237,7 +211,7 @@
         <div class="screen-copy">
           <h3 data-zh="选择你的对手">Choose your opponents</h3>
           <p data-zh="选 0 名对手可以独自练习。图中选择了标准胜利和七名简单难度的电脑对手，共八个文明，每名电脑对手开局有一座城市。多人房间最多容纳八名参战者和两名观众。进大厅后，房主和朋友都可以选择空着的参战席或观战席。全员准备好后，房主可立即开局，也可等 8 秒自动开始。纯内置电脑对局由房主入座观战并点「准备就绪」。参战者全是电脑或外部智能体时，手机和电脑上的观众都可在 1× 到 32× 之间选择观战速度。">Choose zero rivals to practice on your own. This setup uses Standard victory and seven Easy rivals for eight civilizations in total. Each computer rival starts with one city. Multiplayer rooms have up to eight playing seats and two optional spectator seats. The host and guests pick an open playing or spectator seat in the lobby. Once everyone is ready, the host can start immediately or let the eight-second countdown finish. For an all-computer match, the host takes a spectator seat and presses Ready up. When only computers or external agents are playing, spectators on phones and desktops can choose a speed from 1× to 32×.</p>
-          <a class="map-link" href="./game.html?setup=solo&amp;ui=b5cd69ae01f5" data-zh="设置单人战役">Set up a solo campaign</a>
+          <a class="map-link" href="./game.html?setup=solo&amp;ui=cab2ffa11fbf" data-zh="设置单人战役">Set up a solo campaign</a>
         </div>
       </article>
       <p class="walkthrough-link"><a href="./film/research-walkthrough.mp4?asset=7756a40cd4eb" data-zh-href="./film/research-walkthrough-zh.mp4?asset=26af1824bcff" data-zh="观看科技、市政与征服模式的未来研究（MP4）">Watch the technology and civics walkthrough, including Future research in Conquest (MP4)</a></p>
@@ -271,7 +245,7 @@
           <div class="region-copy"><h3 data-zh="洛杉矶盆地">Los Angeles Basin</h3>
             <p data-zh="沿巴洛纳溪寻找入海处的盐沼。通过「灌溉合作区」后，附近的城市可投入 22 点生产力修建巴洛纳湿地栈道，每回合增加 2 点粮食和 2 点文化。">Follow Ballona Creek to the salt marsh near its mouth. Once you adopt Irrigation Districts, a nearby city can spend 22 production on the Ballona Wetlands Boardwalk and gain 2 food and 2 culture each turn.</p>
             <p data-zh="研究「无线电网络」后，可以在合适的山坡附近修建威尔逊山天文台，每次收获提供 8 点科研。本城若有正常运作的研究实验室，天文台的产出增至 10 点。">Radio Networks unlocks Mount Wilson Observatory on a suitable hillside. The observatory earns 8 science per harvest, rising to 10 with a working Research Laboratory in the same city.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=la&amp;ui=b5cd69ae01f5" data-zh="设置洛杉矶战役">Set up Los Angeles</a>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=la&amp;ui=cab2ffa11fbf" data-zh="设置洛杉矶战役">Set up Los Angeles</a>
           </div>
         </article>
         <article class="region" data-region="sf">
@@ -279,7 +253,7 @@
           <div class="region-copy"><h3 data-zh="旧金山湾">San Francisco Bay</h3>
             <p data-zh="到旧金山湾以北探索缪尔红杉林。通过「公园保护区」后，附近的城市可投入 27 点生产力修建缪尔红杉林树冠步道，每回合增加 3 点文化和 2 点科研。">Explore the redwood groves north of San Francisco. Adopt Park Conservancies to build the Muir Woods Canopy Walk. It costs 27 production and brings the city 3 culture and 2 science each turn.</p>
             <p data-zh="研究「蒸汽动力」后，可在山坡一带修建缆车动力站。每次收获为本城增加 4 点生产力，另有 3 金币。">Steam Power unlocks the Cable Car Powerhouse on or beside a hill. It adds 4 production to its city and earns 3 gold each harvest.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=sf&amp;ui=b5cd69ae01f5" data-zh="设置旧金山湾战役">Set up San Francisco Bay</a>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=sf&amp;ui=cab2ffa11fbf" data-zh="设置旧金山湾战役">Set up San Francisco Bay</a>
           </div>
         </article>
         <article class="region" data-region="sd">
@@ -287,7 +261,7 @@
           <div class="region-copy"><h3 data-zh="圣迭戈湾">San Diego Bay</h3>
             <p data-zh="沿圣迭戈河向内陆探索米申峡谷。研究「应用力学」后，附近的城市可用 23 点生产力修建米申峡谷地质步道，每回合增加 2 点生产力和 2 点科研。">Follow the San Diego River inland to Mission Gorge. Research Applied Mechanics to unlock the Mission Gorge Geology Trail. The trail costs 23 production and gives the city 2 production and 2 science each turn.</p>
             <p data-zh="沿海城市可以争建洛马角老灯塔。先修建剧院广场，再通过市政「公共广播」，即可争建斯普雷克尔斯管风琴亭，每次收获可获得 7 点文化和 2 金币。">Coastal cities can compete for the Old Point Loma Lighthouse. With a Theatre Square and Public Broadcasting, a city can build the Spreckels Organ Pavilion for 7 culture and 2 gold per harvest.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=sd&amp;ui=b5cd69ae01f5" data-zh="设置圣迭戈湾战役">Set up San Diego Bay</a>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=sd&amp;ui=cab2ffa11fbf" data-zh="设置圣迭戈湾战役">Set up San Diego Bay</a>
           </div>
         </article>
         <article class="region" data-region="channel-islands">
@@ -296,13 +270,78 @@
             <p data-zh="从北部圣米格尔岛到南部圣克利门蒂岛，八座岛屿共享一片海域。沿渡线前往邻岛，或研究「天文航海术」，让开拓者乘船寻找适合建城的海岸。">All eight islands share a sea, from San Miguel in the north to San Clemente in the south. Take a ferry to the next island, or research Celestial Navigation and sail a settler out to find a coast worth settling.</p>
             <p data-zh="圣克鲁斯岛北岸有彩绘海蚀洞。向西驶往圣罗莎岛，可以找到海风吹拂的托里松林。">Look for Painted Cave on the north shore of Santa Cruz, then sail west to the windswept Torrey pine grove on Santa Rosa.</p>
             <div class="map-media-links">
-              <a class="map-link" href="./game.html?setup=solo&amp;region=channel-islands&amp;ui=b5cd69ae01f5" data-zh="设置加州海峡群岛战役">Set up the Channel Islands</a>
+              <a class="map-link" href="./game.html?setup=solo&amp;region=channel-islands&amp;ui=cab2ffa11fbf" data-zh="设置加州海峡群岛战役">Set up the Channel Islands</a>
               <a class="map-link" href="./art/channel-islands-overview.webp?asset=144fcd81ff49" data-zh-href="./art/channel-islands-overview-zh.webp?asset=de22fa2a11c0" data-zh="查看八岛全图">View the eight-island map</a>
             </div>
           </div>
         </article>
       </div>
     </section>
+    <section id="whats-new" class="release-notes" aria-labelledby="release-title">
+      <div class="page-width">
+        <header class="release-heading">
+          <h2 id="release-title" data-zh="v7.4.1 玩法更新">What’s new in v7.4.1</h2>
+          <a href="https://github.com/WanZhengyan/California-Coast/blob/main/CHANGELOG.md" data-zh="完整更新记录">Full release notes</a>
+        </header>
+        <dl class="release-changes">
+          <div>
+            <dt data-zh="走近海湾">A closer look at the bay</dt>
+            <dd data-zh="转动镜头，看看金门大桥的吊索、港口的起重机和山坡上的红杉。每个时代的市政厅都有不同的轮廓。">Orbit the map to see the Golden Gate’s suspension cables, working harbors and redwoods on the hills. Watch your city hall change shape as you advance through the eras.</dd>
+          </div>
+          <div>
+            <dt data-zh="把握晋升时机">Choose when to promote</dt>
+            <dd data-zh="经验达标时，消耗剩余行动力晋升，攻击增加 2 点，最多恢复 50 点生命。花金币换装时，先比较逐代和跨代的价格。">Once a unit earns enough XP, spend its remaining movement for +2 attack and up to 50 HP. Compare gold prices before upgrading its equipment across eras.</dd>
+          </div>
+          <div>
+            <dt data-zh="沿河选址，提前规划人口增长">Choose a site by the water</dt>
+            <dd data-zh="河湖旁、海岸与内陆的城市首次增长分别需要 6、8 和 10 份存粮。新城中心至少相距 4 格。地图金线标出可玩边界。">Your first new resident needs 6 food by a river or lake, 8 on the coast or 10 inland. Keep city centers at least four hexes apart. The gold line marks the playable edge.</dd>
+          </div>
+          <div>
+            <dt data-zh="比较战力，从海上占城">Compare defenses and take cities from sea</dt>
+            <dd data-zh="战场指挥现在列出战力和防御。工业时代的加农炮连射程 2 格，现代自行火炮射程 3 格。远程部队和战舰能从射程内占领生命值为 0 且失去守军的城市。">Field command shows strength and defense. Industrial cannons reach two hexes and modern self-propelled artillery reaches three. Ranged troops and warships can take undefended cities at 0 HP from within range.</dd>
+          </div>
+          <div>
+            <dt data-zh="沿浅水航行">Follow the shallows</dt>
+            <dd>
+              <video class="release-media" controls playsinline preload="none" src="./film/shared-shores.mp4?asset=01ecdefbb574" data-zh-src="./film/shared-shores-zh.mp4?asset=4b275a9484b2" poster="./art/shared-shores.webp?asset=9362e0bae481" data-zh-poster="./art/shared-shores-zh.webp?asset=94d105263b76" aria-label="A ship follows a navigable shore" data-zh-label="舰船沿可通航的浅岸航行">
+                <a href="./film/shared-shores.mp4?asset=01ecdefbb574" data-zh-href="./film/shared-shores-zh.mp4?asset=4b275a9484b2" data-zh="打开实机视频（MP4）">Open gameplay video (MP4)</a>
+              </video>
+              <p data-zh="海岸、湖岸上的浅蓝色水带和可通航河道都允许舰船与陆军进入。舰船只能沿相连的水面航行。陆军驶入外海仍需「天文航海术」。">Ships and land units can enter the blue shallows along coasts, lake shores and navigable rivers. Ships need a continuous water route. Land units still need Celestial Navigation to embark at sea.</p>
+              <a class="release-image-link" href="./art/shared-shores.webp?asset=9362e0bae481" data-zh-href="./art/shared-shores-zh.webp?asset=94d105263b76" data-zh="查看实机截图">View screenshot</a>
+            </dd>
+          </div>
+          <div>
+            <dt data-zh="跳过或继续本回合">Skip or resume a turn</dt>
+            <dd>
+              <video class="release-media" controls playsinline preload="none" src="./film/skip-turn.mp4?asset=789f8b6f639b" data-zh-src="./film/skip-turn-zh.mp4?asset=995824af9597" poster="./art/skip-turn.webp?asset=2d077af32c46" data-zh-poster="./art/skip-turn-zh.webp?asset=31dd4d151f08" aria-label="Skipping a turn while a city keeps building" data-zh-label="跳过本回合后，城市继续建设">
+                <a href="./film/skip-turn.mp4?asset=789f8b6f639b" data-zh-href="./film/skip-turn-zh.mp4?asset=995824af9597" data-zh="打开实机视频（MP4）">Open gameplay video (MP4)</a>
+              </video>
+              <p data-zh="「跳过回合」让待命单位休整，空闲城市暂缓选项目，在建项目继续推进。组队时，只要队友还在行动，就能点「继续本回合」回来下令。">Skip turn rests units still awaiting orders and leaves idle cities free to choose later. Work in progress continues. In team games, select Resume turn to give more orders while an ally is still playing.</p>
+              <a class="release-image-link" href="./art/skip-turn.webp?asset=2d077af32c46" data-zh-href="./art/skip-turn-zh.webp?asset=31dd4d151f08" data-zh="查看实机截图">View screenshot</a>
+            </dd>
+          </div>
+          <div>
+            <dt data-zh="征服模式也能研究未来科技">Future research in Conquest</dt>
+            <dd>
+              <a class="release-media" href="./art/conquest-research.webp?asset=3ed6b8445a17" data-zh-href="./art/conquest-research-zh.webp?asset=7579fbd0f667">
+                <img src="./art/conquest-research.webp?asset=3ed6b8445a17" data-zh-src="./art/conquest-research-zh.webp?asset=7579fbd0f667" alt="Planetary Engineering leads to Interstellar Navigation, a 2,025-science discovery in a Conquest campaign" data-zh-alt="征服模式下，行星工程连向需要 2,025 科研点的星际导航" loading="lazy" width="1170" height="904">
+              </a>
+              <p data-zh="标准模式下，完成五项未来科技或消灭所有敌对文明都能获胜。征服模式也开放这五项科技，胜利条件仍是消灭所有敌对文明。">In Standard, finish all five Future technologies or eliminate every rival civilization to win. Conquest offers the same five discoveries and ends only when all rival civilizations are eliminated.</p>
+            </dd>
+          </div>
+          <div>
+            <dt data-zh="规划后期建设">Plan late-game construction</dt>
+            <dd>
+              <a class="release-media" href="./art/defense-grid.webp?asset=32e530153248" data-zh-href="./art/defense-grid-zh.webp?asset=2fe563c69c1c">
+                <img src="./art/defense-grid.webp?asset=32e530153248" data-zh-src="./art/defense-grid-zh.webp?asset=2fe563c69c1c" alt="Alameda’s purchase panel quotes 576 gold to upgrade Modern Fortifications to an Integrated Defense Grid" data-zh-alt="阿拉米达的购买面板显示，从现代城防升级到一体化防御网需要 576 金币" loading="lazy" width="1280" height="720">
+              </a>
+              <p data-zh="七种建筑需要更多生产力。研究实验室从 38 提到 68 生产力，现代单城整购仍为 532 金币。一体化防御网仍需 88 生产力，单城整购降至 1,408 金币，从现代城防升级需 576 金币。">Seven buildings take more production. A Research Laboratory rises from 38 to 68, with its one-city Modern price still at 532 gold. An Integrated Defense Grid still takes 88 production. In a one-city empire it now costs 1,408 gold to buy or 576 to upgrade from Modern Fortifications.</p>
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
   </main>
   <footer class="foot" id="project-notice">
     <div class="page-width">

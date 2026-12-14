@@ -11,7 +11,7 @@ function orange(m,x,y,z,r,color) {
   const sides=[[x+r,y,z],[x,y+r,z],[x-r,y,z],[x,y-r,z]];
   for(let i=0;i<4;i++){
     const a=sides[i],b=sides[(i+1)%4];
-    m.triangle(a,b,[x,y,z+r*.94],color);
+    m.triangle(a,b,[x,y,z+r*.94],i===2?'#ffd371':color);
     m.triangle(b,a,[x,y,z-r*.87],color);
   }
 }
@@ -25,23 +25,26 @@ function citrus(m,detail) {
     [-6.0,-5.4,15.0,2.7,'#ff9224'],[5.5,-5.8,15.8,2.7,'#ffad30'],
     [7.3,3.4,15.4,2.9,'#ff9326'],[-4.9,6.8,14.5,3.0,'#ffac35'],
     [-2.4,1.2,19.7,2.6,'#ff9d28']
-  ])orange(m,x,y,z,r,color);
+  ]){
+    orange(m,x,y,z,r*1.08,color);
+    if(detail)m.triangle([x,y,z+r],[x+2.5,y-.6,z+r+.7],[x+1,y+1,z+r+.5],'#95bb48');
+  }
 }
 
 function wheatEar(m,x,y,height,lean) {
   const tipX=x+lean,neck=height*.46;
   m.cone(x,y,-.35,.8,neck+2,'#b58c36',4);
-  const left=[x-2.4,y,neck+3],right=[x+2.4,y,neck+3];
-  const front=[x,y+1.7,neck+3],back=[x,y-1.7,neck+3];
+  const left=[x-2.9,y,neck+3],right=[x+2.9,y,neck+3];
+  const front=[x,y+2.25,neck+3],back=[x,y-2.25,neck+3];
   const bottom=[x,y,neck-.3],top=[tipX,y+.3,height];
-  for(const [a,b,color] of [[right,front,'#edac3c'],[front,left,'#ffda68'],[left,back,'#dca33c'],[back,right,'#f3c34b']]){
+  for(const [a,b,color] of [[right,front,'#edac3c'],[front,left,'#ffe680'],[left,back,'#dca33c'],[back,right,'#f3c34b']]){
     m.triangle(a,b,top,color);m.triangle(b,a,bottom,color);
   }
   for(const side of [-1,1]){
     const awn=[x+side*3.7+lean,y+.1,height-1.4];
     m.triangle([x+side*1.0,y-.5,neck+3.3],[x+side*2.1,y+1.2,neck+4.5],awn,'#f8d169');
   }
-  m.triangle([x,y,2],[x-2.6,y+1,3.6],[x-4.7,y-.2,neck+.8],'#aba34d');
+  m.triangle([x,y,2],[x-2.6,y+1,3.6],[x-4.7,y-.2,neck+.8],'#73964c');
 }
 function grain(m,detail) {
   wheatEar(m,-4.0,.2,13,-1.3);
@@ -56,7 +59,13 @@ function timber(m,detail) {
   m.cylinder(0,0,-.6,2.35,14,'#9d623e',detail?7:5);
   m.cone(0,0,5.5,8.6,12.5,'#275e48',detail?8:6);
   m.cone(-.4,.25,11.4,7.3,12.2,'#427956',detail?7:5);
-  m.cone(.2,0,17.8,4.6,9.8,'#619461',5);
+  m.cone(.2,0,17.8,4.6,9.8,'#7eac5b',5);
+  if(detail)for(let i=0;i<7;i++){
+    const phi=2*Math.PI*i/7,dx=Math.cos(phi),dy=Math.sin(phi);
+    const tip=[7.85*dx,7.85*dy,10.8+(i%2)];
+    m.triangle([5*dx+2*dy,5*dy-2*dx,12],tip,[0,0,20],'#51895b');
+    m.triangle(tip,[5*dx-2*dy,5*dy+2*dx,12],[0,0,20],'#3c7051');
+  }
 }
 
 function deadwood(m) {
@@ -79,23 +88,26 @@ function stone(m,detail) {
       face(m,ledge[i],ledge[j],joint[j],joint[i],'#848579');
     }else face(m,foot[i],foot[j],joint[j],joint[i],'#b9b4a6');
     face(m,joint[i],joint[j],cap[j],cap[i],i%2?'#dad3c0':'#e4ddcb');
-    m.triangle(cap[i],cap[j],[-.8,.4,9.5],'#f0e9d4');
+    m.triangle(cap[i],cap[j],[-.8,.4,9.5],i<2?'#ffefce':'#ede6cf');
   }
 }
 
-function iron(m) {
-  // Hematite outcrop with a broken crest and thick red-oxide bands crossing
-  // charcoal slabs. Both the band and crest have visible faces at low pitch.
-  const left=[-8,-3,-1],near=[-5,5,-1],right=[9,3,-1],far=[6,-5,-1];
-  const peak=[-1,.8,14.5],spur=[4,-.5,9.3];
-  const edgeA=[-4.1,2.3,6.7],edgeB=[5.8,1.8,5.6];
-  const stripeA=[-3.1,2.05,8.8],stripeB=[5.1,1.45,7.1];
-  face(m,near,right,edgeB,edgeA,'#584d49');
-  face(m,edgeA,edgeB,stripeB,stripeA,'#df8743');
-  face(m,stripeA,stripeB,spur,peak,'#7c4b37');
-  m.triangle(left,near,peak,'#a25936');m.triangle(near,stripeA,peak,'#ad6440');
-  m.triangle(right,far,spur,'#4e5557');m.triangle(far,left,peak,'#724939');
-  m.triangle(far,peak,spur,'#9f6043');m.triangle(left,edgeA,peak,'#b16b42');
+function iron(m,detail) {
+  // The vein wraps around the full outcrop. Walk each ring counterclockwise
+  // so the facets catch sunlight from above at every camera angle.
+  const rim=[[-8,-3],[4,-6],[9,1],[6,5],[-4,4]];
+  const layer=(k,z)=>rim.map(([x,y])=>[x*k,y*k,z+.18*x-.14*y]);
+  const foot=layer(1,-2),stripe=layer(.78,5.3),ledge=layer(.72,7.4);
+  for(let i=0;i<rim.length;i++){
+    const n=(i+1)%rim.length;
+    face(m,foot[i],foot[n],stripe[n],stripe[i],i%2?'#63392d':'#494253');
+    face(m,stripe[i],stripe[n],ledge[n],ledge[i],i%2?'#f4ad4c':'#d7753b');
+    m.triangle(ledge[i],ledge[n],[-1,.7,14.5],['#a04e39','#d0794e','#825249','#99523b','#ac674a'][i]);
+  }
+  if(detail){
+    const tooth=[2,-.9,10.1],a=[5,2,3.3],b=[5,5,1],c=[1,5,1];
+    m.triangle(a,b,tooth,'#b26348');m.triangle(b,c,tooth,'#69413a');m.triangle(c,a,tooth,'#dda25f');
+  }
 }
 
 function fish(m,detail) {
@@ -104,17 +116,23 @@ function fish(m,detail) {
   const nose=[9,0,1.9],tail=[-6.4,0,1.6];
   const ring=(x,w,h)=>[[x,0,2+h],[x,-w,2],[x,0,Math.max(.15,2-h)],[x,w,2]];
   const head=ring(4.5,2.55,2.25),belly=ring(-.8,3.35,3.5);
-  const colors=['#a3d1ce','#e7ece1','#f2efcf','#a5d0d1'];
+  const colors=['#c4f4ea','#e7ece1','#f2efcf','#afe2dc'];
   for(let i=0;i<4;i++){
     const j=(i+1)%4;
-    m.triangle(head[j],head[i],nose,colors[i]);
-    face(m,head[i],head[j],belly[j],belly[i],colors[i]);
-    m.triangle(belly[i],belly[j],tail,colors[i]);
+    m.triangle(head[i],head[j],nose,colors[i]);
+    face(m,head[j],head[i],belly[i],belly[j],colors[i]);
+    m.triangle(belly[j],belly[i],tail,colors[i]);
   }
   const notch=[-9.1,0,2.0],top=[-11.9,-3.8,3.2],lower=[-11.7,3.9,1.0];
   m.triangle(tail,notch,top,'#d8e9df');m.triangle(tail,lower,notch,'#e3ead4');
   m.triangle([1.8,0,4.6],[-2.6,.2,6.4],[-3.8,0,4.2],'#5a8990');
-  if(detail)for(const side of [-1,1])m.ellipsoid(5.1,side*2.1,2.9,.75,.42,.75,'#28434b',4,2);
+  if(detail)for(const side of [-1,1]){
+    m.ellipsoid(5.1,side*2.1,2.9,.88,.61,.88,'#183747',4,2);
+    const fin=[-3,side*5.4,1.6];
+    m.triangle([2,side*2.3,3],[-2,side*3,2.7],fin,'#e4b258');
+    const a=[-8,side*6,.18],b=[4,side*3.3,.18],c=[-2,side*5.5,.26];
+    m.triangle(side>0?a:b,side>0?b:a,c,'#56b5bf');
+  }
 }
 
 // Cache an individual tree, clump or fish. Different terrain presentations

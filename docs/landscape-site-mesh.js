@@ -6,7 +6,12 @@ function stone(m, x, y, z, w, d, h, color = palette.concrete) {
   m.ellipsoid(x, y, z + h * 0.38, w, d, h * 0.62, color, 6, 3);
 }
 function pool(m, x, y, w, d, color = palette.water) {
-  m.ellipsoid(x, y, 1.1, w, d, 0.75, color, 10, 3);
+  m.ellipsoid(x, y, 0.9, w + 1.1, d + 1.1, 0.6, '#407778', 10, 3);
+  m.ellipsoid(x, y, 1.1, w, d, 0.75, color, 10, 4);
+  for (const side of [-1, 1]) {
+    const px = x + side * w * 0.26, py = y - side * d * 0.24;
+    m.triangle([px - w * 0.35, py, 1.83], [px + w * 0.12, py - 0.46, 1.89], [px, py + 0.47, 1.9], '#b9ddd0');
+  }
 }
 function reeds(m, x, y, h) {
   for (const [dx, dy, v] of [
@@ -61,6 +66,11 @@ function torrey(m, x, y, h) {
   m.beam([x + 1, y, h * 0.32], [x - 3.3, y - 1, h * 0.7], 0.85, palette.timber, 6);
   m.ellipsoid(x - 3.5, y - 1, h * 0.7, h * 0.33, h * 0.19, h * 0.16, '#557753', 7, 3);
   m.ellipsoid(x + 2.1, y, h * 0.9, h * 0.38, h * 0.23, h * 0.19, palette.pine, 7, 3);
+  if (h > 9) {
+    m.beam([x + 1.4, y, h * 0.47], [x + h * 0.32, y + 1, h * 0.69], 0.65, palette.timber, 5);
+    m.ellipsoid(x + h * 0.32, y + 1, h * 0.69, h * 0.27, h * 0.23, h * 0.14, '#629650', 7, 3);
+    m.ellipsoid(x - 0.6, y - 0.6, h, h * 0.26, h * 0.24, h * 0.135, '#738f50', 6, 3);
+  }
 }
 function marsh(m, salt = false) {
   pool(m, -3, 1, 16, 6, salt ? '#7ca6a1' : '#54948f');
@@ -211,10 +221,56 @@ export const improvements = {
     m.box(-12.5, 5.5, 2.7, 2.7, 7.4, 0.7, '#ebcd9a');
   }
 };
+// Eroded coastal outcrops have sloping strata and weathered edges. Keep the
+// formation deterministic so the inspector shows the same facets as the board.
+function crag(m, x, y, w, d, h, colors) {
+  const profile = [[0, 1], [0.34, 0.84], [0.46, 0.8], [0.77, 0.61], [0.92, 0.49]];
+  const rows = profile.map(([lift, radius], level) => Array.from({ length: 9 }, (_, i) => {
+    const angle = i * 2 * Math.PI / 9 + x * 0.12 + level * 0.055;
+    const r = radius * (1 + 0.16 * Math.cos(i * 3.4 + y));
+    return [
+      x + w * (r * Math.cos(angle) + lift * 0.1),
+      y + d * (r * Math.sin(angle) - lift * 0.12),
+      h * lift * (1 + 0.14 * Math.sin(angle * 2))
+    ];
+  }));
+  for (let level = 0; level < rows.length; level++) {
+    const row = rows[level], next = rows[level + 1];
+    for (let i = 0; i < row.length; i++) {
+      const j = (i + 1) % row.length;
+      if (!next) m.triangle(row[i], row[j], [x, y, h * 1.04], colors[4]);
+      else {
+        m.triangle(row[i], row[j], next[i], colors[level]);
+        m.triangle(next[i], row[j], next[j], colors[level]);
+      }
+    }
+  }
+}
+const sandstone = ['#956040', '#d3a872', '#af7650', '#c99563', '#dcbe86'];
+const chaparral = ['#8a7353', '#a59368', '#807543', '#9b9d53', '#c1ad63'];
+const coastalRock = ['#756559', '#b99a70', '#978473', '#afa084', '#b0a478'];
+
+function spur(m, x, y, w, h, crest) {
+  // A spur has an off-center summit, incised lower gullies and a rocky crest.
+  const peak = [x - w * 0.23, y, h];
+  const ridge = Array.from({ length: 12 }, (_, i) => {
+    const a = i * Math.PI / 6;
+    const point = (r, z) => [x + Math.cos(a) * w * r, y + Math.sin(a) * w * r * 0.8, z];
+    return [point(i % 2 ? 0.8 : 1, 0), point(i % 2 ? 0.28 : 0.5, h * (0.53 + Math.cos(a * 3) * 0.085))];
+  });
+  for (let i = 0; i < ridge.length; i++) {
+    const [a, b] = ridge[i], [c, d] = ridge[(i + 1) % ridge.length];
+    m.triangle(a, c, b, i % 2 ? '#a4925a' : '#778446');
+    m.triangle(c, d, b, i % 3 ? '#878851' : '#b0a070');
+    m.triangle(b, d, peak, i % 2 ? crest : '#cdb48b');
+  }
+}
+
 export const naturalPlaces = {
   paintedCave(m) {
     pool(m,0,4,17,13,'#599895');
-    stone(m,-12,0,0,8,8,15,'#928274');stone(m,12,0,0,8,8,16,'#746b66');
+    crag(m, -12, 0, 9, 9, 16, coastalRock);
+    crag(m, 12, 0, 9, 9, 16, coastalRock);
     stone(m,.2,-1,12,15,7.5,8,'#918476');
     stone(m,-2,-7,2,10,4,12,'#4b4d51');
     for(const [x,y,z] of [[-14,5,8],[10,6,9],[5,3,17]])stone(m,x,y,z,2.4,1.5,1.6,'#c6a467');
@@ -224,18 +280,21 @@ export const naturalPlaces = {
     torrey(m,-12,4,15);torrey(m,0,-4,23);torrey(m,11,4,18);
   },
   mountOrizaba(m) {
-    m.cone(-6, -2, 0, 17, 16, '#9c9568', 7);
-    m.cone(6, 0, 0, 14, 24, '#aea275', 6);
+    spur(m, -7, -3, 13, 16, '#ab855c');
+    spur(m, 6, 0, 16, 24, '#ab855c');
+    for (const [x, y] of [[-9, 6], [-5, 8], [12, 8]]) grassTuft(m, x, y, 4.5);
     for(const [x,y] of [[-14,4],[-7,8],[11,7]])stone(m,x,y,0,4,3,3,'#758056');
   },
   islandSignalPeak(m) {
-    stone(m,-2,-1,0,19,12,13,'#a59d6f');
-    stone(m,11,3,0,10,7,7,'#b7ac77');
+    crag(m, -2, -1, 18, 12, 13, chaparral);
+    crag(m, 11, 3, 9, 7, 7, chaparral);
     for(const [x,y,z] of [[-11,-3,9],[-5,5,10],[1,1,12],[9,4,7]])stone(m,x,y,z,2,1.5,1.4,'#e9bd52');
   },
   littleHarbor(m) {
     pool(m,-10,5,12,7,'#68afae');pool(m,12,5,9,6,'#6bb3ae');
-    stone(m,0,-3,0,8,10,13,'#ae9c79');stone(m,-17,-2,0,6,7,8,'#aba383');
+    crag(m, 0, -3, 8, 10, 13, chaparral);
+    crag(m, -16, -2, 6, 7, 8, coastalRock);
+    reeds(m, 0, 8, 6);
   },
   laBrea(m) {
     pool(m, -4, 1, 14, 9, '#3f4941');
@@ -247,14 +306,15 @@ export const naturalPlaces = {
     reeds(m, 11, 6, 7);
   },
   topanga(m) {
-    stone(m, -7, -3, 0, 11, 8, 13, '#a58362');
-    stone(m, 7, -5, 0, 8, 7, 10, '#bd966d');
+    crag(m, -7, -3, 11, 8, 13, sandstone);
+    crag(m, 7, -5, 8, 7, 10, sandstone);
     torrey(m, 2, 4, 12);
     tree(m, -12, 5, 6.8);
   },
   mountTam(m) {
-    m.cone(-5, 0, 0, 15, 22, '#75876e', 7);
-    m.cone(8, 2, 0, 11, 14, '#82916f', 6);
+    spur(m, -5, 0, 15, 22, '#677c64');
+    spur(m, 8, 2, 11, 14, '#879377');
+    evergreen(m, -8, 9, 9);
     stone(m, -5, 0.5, 17, 3, 3, 4, '#adb3a0');
     evergreen(m, 10, -5, 9);
   },
@@ -262,7 +322,8 @@ export const naturalPlaces = {
     marsh(m, true);
   },
   torreyPines(m) {
-    stone(m, 0, -1, 0, 15, 9, 5, '#bca67e');
+    crag(m, 0, -1, 15, 9, 5, sandstone);
+    grassTuft(m, -2, 8.5, 5.7);
     torrey(m, -6, 1, 19);
     torrey(m, 7, -2, 14);
   },
@@ -298,7 +359,8 @@ export const naturalPlaces = {
       [10, -1, 8, 7, 19],
       [13, 8, 5, 4, 10]
     ])
-      stone(m, x, y, 0, w, d, h, '#ad927d');
+      crag(m, x, y, w, d, h, sandstone);
+    for (const x of [-5, 6]) grassTuft(m, x, 10, 6);
     pool(m, 0, 5, 4.2, 12, palette.water);
   }
 };

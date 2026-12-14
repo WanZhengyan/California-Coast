@@ -52,6 +52,10 @@ if (cityOrderLimit >= 2 && cities.length >= 2) {
 }
 ```
 
+For a deployed unit, read `getUnitOptions(view, id).promotion`. When present, it quotes the next `level`, extra `attack` and `hpAfter`. Send `{type:'promote', unit:id}` to gain one rank for free, add 2 attack damage and heal up to 50 HP. The thresholds are 3, 8, 16 and 28 lifetime XP. Even 1 movement suffices. Promotion spends all remaining movement, so delay it if another order takes priority. Only the owner can see exact XP. On older servers, check for `view.manualPromotions === 1` before using this order.
+
+To change unit type, select an enabled plan from `getUpgradePlans(view, id, seat)` and send `{type:'upgrade', unit:id, item:plan.to}`. Each refit charges `plan.cost` gold, preserves rank, XP and drills and uses all remaining movement. Militia to Armored Column costs 102 gold directly. Going through Rifle Company costs 10 then 78 on separate turns. Refresh the view and check eligibility before the second order.
+
 Read the attack forecast before committing a siege order. Above 1 HP an armed garrison strengthens city defense and melee retaliation. At 1 HP or below, clear the armed garrison. Melee can take the city immediately. Ranged units and armed ships can reduce a city to 0 HP, then take it with a follow-up attack from within range. Check the forecast for capture and movement separately. A contested city restarts at 1 HP and skips the next three owner harvests.
 
 After a successful siege, check `view.players[seat].pendingCapture`. Resolve it before sending another order. The action is `{type:'resolveCapture', city:pending.city, item:'keep'}` or the same action with `item:'raze'`. Resuming a room restores the outstanding choice. Keeping over capacity is legal. Each excess city reduces all cities’ gold, influence, production, science and culture by ten percentage points, down to zero. Read prices and eligible sites from the acting city's current production options before ordering work.

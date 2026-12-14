@@ -146,3 +146,21 @@ test('an owned citrus grove keeps its fruit and its elevated crowns select the r
     assert.equal(scene.siteAt(cam,...world,ground),null,'undisplayed fruit has no pick target');
   }
 });
+
+test('an inland Golden Gate lookout on a scaled chart yields its miniature to the explored span',()=>{
+  const {collect,model,tiles,id,parcel}=survey();
+  model.byId.set(id,{...model.byId.get(id),landmark:'goldengate'});
+  const point=()=>parcel(collect())[0].mesh;
+  const landmark=point();
+  model.region={id:'sf',crossings:[{a:'0,1',b:'4,1',name:'Golden Gate Bridge',color:'#be5c42'}]};
+  const known=new Set([id,'0,1','4,1']);
+  model.fog={explored:known,visible:known};
+  assert.equal(point(),landmark);
+  assert.ok(!collect().some(instance=>instance.yaw!=null));
+  model.fog={explored:new Set(tiles.map(t=>t.id)),visible:known};
+  assert.notEqual(point(),landmark);
+  assert.ok(point().bounds[5]<landmark.bounds[5]);
+  const bridges=collect().filter(instance=>instance.yaw!=null);
+  assert.equal(bridges.length,1);
+  assert.ok(bridges[0].mesh.bounds[5]>35);
+});

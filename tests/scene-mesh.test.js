@@ -114,6 +114,32 @@ test('model transforms, seat memory lighting and viewport culling also work with
   assert.equal(at(32, 31)[3], 0);
 });
 
+test('world-space daylight separates roof and wall tones while only grazing faces catch a rim', () => {
+  const plinth = makeMesh().box(0, 0, 0, 14, 14, 10, '#999').finish();
+  const draw = (yaw, pitch) => drawSoftware([plinth], { ...identity, yaw, pitch });
+  const pixel = (image, y) => Array.from(image.data.slice((y * 64 + 32) * 4, (y * 64 + 32) * 4 + 3));
+  const fromSouth = draw(0, 0.6), fromWest = draw(-Math.PI / 2, 0.6), high = draw(0, 0.97);
+  const roof = pixel(fromSouth, 14), wall = pixel(fromSouth, 32);
+  assert.ok(roof[0] > roof[1] && roof[1] > roof[2], 'warm roof');
+  assert.ok(wall[0] < wall[1] && wall[1] < wall[2], 'cool wall');
+  assert.ok(roof[1] - wall[1] > 65, 'depth is visible even on a neutral miniature');
+  assert.ok(pixel(fromWest, 32)[0] > wall[0] + 45, 'orbit exposes the sunlit wall');
+  assert.ok(pixel(high, 43)[0] > wall[0] + 5, 'grazing light on the same shaded face');
+  assert.deepEqual(pixel(fromWest, 14), roof);
+  assert.deepEqual(pixel(high, 32), roof);
+});
+
+test('bright paint retains highlight detail and the full light response dims in remembered terrain', () => {
+  const white = makeMesh().box(0, 0, 0, 6, 6, 3, '#fff').finish();
+  const ivory = makeMesh().box(0, 0, 0, 6, 6, 3, '#eee').finish();
+  const frame = drawSoftware([{ mesh: white, x: -10 }, ivory, { mesh: white, x: 10, light: 0.5 }]);
+  const at = (x, channel) => frame.data[(32 * 64 + x) * 4 + channel];
+  for (let c = 0; c < 3; c++) {
+    assert.ok(at(12, c) < 255 && at(12, c) > at(32, c), 'ivory and white remain distinct');
+    assert.ok(Math.abs(at(52, c) * 2 - at(12, c)) <= 1, 'all components attenuate in memory');
+  }
+});
+
 test('software scanlines cover narrow, horizontal and reversed triangle edges', () => {
   const shapes = [
     [

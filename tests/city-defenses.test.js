@@ -181,5 +181,9 @@ test('a defending veteran earns XP from surviving a battery shot and takes the q
   assert.equal(survivor.hp,soldier.hp-26);
   assert.equal(survivor.combatXP,16);
   assert.equal(after.battleReports[1].at(-1).target.serviceLevel,3,'the report records the pre-strike rank');
-  assert.equal(campaignView(after,0).units.find(u=>u.id===soldier.id).serviceLevel,4);
+  assert.equal(campaignView(after,0).units.find(u=>u.id===soldier.id).serviceLevel,3,'earning XP never spends a promotion');
+  const ready=applyAction(after,0,{type:'end'});
+  const promoted=applyAction(ready,1,{type:'promote',unit:soldier.id});
+  assert.equal(campaignView(promoted,0).units.find(u=>u.id===soldier.id).serviceLevel,4);
+  assert.equal(promoted.units.find(u=>u.id===soldier.id).drill,'guard');
 });

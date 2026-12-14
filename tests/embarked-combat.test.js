@@ -29,7 +29,9 @@ test('transports cannot assault a breached city, raid a fishery, or issue a land
   game.board[land].owner=city.seat;
   Object.assign(game.board[sea],{owner:city.seat,cityId:city.id,improvement:'fishery'});
   const troop=add('melee',0,sea),settler=add('settler',0,sea);
+  troop.combatXP=3;
   for(const view of [game,campaignView(game,0)]){
+    assert.equal(getUnitOptions(view,troop.id).promotion,undefined);
     assert.equal(getCityAttackBlocker(view,troop.id,city.id),'Disembark on land before giving this order.');
     assert.deepEqual(getUnitOptions(view,troop.id).attacks,[]);
     assert.equal(combatPreview(view,troop.id,land),null);
@@ -37,7 +39,7 @@ test('transports cannot assault a breached city, raid a fishery, or issue a land
     assert.equal(getUnitOptions(view,settler.id).canFound,false);
     assert.deepEqual(getMovePath(view,troop.id,land),[]);
   }
-  for(const [unit,type] of [[troop,'attack'],[troop,'pillage'],[troop,'fortify'],[troop,'train'],
+  for(const [unit,type] of [[troop,'attack'],[troop,'pillage'],[troop,'fortify'],[troop,'train'],[troop,'promote'],
     [troop,'recover'],[settler,'found'],[settler,'survey']]){
     assert.throws(()=>applyAction(game,0,{type,unit:unit.id,tile:land}),/Disembark/);
   }
@@ -105,4 +107,12 @@ test('field medicine resumes on friendly land after a transport leaves friendly 
   assert.equal(afloat.units.find(u=>u.id===troop.id).hp,60);
   const ashore=round(applyAction(afloat,0,{type:'move',unit:troop.id,tile:land}));
   assert.equal(ashore.units.find(u=>u.id===troop.id).hp,66);
+});
+
+test('a ship at sea can promote with one movement, preserving its training and healing up to its own HP cap',()=>{
+  const {game,sea,add}=coast(),ship=add('frigate',0,sea);
+  Object.assign(ship,{combatXP:3,moves:1,hp:ship.maxHp-10,drill:'guard'});
+  assert.equal(getUnitOptions(campaignView(game,0),ship.id).promotion.hpAfter,ship.maxHp);
+  const next=applyAction(game,0,{type:'promote',unit:ship.id});
+  assert.deepEqual(next.units[0],{...ship,serviceLevel:2,hp:ship.maxHp,moves:0});
 });

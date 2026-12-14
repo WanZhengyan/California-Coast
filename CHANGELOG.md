@@ -2,6 +2,9 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
+- Look for a gold rank tab and choose when to promote a veteran at 3, 8, 16 and 28 lifetime XP. Spend all remaining movement, even a single point, for +2 permanent attack damage and up to 50 HP. Earlier saves keep their earned ranks. Other players see the confirmed rank without seeing pending promotions.
+- Compare direct and two-turn gold costs in Field Command. Militia and Pike Guard can now upgrade directly to Armored Column, Rangers to Self-Propelled Artillery and Revenue Cutter to Escort Destroyer. Every Industrial predecessor pays less than a Frontier unit for the same Modern target.
+- Rotate San Francisco Bay on the bilingual home page. In a campaign, zoom in on modeled crews, sails, wagons, town halls, coastal forests, deposits and bridge towers. Large San Francisco maps now show only one Golden Gate Bridge.
 - Found cities at least four hexes apart. A city keeps its own parcels when a neighbor expands. Survey water access before settling. The first new resident needs 6 stored food near fresh water, 8 on the coast and 10 inland.
 - The dark-edged gold line traces the playable region in 3D and overhead views, even with the hex grid off.
 - Field Command shows strength, defense and city attack values. Later formations hit harder and resist more damage. Steam Power unlocks the range-two Cannon Company. Range-three Self-Propelled Artillery joins Armored Columns at Motorization.

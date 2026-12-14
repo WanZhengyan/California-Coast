@@ -204,7 +204,21 @@ The production drawer offers the wall for your current era after you research it
 
 [See Alameda’s 576-gold defense upgrade quote](./docs/art/defense-grid.webp)
 
-A battery can fire once per round at a visible enemy field formation. On the map, a number next to a military unit’s health bar shows its rank. At 0, 3, 8, 16 and 28 combat XP it reaches Recruit, Private, Private First Class, Corporal and Sergeant. At 3 XP you can choose Assault or Guard training. The three highest ranks also add 2, 4 and 6 damage respectively when the unit attacks. Fighting barbarians can train a recruit up to 3 XP. Refitting a veteran keeps its experience and training.
+A battery can fire once per round at a visible enemy field formation.
+
+### Promote a veteran or upgrade its equipment
+
+The number beside a unit’s health bar shows its rank. Recruits can earn Private, Private First Class, Corporal and Sergeant at **3, 8, 16 and 28** total combat XP. A gold rank tab and **Promotion ready** in the unit list mark troops with enough XP and movement. Select **Field command → Promote** when you’re ready. Each promotion adds **2 attack damage** permanently and restores **up to 50 HP**. It costs no gold and uses all remaining movement. Even 1 movement gives the full benefit. You can save the choice for a later turn. A unit can advance one rank per turn.
+
+From 3 XP, a separate order spends the unit’s remaining movement on one permanent drill. Assault adds 6 attack damage. Guard absorbs up to 6 incoming damage per hit. Barbarians can supply only the first 3 XP. Scouts, civilians and troops aboard transports cannot promote.
+
+Open **Upgrade paths** to change unit type. Check the era and research requirements, then move onto your own land or into your shipyard’s waters. Each paid upgrade spends all remaining movement, heals up to 50 HP and preserves rank, XP and drills. A direct upgrade saves a turn. Going through an unlocked Industrial unit can save gold.
+
+| Frontier unit → Modern unit | Direct cost in gold | Industrial stop | Cost over two turns in gold |
+| --- | ---: | --- | ---: |
+| Militia → Armored Column | 102 | Rifle Company | 10 + 78 = 88 |
+| Rangers → Self-Propelled Artillery | 72 | Cannon Company | 19 + 48 = 67 |
+| Revenue cutter → Escort Destroyer | 93 | Harbor Ironclad | 15 + 45 = 60 |
 
 ### Starting forces
 
@@ -220,7 +234,7 @@ Check **Field command** for field strength, defense and strength against cities.
 
 A city plate shows current and maximum HP. While the city has more than 1 HP, attacks hit its defenses first. The strongest armed garrison adds to both city defense and melee retaliation in proportion to its current health. Each unit inside takes 25% of the HP actually lost by the city, rounded to the nearest point.
 
-At 1 HP or less, attacks hit the remaining armed defenders directly. A surviving ground unit with the ability to capture cities can enter as it defeats the last defender. Ranged troops and armed ships can bring the city to 0 HP. Attack again within range to take it once the last armed defender falls. The attacker holds position. A breach at 0 HP delays repairs for one owner harvest. The city starts at 1 HP and skips the next three harvests of its new owner. Starting with the fourth, a damaged city heals 20 HP per harvest, up to its maximum. A field upgrade also restores up to 50 HP to the upgraded unit.
+At 1 HP or less, attacks hit the remaining armed defenders directly. A surviving ground unit with the ability to capture cities can enter as it defeats the last defender. Ranged troops and armed ships can bring the city to 0 HP. Attack again within range to take it once the last armed defender falls. The attacker holds position. A breach at 0 HP delays repairs for one owner harvest. The city starts at 1 HP and skips the next three harvests of its new owner. Starting with the fourth, a damaged city heals 20 HP per harvest, up to its maximum.
 
 ## Explore California
 

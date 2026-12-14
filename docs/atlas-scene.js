@@ -6,49 +6,11 @@ import {buildDepositMesh,buildTerrainMesh,pickTerrainTile,terrainHeightAt,terrai
 import {buildSiteMesh} from './site-meshes.js';
 import {buildUnitMesh} from './unit-meshes.js';
 import {makeMesh} from './scene-mesh.js';
+import {crossingMesh} from './coastal-crossings.js';
 import {eraFor} from './progression.js';
 
 const hostile='#a65447', neutral='#ab997b';
 const water=tile=>tile.terrain==='ocean'||Boolean(tile.waterway);
-const bridges=new Map();
-
-function crossingMesh(length,crossing) {
-  const span=Math.round(length)*.78,ferry=crossing.kind==='ferry';
-  const suspension=['Golden Gate Bridge','Bay Bridge'].includes(crossing.name),material=crossing.color||'#927e67';
-  const key=[span,material,ferry,suspension].join('|');
-  if(bridges.has(key))return bridges.get(key);
-  const m=makeMesh();
-  if(ferry){
-    for(const side of [-1,1]){
-      m.box(side*span/2,0,1,9,8,2,'#a08a65');
-      m.cylinder(side*span*.28,5,0,1.2,2.8,'#c2784b',6);
-    }
-    m.box(-1,0,.5,10,5.2,2.2,'#516773');m.box(-1,0,2.7,7,4.3,2.7,'#e1d5b1');
-    m.box(-1,0,5.4,8,4.7,.8,'#a85c45');
-    const bow=[7.4,0,2.7],a=[4,-2.6,2.7],b=[4,2.6,2.7],keel=[3.5,0,.6];
-    m.triangle(a,bow,b,'#ccb994');m.triangle(a,keel,bow,'#516773');m.triangle(bow,keel,b,'#516773');
-  }else{
-    m.box(0,0,2.3,span,8.6,1.4,'#ad9a7b');
-    const spacing=Math.max(2,Math.round(span/37));
-    for(let i=0;i<=spacing;i++)m.box(span*(i/spacing-.5),0,-3,3.3,9.5,6.2,'#8a8271');
-    for(const side of [-1,1]){
-      m.box(0,side*3.8,6,span,1.1,1.2,material);
-      for(let i=0;i<=spacing*2;i++)m.box(span*(i/(2*spacing)-.5),side*3.8,3.4,.85,.85,2.8,material);
-      if(!suspension)continue;
-      for(const tower of [-1,1])m.box(span*tower*.25,side*4.4,-1,3.4,2.8,32,material);
-      for(let i=0;i<16;i++){
-        const cable=j=>{
-          const q=j/16,peak=Math.min(Math.abs(q-.25),Math.abs(q-.75))/.25;
-          return [span*(q-.5),side*4.4,6+24*(1-peak)**1.7];
-        };
-        const a=cable(i),b=cable(i+1);m.beam(a,b,.61,material,5);
-        if(a[2]>7.2)m.beam([a[0],a[1],6.1],a,.36,material,4);
-      }
-    }
-    if(suspension)for(const tower of [-1,1])m.box(span*tower*.25,0,26,3.4,10,2.2,material);
-  }
-  const mesh=m.finish();bridges.set(key,mesh);return mesh;
-}
 
 // Ribbons belong to the shared edge datum. Buildings and figures naturally
 // occlude them wherever their silhouettes project across a frontier.
@@ -196,7 +158,13 @@ export function createAtlasScene(model,colorOf) {
       // A long printed crossing can span several undiscovered hexes.
       const n=Math.ceil(Math.hypot(dx,dy)/(W/3));
       if(model.fog && Array.from({length:n+1},(_,i)=>chartHit(x+dx*i/n,y+dy*i/n,id=>model.byId.has(id))).some(id=>!model.fog.explored.has(id)))continue;
-      if(c.name==='Golden Gate Bridge')for(const t of [a,b])if(t.landmark==='goldengate')mappedLandmarks.add(t.id);
+      // Larger surveys mark the scenic lookout several hexes inland from
+      // the landing. Once the crossing is charted it owns the only span.
+      if(c.name==='Golden Gate Bridge'){
+        for(const t of model.byId.values())if(t.landmark==='goldengate' && explored(t))mappedLandmarks.add(t.id);
+        for(const t of [a,b])if(t.terrain==='urban' && !t.landmark &&
+          !(model.showResources && model.board[t.id]?.resource))mappedLandmarks.add(t.id);
+      }
       crossings.push({mesh:crossingMesh(Math.hypot(dx,dy),c),x:(x+xx)/2,y:(y+yy)/2,z:1,yaw:Math.atan2(dy,dx)});
     }
   }
@@ -218,7 +186,7 @@ export function createAtlasScene(model,colorOf) {
       }
     }
     const resource=isKnown&&!isBuilt&&model.showResources?holding?.resource:null;
-    const params={region:model.region?.id||'la',occupied:isBuilt,unknown:!isKnown,resource,shoreMask,detail};
+    const params={region:model.region?.id||'la',occupied:isBuilt||mappedLandmarks.has(tile.id),unknown:!isKnown,resource,shoreMask,detail};
     const [x,y]=pos(tile.q,tile.r),light=isKnown&&!isLive?.65:1;
     const terrainTile=mappedLandmarks.has(tile.id)?{...tile,landmark:null}:tile;
     const terrain={mesh:buildTerrainMesh(terrainTile,params),x,y,z:0,light};

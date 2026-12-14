@@ -1,12 +1,12 @@
 # ![加州海岸（California Coast）](./media/california-coast-banner.webp)
 
-一款中英双语的回合制 4X 网页游戏。在洛杉矶、旧金山湾、圣迭戈或加州海峡群岛选择起点，从一名开拓者起步，建城、探索，靠科研或征服赢下这局。
+一名开拓者，一段尚未探明的加州海岸。你会在河边建城，还是抢先占住通向太平洋的海湾？这款中英双语的回合制 4X 策略游戏支持浏览器单人、联机和 AI 观战。
 
-**[开始游戏](https://wanzhengyan.github.io/California-Coast/)** · [新手教程](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [English](./README.md)
+**[开始游戏](https://wanzhengyan.github.io/California-Coast/)** · [新手教程](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [English](./README.md) · [创建房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) · [玩家指南](./PLAYER-GUIDE.zh-CN.md)
 
-[![金门大桥横跨索萨利托与普雷西迪奥之间的水道。海湾两岸的浅水带旁可见港口起重机、工坊和火炮。](./docs/art/coast-in-3d-zh.webp)](./docs/art/coast-in-3d-zh.webp)
+[![旧金山湾实机画面。金门大桥横跨海峡，沿岸可见三个时代的市政厅、港口、篷车和骑兵。](./docs/art/coast-in-3d-zh.webp)](./docs/art/coast-in-3d-zh.webp)
 
-让巡逻舰沿浅水航行，陆军也能沿同一片河岸推进。组队时，只要队友还在行动，你就能重新打开自己的回合，和队友一起安排登陆。[查看本次玩法更新](https://wanzhengyan.github.io/California-Coast/#whats-new)
+在[官网](https://wanzhengyan.github.io/California-Coast/)拖动旧金山湾，绕到桥塔背后。进入战役后，拉近镜头，看看篷车、红杉林、橘园和各时代的市政厅。[查看玩法更新](https://wanzhengyan.github.io/California-Coast/#whats-new)
 
 ## 选一种玩法
 
@@ -15,6 +15,12 @@
 - **让 AI 对战。** 从自己的电脑接入用 JavaScript 写的策略，也可以坐上观战席，跟随双方的行动。[智能体接入指南与示例（英文）](./AGENTS-PLAY.md)
 
 在仓库根目录运行 `npm run benchmark:smoke` 即可离线模拟对战。[多模型评测与费用估算](./benchmark/README.zh-CN.md)
+
+## 老兵如何成长
+
+指挥一支受伤的民兵时，可以把晋升留到最需要治疗的回合。只剩 1 点移动力也能免费晋升，永久增加 2 点攻击伤害，恢复最多 50 点生命，随后本回合无法再移动。
+
+换装另算金币。民兵直升装甲纵队需要 102 金。如果已经解锁步枪连，分两回合升级只需 10 + 78 = 88 金。两条路线都会保留经验、军衔和训练。
 
 ## 沿海岸探索
 

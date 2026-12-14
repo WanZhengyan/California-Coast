@@ -1,12 +1,12 @@
 # ![California Coast](./media/california-coast-banner.webp)
 
-A turn-based 4X browser game set along the California coast, from San Francisco Bay to the Channel Islands. Start with a settler, build a coastal empire, and win through science or conquest.
+One settler, an unexplored coast and a choice. Settle by a river for faster growth, or claim a bay for an early port? Play this turn-based 4X strategy game in English or Chinese, solo or with friends, right in your browser.
 
-**[Play in your browser](https://wanzhengyan.github.io/California-Coast/)** · [Tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [简体中文](./README.zh-CN.md)
+**[Play in your browser](https://wanzhengyan.github.io/California-Coast/)** · [Tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [简体中文](./README.zh-CN.md) · [Host a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) · [Player guide](./PLAYER-GUIDE.md)
 
-[![The Golden Gate Bridge spans the channel between Sausalito and the Presidio. Harbor cranes, workshops and artillery line the shallow edges of the bay.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
+[![San Francisco Bay in play. Three cities with different town halls overlook the Golden Gate Bridge, a covered wagon, a rider and the harbor.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
 
-Follow the shallows with a cutter while your army moves along the same bank. In a team game, you can reopen your turn to coordinate a landing while an ally is still giving orders. [See what’s new on the coast](https://wanzhengyan.github.io/California-Coast/#whats-new)
+Drag the bay on the [home page](https://wanzhengyan.github.io/California-Coast/) to look behind the bridge towers. In a campaign, zoom in on the wagons, redwoods, citrus groves and city halls across eras. [See what’s new](https://wanzhengyan.github.io/California-Coast/#whats-new)
 
 <a id="your-first-campaign"></a>
 <a id="set-up-a-campaign"></a>
@@ -18,6 +18,12 @@ Follow the shallows with a cutter while your army moves along the same bank. In 
 - **With AI agents.** Connect a JavaScript strategy from your own computer, then watch the match from a spectator seat. [Agent setup and example](./AGENTS-PLAY.md)
 
 Run `npm run benchmark:smoke` to test agent decisions offline. [Compare models and estimate API costs](./benchmark/README.md)
+
+## When to promote a veteran
+
+Save a promotion for a turn when a wounded unit needs it. Even one movement point is enough. Spend the remaining movement to gain 2 permanent attack damage and restore up to 50 HP for free.
+
+Changing a unit’s equipment costs gold. A Militia unit can become an Armored Column for 102 gold in one turn. With Rifle Company unlocked, the same unit can take two turns and pay 10 + 78 = 88 gold. Both paths preserve experience, rank and drills.
 
 ## Explore the coast
 

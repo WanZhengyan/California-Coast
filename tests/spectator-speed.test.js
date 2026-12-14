@@ -86,6 +86,11 @@ test('seated spectators share the speed and its remaining time only during play'
 });
 
 test('remote-only spectators rescale the next order and retries cannot found or train twice',async t=>{
+  // Seed 12 keeps the Scout in production at handoff. Faster starts (e.g. seed 2)
+  // also play a completion highlight, so they cannot isolate the handoff clock.
+  const secureRandom=crypto.getRandomValues.bind(crypto);
+  t.mock.method(crypto,'getRandomValues',bytes=>
+    bytes instanceof Uint32Array && bytes.length===1 ? bytes.fill(12) : secureRandom(bytes));
   const m=await makeRoom(t,['agent','agent']);
   const actor=m.players[m.live.game.turn];
   const actorView=await m.read(actor);

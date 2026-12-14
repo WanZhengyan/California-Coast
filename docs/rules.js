@@ -76,7 +76,7 @@ import {campaignChart, largeCampaignChart, neighborCoordinates, REGIONAL_SHAPE} 
 import {LOS_ANGELES, regionalMaps, MAP_SCALES, validMapId, validMapSize} from './maps.js';
 export {CAMPAIGN_MAPS, validMapId, validMapSize} from './maps.js';
 import {prepareBattle} from './battle-reports.js';
-import {TRAINING_XP,unitRank,rankAttackNote,chooseDrill,drillAttack,drillDefense,recordExperience,attackTrainingNote,defenseTrainingNote,counterTrainingNote} from './combat-training.js';
+import {TRAINING_XP,militaryTraining,promotionOffer,promoteUnit,restoreServiceRanks,unitRank,rankAttackNote,chooseDrill,drillAttack,drillDefense,recordExperience,attackTrainingNote,defenseTrainingNote,counterTrainingNote} from './combat-training.js';
 import {fieldPosition,holdGround} from './field-position.js';
 import {attackMode,currentAttackStrength,garrisonImpact,fieldStrength,afterDefense} from './attack-mode.js';
 import {barbarianRound,seedCamps,wildAt,wildForecast,resolveWildAttack} from "./barbarians.js";
@@ -418,6 +418,7 @@ export function migrateGame(state) {
   if (state?.intel) return state;
   let migrated=repriceBuildingQueues(restoreCityDefenses(modernizeFormations(migrateCore(state),UNIT_TYPES)));
   migrated=restoreFieldStations(migrated);
+  migrated=restoreServiceRanks(migrated);
   const restoreTerritory=migrated?.phase==='playing' && migrated.cityTerritoryVersion!==1;
   if(restoreTerritory)migrated=restoreCityTerritory(migrated,getMap(migrated));
   migrated=restoreCaptureForecasts(migrated,getMap);
@@ -513,7 +514,7 @@ function createCampaign(players,mapId,options,footprint) {
   const near=options.firstHomeDistrict && map.tiles.find(tile=>tile.name===options.firstHomeDistrict)?.id;
   const starts = selectStarts(map, players.length, seed, map.neighbors, hexDistance,near);
   if(!starts)return largerOpening();
-  const next = {seed, mapId, ...(options.waterLayout!=null && {waterLayout}), ...(footprint!==mapSize && {openingFootprint:footprint}), cityTerritoryVersion:1, formationVersion:1, ...(warSupportRules && campaignVariety && {warSupportRules:1}), ...(influencePlanning && campaignVariety ? {influencePlanning:1} : {}), ...(campaignVariety ? {campaignVariety:1} : {}), ...(campaignVariety && fieldCommandRevision===1 ? {fieldCommandRevision} : {}), ...(waterPlan ? {waterways:waterPlan} : {}), ...([1,2].includes(researchPace) ? {researchPace} : {}), ...(civilizationTraits ? {civilizationTraits:1} : {}), ...(legacyVictory ? {} : {victoryMode,futureCouncil:1}), ...(mapSize!=='standard' ? {mapSize} : {}), ...(practice ? {practice:true} : {}),
+  const next = {seed, mapId, ...(options.waterLayout!=null && {waterLayout}), ...(footprint!==mapSize && {openingFootprint:footprint}), cityTerritoryVersion:1, formationVersion:1, ...(warSupportRules && campaignVariety && {warSupportRules:1}), ...(influencePlanning && campaignVariety ? {influencePlanning:1} : {}), ...(campaignVariety ? {campaignVariety:1,manualPromotions:1} : {}), ...(campaignVariety && fieldCommandRevision===1 ? {fieldCommandRevision} : {}), ...(waterPlan ? {waterways:waterPlan} : {}), ...([1,2].includes(researchPace) ? {researchPace} : {}), ...(civilizationTraits ? {civilizationTraits:1} : {}), ...(legacyVictory ? {} : {victoryMode,futureCouncil:1}), ...(mapSize!=='standard' ? {mapSize} : {}), ...(practice ? {practice:true} : {}),
     ...(teams ? {teams:[...teams]} : {}), ...(difficulty!=='normal' ? {difficulty} : {}),
     ...(drawInitiative===true ? {firstSeat} : {}), ...(!legacyVictory || scoreTarget===TARGET_SCORE ? {} : {scoreTarget}), mapShape:REGIONAL_SHAPE, naturalWonderVersion:2, opening:'settlers', rulesVersion:3, nextId:1, cities:[], units:[], round:1,turn:firstSeat,actionsLeft:ACTIONS_PER_TURN,phase:'playing',winners:[],
     board:Object.fromEntries(map.tiles.map(tile=>[tile.id,{owner:null,level:0,improvement:null}])),
@@ -1257,7 +1258,9 @@ function optionsForUnit(state,unit,sight) {
   if(sight===undefined)sight=orderSight(state,unit);
   const improvement=unitImprovement(state,unit,unit.tile);
   const capacity=unit.type==='settler' ? getCityCapacity(state,unit.seat) : null;
-  return {moves:[...findRoutes(state,unit,sight).parents.keys()],attacks:attackTargets(state,unit,sight),upgrade:fieldUpgrade(state,unit),
+  const promotion=unit.moves>=1 && (unit.combatXP>=TRAINING_XP || unit.drill) && !isEmbarkedUnit(unit,getMap(state))
+    && promotionOffer(militaryTraining(state,unit,UNIT_TYPES[unit.type]),unit);
+  return {...(promotion && {promotion}),moves:[...findRoutes(state,unit,sight).parents.keys()],attacks:attackTargets(state,unit,sight),upgrade:fieldUpgrade(state,unit),
     canFound:unit.type==='settler' && canSettle(state,unit.seat,unit.tile,unit),
     ...(capacity && {penaltyPercentAfterFound:100-cityOutputPercent(capacity.used+1,capacity.limit)}),improvements:improvement ? [improvement]:[]};
 }
@@ -2017,7 +2020,7 @@ export function getFreightManifest(state,unit) {
   return freightManifest(state,unit,getMap(state),getVision(state,unit.seat),hexDistance);
 }
 const freightOrders=['loadFreight','landFreight','returnFreight'];
-const unitOrders=['move','attack','found','improve','upgrade','survey','recover','haulFish','landCatch','fortify','train','provisionVoyage',...freightOrders];
+const unitOrders=['move','attack','found','improve','upgrade','survey','recover','haulFish','landCatch','fortify','train','promote','provisionVoyage',...freightOrders];
 const fieldOrders=['pillage','recordTransect','fileTransect','visitStation'];
 function unitOrder(state,seat,action) {
   const unit=unitOrNull(state,action.unit);
@@ -2027,7 +2030,10 @@ function unitOrder(state,seat,action) {
   const id=unit.tile, label=UNIT_TYPES[unit.type].name;
   if (unit.fortified && action.type!=='fortify') delete unit.fortified;
   if (unit.sleeping) delete unit.sleeping;
-  if (action.type==='train') {
+  if (action.type==='promote') {
+    promoteUnit(state,unit,UNIT_TYPES[unit.type]);
+    record(state,seat,'promote','The unit advanced one rank.',id,{unit:unit.id});
+  } else if (action.type==='train') {
     chooseDrill(state,unit,UNIT_TYPES[unit.type],action.item);
     record(state,seat,'train',action.item==='assault'?'The unit completed assault training.':'The unit completed guard training.',id,{unit:unit.id,item:action.item});
   } else if (action.type==='fortify') {
@@ -2922,6 +2928,9 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
   const plans=available.map(unit=>[unit,optionsForUnit(state,unit,sight)]);
   const assault=difficulty!=='easy' && usesNavalRules(state) && allowsConquest(state) ? shoreAssault(state,plans) : {};
   if(assault.attack)return assault.attack;
+  // Wounded veterans can spend this turn recovering and gaining a rank.
+  const wounded=plans.find(([u,o])=>o.promotion && u.maxHp-u.hp>=25);
+  if(wounded)return {type:'promote',unit:wounded[0].id};
   let raid=null;
   for(const unit of available){
     const holding=state.board[unit.tile];
@@ -2977,6 +2986,8 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
     }
   }
   if (state.campaignVariety===1) {
+    const veteran=plans.find(([,o])=>o.promotion);
+    if(veteran && bestValue<80)return {type:'promote',unit:veteran[0].id};
     const ready=available.find(unit=>unit.type!=='scout' && !unit.drill && unit.combatXP>=TRAINING_XP &&
       UNIT_TYPES[unit.type].strength && !isEmbarkedUnit(unit,getMap(state)));
     // A finishing blow takes priority over spending the formation's turn on training.
