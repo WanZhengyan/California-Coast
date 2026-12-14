@@ -11,7 +11,7 @@ California Coast is a turn-based 4X strategy game for the browser, available in 
 
 [![A campaign on San Francisco Bay, looking across the Golden Gate Bridge toward the cities on both shores.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
 
-*San Francisco Bay in play. [Watch the research walkthrough (MP4)](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough.mp4)*
+*San Francisco Bay in play.*
 
 ## Run locally
 

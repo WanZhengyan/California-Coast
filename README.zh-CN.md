@@ -8,7 +8,7 @@
 
 [![旧金山湾实机画面。金门大桥横跨海峡，沿岸分布着城市和港口。](./docs/art/coast-in-3d-zh.webp)](./docs/art/coast-in-3d-zh.webp)
 
-*旧金山湾实机画面 · [观看科技树与市政树演示（MP4）](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough-zh.mp4)*
+*旧金山湾实机画面*
 
 ## 本地运行
 

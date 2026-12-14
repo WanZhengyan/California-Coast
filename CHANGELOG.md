@@ -105,7 +105,7 @@ When a unit attacks across fog and your side sees it arrive, the journal and map
 - Buying city production uses the purchasing civilization’s current era. Each remaining production point costs 3 gold in Frontier, 4 in Industrial and 5 in Modern.
 - The turn button leaves room for its action label, decision count and border. Both “Unit needs orders” and “给单位下令” remain legible when a unit is waiting.
 - The homepage opens its gameplay gallery with the full Los Angeles map and the settler’s choice of where to found a capital. Both README guides include a close-up of the turn prompt and explain how to move a unit or skip its turn.
-- Updated the Mission Gorge construction, technology tree, civics tree and solo setup screenshots in both languages. The research walkthrough is available in both languages.
+- Updated the Mission Gorge construction, technology tree, civics tree and solo setup screenshots in both languages.
 
 ## v7.3.0 — Build beside California’s natural wonders
 
@@ -117,13 +117,13 @@ When a unit attacks across fog and your side sees it arrive, the journal and map
 
 ## v7.2.1 — Trace a research prerequisite
 
-Connections from the same project share a line until they split. Select any technology or civic to show the paths that lead to it. The two lines into Ballistics highlight its immediate prerequisites, Field Tactics and Applied Mechanics. The 27-second English and Chinese walkthroughs trace this example and its counterpart in the civics tree, Harbor Commissions. The homepage and both README guides use screenshots of these decisions.
+Connections from the same project share a line until they split. Select any technology or civic to show the paths that lead to it. The two lines into Ballistics highlight its immediate prerequisites, Field Tactics and Applied Mechanics. Select Harbor Commissions to see the same behavior in the civics tree.
 
 ## v7.2.0 — Vertical research trees and campaign setup
 
 - Read the Technology and Civics trees from top to bottom. Each line points from a prerequisite to a project it unlocks. You can trace an early choice into the later eras and see where two branches meet.
 - Open a regional campaign from the homepage to carry its map into setup. Solo, room setup and the Field guide share the website’s navigation and language controls. Returning players can resume a local campaign or rejoin a saved room from the homepage.
-- The homepage now shows the current technology tree, civics tree and single-player setup. Each screen opens at full size in the selected language. Both README guides use the same release captures and link to a short walkthrough in their own language.
+- The homepage now shows the current technology tree, civics tree and single-player setup. Each screen opens at full size in the selected language. Both README guides use the same release captures.
 
 ## v7.1.0 — City defenses, army budgets and rival openings
 

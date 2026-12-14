@@ -173,8 +173,6 @@ Open **Technology** or **Civics** on the left of the map and scroll down through
 
 ![Harbor Commissions selected in the civics tree, with Public Works and County Federation as its immediate prerequisites](./docs/art/civics-tree.webp)
 
-[Watch the technology and civics walkthrough (MP4)](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough.mp4)
-
 ### The Future councils
 
 [See the final Future technology in Conquest](./docs/art/conquest-research.webp)

@@ -140,7 +140,7 @@ test('the player guides still provide the localized gameplay captures and films'
     const captures = checkLocalizedCaptures(['./art/' + name + '.webp', './art/' + name + '-zh.webp']);
     assert.deepEqual(imageSize(captures[0]), imageSize(captures[1]));
   }
-  for (const name of ['shared-shores', 'skip-turn']) {
+  for (const name of ['shared-shores', 'skip-turn', 'coast-in-3d']) {
     const films = playerGuides.map((guide, language) => {
       const path = './film/' + name + (language ? '-zh' : '') + '.mp4';
       assert.ok(guide.includes('](' + new URL(path, gameHome).href + ')'));
@@ -194,22 +194,13 @@ test('the guides retain their localized full map and detail links', () => {
   }
 });
 
-test('existing guide films still play through their original links', () => {
-  for (const name of ['coast-in-3d', 'research-walkthrough']) {
-    const videos = playerGuides.map((guide, language) => {
-      const path = './film/' + name + (language ? '-zh' : '') + '.mp4';
-      const guideLink = '](' + new URL(path, gameHome).href + ')';
-      assert.ok(guide.includes(guideLink));
-      const video = readFileSync(new URL(path, site));
-      assert.equal(video.toString('ascii', 4, 8), 'ftyp');
-      if (name === 'research-walkthrough') {
-        assert.ok(readmes[language].includes(guideLink));
-        const oldName = language ? 'councils-v721-zh.mp4' : 'councils-v721.mp4';
-        assert.deepEqual(readFileSync(new URL('./film/' + oldName, site)), video, 'Shared walkthrough links should play the current cut');
-      }
-      return video;
-    });
-    assert.ok(!videos[0].equals(videos[1]), 'Expected two localized films for ' + name);
+test('the project introductions contain no video links and the guides link only to available clips', () => {
+  for (const readme of readmes) assert.doesNotMatch(readme, /<video\b|\/film\/|\.(?:mp4|webm|mov)\b/i);
+  for (const guide of playerGuides) {
+    for (const [, url] of guide.matchAll(/\]\(([^)]+\.mp4)\)/gi)) {
+      assert.ok(url.startsWith(gameHome));
+      assert.ok(existsSync(new URL(url.slice(gameHome.length), site)), url);
+    }
   }
 });
 

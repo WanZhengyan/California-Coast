@@ -171,8 +171,6 @@
 
 ![市政树中选中港务委员会，公共工程和郡县联邦是它的两项直接前置](./docs/art/civics-tree-zh.webp)
 
-[观看科技与市政树演示（MP4）](https://wanzhengyan.github.io/California-Coast/film/research-walkthrough-zh.mp4)
-
 ### 未来科技与未来市政
 
 [查看征服模式的末级未来科技](./docs/art/conquest-research-zh.webp)
