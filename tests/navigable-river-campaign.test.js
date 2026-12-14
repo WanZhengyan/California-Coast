@@ -48,7 +48,7 @@ test('a newly founded coastal city launches a cutter which sails into a generate
  assert.deepEqual(s,replay);
 });
 
-for(const researchPace of [1,2])test('a governor sends a ground force to occupy the capital bombarded by its cutter with council profile '+researchPace,()=>{
+for(const researchPace of [1,2])test('a governor sends a ground force but the cutter captures the breached capital first with council profile '+researchPace,()=>{
  let {s}=playToFirstLakeStrike(researchPace);
  const objective=s.cities.find(city=>city.seat===1).tile;
  const siege=[],train=[],checked=new Set();
@@ -75,11 +75,9 @@ for(const researchPace of [1,2])test('a governor sends a ground force to occupy 
  assert.deepEqual(checked,new Set(['commission','advance']));
  assert.equal(train.length,1);assert.ok(UNIT_TYPES[train[0]].captures);
  assert.equal(siege.at(-2).type,'cutter');
- assert.equal(siege.at(-1).type,train[0]);assert.equal(siege.at(-1).hp,1);
- if(researchPace===1){
-  assert.equal(siege.at(-1).type,'melee');
-  assert.ok(siege.at(-1).round<=18,'The ground force should capture the city by round 18.');
- }
+ assert.equal(siege.at(-1).type,'cutter');assert.equal(siege.at(-1).hp,0);
+ assert.ok(siege.at(-2).hp>0);assert.ok(siege.at(-1).round<=18);
+ assert.equal(s.units.some(unit=>unit.type==='cutter' && unit.tile===objective),false);
  assert.deepEqual(s.winners,[0]);assert.equal(s.victoryReason,'conquest');
 });
 

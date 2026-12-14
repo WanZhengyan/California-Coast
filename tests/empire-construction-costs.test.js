@@ -15,7 +15,7 @@ function foundCity(state,seat=0) {
   const map=getMap(state);
   const target=map.tiles.find(tile=>state.board[tile.id].owner===null &&
     ['plains','hills','coast','urban','forest'].includes(tile.terrain) &&
-    state.cities.every(city=>hexDistance(city.tile,tile.id)>=3) &&
+    state.cities.every(city=>hexDistance(city.tile,tile.id)>=4) &&
     !state.units.some(unit=>unit.tile===tile.id));
   assert.ok(target);
   const id='founder-'+state.cities.length;

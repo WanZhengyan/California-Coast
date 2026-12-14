@@ -59,7 +59,7 @@ test('production draws distinct volumetric models and retains the localized reso
 test('inspecting garrisons, city annexes, historic shipyards and remembered landmarks uses the selected map geometry',()=>{
   const byId=Object.fromEntries(['c','h','n','f','x'].map(id=>[id,{id,terrain:'coast'}]));
   const city={id:1,seat:0,tile:'c',portTile:'h',buildings:['shop','harbor','shipyard','walls'],population:6};
-  const state={cities:[city],board:{c:{owner:0},h:{},n:{naturalWonder:'laBrea'},f:{fieldStation:'archive'},x:{improvement:'farm'}},
+  const state={cities:[city],board:{c:{owner:0},h:{},n:{naturalWonder:'laBrea'},f:{fieldStation:'post'},x:{improvement:'farm'}},
     intel:{explored:['c','h','n','f'],visible:['c','h']}};
   const town=inspectMapModel(state,byId.c,byId);
   assert.equal(town.city,city);assert.equal(town.annex,'shop');assert.equal(town.wall,'walls');

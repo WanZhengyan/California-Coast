@@ -8,8 +8,8 @@ const chapters = {
       'Select your unit on the map or in the roster. Choose a highlighted hex within its movement range. On touchscreens, tap the destination to preview the route, then confirm the move. The unit can move again if it has movement left.',
       '在地图或名册中选中己方单位，再选移动范围内高亮的地块。在触屏上，轻点目的地可先预览路线，确认后单位才出发。还有移动力时，可以继续移动。'],
     ['Travel with a scout', '派侦察兵出行',
-      'Train a scout and select it at a trading post, field archive or trail lodge to choose an exchange. The same scout can also record three different terrains at least three hexes apart. Bring the notebook within one hex of one of your cities to publish your regional atlas.',
-      '训练侦察兵，抵达商贸驿站、田野档案馆或山径驿舍后可以选择一次交换。也可以让同一名侦察兵在三个不同类型的地形做记录，各点之间至少相隔三格。带着记录返回己方城市一格以内，即可出版地区图志。']
+      'Train a scout and select it at a trading post or trail lodge to choose an exchange. The same scout can also record three different terrains at least three hexes apart. Bring the notebook within one hex of one of your cities to publish your regional atlas.',
+      '训练侦察兵，抵达商贸驿站或山径驿舍后可以选择一次交换。也可以让同一名侦察兵在三个不同类型的地形做记录，各点之间至少相隔三格。带着记录返回己方城市一格以内，即可出版地区图志。']
   ],
   influence: [
     ['Save or spend your first 6 influence', '开局的 6 点影响力怎么用',

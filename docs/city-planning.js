@@ -2,7 +2,17 @@ import {NATURAL_WONDERS} from './natural-wonders.js';
 import {illustration} from './illustrations.js';
 import {getCitizenWorkforce,getCityYield,getStats,getPopulationReport} from './rules.js';
 import {CITY_FOCUS} from './workforce.js';
-import {housingCapacity} from './population.js';
+import {FIRST_GROWTH_FOOD,housingCapacity} from './population.js';
+import {getLanguage,translate} from './i18n.js';
+
+const waterNames = {fresh:'River or lake', coast:'Coast', inland:'Inland'};
+
+export function settlementGrowth(water) {
+  if (!water) return translate('Explore adjacent tiles to assess water access.');
+  const food = FIRST_GROWTH_FOOD[water];
+  const cost = getLanguage()==='zh-CN' ? '新增人口需 '+food+' 份存粮' : food+' food to grow';
+  return translate(waterNames[water])+' · '+cost;
+}
 
 function line(label, value) {
   return '<div><span>'+label+'</span><b>'+value+'</b></div>';
@@ -11,7 +21,8 @@ function signed(value) { return (value > 0 ? '+' : '') + value; }
 export function populationSummary(p) {
   const notice = p.starvationTurns ? 'Population loss' : p.housingLimited ? 'Housing full' : p.growthTurns ? 'Next citizen' : 'Population stable';
   const time = p.starvationTurns || p.growthTurns;
-  return '<div class="city-food-report">'+line('Residents / housing',p.population+' / '+p.housing)+line('Stored food',p.food+' / '+p.threshold)+
+  return '<div class="city-food-report">'+line('Residents / housing',p.population+' / '+p.housing)+
+    line('Water access',waterNames[p.water])+line('Stored food',p.food+' / '+p.threshold)+
     '<progress max="'+p.threshold+'" value="'+p.food+'" aria-label="Stored food"></progress>'+
     line('Harvest',p.harvest)+line('Consumption',p.consumption)+line('Food balance',signed(p.surplus))+
     line(notice,time ? time+' '+(time===1?'turn':'turns') : '—')+'</div>';

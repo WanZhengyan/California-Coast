@@ -156,6 +156,10 @@ test('wounded-unit panel reports the timing, actual next HP, rest order and safe
 import {translate} from '../docs/i18n.js';
 import {advancementGuide,recoveryGuide} from '../docs/unit-service-copy.js';
 test('both languages cover the actual service orders, rules, blockers and locations',()=>{
+ for(const [en,zh] of [['Strength','战力'],['Defense','防御'],['Vs cities','攻城']]){
+   assert.equal(translate(en,'zh-CN'),zh);
+   assert.equal(translate(en,'en'),en);
+ }
  for(const term of [...advancementGuide,...recoveryGuide,'HP restored on upgrade','Own shipyard waters','Next recovery','Rest this turn','The unit is resting until its next turn.']){
    assert.match(translate(term,'zh-CN'),/[\u4e00-\u9fff]/,term);
    assert.equal(translate(term,'en'),term);
@@ -166,7 +170,7 @@ test('paths expose subsequent upgrades, and the comparison displays the original
  const {state,unit}=fixture();const plans=getUpgradePlans(state,unit.id,0);
  assert.deepEqual(plans.find(p=>p.to==='riflemen').future,['armor']);
  const panel=advancementPanel(plans);
- for(const s of ['Later upgrades','Armored Column','42 → 55','Price in gold','Spends all remaining movement'])assert.ok(panel.includes(s),s);
+ for(const s of ['Later upgrades','Armored Column','42 → 72','0% → 25%','42 → 55','Price in gold','Spends all remaining movement'])assert.ok(panel.includes(s),s);
 });
 
 import {armyHandbook,handbookRows} from '../docs/army-handbook.js';
@@ -203,7 +207,6 @@ import {unitUpkeep} from '../docs/unit-upkeep.js';
 // Field refits retain their service tariff independently of city procurement prices.
 const eliteRefitTariff={industrial:4,modern:5};
 import {matchup} from '../docs/regiments.js';
-import {fieldReport} from '../docs/field-expeditions.js';
 
 test('every field upgrade strengthens the original formation and charges its quoted price',()=>{
   let checked=0;
@@ -221,7 +224,7 @@ test('every field upgrade strengthens the original formation and charges its quo
     assert.equal(source.domain,target.domain);
     assert.ok(!source.captures || target.captures);
     assert.ok(unitUpkeep(route.to)>unitUpkeep(id));
-    if(['armor','artillery','destroyer'].includes(route.to)) {
+    if(['armor','cannon','artillery','destroyer'].includes(route.to)) {
       const replacementGold=(target.required-source.required)*eliteRefitTariff[target.era];
       assert.equal(plan.cost,Math.round(0.6*replacementGold),id+' → '+route.to);
     }
@@ -236,23 +239,7 @@ test('every field upgrade strengthens the original formation and charges its quo
     assert.equal(upgraded.players[0].capital,100-route.cost);
     checked++;
   }
-  assert.equal(checked,14);
-});
-
-test('scouts keep expedition commissions, including veterans already specialized in an older save',()=>{
-  const {state,unit}=fixture();state.campaignVariety=1;unit.type='scout';
-  Object.assign(unit,{maxHp:65,hp:59,maxMoves:3,moves:3,tile:state.cities[0].tile});
-  state.players[0].technologies=Object.keys(TECHS);state.players[0].civics=Object.keys(CIVICS);
-  state.players[0].capital=80;
-  const commissioned=applyAction(state,0,{type:'fieldStudy',unit:unit.id,item:'start',study:'transect'});
-  const legacy=JSON.parse(JSON.stringify(commissioned));
-  const veteran=legacy.units.find(u=>u.id===unit.id);
-  Object.assign(veteran,{type:'skirmisher',serviceHistory:['scout'],maxHp:UNIT_TYPES.skirmisher.maxHp});
-  const advanced=applyAction(advance(legacy),0,{type:'upgrade',unit:unit.id,item:'artillery'});
-  const gun=advanced.units.find(u=>u.id===unit.id);
-  assert.deepEqual(gun.serviceHistory,['scout','skirmisher']);
-  assert.equal(fieldReport(advanced,gun,getMap(advanced),hexDistance).mission.key,'transect');
-  assert.equal(fieldReport(advanced,{...gun,serviceHistory:[]},getMap(advanced),hexDistance),null);
+  assert.equal(checked,15);
 });
 
 test('specialized gunnery and infantry training keep affecting actual combat matchups',()=>{

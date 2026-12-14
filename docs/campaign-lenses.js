@@ -266,7 +266,7 @@ const lenses=[
     }
     return rows;
   }),
-  definition('stations','Field station exchanges','野外站点交换','Plan visits to charted posts, archives and lodges. Each civilization may choose one exchange per station.','为已探明的驿站、档案馆和驿舍安排访问。每个文明在每个站点只能选择一次交换。',[
+  definition('stations','Field station exchanges','野外站点交换','Plan visits to charted posts and lodges. Each civilization may choose one exchange per station.','为已探明的驿站和驿舍安排访问。每个文明在每个站点只能选择一次交换。',[
     ['Scout needed','需派侦察兵'],['Scout on site','侦察兵已抵达'],['Exchange available','可立即交换'],['Already visited','已访问']
   ],({state,seat,known})=>{
     const rows=new Map(),scouts=state.units.filter(u=>u.seat===seat && trainedAs(u,'scout'));

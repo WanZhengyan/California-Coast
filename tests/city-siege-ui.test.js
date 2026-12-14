@@ -19,6 +19,8 @@ test('the city inspector explains visible garrison defense, the one-HP duel and 
 test('the bilingual assault forecast distinguishes guard damage, clearing a guard by firing, and same-assault occupation',()=>{
   const cases=[
     [{siegeStage:'city',garrisonType:'melee'},/city first/,/先打城市/],
+    [{siegeStage:'city',defenderType:'city'},/pauses city repairs/,/下次收获/],
+    [{siegeStage:'occupation',advances:false},/current position/,/原地占领/],
     [{siegeStage:'garrison'},/defending combat unit/,/打击守城部队/],
     [{siegeStage:'garrison',defeated:true},/removes the guard/,/击败驻军/],
     [{siegeStage:'garrison',capture:true},/occupies the city in this assault/,/占领城市/],
@@ -27,6 +29,13 @@ test('the bilingual assault forecast distinguishes guard damage, clearing a guar
     const text=cityAttackHint(forecast,{},city);
     assert.match(text,en);assert.match(translate(text,'zh-CN'),zh);
   }
+});
+test('the breach inspector shows if another shot can take the city and when repairs resume',()=>{
+  const breached={...city,hp:0,breach:true};
+  const guard=citySiegeReadout(state,breached,'en').join(' ');
+  assert.match(guard,/defeat the last guard/);assert.match(guard,/20 HP on harvest 2/);
+  const clear=citySiegeReadout({...state,units:[]},breached,'zh-CN').join(' ');
+  assert.match(clear,/战舰再攻击一次即可占领/);assert.match(clear,/第 2 次收获恢复 20 生命/);
 });
 test('the disposition preview describes protection on recapture and the new three-harvest repair pause',()=>{
   const report={heldTiles:8,retainedTiles:8,foundingTiles:5,population:4,keptPopulation:4,count:2,limit:5,disputed:true,canKeep:true,occupationHarvests:3,recoveryHp:20,cityHp:1,penalty:{turns:3,gold:4,influence:3}};
@@ -40,7 +49,7 @@ test('a city bombardment always renders a translated outcome for archers and shi
   const f={defenderType:'city',capture:false,defeated:false,attackerDefeated:false};
   for(const unit of [{range:2,captures:false},{range:1,domain:'sea',captures:false}]){
     const message=combatOutcome(f,city,unit);
-    assert.match(message,/ground unit/);
+    assert.match(message,/0 HP/);
     assert.match(translate(message,'zh-CN'),/[一-龥]/);
   }
   assert.match(combatOutcome(f,city,{captures:true}),/hold/);

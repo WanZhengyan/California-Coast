@@ -104,6 +104,17 @@ function harness(t,{width=1100,height=760,pixelRatio=1,reliefView=true,insets={l
     view:chartViewport(width,height,insets),calls:visibleCanvas.context.calls,events,captures,get removed(){return removed;}};
 }
 
+test('the playable edge remains visible in relief and flat views with the grid hidden',t=>{
+  const h=harness(t);
+  h.atlas.setGrid(false);
+  for(const relief of [true,false]){
+    h.atlas.setReliefView(relief);
+    h.flush();
+    const strokes=h.calls.filter(c=>c.kind==='stroke').map(c=>c.ink);
+    assert.deepEqual(strokes.filter(ink=>ink==='#192d37'||ink==='#ffe3a0'),['#192d37','#ffe3a0']);
+  }
+});
+
 test('the one-times resolution option changes only the backing pixels and preserves the selected camera',t=>{
   const h=harness(t,{width:1000,height:600,pixelRatio:2});
   h.flush();

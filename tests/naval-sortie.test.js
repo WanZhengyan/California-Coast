@@ -88,7 +88,12 @@ test('a captain reserves six gold only for a shorter, unobstructed firing approa
     assert.equal(orderStores(changed),null);
   }
   refuses(s=>{s.players[0].capital=17;});
-  refuses(s=>{s.cities.find(c=>c.seat===1).hp=1;});
+  for(const hp of [1,0]){
+    const changed=structuredClone(view);
+    changed.cities.find(c=>c.seat===1).hp=hp;
+    assert.equal(orderStores(changed)?.type,'provisionVoyage');
+  }
+  refuses(s=>{s.cities.find(c=>c.seat===1).occupiedBy=0;});
   refuses(s=>{s.intel.visible=s.intel.visible.filter(id=>id!=='18,20');});
   refuses(s=>{s.intel.explored=s.intel.explored.filter(id=>hexDistance(id,'16,16')<=2);});
   // The original offshore station and the newly navigable shoreline each

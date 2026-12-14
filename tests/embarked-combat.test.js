@@ -42,7 +42,7 @@ test('transports cannot assault a breached city, raid a fishery, or issue a land
     assert.throws(()=>applyAction(game,0,{type,unit:unit.id,tile:land}),/Disembark/);
   }
   const builder=add('builder',0,sea);
-  for(const type of ['improve','haulFish','loadFreight','fieldStudy','recordTransect','visitStation']){
+  for(const type of ['improve','haulFish','loadFreight','recordTransect','visitStation']){
     assert.throws(()=>applyAction(game,0,{type,unit:builder.id,item:'fishery'}),/Disembark/);
   }
   assert.equal(applyAction(game,0,{type:'sleepUnit',unit:troop.id}).units.find(u=>u.id===troop.id).sleeping,true);

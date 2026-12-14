@@ -39,9 +39,21 @@ test('a settler can check its own site without disclosing a hidden rival town',(
   const view=campaignView(state,0);
   assert.ok(!view.intel.visible.includes(location.id));
   assert.ok(!JSON.stringify(view).includes('secret-city'));
-  assert.equal(getUnitOptions(view,pioneer.id).canFound,true);
+  assert.equal(getUnitOptions(view,pioneer.id).canFound,false);
   assert.equal(getSettlementAssessment(view,pioneer.id,pioneer.tile).nearestCity,null);
-  assert.equal(getSettlementAssessment(view,pioneer.id,pioneer.tile).status,'now');
+  assert.equal(getSettlementAssessment(view,pioneer.id,pioneer.tile).reason,'This site is unavailable for settlement.');
+  assert.deepEqual(view.intel.unavailableSites,[pioneer.tile]);
+  for(const difficulty of ['easy','normal','hard']){
+    const order=chooseBotAction(state,difficulty);
+    assert.deepEqual(order,chooseBotAction(view,difficulty));
+    assert.notEqual(order.type,'found');
+    assert.doesNotThrow(()=>applyAction(state,0,order));
+  }
+  state.cities[0].tile=getMap(state).tiles.find(t=>hexDistance(pioneer.tile,t.id)===4).id;
+  const clear=campaignView(state,0);
+  assert.equal(getUnitOptions(clear,pioneer.id).canFound,true);
+  assert.equal(getSettlementAssessment(clear,pioneer.id,pioneer.tile).status,'now');
+  assert.equal(chooseBotAction(state).type,'found');
   const neighbor=getMap(state).tiles.find(t=>hexDistance(pioneer.tile,t.id)===2);
   state.cities[0].tile=neighbor.id;
   const nearby=campaignView(state,0);

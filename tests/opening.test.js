@@ -126,7 +126,7 @@ test('governors start with sovereign cities at their chosen difficulty while hum
     assert.equal(s.players[0].surveyEnabled,false);assert.equal(getStats(s,0).capitalIncome,0);
     assert.equal(getSettlementAssessment(seen,home.id,home.tile).status,'now');
     for(const tile of [home.tile,...map.neighbors(home.tile)]){
-      assert.ok(s.cities.every(city=>hexDistance(tile,city.tile)>=3));
+      assert.ok(s.cities.every(city=>hexDistance(tile,city.tile)>=4));
       assert.equal(s.board[tile].owner,null);
     }
     assert.equal(applyAction(s,0,{type:'found',unit:home.id}).phase,'playing');
@@ -138,7 +138,7 @@ test('governors start with sovereign cities at their chosen difficulty while hum
       assert.equal(s.board[city.tile].naturalWonder ?? null,null);
       assert.equal(s.board[city.tile].resource ?? null,null);
       assert.equal(s.board[city.tile].fieldStation ?? null,null);
-      assert.ok(s.cities.every(c=>c.id===city.id || hexDistance(c.tile,city.tile)>=3));
+      assert.ok(s.cities.every(c=>c.id===city.id || hexDistance(c.tile,city.tile)>=4));
       assert.equal(city.population,1);assert.equal(city.queue,null);
       assert.equal(s.players[city.seat].surveyEnabled,true);
       assert.ok(getStats(s,city.seat).scienceIncome>0);
@@ -159,7 +159,7 @@ test('four hard governors receive twenty legal cities even on crowded archived c
     assert.deepEqual(s,createGame(players,region,options));
     assert.deepEqual(s.players.map((_,seat)=>s.cities.filter(c=>c.seat===seat).length),[5,5,5,5]);
     assert.equal(s.units.length,0);
-    for(const c of s.cities)assert.ok(s.cities.every(other=>c===other || hexDistance(c.tile,other.tile)>=3));
+    for(const c of s.cities)assert.ok(s.cities.every(other=>c===other || hexDistance(c.tile,other.tile)>=4));
   }
 });
 
@@ -168,7 +168,7 @@ test('an archived Los Angeles lobby keeps its save slot when safe founding sites
   assert.equal(s.mapSize ?? 'standard','standard');
   assert.equal(getMap(s).mapSize,'large');
   assert.equal(s.cities.length,20);
-  assert.ok(s.cities.every(city=>s.cities.every(other=>city===other || hexDistance(city.tile,other.tile)>=3)));
+  assert.ok(s.cities.every(city=>s.cities.every(other=>city===other || hexDistance(city.tile,other.tile)>=4)));
 });
 
 test('eight independent civilizations can all found, play a full round and resume their campaign',async()=>{
@@ -215,7 +215,7 @@ test('seven governors get their full starting cities on each selectable map with
     assert.equal(getSettlementAssessment(game,home.id,home.tile).status,'now');
     for(const site of [home.tile,...getMap(game).neighbors(home.tile)]){
       assert.equal(game.board[site].owner,null);
-      assert.ok(game.cities.every(c=>hexDistance(site,c.tile)>=3));
+      assert.ok(game.cities.every(c=>hexDistance(site,c.tile)>=4));
     }
     for(let seat=1;seat<8;seat++){
       const cities=game.cities.filter(c=>c.seat===seat);
@@ -223,7 +223,7 @@ test('seven governors get their full starting cities on each selectable map with
       assert.equal(cities.filter(c=>c.originalSeat===seat).length,1);
       for(const city of cities){
         assert.equal(game.board[city.tile].owner,seat);
-        assert.ok(game.cities.every(c=>city===c || hexDistance(city.tile,c.tile)>=3));
+        assert.ok(game.cities.every(c=>city===c || hexDistance(city.tile,c.tile)>=4));
       }
     }
   }

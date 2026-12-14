@@ -1,7 +1,7 @@
 import {strongestWall} from './fortifications.js';
 import {unitRank,rankAttackNote,drillAttack,drillDefense,recordExperience,attackTrainingNote,counterTrainingNote} from './combat-training.js';
 import {fieldPosition} from './field-position.js';
-import {attackMode,currentAttackStrength} from './attack-mode.js';
+import {attackMode,currentAttackStrength,fieldStrength,afterDefense} from './attack-mode.js';
 import {prepareBattle} from './battle-reports.js';
 import {sameTeam} from './teams.js';
 
@@ -55,7 +55,7 @@ export function wildForecast(unit,definition,target,state={}) {
   const occupies=mode==='melee' && definition.captures===true;
   const assault=drillAttack(state,unit), guard=drillDefense(state,unit);
   const hit=Math.max(1,currentAttackStrength(unit,definition,state)+assault);
-  const retaliation=mode==='melee' ? Math.min(unit.hp,Math.max(0,WILDS[target.type].strength-guard)) : 0;
+  const retaliation=mode==='melee' ? Math.min(unit.hp,Math.max(0,afterDefense(WILDS[target.type].strength,definition)-guard)) : 0;
   const notes=[];
   const rank=unitRank(state,unit,definition);
   if(rank?.attack)notes.push(rankAttackNote(rank));
@@ -166,8 +166,8 @@ function raidTurn(state,party,town,defs,map,neighbors,distance,record) {
   const foe=state.units.find(u=>defs[u.type]?.strength>0 && defs[u.type]?.domain!=='sea' && sameTeam(state,u.seat,town.seat) && distance(u.tile,party.tile)===1);
   if (foe) {
     const position=foe.fortified && fieldPosition(state,foe,defs[foe.type],map.byId[foe.tile].terrain);
-    const damage=Math.min(foe.hp,Math.max(1,14-(position?.guard || 0)-drillDefense(state,foe)));
-    const retaliation=Math.min(party.hp,Math.max(4,Math.round(defs[foe.type].strength*.4)));
+    const damage=Math.min(foe.hp,Math.max(1,afterDefense(14,defs[foe.type])-(position?.guard || 0)-drillDefense(state,foe)));
+    const retaliation=Math.min(party.hp,Math.max(4,Math.round(fieldStrength(defs[foe.type])*.4)));
     const garrison=state.cities.find(c=>c.tile===foe.tile && c.seat===foe.seat);
     const recordResult=prepareBattle(state,party,foe,{
       defenderType:'unit', damage, retaliation, defeated:damage===foe.hp, attackerDefeated:retaliation===party.hp,

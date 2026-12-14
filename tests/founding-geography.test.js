@@ -44,7 +44,7 @@ test('mixed rosters of two to eight start with five intact rings on every advert
       assert.equal(cities.length,({hard:5,normal:3,easy:1})[p.difficulty] || 0);
       assert.ok(['coast','urban','plains'].includes(map.byId[tile].terrain));
       fiveFullRings(map,tile);
-      assert.ok(home.every(other=>hexDistance(tile,other)>=3));
+      assert.ok(home.every(other=>hexDistance(tile,other)>=4));
       home.push(tile);
     }
   }
@@ -53,13 +53,14 @@ test('mixed rosters of two to eight start with five intact rings on every advert
 test('archived slots can open a safe larger footprint and all viewers restore its actual geometry',()=>{
   const s=createGame(Array.from({length:8},()=>({bot:true})), 'sf',{mapSize:'standard',difficulty:'hard',seed:12});
   const map=getMap(s);
-  assert.equal(s.openingFootprint,'large');
+  assert.equal(s.openingFootprint,'grand');
   assert.equal(soloSlotKey('sf',s.mapSize),soloSlotKey('sf','standard'));
   for(const view of [s,migrateGame(JSON.parse(JSON.stringify(s))),campaignView(s,0),galleryGame(s,[0])]){
-    assert.equal(getMap(view).mapSize,'large');
+    assert.equal(getMap(view).mapSize,'grand');
     assert.deepEqual(getMap(view).tiles.map(t=>t.id),map.tiles.map(t=>t.id));
   }
   assert.equal(s.cities.length,40);
+  for(const town of s.cities)assert.ok(s.cities.every(c=>c===town || hexDistance(c.tile,town.tile)>=4));
   for(const city of s.cities.filter(c=>c.originalSeat!=null))fiveFullRings(map,city.tile);
   const old=historicalOpening('topanga-neighbors');
   const saved=old.units.map(u=>u.tile);

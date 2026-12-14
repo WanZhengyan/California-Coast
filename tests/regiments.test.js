@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {formationChoices} from '../docs/regiments.js';
 import {createClassicGame} from './classic-game.js';
-import {applyAction,combatPreview,getCityYield,getStats,getProjectSites,getMap,getProductionOptions,getRouteDetail,neighbors,UNIT_TYPES,CIVICS,TECHS} from '../docs/rules.js';
+import {applyAction,campaignView,combatPreview,getCityYield,getStats,getProjectSites,getMap,getProductionOptions,getRouteDetail,neighbors,UNIT_TYPES,CIVICS,TECHS} from '../docs/rules.js';
+import {currentAttackStrength} from '../docs/attack-mode.js';
 
 const game=()=>createClassicGame(['Coast','Valley']);
 function piece(id,type,seat,tile) {
@@ -10,6 +11,28 @@ function piece(id,type,seat,tile) {
   return {id,type,seat,tile,moves,maxMoves:moves,hp:maxHp,maxHp};
 }
 const canTrain=(s,type)=>getProductionOptions(s,s.cities[0].id).some(o=>o.item===type && o.enabled);
+
+test('field defense scales attacks and counters across eras, including old saves and private forecasts',()=>{
+  for(const [attacker,defender,strength,damage,counter] of [
+    ['melee','melee',42,42,25],
+    ['melee','riflemen',42,32,43],
+    ['melee','armor',42,21,73],
+    ['armor','melee',122,100,13],
+    ['armor','armor',122,61,37]
+  ]) {
+    const s=game();
+    s.units=[piece('a',attacker,0,'10,7'),piece('d',defender,1,'11,8')];
+    const loaded=JSON.parse(JSON.stringify(s));
+    assert.equal(currentAttackStrength(loaded.units[0],UNIT_TYPES[attacker],loaded),strength);
+    const forecast=combatPreview(campaignView(loaded,0),'a','11,8');
+    assert.equal(forecast.damage,damage);
+    assert.equal(forecast.retaliation,counter);
+    const next=applyAction(loaded,0,{type:'attack',unit:'a',tile:'11,8'});
+    assert.equal(next.units.find(u=>u.id==='a').hp,UNIT_TYPES[attacker].maxHp-counter);
+    assert.equal(next.units.find(u=>u.id==='d')?.hp ?? 0,UNIT_TYPES[defender].maxHp-damage);
+    assert.equal(next.battleReports[1].at(-1).damage,damage);
+  }
+});
 
 test('woodland and foothill routes have a lower cost for light infantry',()=>{
   const s=game(), map=getMap(s);
@@ -32,7 +55,8 @@ test('pike and cavalry forecasts show their asymmetric modifiers and match the a
   for (const [attacker,defender,adjust] of [['pikes','cavalry',14],['cavalry','pikes',-14]]) {
     s.units=[piece('a',attacker,0,'10,7'),piece('b',defender,1,'11,8')];
     const forecast=combatPreview(s,'a','11,8');
-    assert.equal(forecast.damage,UNIT_TYPES[attacker].strength+adjust);
+    const hit=Math.round(UNIT_TYPES[attacker].strength*(1-UNIT_TYPES[defender].defense/100));
+    assert.equal(forecast.damage,hit+adjust);
     assert.equal(forecast.roleNotes.length,1);
     const next=applyAction(s,0,{type:'attack',unit:'a',tile:'11,8'});
     assert.equal(next.units.find(u=>u.id==='b').hp,forecast.defenderHpAfter);
@@ -76,15 +100,15 @@ test('specialist shipyards, coastal bombardment and fleet damage use the same ru
   assert.equal(siege.damage,54);
   assert.equal(siege.roleNotes.length,1);
   town.hp=12;
-  assert.equal(combatPreview(s,'a',town.tile).defenderHpAfter,1);
+  assert.equal(combatPreview(s,'a',town.tile).defenderHpAfter,0);
   s.units=[piece('a','destroyer',0,'3,7'),piece('b','frigate',1,'3,8')];
   const escort=combatPreview(s,'a','3,8');
-  assert.equal(escort.damage,UNIT_TYPES.destroyer.strength+18);
+  assert.equal(escort.damage,71+18); // 94 field strength against 24% defense.
   assert.equal(escort.roleNotes.length,1);
   const next=applyAction(s,0,{type:'attack',unit:'a',tile:'3,8'});
   assert.equal(next.units.find(u=>u.id==='b').hp,escort.defenderHpAfter);
   s.units[1]=piece('b','workboat',1,'3,8');
-  assert.equal(combatPreview(s,'a','3,8').damage,UNIT_TYPES.destroyer.strength);
+  assert.equal(combatPreview(s,'a','3,8').damage,UNIT_TYPES.workboat.maxHp);
 });
 
 test('adjacent teammate signals assist a visible attack once without treating friendly riders as enemies',()=>{
@@ -107,8 +131,8 @@ test('adjacent teammate signals assist a visible attack once without treating fr
 
 
 test('new specialists use their advertised counters in the battle forecast and on the board',()=>{
-  for(const [attacker,target,other,bonus] of [
-    ['crossbow','riflemen','cavalry',8],['corvette','frigate','workboat',10],['tankDestroyer','armor','pikes',20]
+  for(const [attacker,target,other,baseAfterDefense,bonus] of [
+    ['crossbow','riflemen','cavalry',29,8],['corvette','frigate','workboat',39,10],['tankDestroyer','armor','pikes',45,20]
   ]){
     const state=game();
     state.cities=[];
@@ -116,7 +140,7 @@ test('new specialists use their advertised counters in the battle forecast and o
     assert.equal(combatPreview(state,'a','11,8').roleNotes.length,0);
     state.units[1]=piece('d',target,1,'11,8');
     const forecast=combatPreview(state,'a','11,8');
-    assert.equal(forecast.damage,UNIT_TYPES[attacker].strength+bonus);
+    assert.equal(forecast.damage,baseAfterDefense+bonus);
     assert.equal(forecast.roleNotes.length,1);
     const next=applyAction(state,0,{type:'attack',unit:'a',tile:'11,8'});
     assert.equal(next.units.find(u=>u.id==='d').hp,forecast.defenderHpAfter);

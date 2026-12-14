@@ -1,5 +1,26 @@
 # Development notes
 
+## Water, city borders and taking a breached city
+
+Compare against `c1a47d3`. With a net two food per harvest, an opening site beside fresh water should gain its first resident before the coast, followed by inland sites. With two close cities, every way to acquire a particular parcel should identify the same sponsor. A ranged unit should be able to secure an undefended breach on its next turn, even when the defender collects an intervening harvest.
+
+| Fixed check | Previous behavior | Result |
+| --- | --- | --- |
+| Large LA seed 12, SF seed 11, LA seed 3, in that order | Growth after 4, 4, 4 harvests | 3, 4, 5 at the same surplus |
+| Large LA seed 50413, waterways off, center 20,14 | 18 third-ring sites allowed | None allowed, 18,10 on ring four remains legal |
+| Same opening, neutral parcel 19,12 | City list order affected automatic growth | Purchase, charter, border overlay and growth agree on c4 |
+| Classic LA, full health on 10,7 and 11,8 | Armor hit militia for 68, reverse hit for 42 | 100 and 21. Armor against armor fell from 68 to 61 |
+| LA and SF, incoming Rangers hit a 10 HP city | Bombardment stopped at 1 HP | The replay shows 10 to 0, no retaliation. A follow-up capture leaves the shooter in place |
+| Fit region in 3D, 1100 × 730, LA, SF, SD and Channel Islands | 2–24 pixels in the light gold sample | 2,684–2,916 with the dark-edged perimeter |
+
+In Chromium, survey and found cities in English and Chinese, then repeat the growth checks with two authenticated local seats. Also check the San Diego and Channel Islands coast. A failed AI founding order exposed a blind spot on ring three. The server now answers whether the settler's own tile is unavailable without identifying an unseen town. A two-seat siege test verifies the breach and battle record. A cutter can secure the river city without waiting for infantry. The phone and desktop previews now say **Confirm capture** and show 0 to 1 HP on an undefended breach. The earlier preview showed zero damage, obscuring the result.
+
+Load older campaigns with Steam Power and Motorization. In LA desktop English and SF touch Chinese, purchase the two-range Cannon Company and then, in the later opening, the three-range Self-Propelled Artillery. Verify the latter is hidden at Steam Power. Browser decoding succeeded for all 81 catalog images, including six resources. Keep existing forces, orders, municipal holdings, stored food and earned scout rewards. Retire ongoing field contracts. The source download contains the entire tracked project at the ZIP root.
+
+All 1,094 tests passed. Run each of the 18 standard and scout-first openings across LA, SF and SD twice with seed 417003 plus the seat count. The repeat hashes matched within each build. Counting one run per opening, median length changed from 52 to 49 rounds, conquest wins from 6 to 8 and new cities from 114 to 104. The effect combines all rule changes. These are fixed AI comparisons, not a human win-rate estimate.
+
+Keep the new rules. The trade-off is more frequent city turnover. Total capture decisions rose from 218 to 354. Four-seat San Diego reached 48 in 56 rounds with only four cities founded. In large LA seed 17, the governor's second city also moved from turn 17 to 19. Some crowded eight-seat openings need the existing larger-map fallback. Next, replay San Diego seed 417007 and count reversals on the same city within two rounds. Test whether prioritizing a garrison after capture reduces that count without blocking a lone ship's legal occupation.
+
 ## Checking a university charter before switching construction on a phone
 
 Use the fixed two-seat classic opening at `86a4235`. Give the first seat Charter, Public Works and 20 gold. Start a granary in the capital and set its progress to 4 of 10. In a 320 × 568 touch viewport, open Planning, select the city, choose UCLA and tap the center of a legal parcel. Check whether the player can read the 5-gold charter fee and saved granary progress while confirming the selected land.

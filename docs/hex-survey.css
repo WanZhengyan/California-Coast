@@ -13,7 +13,7 @@
 .map-survey-key span[hidden] { display: none; }
 .map-survey-key i { display: inline-block; width: 17px; height: 5px; }
 .map-survey-key .grid-sample { height: 1px; background: #9fae9f; }
-.map-survey-key .frame-sample { height: 3px; border-block: 1px solid #e0ce9c; }
+.map-survey-key .frame-sample { height: 6px; background: #ffe3a0; border-block: 2px solid #192d37; }
 .map-survey-key .claim-sample,
 .map-survey-key .frontier-sample {
   position: relative;

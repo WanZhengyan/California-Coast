@@ -42,7 +42,7 @@ test('forecasts use the shared explored chart, and concealed objects cannot chan
   const chosen=previewMove(view,unit,'9,17'),hidden=chosen.frontier[0];
   assert(chosen.frontier.length>0);
   const rival=structuredClone(game);
-  rival.board[hidden]={...rival.board[hidden],resource:'iron',owner:1,fieldStation:'archive'};
+  rival.board[hidden]={...rival.board[hidden],resource:'iron',owner:1,fieldStation:'post'};
   assert.deepEqual(previewMove(campaignView(rival,0),unit,chosen.tile),chosen);
   const team=structuredClone(view);
   team.intel.explored.push(hidden);

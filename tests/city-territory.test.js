@@ -11,17 +11,24 @@ function twoCities(){
   const founder=state.units.find(u=>u.seat===0);
   state=applyAction(state,0,{type:'found',unit:founder.id});
   const map=getMap(state),first=state.cities[0];
-  // Find an unowned second center, exactly three hexes away, with a buildable
-  // shared-range plot in its own first ring. Supply a settler to exercise the
-  // actual founding restrictions and land transfer.
+  // The second rings touch at four hexes. Both cities can reach a vacant
+  // midpoint through their own first ring.
   const second=map.tiles.find(t=>openLand(t)&&!state.board[t.id].naturalWonder && !state.board[t.id].fieldStation &&
-    hexDistance(first.tile,t.id)===3 && !state.units.some(u=>u.tile===t.id) &&
-    map.neighbors(t.id).some(id=>openLand(map.byId[id]) && hexDistance(first.tile,id)===2 && !map.byId[id].landmark));
+    hexDistance(first.tile,t.id)===4 && !state.units.some(u=>u.tile===t.id) &&
+    map.neighbors(t.id).some(id=>openLand(map.byId[id]) && hexDistance(first.tile,id)===3));
   assert.ok(second);
   state.barbarians={camps:[],parties:[]};
   state.units.push({...founder,id:'test-founder',tile:second.id,moves:2});
   state=applyAction(state,0,{type:'found',unit:'test-founder'});
   return state;
+}
+
+function midpoint(s) {
+  const map=getMap(s);
+  const parcel=map.tiles.find(t=>openLand(t) && !t.landmark && s.board[t.id].owner===null && !s.board[t.id].naturalWonder &&
+    s.cities.every(c=>hexDistance(t.id,c.tile)===2 && map.neighbors(t.id).some(id=>isCityTile(s,c,id))));
+  assert.ok(parcel);
+  return parcel.id;
 }
 
 test('each city records exactly the neutral parcels actually granted at founding',()=>{
@@ -44,9 +51,8 @@ test('each city records exactly the neutral parcels actually granted at founding
 test('own nearby cities cannot share building plots, universities, or use each other as border bridges',()=>{
   const s=twoCities(),[a,b]=s.cities,map=getMap(s);
   s.players[0].technologies.push('industry','militaryEngineering');
-  const parcel=map.neighbors(b.tile).find(id=>isCityTile(s,b,id)&&hexDistance(id,a.tile)===2 && openLand(map.byId[id]) && !map.byId[id].landmark);
-  assert.ok(parcel);
-  s.board[parcel]={owner:0,cityId:b.id,landOrigin:'founding',level:0};
+  const parcel=midpoint(s);
+  s.board[parcel]={owner:0,cityId:b.id,landOrigin:'claim',level:0};
   const isListed=(items,id)=>items.some(item=>item.id===id);
   for(const view of [s,campaignView(s,0)]){
     for(const item of ['granary','barracks']){
@@ -67,6 +73,33 @@ test('own nearby cities cannot share building plots, universities, or use each o
   s.board[b.tile]=keep;
   assert.equal(borderParcels(s,a,map).some(p=>p.id===target && hexDistance(a.tile,target)>1),false);
   assert.equal(districtOrigin(s,0,target,map).id,b.id);
+});
+
+test('one city sponsors a shared frontier for orders, charters and growth, even after reordering the save',()=>{
+  const s=twoCities(),tile=midpoint(s),map=getMap(s);
+  // Keep just the overlapping parcel open, so both cities would otherwise
+  // nominate the same district and its sponsor would depend on array order.
+  for(const [id,cell] of Object.entries(s.board))if(id!==tile && cell.owner===null)cell.improvement='farm';
+  s.players[0].capital=200;s.players[0].influence=200;
+  const sponsor=districtOrigin(s,0,tile,map),other=s.cities.find(c=>c!==sponsor);
+  assert.ok(sponsor && other);
+  for(const c of s.cities)c.borderProgress=7;
+  for(const cities of [s.cities,[...s.cities].reverse()]){
+    const source={...s,cities};
+    for(const view of [source,campaignView(source,0)]){
+      assert.equal(getActions(view,0,tile)[0].city,sponsor.id);
+      assert.equal(getCityExpansion(view,sponsor.id).tile,tile);
+      assert.equal(getCityExpansion(view,other.id).tile,null);
+      assert.ok(!borderParcels(view,other,map).some(p=>p.id===tile));
+    }
+    assert.throws(()=>applyAction(source,0,{type:'charterBorder',city:other.id,tile}));
+    for(const order of [{type:'end'},{type:'claim',city:sponsor.id,tile},{type:'charterBorder',city:sponsor.id,tile}]){
+      const next=applyAction(source,0,order);
+      assert.equal(landCityId(next,tile),sponsor.id);
+      assert.equal(districtOrigin(next,0,tile,map),null);
+      assert.equal(isCityTile(next,other,tile),false);
+    }
+  }
 });
 
 test('legacy migration respects physical ledgers, records free versus paid growth, and is stable across city order',()=>{

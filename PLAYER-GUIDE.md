@@ -22,6 +22,8 @@ Three decisions will get you through the opening.
 
 The left production drawer names the city and centers it on the exposed map. Pick a highlighted parcel for buildings such as the Academy. Walls always use the city center. Each city sees the parcels it owns, including holdings beyond the normal sight radius of the center. A rival entering one of those parcels is visible even if there is no friendly unit nearby. Near the edge, your units can also see coast and terrain beyond the last playable hex. The chart remembers that landscape after they move away. Orders still end at the playable boundary.
 
+The gold line with a dark outline marks the last playable hex in both map views. Leave at least **four hexes between city centers**, measured from center to center. A river or lake gives the fastest growth, including at river mouths. To add the first resident, store 6 food by fresh water, 8 on the coast or 10 inland. Add 2 food to the target for each subsequent resident. At a surplus of 2 per harvest, the first increase takes 3, 4 or 5 harvests with housing available. Open **View sites** to compare locations before moving.
+
 Each project uses land assigned to the city that commissions it. Neighboring cities can share a border, and each works and builds on its own side. An adjacent water berth can join a city's territory through its own shore.
 
 ## City limits, conquest and construction costs
@@ -49,7 +51,8 @@ A city starting from zero invested production pays the following prices for adva
 
 | Unit | Production | Gold to buy |
 | --- | ---: | ---: |
-| Field Artillery | 28 | 224 |
+| Cannon Company | 20 | 160 |
+| Self-Propelled Artillery | 36 | 504 |
 | Escort Destroyer | 40 | 560 |
 | Armored Column | 44 | 616 |
 
@@ -209,13 +212,15 @@ Each computer starts a new campaign with one city on Easy, three on Normal and f
 
 Governors and the default external agent look for a safe route to a site with food and production before training another Settler. Each new city gets its own production queue, so it can train a unit while the capital builds something else.
 
-Open the treasury to see gross income, unit maintenance and net income. A Militia costs 1 gold per harvest, Field Artillery costs 4 and an Armored Column costs 6. The production and upgrade panels quote recurring costs before confirmation. When gold runs short, the treasury carries the balance forward. You can retire a unit or raise income to recover.
+Open the treasury to see gross income, unit maintenance and net income. A Militia costs 1 gold per harvest, a Cannon Company costs 4 and both Self-Propelled Artillery and an Armored Column cost 6. The production and upgrade panels quote recurring costs before confirmation. When gold runs short, the treasury carries the balance forward. You can retire a unit or raise income to recover.
 
 One friendly combat unit and one civilian can share a hex. For example, select either a Settler or its Militia escort on the same tile to give that unit orders. When a combat unit occupies the city center, you can still train another one. At completion it deploys to a legal neighboring tile or waits until one opens. Move the garrison out before using gold to buy a combat unit there. Warships also need a free combat slot at the harbor.
 
+Check **Field command** for field strength, defense and strength against cities. Defense reduces incoming damage in unit combat. A healthy Armored Column can defeat a full-health Militia in a single hit on open ground. The Industrial Cannon Company requires Steam Power and has range 2. Motorization unlocks both the Armored Column and range-3 Self-Propelled Artillery in the Modern era. You need sight of the target to use the full range.
+
 A city plate shows current and maximum HP. While the city has more than 1 HP, attacks hit its defenses first. The strongest armed garrison adds to both city defense and melee retaliation in proportion to its current health. Each unit inside takes 25% of the HP actually lost by the city, rounded to the nearest point.
 
-At 1 HP, attacks hit the remaining armed defenders directly. A surviving ground unit with the ability to capture cities can enter as it defeats the last defender. Ranged fire can clear a garrison. Send a capture-capable unit to occupy the city afterward. The city starts at 1 HP and skips the next three harvests of its new owner. Starting with the fourth, a damaged city heals 20 HP per harvest, up to its maximum. A field upgrade also restores up to 50 HP to the upgraded unit.
+At 1 HP or less, attacks hit the remaining armed defenders directly. A surviving ground unit with the ability to capture cities can enter as it defeats the last defender. Ranged troops and armed ships can bring the city to 0 HP. Attack again within range to take it once the last armed defender falls. The attacker holds position. A breach at 0 HP delays repairs for one owner harvest. The city starts at 1 HP and skips the next three harvests of its new owner. Starting with the fourth, a damaged city heals 20 HP per harvest, up to its maximum. A field upgrade also restores up to 50 HP to the upgraded unit.
 
 ## Explore California
 
@@ -230,7 +235,7 @@ The gazetteer covers **3 counties, 9 cities and 6 field sites or coastal works**
 | Find a surveyed deposit or decide where to settle | **Map explorer** for legal choices, then **Map lens** to inspect the surrounding land and its current use. |
 | Understand a town’s food or construction problem | **Compare cities → City view** for harvest forecasts and returns from investments. **Menu → Advisors** compares available actions. |
 | Send supplies to another city | **Supply ledger** to compare charted land routes, check the cargo and cost, and dispatch a wagon. |
-| Give a scout a longer assignment | Select your scout and open **Field expeditions** to commission a study, record observations and file the finished report. |
+| Find a scout exchange | Move a scout to a trading post or trail lodge and choose a reward. |
 
 A cutter off Malibu can see the coastline beyond the last playable hex. The water around the ship is in current sight. Previously charted ground darkens as the cutter sails on, and unexplored water stays under the mist. [See the Malibu coast in a campaign](./docs/art/map-edge.webp)
 

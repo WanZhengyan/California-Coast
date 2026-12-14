@@ -67,7 +67,7 @@ const portraits = {
   knowledgeCommons:'laboratory',participatoryBudgeting:'civic-delegates',
   marketCharters:'shop',publicSanitation:'neighborhood',researchEndowments:'berkeley',
   agronomy:'grain',industry:'workshop',tactics:'melee',civics:'shop',navigation:'cutter',
-  mechanics:'foundry',steam:'shipyard',ballistics:'artillery',metallurgy:'iron',electricity:'academy',
+  mechanics:'foundry',steam:'shipyard',ballistics:'cannon',metallurgy:'iron',electricity:'academy',
   radio:'signals',cartography:'cabrilloTidePools',railways:'lumberCamp',motorization:'armor',
   agriculturalScience:'farm',hydrography:'workboat',fieldMedicine:'riflemen',radar:'destroyer',rocketry:'orbitalSurvey',
   orbitalSystems:'orbitalSurvey',quantumComputing:'signals',fusionPower:'foundry',planetaryEngineering:'academy',interstellarNavigation:'orbitalSurvey',

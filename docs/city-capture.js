@@ -9,7 +9,7 @@ export const CITY_REPAIR_HP=20;
 
 export function cityRecoveryStatus(city){
   if(!city)return null;
-  const blockedHarvests=Math.max(0,city.occupationHarvests || 0);
+  const blockedHarvests=Math.max(city.breach ? 1 : 0,city.occupationHarvests || 0);
   return {blockedHarvests,healingPerHarvest:CITY_REPAIR_HP,nextHealingHarvest:blockedHarvests+1};
 }
 
@@ -17,11 +17,15 @@ export function cityRecoveryStatus(city){
 // requests and the occupation decision itself never advance the clock.
 export function repairCityAtHarvest(city,mutualAid){
   if(city.occupiedBy!=null)return;
+  // A lone ranged formation needs its next turn to secure a breach. This
+  // pause runs alongside occupation recovery and never marks land disputed.
+  const breached=city.breach;
+  delete city.breach;
   if(city.occupationHarvests>0){
     city.occupationHarvests--;
     return;
   }
-  if(city.hp>=city.maxHp)return;
+  if(breached || city.hp>=city.maxHp)return;
   city.hp=Math.min(city.maxHp,city.hp+CITY_REPAIR_HP);
   if(mutualAid)city.food=(city.food || 0)+2;
 }

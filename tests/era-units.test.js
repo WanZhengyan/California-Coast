@@ -11,21 +11,36 @@ const option=(s,type)=>getProductionOptions(s,city(s).id).find(o=>o.item===type)
 test('training follows research and mobilized new units retain their actual service health',()=>{
   let s=fresh();
   const id=city(s).id;
-  const locked=option(s,'artillery');
-  assert.equal(locked,undefined);
-  assert.throws(()=>act(s,{type:'produce',city:id,item:'artillery'}),/available production/);
+  assert.equal(option(s,'cannon'),undefined);
+  assert.throws(()=>act(s,{type:'produce',city:id,item:'cannon'}),/available production/);
   s.players[0].technologies=['industry','steam'];
   s.players[0].civics=['mobilization'];
   assert.equal(option(s,'armor'),undefined);
-  assert.equal(option(s,'artillery').enabled,true);
-  s=act(s,{type:'produce',city:id,item:'artillery'});
-  for(let n=0;n<10&&!s.units.some(u=>u.type==='artillery');n++)s=nextRound(s);
-  const gun=s.units.find(u=>u.type==='artillery');
+  assert.equal(option(s,'artillery'),undefined);
+  assert.throws(()=>act(s,{type:'produce',city:id,item:'artillery'}),/available production/);
+  assert.equal(option(s,'cannon').enabled,true);
+  assert.equal(UNIT_TYPES.cannon.range,2);
+  s=act(s,{type:'produce',city:id,item:'cannon'});
+  for(let n=0;n<10&&!s.units.some(u=>u.type==='cannon');n++)s=nextRound(s);
+  const gun=s.units.find(u=>u.type==='cannon');
   assert.ok(gun);
-  assert.equal(gun.hp,UNIT_TYPES.artillery.maxHp+20);
+  assert.equal(gun.hp,UNIT_TYPES.cannon.maxHp+20);
   s.players[0].technologies.push('ballistics','motorization');
   assert.equal(getEra(s,0).id,'modern');
   assert.equal(option(s,'armor').enabled,true);
+  assert.equal(option(s,'artillery').enabled,true);
+  assert.equal(UNIT_TYPES.artillery.range,3);
+  assert.equal(UNIT_TYPES.artillery.era,UNIT_TYPES.armor.era);
+});
+
+test('an active artillery order from an older Steam save still completes without unlocking new orders',()=>{
+  let s=fresh();
+  s.players[0].technologies=['industry','steam'];
+  city(s).queue={item:'artillery',required:28,progress:27};
+  s=nextRound(JSON.parse(JSON.stringify(s)));
+  assert.equal(city(s).queue,null);
+  assert.ok(s.units.some(u=>u.seat===0 && u.type==='artillery'));
+  assert.equal(option(s,'artillery'),undefined);
 });
 
 test('an authorized field upgrade spends treasury and movement and restores fifty HP',()=>{
@@ -57,9 +72,9 @@ test('artillery bombards a city at distance three without capturing it and armor
   assert.equal(hexDistance(gun.tile,port.tile),3);
   const forecast=combatPreview(s,gun.id,port.tile);
   assert.equal(forecast.capture,false);
-  assert.equal(forecast.defenderHpAfter,1);
+  assert.equal(forecast.defenderHpAfter,0);
   const shot=act(s,{type:'attack',unit:gun.id,tile:port.tile});
-  assert.equal(shot.cities[1].hp,1);
+  assert.equal(shot.cities[1].hp,0);
   gun.tile='5,7';gun.type='armor';
   assert.equal(combatPreview(s,gun.id,port.tile).capture,true);
   const occupied=act(s,{type:'attack',unit:gun.id,tile:port.tile});

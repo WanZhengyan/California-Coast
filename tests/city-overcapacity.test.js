@@ -12,7 +12,7 @@ function empire(extra=0){
   // Import settled outposts in a long campaign, then use real orders to cross the threshold.
   const parcel=()=>map.tiles.find(t=>!['mountains','ocean'].includes(t.terrain) && !state.board[t.id].naturalWonder &&
     state.board[t.id].owner===null && !state.units.some(u=>u.tile===t.id) &&
-    !state.barbarians.camps.some(c=>c.tile===t.id) && state.cities.every(c=>hexDistance(t.id,c.tile)>=3));
+    !state.barbarians.camps.some(c=>c.tile===t.id) && state.cities.every(c=>hexDistance(t.id,c.tile)>=4));
   for(let n=0;n<extra;n++){
     const tile=parcel();assert.ok(tile);
     const id='test-outpost-'+n;

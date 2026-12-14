@@ -73,13 +73,14 @@ test('the bilingual influence panel quotes a real land purchase and charter at t
       assert.equal(model.era,translate(era,lang));
       assert.equal(claim.cost,claimFee);
       assert.equal(claim.gold,4);
-      assert.ok(claim.detail.includes('Preview City'));
+      assert.ok(claim.detail.includes(lang==='en'?'Joins Preview City':'购入后归属Preview City'));
       assert.equal(charter.cost,charterFee);
       assert.equal(model.cards.find(c=>c.id==='policy').selected.cost,switchFee);
       assert.ok(html.includes(lang==='en'?'Expand now · '+charterFee+' influence':'立即扩张 · '+charterFee+' 影响力'));
       const price=(claimFee?claimFee+(lang==='en'?' influence':' 影响力')+' + ':'')+(lang==='en'?'4 gold':'4 金币');
       assert.ok(html.includes((lang==='en'?'Claim district · ':'拓展领土 · ')+price));
       const claimed=applyAction(state,0,claim.action),expanded=applyAction(state,0,charter.action);
+      assert.equal(claimed.board[claim.tile].cityId,city.id);
       assert.equal(claimed.players[0].influence,100-claimFee);
       assert.equal(claimed.players[0].capital,16);
       assert.equal(expanded.players[0].influence,100-charterFee);

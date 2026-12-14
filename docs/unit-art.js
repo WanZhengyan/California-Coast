@@ -387,7 +387,7 @@ function rifleCompany(g,b,color,phase,strike) {
   g.restore();arm(b,[1.4,y-4.1],[.2-recoil,y+.8],[3-recoil,y-3.6],color);
 }
 
-function fieldArtillery(g,b,color,phase,strike) {
+function cannon(g,b,color,phase,strike) {
   const p=pigment(color),recoil=strike*2;
   // Officer stands behind the breech rather than being mistaken for the gun.
   g.save();g.translate(-10.5,-4);g.scale(.64,.64);
@@ -402,7 +402,7 @@ function fieldArtillery(g,b,color,phase,strike) {
   g.restore();wheel(b,.8,-6.4,6.55,phase);
 }
 
-function armoredColumn(g,b,color,phase,strike,casemate=false) {
+function trackedVehicle(b,color,phase,strike,type) {
   const p=pigment(color),recoil=strike*1.85;
   b.polygon([[-18,-8.3],[-15,-11],[12.5,-10.3],[18,-7.76],[17,-3.6],[13.7,-.25],[-11.7,.38],[-17.7,-3.7]],'#414d48',EDGE,1);
   b.polygon([[-16.5,-7.2],[-13.8,-8.3],[14,-7.6],[15.7,-6.6],[13,-2.2],[-12,-1.7],[-15.8,-3.8]],'#787d68','#2b3634',.68);
@@ -410,7 +410,16 @@ function armoredColumn(g,b,color,phase,strike,casemate=false) {
   b.line([[-13,-1.4],[-8,-.8],[10,-1.2],[15.2,-3.3]],'#acaa86',.65);
   b.polygon([[-19,-9.1],[-14.7,-13.2],[-5.9,-14.8],[8.8,-14.3],[17.7,-10.7],[18.4,-8.3],[-11,-7.2]],'#7d8977',EDGE,.9);
   b.polygon([[-16.4,-10.1],[-13.6,-12.3],[-5.3,-13.7],[6.1,-13.3],[11.4,-11.9],[-7.7,-10.3]],'#b7b59a',null);
-  if(casemate){
+  if(type==='artillery'){
+    b.polygon([[-15,-12],[-13,-22],[-1,-23],[5,-20],[8,-13]],p.shade,EDGE,.9);
+    b.polygon([[-12.6,-21.5],[-1,-22.5],[4.3,-19.9],[-9,-18.8]],p.lit,null);
+    b.line([[-11,-16.3],[-4,-16.9]],BRASS,1.25);
+    b.line([[3-recoil,-18],[21-recoil,-31]],EDGE,4.6);
+    b.line([[3-recoil,-18.5],[21-recoil,-31.5]],'#c1c29e',2.4);
+    b.line([[18-recoil,-29],[22-recoil,-32]],EDGE,5);
+    return;
+  }
+  if(type==='tankDestroyer'){
     b.polygon([[-12,-12],[-9,-19],[0,-21],[9,-17],[12,-12]],p.shade,EDGE,.9);
     b.polygon([[-9,-18.6],[-1,-20.2],[4,-18.3],[-5,-16.9]],p.lit,null);
     b.line([[5-recoil,-16.8],[27-recoil,-21.2]],EDGE,3.7);
@@ -485,7 +494,7 @@ const KINDS = new Map([
   ['trooptransport','troopTransport'],['civiltransport','civilTransport'],['crossbow','crossbow'],['corvette','corvette'],['tankdestroyer','tankDestroyer'],['ironclad','ironclad'],['destroyer','destroyer'],['sappers','sappers'],['signals','signals'],['pikes','pikes'],['skirmisher','skirmisher'],['settler','settler'],['scout','scout'],['builder','builder'],
   ['warrior','guard'],['guard','guard'],['melee','guard'],
   ['archer','archer'],['ranger','archer'],['ranged','archer'],
-  ['cavalry','cavalry'],['horseman','cavalry'],['riflemen','riflemen'],['artillery','artillery'],
+  ['cavalry','cavalry'],['horseman','cavalry'],['riflemen','riflemen'],['cannon','cannon'],['artillery','artillery'],
   ['armor','armor'],['cutter','cutter'],['frigate','frigate'],['workboat','workboat']
 ]);
 
@@ -504,8 +513,8 @@ export function drawUnitArt(g,kind,x,y,options={}) {
   else if(['pikes','skirmisher','sappers','signals','crossbow'].includes(type)) drawRegiment(g,b,type,pigment(color),phase,strike);
   else if(type==='cavalry') horseAndRider(g,b,color,phase,strike);
   else if(type==='riflemen') rifleCompany(g,b,color,phase,strike);
-  else if(type==='artillery') fieldArtillery(g,b,color,phase,strike);
-  else if(type==='armor'||type==='tankDestroyer') armoredColumn(g,b,color,phase,strike,type==='tankDestroyer');
+  else if(type==='cannon') cannon(g,b,color,phase,strike);
+  else if(type==='artillery'||type==='armor'||type==='tankDestroyer') trackedVehicle(b,color,phase,strike,type);
   else if(['workboat','cutter','frigate','troopTransport','civilTransport'].includes(type)) vessel(g,b,type,color,phase,strike);
   else figure(b,type,color,phase,strike);
   g.restore();

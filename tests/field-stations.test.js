@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,applyAction,getMap,hexDistance,campaignView} from '../docs/rules.js';
+import {createGame,applyAction,getMap,hexDistance,campaignView,migrateGame} from '../docs/rules.js';
 import {FIELD_STATIONS,fieldStationReport,nearestKnownStation} from '../docs/field-stations.js';
 import {translate} from '../docs/i18n.js';
 
@@ -8,12 +8,37 @@ function open(seed,mapId='la',size='large'){
   return createGame([{name:'Coast'},{name:'Valley'}],mapId,{mapSize:size,seed});
 }
 const stations=state=>Object.entries(state.board).filter(([,cell])=>cell.fieldStation);
+test('older saves retire archive sites and contracts without removing scout history or parcels',()=>{
+  const old=open(17);
+  delete old.stationVersion;
+  delete old.formationVersion;
+  const [[tile],[post]]=stations(old);
+  old.board[tile]={...old.board[tile],fieldStation:'archive',resource:'timber'};
+  old.units.push({id:'veteran',type:'skirmisher',seat:0,tile,hp:60,maxHp:65,moves:2,maxMoves:3});
+  old.players[0].fieldCrews={veteran:{key:'assay',notes:[]}};
+  old.players[0].fieldReports={corridor:{notes:[]}};
+  old.players[0].stationVisits=[post];
+  const saved=JSON.stringify(old);
+  const restored=migrateGame(old);
+  assert.equal(JSON.stringify(old),saved);
+  assert.equal(migrateGame(restored),restored);
+  assert.equal(restored.board[tile].fieldStation,undefined);
+  assert.equal(restored.board[tile].resource,'timber');
+  assert.equal(restored.board[post].fieldStation,old.board[post].fieldStation);
+  assert.deepEqual(restored.players[0].stationVisits,[post]);
+  assert.equal(restored.players[0].capital,old.players[0].capital);
+  assert.equal(restored.players[0].fieldCrews,undefined);
+  assert.equal(restored.players[0].fieldReports,undefined);
+  assert.deepEqual(restored.units.at(-1).serviceHistory,['scout']);
+  assert.throws(()=>applyAction(restored,0,{type:'fieldStudy',unit:'veteran',item:'sample',study:'assay',step:0}));
+  assert.throws(()=>applyAction(restored,0,{type:'visitStation',unit:'veteran',item:'stories'}));
+});
 test('all regions seed dry, separated, repeatable field stations outside the starting squares',()=>{
   for(const region of ['la','sd','sf'])for(const seed of [5,17,114]){
     const game=open(seed,region),sites=stations(game),map=getMap(game);
     assert.deepEqual(sites,stations(open(seed,region)));
     assert.ok(sites.length>=3);
-    assert.equal(new Set(sites.map(([,c])=>c.fieldStation)).size,3);
+    assert.deepEqual(new Set(sites.map(([,c])=>c.fieldStation)),new Set(['post','lodge']));
     for(const [tile,cell] of sites){
       assert.ok(!['ocean','mountains'].includes(map.byId[tile].terrain));
       assert.ok(!cell.resource && !cell.naturalWonder);

@@ -51,12 +51,12 @@ test('a bombardment wounds each garrison by a quarter of actual city damage and 
   game.cities=[city];game.units=[piece('one',0,'ranged','9,6'),piece('two',0,'melee','10,7'),piece('guard',1,'melee',city.tile,24),piece('weak',1,'ranged',city.tile,2)];
   const forecast=campaignView(game,0).intel.forecasts.one[city.tile];
   assert.equal(forecast.defenderId,city.id);assert.equal(forecast.retaliation,0);
-  assert.equal(forecast.defenderHpAfter,1);assert.equal(forecast.capture,false);
-  assert.equal(forecast.damage,23);
+  assert.equal(forecast.defenderHpAfter,0);assert.equal(forecast.capture,false);
+  assert.equal(forecast.damage,24);
   assert.deepEqual(forecast.cityGarrison.map(g=>[g.hpBefore,g.hpAfter]),[[24,18],[2,0]]);
   let state=attack(game,'one',city.tile);
   const first=journal(state,1)[0];
-  assert.equal(first.target.kind,'city');assert.equal(first.target.hpAfter,1);assert.equal(first.garrisonLost,undefined);
+  assert.equal(first.target.kind,'city');assert.equal(first.target.hpAfter,0);assert.equal(first.garrisonLost,undefined);
   assert.equal(state.units.find(u=>u.id==='guard').hp,18);assert.ok(!state.units.some(u=>u.id==='weak'));
   assert.deepEqual(first.garrisonHits,[{seat:1,type:'melee',hpBefore:24,hpAfter:18},{seat:1,type:'ranged',hpBefore:2,hpAfter:0}]);
   assert.match(describeBattle(first,state.players,getMap(state),1,'zh-CN').details,/24 → 18 生命/);

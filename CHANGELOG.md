@@ -2,6 +2,12 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
+- Found cities at least four hexes apart. A city keeps its own parcels when a neighbor expands. Survey water access before settling. The first new resident needs 6 stored food near fresh water, 8 on the coast and 10 inland.
+- The dark-edged gold line traces the playable region in 3D and overhead views, even with the hex grid off.
+- Field Command shows strength, defense and city attack values. Later formations hit harder and resist more damage. Steam Power unlocks the range-two Cannon Company. Range-three Self-Propelled Artillery joins Armored Columns at Motorization.
+- Ranged units and armed ships can reduce city health to zero. A follow-up attack can occupy the city from within range once the last guard falls.
+- Scouts retain trading posts, trail lodges and their regional atlas. Field archives and expedition contracts have been retired. Previously earned rewards remain in old campaigns.
+
 - On phones up to 480 pixels wide in portrait, the construction site picker sits below the map’s focus. You can tap land on either side of your city and confirm the parcel from the bottom panel.
 - Reports you have manually opened show **Replay again** in the battle journal. This includes out-of-order reviews after reconnecting on the same browser.
 - Reopening a campaign on the same browser resumes pending attack review at the first gap in the reports you have reviewed in order. You can still replay any attack from the journal.

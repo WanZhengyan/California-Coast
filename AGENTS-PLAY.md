@@ -52,7 +52,7 @@ if (cityOrderLimit >= 2 && cities.length >= 2) {
 }
 ```
 
-Read the attack forecast before committing a siege order. Above 1 HP an armed garrison strengthens city defense and melee retaliation. At 1 HP finish the armed garrison and occupy with a capture-capable land unit. A ranged attack can clear the last defender. A contested city restarts at 1 HP and skips the next three owner harvests.
+Read the attack forecast before committing a siege order. Above 1 HP an armed garrison strengthens city defense and melee retaliation. At 1 HP or below, clear the armed garrison. Melee can take the city immediately. Ranged units and armed ships can reduce a city to 0 HP, then take it with a follow-up attack from within range. Check the forecast for capture and movement separately. A contested city restarts at 1 HP and skips the next three owner harvests.
 
 After a successful siege, check `view.players[seat].pendingCapture`. Resolve it before sending another order. The action is `{type:'resolveCapture', city:pending.city, item:'keep'}` or the same action with `item:'raze'`. Resuming a room restores the outstanding choice. Keeping over capacity is legal. Each excess city reduces all cities’ gold, influence, production, science and culture by ten percentage points, down to zero. Read prices and eligible sites from the acting city's current production options before ordering work.
 

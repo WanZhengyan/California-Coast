@@ -3,8 +3,8 @@ import {roundHarvest} from './harvest-math.js';
 const rates = {
   settler:0, builder:1, workboat:1, scout:1, melee:1, ranged:1,
   crossbow:2, pikes:2, skirmisher:2, cavalry:2, cutter:2,
-  riflemen:3, sappers:3, artillery:4, frigate:4, ironclad:4, corvette:4,
-  signals:5, armor:6, destroyer:6, tankDestroyer:7
+  riflemen:3, sappers:3, cannon:4, frigate:4, ironclad:4, corvette:4,
+  signals:5, artillery:6, armor:6, destroyer:6, tankDestroyer:7
 };
 
 export const ARREARS_REASON='Pay outstanding unit maintenance at harvest before recruiting or upgrading.';

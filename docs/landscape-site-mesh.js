@@ -477,12 +477,6 @@ export const stations = {
     for (const x of [3, 11]) m.box(x, 7, 0, 0.7, 0.7, 6, palette.timber);
     m.box(-10, 7, 0, 4, 4, 3, palette.brass);
   },
-  archive(m) {
-    flatHall(m, 0, -2, 23, 13, 10, palette.limestone, palette.slate);
-    m.box(0, -2, 11, 8, 7, 2.4, palette.glass);
-    m.box(-10, 7, 0, 4.4, 4, 7, palette.timber);
-    m.box(-10, 7, 6.4, 6.8, 1.5, 3.2, palette.green);
-  },
   lodge(m) {
     house(m, 0, -2, 21, 14, 7.4, palette.timber, palette.green, 6);
     evergreen(m, -13, 3, 12);

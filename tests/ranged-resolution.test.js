@@ -43,7 +43,7 @@ test('Rangers preserve their 35 outgoing damage at range one and two with zero a
   }
 });
 test('guns, light infantry and every armed ship fire even beside their target',()=>{
-  for(const [type,damage] of Object.entries({artillery:46,skirmisher:37,cutter:36,frigate:48,ironclad:40,destroyer:52})){
+  for(const [type,damage] of Object.entries({cannon:55,artillery:83,skirmisher:37,cutter:36,frigate:62,ironclad:52,destroyer:94})){
     const {state,attacker,tile}=scenario(type,'unit');
     attacker.hp=attacker.maxHp;
     const {forecast,actual}=strike(state,attacker,tile);
@@ -71,7 +71,7 @@ test('wounds, cover and final city/camp HP caps affect outgoing damage without e
     assert.equal(first.damage,kind==='city'?24:31);
     target.hp=3;
     const {forecast,actual}=strike(state,attacker,tile);
-    assert.equal(forecast.damage,2);assert.equal(forecast.capture,false);assert.equal(actual.hp,40);
+    assert.equal(forecast.damage,kind==='city'?3:2);assert.equal(forecast.capture,false);assert.equal(actual.hp,40);
   }
 });
 
@@ -108,7 +108,7 @@ test('reduced-motion replay displays both numeric HP deltas without moving the s
 test('the city order forecast explains naval bombardment, capture-capable troops and garrison losses on capture',async()=>{
   const {cityAttackHint}=await import('../docs/attack-mode.js');
   const city={tile:'20,15'};
-  assert.match(cityAttackHint({defenderType:'city'},{captures:false},city),/1 HP/);
+  assert.match(cityAttackHint({defenderType:'city'},{captures:false},city),/0 HP/);
   assert.match(cityAttackHint({defenderType:'city',cityGarrison:[{}]},{captures:false},city),/25%/);
   assert.match(cityAttackHint({defenderType:'city',cityGarrison:[{}],capture:true},{captures:true},city),/defeated and removed/);
   assert.equal(cityAttackHint({defenderType:'city'},{captures:true},city),'');

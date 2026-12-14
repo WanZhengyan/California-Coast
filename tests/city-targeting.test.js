@@ -36,8 +36,13 @@ test('city targeting gives the same actionable verdict as the unit options and t
     state.units=[piece('field',type,0,staging)];
     const role=!def.range?'This unit has no attack.':type==='scout'?'Scouts can fight in the field but cannot attack cities.':'';
     city.hp=60;check(state,city,role);
-    city.hp=1;
-    check(state,city,role || (!def.captures?'The city is at 1 HP with no armed garrison. Use a ground melee unit to occupy it.':''));
+    city.hp=1;check(state,city,role);
+    city.hp=0;check(state,city,role);
+    if(!role){
+      const hit=combatPreview(state,'field',city.tile);
+      assert.equal(hit.capture,true,type);
+      assert.equal(hit.advances,Boolean(def.captures),type);
+    }
     state.units.push(piece('defender','ranged',1,city.tile));check(state,city,role);
     state.units[0].moves=0;check(state,city,'This unit has spent its movement for the turn.');
   }

@@ -1058,7 +1058,7 @@ function savedCampaignCard(saved,resumable,action='load-region') {
 const guideSections = {
   start: {label:'First turn', entries:[
     ['Choose your first city site', 'You begin with a settler. Found your capital here or explore first. Each computer starts with 1 city on Easy, 3 on Normal or 5 on Hard. All cities use the same growth and production rules.'],
-    ['Found a city', 'With movement remaining, a settler can found a city on neutral land at least three hexes from any city. Choose Found capital for your first city or Found city for a later settlement. Nearby open land joins your territory.'],
+    ['Found a city', 'With movement remaining, a settler can found a city on neutral land at least four hexes from any city. Choose Found capital for your first city or Found city for a later settlement. Nearby open land joins your territory.'],
     ['Train your next settler', 'Use your starting settler to found a city and a scout to explore. A new city has 3 housing spaces. A Granary adds 2 more, enough to grow to 5 residents and train or buy a settler. One resident leaves on deployment. If the city falls below 5, training pauses and its progress is saved.'],
     ['Read city markers', 'City markers use the owner’s color. A crown marks the first capital and stays with that city after capture. The green hex beside your city name estimates turns to the next district at its current population. Select the city to see the target and expansion progress. Zoom in when names overlap.'],
     ['Read territory borders', 'At the edge of neutral land, a solid line has a colored band on the owned side. Where two civilizations meet, a dashed line separates their colored bands. Open Layers to see both symbols.'],
@@ -1076,6 +1076,7 @@ const guideSections = {
   city: {label:'City growth', entries:[
     ['Build beside a natural wonder', 'Find a landmark in the Wonders journal to see its project and the technology or civic it needs. Open a nearby city’s production menu and choose an empty tile belonging to that city, within two hexes of its center and next to the landmark. The project earns its listed yields each turn.'],
     ['Food and production', 'Each citizen eats two food every turn. Cities store surplus harvest for new citizens. A deficit uses the food reserve first. If it runs out, the city loses one citizen. Its founding household stays. Production advances the city queue.'],
+    ['Water access', 'To grow from one resident to two, a city needs 6 stored food beside a river or lake, 8 on the coast or beside the sea, or 10 inland. Fresh water takes priority. Each additional resident raises the next target by 2 food.'],
     ['Grow city borders', 'Each resident adds one border point per turn. Land Surveying adds 1 and County Federation adds 2 in each city. The next parcel needs more points as the city expands or your era advances. Select the city to see its next parcel and growth timer. The parcel must be visible, connected through this city’s own land and within five hexes of its center.'],
     ['Improve nearby land', 'A builder has three charges. Work a land tile within two connected steps of its own city center. Match the improvement to the deposit. Grain needs a farm, citrus an orchard, timber a lumber camp, stone a quarry, and iron a mine.'],
     ['Use stored goods', 'Each connected, improved deposit adds one good to your stockpile at the end of your turn. Open the Supply ledger to sell two matching goods for five capital or send them to one of your cities. You can make one shipment per turn.'],
@@ -1099,7 +1100,7 @@ const guideSections = {
     ['Occupied cities', 'After occupying a city, choose its fate before giving other orders. Keeping an undisputed city halves its population, rounded down to at least one. Retaking a disputed city preserves its population and land. Every transfer starts at 1 HP and pauses healing for three owner harvests. From the fourth harvest, the city repairs up to 20 HP each harvest.'],
     ['Read a resource tile', 'Select a surveyed resource on the map. Its improvement preview shows the food, production or gold supplied each harvest, plus the stored resource. A connected improvement supplies the city without a citizen. A citizen assigned to that tile also earns its terrain yields.'],
     ['Pillage and repair', 'Move a combat unit onto an enemy installation during war to pillage it for gold. This spends its remaining movement and stops the site’s benefits. The owning city can repair the site with production or pay gold immediately. First clear any hostile unit from the site.'],
-    ['Take a city', 'Attacks hit the city first. The strongest armed garrison reduces incoming city damage and strengthens melee retaliation. Each garrison unit loses 25% of the city’s actual HP loss. At 1 city HP, attacks target the surviving guard. A capture-capable ground melee unit can occupy the city as it defeats the last guard. Ranged units can clear the guard, and scouts cannot assault cities.'],
+    ['Take a city', 'Attack the city first. Its strongest guard reduces city damage and boosts melee retaliation. Each garrison unit takes 25% of the city’s HP loss. At 1 HP or less, attacks hit any remaining guards. Melee troops can occupy immediately when they defeat the last guard. Ranged units and warships can reduce a city to 0 HP and attack again to take it once the last guard falls. Each hit at 0 HP delays repairs through the next owner harvest. Scouts cannot assault cities.'],
     advancementGuide,
     ['Repel a raid', 'A lookout near an established city may return to its camp. Intercept it before it reports, or attack the camp before the party leaves two rounds later. A military defender within one hex of the city, or city walls, repels the raid. Raiders leave civilian units alone.'],
     ['Clear a camp', 'Watch for tan tents with a red pennant. A lookout marks an active camp nearby. Select a military unit and preview the attack. Ranged units weaken a camp; a surviving close-combat unit can clear it and earn 12 capital.'],
@@ -1118,7 +1119,7 @@ const guideSections = {
     voyageGuide,
     inlandGuide,
     ['Choose a warship', 'An ironclad moves three hexes and excels at coastal sieges. An escort destroyer moves four hexes and deals extra damage to armed ships. Both launch from a shipyard.'],
-    ['Launch a fleet', 'A harbor trains Revenue cutters. Research Steam Power to unlock the Shipyard, then build one to train Steam frigates. Ships bombard the shore; bring a land unit to occupy a city.']
+    ['Launch a fleet', 'A harbor trains Revenue cutters. Research Steam Power to unlock the Shipyard, then build one to train Steam frigates. Warships can occupy an undefended city at 0 HP by attacking again from the water.']
   ]},
   research: {label:'Research & victory', entries:[
     ['Choose a specialization', state=>!state || state.researchPace===2

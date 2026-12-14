@@ -161,10 +161,10 @@ test('stronger city perimeters change field forecasts, and future batteries reac
   city.buildings=['modernWalls'];assert.ok(!getBatteryTargets(s,0,city.id).some(t=>t.id===attacker.id));
   city.buildings=['futureWalls'];
   const target=getBatteryTargets(s,0,city.id).find(t=>t.id===attacker.id);
-  assert.equal(target.damage,48);assert.equal(target.distance,3);
+  assert.equal(target.damage,36);assert.equal(target.distance,3); // 48 into a rifle company's 25% defense.
   assert.deepEqual(getBatteryTargets(campaignView(s,0),0,city.id).find(t=>t.id===attacker.id),target);
   const fired=applyAction(s,0,batteryOrder(city,s.round,target));
-  assert.equal(fired.units.find(u=>u.id===attacker.id).hp,attacker.hp-48);
+  assert.equal(fired.units.find(u=>u.id===attacker.id).hp,attacker.hp-36);
   assert.deepEqual(getBatteryTargets(fired,0,city.id),[]);
 });
 

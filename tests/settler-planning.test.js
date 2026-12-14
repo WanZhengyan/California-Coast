@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyAction,campaignView,chooseBotActionFromView,createGame,getMap} from '../docs/rules.js';
+import {applyAction,campaignView,chooseBotActionFromView,createGame,getMap,hexDistance} from '../docs/rules.js';
 
 test('an external governor settles surveyed land and puts the new city to work',()=>{
   let state=createGame([{civilization:'republic'},{civilization:'valley'}],'la',{mapSize:'large',seed:17});
   let town=null,trained=false,planned=false,produced=false;
-  while(state.round<=20 && !produced){
+  // The second city still needs to open by round 20. Allow two more harvests
+  // to complete its first project at the more distant site.
+  while(state.round<=22 && !produced){
     const seat=state.turn;
     const view=campaignView(state,seat);
     const order=seat===0 ? chooseBotActionFromView(view) : {type:'end'};
@@ -32,7 +34,10 @@ test('an external governor settles surveyed land and puts the new city to work',
     }
     const next=applyAction(state,seat,order);
     if(seat===0 && order.type==='found' && state.cities.some(c=>c.seat===seat) && !town){
-      town=next.cities.find(n=>!state.cities.some(c=>c.id===n.id)).id;
+      const colony=next.cities.find(n=>!state.cities.some(c=>c.id===n.id));
+      assert.ok(state.round<=20);
+      assert.ok(state.cities.every(c=>hexDistance(c.tile,colony.tile)>=4));
+      town=colony.id;
       assert.ok(trained);
     }
     if(town && order.type==='produce' && order.city===town)planned=true;

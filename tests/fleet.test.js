@@ -86,7 +86,7 @@ test('a fishing crew has two offshore charges which feed and fund its own harbor
   assert.equal(byId(state,crew.id),undefined);
 });
 
-test('sea and shore combat honors hit forecasts, coastlines and the last city hit point',()=>{
+test('warships breach and capture from water without entering the city',()=>{
   let state=portGame();
   const port=state.cities[1], ocean=port.portTile, harbor=port.tile;
   state.turn=0;const frigate=vessel('frigate',0,'frigate',ocean);
@@ -94,11 +94,16 @@ test('sea and shore combat honors hit forecasts, coastlines and the last city hi
   port.hp=5;
   const hit=combatPreview(state,frigate.id,harbor);
   assert.ok(hit);
-  assert.equal(hit.capture,false); assert.equal(hit.defenderHpAfter,1);
+  assert.equal(hit.capture,false); assert.equal(hit.defenderHpAfter,0);
   const s=order(state,{type:'attack',unit:frigate.id,tile:harbor});
-  assert.equal(s.cities[1].hp,1); assert.equal(byId(s,frigate.id).tile,ocean);
-  port.hp=1;
-  assert.equal(combatPreview(state,frigate.id,harbor),null);
+  assert.equal(s.cities[1].hp,0); assert.equal(byId(s,frigate.id).tile,ocean);
+  const follow=order(order(s,{type:'end'}),{type:'end'});
+  const forecast=combatPreview(follow,frigate.id,harbor);
+  assert.equal(forecast.capture,true);assert.equal(forecast.advances,false);
+  const occupied=order(follow,{type:'attack',unit:frigate.id,tile:harbor});
+  assert.equal(occupied.players[0].pendingCapture.city,port.id);
+  const kept=order(occupied,{type:'resolveCapture',city:port.id,item:'keep'});
+  assert.equal(kept.cities[1].seat,0);assert.equal(byId(kept,frigate.id).tile,ocean);
   const target=neighbors(ocean).find(id=>TILE_BY_ID[id].terrain==='ocean');
   state.units.push(vessel('enemy-ship',1,'cutter',target));
   const duel=combatPreview(state,frigate.id,target);

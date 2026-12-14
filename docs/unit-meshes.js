@@ -287,7 +287,7 @@ function horse(m,coat,stride) {
   m.beam([2.2,-1.8,15.3],[4,-1.2,25],.6,steel,4);
 }
 
-function fieldArtillery(m,coat) {
+function cannon(m,coat) {
   for(const y of [-5.1,5.1])wheel(m,.6,y,5.05,5.0);
   m.beam([.6,-6.1,5.05],[.6,6.1,5.05],1.05,iron,6);
   for(const side of [-1,1])m.beam([1.3,side*2.2,7.8],[-11.2,side*4.2,1.2],1.25,olive,5);
@@ -298,7 +298,7 @@ function fieldArtillery(m,coat) {
   m.append(crew.finish(),-7.9,-4.7,0,.71,.3);
 }
 
-function tank(m,coat,casemate) {
+function trackedVehicle(m,coat,kind) {
   // The running gear has two separate track runs and eight visible road wheels.
   for(const side of [-1,1]) {
     const y=side*5.2;
@@ -312,7 +312,13 @@ function tank(m,coat,casemate) {
   loft(m,[section(-1.0,0,3.8,24.0,10.8),section(-.7,0,6.5,25.8,12.6),section(-1.4,0,8.7,21.7,9.7)],
     [olive,coat],olive);
   for(const x of [-9.2,-7.9,-6.6])m.box(x,0,8.65,.58,5.1,.4,iron);
-  if(casemate) {
+  if(kind==='artillery') {
+    loft(m,[section(-3.1,0,8.6,15.6,10.2),section(-3.6,0,14.8,12.1,8.4)],[coat],olive);
+    m.cylinder(-5.3,-.6,14.8,1.9,.8,iron,8);
+    m.beam([-1,0,13],[15.2,0,23.5],1.27,steel,9);
+    m.beam([13.8,0,22.6],[16.7,0,24.5],1.76,iron,9);
+    for(const side of [-1,1])m.box(-4,side*4.8,10.1,6.6,.78,1.1,brass);
+  } else if(kind==='tankDestroyer') {
     loft(m,[section(.0,0,8.65,15.4,9.0),section(.4,0,12.2,10.8,6.9)],[coat],olive);
     m.beam([4.6,0,10.7],[17.6,0,13.6],1.0,iron,8);
     m.beam([16.4,0,13.4],[18.4,0,13.8],1.4,olive,7);
@@ -460,7 +466,7 @@ function encampment(m,coat) {
 
 const models={
   settler:coveredWagon,scout:infantry,builder:infantry,melee:infantry,ranged:infantry,cavalry:horse,
-  riflemen:infantry,artillery:fieldArtillery,armor:(m,c)=>tank(m,c,false),tankDestroyer:(m,c)=>tank(m,c,true),
+  riflemen:infantry,cannon,artillery:trackedVehicle,armor:trackedVehicle,tankDestroyer:trackedVehicle,
   crossbow:infantry,sappers:infantry,signals:infantry,skirmisher:infantry,pikes:infantry,
   troopTransport:vessel,civilTransport:vessel,workboat:vessel,cutter:vessel,frigate:vessel,ironclad:vessel,corvette:vessel,destroyer:vessel,
   lookout:infantry,raider:infantry,camp:encampment
@@ -477,6 +483,7 @@ export function buildUnitMesh(kind,factionColor=brass,stride=0) {
   if(draw===infantry)return infantry(key,factionColor,pose);
   const m=makeMesh();
   if(draw===vessel)vessel(m,key,factionColor);
+  else if(draw===trackedVehicle)trackedVehicle(m,factionColor,key);
   else draw(m,factionColor,pose);
   return m.finish();
 }

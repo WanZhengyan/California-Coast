@@ -96,15 +96,24 @@ export function paintChartMargin(ctx,width,height,relief=false) {
   ctx.fillStyle=paper;ctx.fillRect(0,0,width,height);
 }
 
-export function inkChartFrame(ctx, frame, scale) {
+export function inkChartFrame(ctx, frame, camera, dpi) {
+  // Stroke in screen space so the far edge stays legible at steep tilts.
+  const {cx,cy,scale,pitch,yaw,width,height}=camera;
+  const cos=scale*Math.cos(yaw),sin=scale*Math.sin(yaw);
+  const outline=new Path2D();
+  outline.addPath(frame,{
+    a:cos,b:sin*pitch,c:-sin,d:cos*pitch,
+    e:width/2-cos*cx+sin*cy,f:height/2-(sin*cx+cos*cy)*pitch
+  });
   ctx.save();
+  ctx.setTransform(dpi,0,0,dpi,0,0);
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#394b46';
-  ctx.lineWidth = 3.7 / scale;
-  ctx.stroke(frame);
-  ctx.strokeStyle = '#eadbb4';
-  ctx.lineWidth = 1.45 / scale;
-  ctx.stroke(frame);
+  ctx.strokeStyle = '#192d37';
+  ctx.lineWidth = 5;
+  ctx.stroke(outline);
+  ctx.strokeStyle = '#ffe3a0';
+  ctx.lineWidth = 2;
+  ctx.stroke(outline);
   ctx.restore();
 }
 

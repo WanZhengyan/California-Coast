@@ -23,7 +23,6 @@ import {getBatteryTargets} from './rules.js';
 import {mountCampaignExplorer} from './campaign-explorer.js';
 import {mountAdvisors} from './advisors-ui.js';
 import {mountCampaignLenses} from './campaign-lenses.js';
-import {openFieldDesk} from './field-expedition-ui.js';
 import {productionCard,settlerPopulationCard} from './settler-population-card.js';
 import {settlerPopulationReason, SETTLER_WAITING} from './population.js';
 import {mountTutorialCoach} from './tutorial-coach.js';
@@ -67,7 +66,7 @@ import {getSightRadius} from './vision.js';
 import {RESOURCES, canSeeDeposits, canSurvey} from './resources.js';
 import {mountCityProfile} from './city-profile.js';
 import {openCityHall,paintCityHall} from './city-hall.js';
-import {populationSummary,openCitizenLedger,paintCitizenLedger} from "./city-planning.js";
+import {populationSummary,settlementGrowth,openCitizenLedger,paintCitizenLedger} from "./city-planning.js";
 import {getPopulationReport} from "./rules.js";
 import {wildAt,WILDS} from "./barbarians.js";
 import {addPolicyPanel} from "./policy-panel.js";
@@ -77,7 +76,7 @@ import {roomSeatTurn,teamTurnLabels} from './room-turn.js';
 import {sameTeam,teamLabel} from './teams.js';
 import {cityKind,foundingLabel} from './district-command.js';
 import {CIVIL_WONDERS,WONDERS,WORLD_WONDERS, campusStatus} from './wonders.js';
-import {cityAttackHint,combatOutcome,forecastCounterLabel,siegeQuote} from './attack-mode.js';
+import {cityAttackHint,combatOutcome,currentAttackStrength,forecastCounterLabel,siegeQuote} from './attack-mode.js';
 import {militaryTraining,rankReadout,trainingPanel} from './combat-training.js';
 import {fieldPosition,fieldPositionPanel} from './field-position.js';
 import {advancementPanel,recoveryPanel,retainedTraining} from './unit-service-ui.js';
@@ -118,7 +117,8 @@ const symbols={
   scout:'<path d="m3 15 3-8h3l1 6m4 0 1-6h3l3 8M9 14h6"/><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/>',
   cavalry:'<path d="M4 21h16m-13-3 3-5-4 1-2-3 5-6 3-1 5-1-1 3c4 4 3 9 3 12z"/>',
   riflemen:'<path d="m4 18 3 3 4-6 3-1 7-9-2-2-8 9-3 1z"/>',
-  artillery:'<circle cx="8" cy="17" r="4"/><path d="m8 13 11-8 3 4-10 7m-1 2 8 3"/>',
+  cannon:'<circle cx="8" cy="17" r="4"/><path d="m8 13 11-8 3 4-10 7m-1 2 8 3"/>',
+  artillery:'<path d="M3 15h18l-2 5H5zM5 15V9h7l3 6M11 9l9-6 1 2-8 6"/>',
   armor:'<path d="M3 15h18l-1 4H5zM6 14l3-5h6l2 5m-2-3 6-2"/><circle cx="8" cy="17" r=".5"/><circle cx="12" cy="17" r=".5"/><circle cx="16" cy="17" r=".5"/>',
   settler:'<path d="M5 21V4l11 2-3 3 3 3-11-2M3 21h6"/>',
   builder:'<path d="m4 20 10-10m-3-2 4-4 5 5-3 3-4-3M4 20l2 1"/>',
@@ -161,11 +161,15 @@ function percentage(cur,max){return Math.min(100,Math.max(0,Number(cur)/Math.max
 function note(s){return s?'<p class="panel-note">'+esc(s)+'</p>':''}
 function tileAt(){return mapRegion.byId[selectedTile]}
 function cityAt(tile){return view.state.cities.find(c=>c.tile===tile)}
+function siegeActionLabel(city){
+  const unit=getUnit();
+  return unit && combatPreview(view.state,unit.id,city.tile)?.capture ? 'Preview capture' : 'Preview city attack';
+}
 function cityTargetButton(city,onlyTarget,disabled){
   const key=onlyTarget?'attack':'siege:'+city.tile;
   const name=customCity(city)?city.name:translate(city.name);
   return '<button class="order-btn red" data-order="'+esc(key)+'" data-siege-tile="'+esc(city.tile)+'"'+(disabled?' disabled':'')+'>'+icon('attack')+
-    '<b>'+esc(translate('Preview city attack'))+'</b><small translate="no">'+esc(name)+' · '+city.hp+'/'+city.maxHp+'</small></button>';
+    '<b>'+esc(translate(siegeActionLabel(city)))+'</b><small translate="no">'+esc(name)+' · '+city.hp+'/'+city.maxHp+'</small></button>';
 }
 function getUnit(){return view.state.units.find(u=>sameId(u.id,selectedUnit))}
 function faction(seat){const player=view.state.players[seat];return {name:names[player?.faction??seat],color:FACTIONS[player?.faction??seat]?.color||"#9aabb2"}}
@@ -286,7 +290,7 @@ function surveySummary(test,here){
   const message=test.status==="now" ? (here?"You can found a city here this turn.":"Move here and found a city this turn.") :
     (here?"End your turn to restore movement, then found a city here.":"Move here and found a city next turn.");
   const warning=capacityWarning(test.penaltyPercentAfterFound,getLanguage());
-  return warning ? translate(message)+' '+warning : message;
+  return [translate(message),settlementGrowth(test.water),warning].filter(Boolean).join(' · ');
 }
 function updateSurvey(){
   const u=kind==="unit"?getUnit():null;
@@ -316,7 +320,8 @@ function renderSurveyDialog(){
       const label=here?(data.status==="now"?"Found city":"Wait here"):"Move here";
       const cost=here?"Current hex":data.moveCost+" movement";
       const prospects=data.naturalWonderProspects.map(prospect=>'<div class="survey-prospect"><strong>'+esc(prospect.name)+'</strong><small>'+prospect.districts+' nearby '+(prospect.districts===1?'district':'districts')+'</small><small>'+esc(prospect.effect)+'</small></div>').join('');
-      html+='<div class="survey-option"><div><strong>'+esc(mapRegion.byId[id].name)+'</strong><small>'+esc(cost)+' · '+esc(terrain[mapRegion.byId[id].terrain])+'</small><small>'+esc(nearestCityText(data))+'</small>'+prospects+'</div><button class="modal-secondary" data-survey-site="'+esc(id)+'" '+(here && data.status!=="now"?"disabled":"")+'>'+label+'</button></div>';
+      html+='<div class="survey-option"><div><strong>'+esc(mapRegion.byId[id].name)+'</strong><small>'+esc(cost)+' · '+esc(terrain[mapRegion.byId[id].terrain])+'</small>'+
+        '<small>'+esc(settlementGrowth(data.water))+'</small><small>'+esc(nearestCityText(data))+'</small>'+prospects+'</div><button class="modal-secondary" data-survey-site="'+esc(id)+'" '+(here && data.status!=="now"?"disabled":"")+'>'+label+'</button></div>';
     }
     html+='</div>';
   }
@@ -350,7 +355,7 @@ function updateHint(id){
     const city=visible.has(id) && cityAt(id);
     if(ready && city && UNIT_TYPES[u.type].range && !sameTeam(view.state,u.seat,city.seat)){
       const reason=selectedOptions?.attacks.includes(id)?'':getCityAttackBlocker(view.state,u.id,city.id);
-      hint=(customCity(city)?city.name:translate(city.name))+" · "+translate(reason || 'Preview city attack');
+      hint=(customCity(city)?city.name:translate(city.name))+" · "+translate(reason || siegeActionLabel(city));
     }
     else if(ready && selectedOptions?.attacks.includes(id))hint+=" · Click to preview attack";
     else if(ready && selectedOptions?.moves.includes(id) && order!=="attack"){
@@ -492,13 +497,17 @@ function inspect(){
   if(Number.isInteger(city?.occupiedBy) && visible.has(tile.id))context.push((lang==='zh-CN'?'占领方 · ':'Occupied by ')+translate(faction(city.occupiedBy).name,lang));
   const parcel=visible.has(tile.id) && parcelCityLabel(state,mapRegion,tile.id,view.seat,lang);
   if(parcel)context.push(parcel);
+  const territory=visible.has(tile.id) ? getActions(state,view.seat,tile.id)[0] : null;
+  if(!activeUnit && !activeCity && territory?.city){
+    const host=state.cities.find(c=>c.id===territory.city && c.seat===view.seat);
+    if(host)context.push((lang==='zh-CN'?'购入后归属 · ':'Claim for ')+(customCity(host)?host.name:translate(host.name,lang)));
+  }
   context.push(translate(surface,lang));
   if(tile.sharedWaterway)context.push(translate('Land and naval passage',lang));
   const otherFeatures=activeCity || activeUnit ? features : features.slice(1);
   context.push(...otherFeatures.map(feature=>mapFeatureText(feature,lang)));
   el("entity-location").translate=false;
   text("entity-location",context.join(' · '));
-  const territory=visible.has(tile.id) ? getActions(state,view.seat,tile.id)[0] : null;
   entityTabs(tile.id,activeUnit);
   const disabled=!mayOrder()||!own;
   let info="",actions="",explanation="",nearestCity="";
@@ -507,7 +516,13 @@ function inspect(){
   if(activeUnit){
     const u=activeUnit,o=selectedOptions,embarked=isEmbarkedUnit(u,mapRegion);
     info='<div class="entity-stats">'+stat("Health",u.hp,u.maxHp)+stat("Movement",u.moves,mapMoveAllowance(u,tile))+(["builder","workboat"].includes(u.type)?stat("Charges",u.charges):(embarked?stat("Status","Embarked"):UNIT_TYPES[u.type].range?stat("Range",UNIT_TYPES[u.type].range):stat("Terrain",surface)))+'</div>'+healthBar(u.hp,u.maxHp);
-    const training=militaryTraining(state,u,UNIT_TYPES[u.type]);
+    const formation=UNIT_TYPES[u.type];
+    if(formation.strength || formation.defense){
+      const strength=currentAttackStrength(u,formation,state);
+      const siege=formation.strength && u.type!=='scout' ? currentAttackStrength(u,formation,state,{againstCity:true}) : '—';
+      info+='<div class="entity-stats">'+stat('Strength',strength)+stat('Defense',formation.defense+'%')+stat('Vs cities',siege)+'</div>';
+    }
+    const training=militaryTraining(state,u,formation);
     info+=rankReadout(training,own,lang);
     const position=fieldPosition(state,u,UNIT_TYPES[u.type],tile.terrain);
     if(!embarked)info+=fieldPositionPanel(position,u,false,disabled);
@@ -529,7 +544,7 @@ function inspect(){
       }else if(u.type==="settler"){
         actions+=actionButton("found",foundingLabel(state,view.seat),o.canFound && o.penaltyPercentAfterFound ? (getLanguage()==='zh-CN'?'全境产出':'Empire output')+' −'+o.penaltyPercentAfterFound+'%' : o.canFound?'Settle here':'Unavailable',"gold",disabled||!o.canFound);
         const assessment=survey.get(u.tile);
-        explanation=assessment?surveySummary(assessment,true):"Settle at least three hexes from every city, with movement remaining.";
+        explanation=assessment?surveySummary(assessment,true):"Settle at least four hexes from every city, with movement remaining.";
         if(assessment?.nearestCity && !explanation.includes(assessment.nearestCity.name))nearestCity=nearestCityText(assessment);
       }else if(u.type==="builder"||u.type==="workboat"){
         const water=u.type==="workboat";
@@ -570,13 +585,12 @@ function inspect(){
         const journal=notebookReport(state,u,mapRegion,hexDistance);
         const visit=fieldStationReport(state,u);
         if(visit){
-          info+=note(visit.name)+note(visit.visited?'Your expedition has visited this station.':'Each civilization can visit once. An exchange uses the scout’s remaining movement.');
+          info+=note(visit.name)+note(visit.visited?'Your civilization has visited this station.':'Each civilization can visit once. An exchange uses the scout’s remaining movement.');
           if(!visit.visited)for(const choice of visit.choices)actions+=actionButton('station:'+choice.key,choice.name,choice.label,'gold',disabled||!choice.enabled);
         }else if(trainedAs(u,'scout')){
           const nearest=nearestKnownStation(state,u,explored,hexDistance);
           if(nearest)actions+=actionButton('locate-station','Nearest known station',FIELD_STATIONS[state.board[nearest].fieldStation].name);
         }
-        if(journal) actions+=actionButton('field-desk',getLanguage()==='zh-CN'?'野外考察':'Field expeditions',getLanguage()==='zh-CN'?'委托、观察与交付':'Commission, observe and file');
         actions+=notebookPanel(journal,disabled,actionButton,esc);
         if(canSurvey(state,u)) actions+=actionButton('survey','Survey resources','1 movement','gold',disabled);
         const plans=getUpgradePlans(state,u.id,view.seat);
@@ -1004,6 +1018,7 @@ function drawCombat(){
     if(!mayOrder() || !target || (battle.shot && (battle.shot.target!==target.id || battle.shot.expectedHp!==target.hp || battle.shot.expectedDamage!==target.damage || battle.shot.round!==view.state.round))){
       closeCombat();toast('City battery orders changed. Review the target again.');return false;
     }
+    text('confirm-combat-label',translate('Confirm attack'));
     battle.shot=batteryOrder(city,view.state.round,target);
     el('combat-where').translate=false;text('combat-where',translate(mapRegion.byId[target.tile].name));
     const attacker=forecastRow('Attacker',city.name,city.hp,city.hp,city.maxHp,'City battery',faction(city.seat).color);
@@ -1028,7 +1043,13 @@ function drawCombat(){
   el('combat-where').translate=false;text("combat-where",heading);
   const enemy=forecast.defenderType==="wild"?WILDS[defender.type].name:defender.type?items[defender.type]:defender.name;
   const attack=forecastRow("Attacker",items[u.type],forecast.attackerHpBefore,forecast.attackerHpAfter,u.maxHp,forecastCounterLabel(forecast),faction(u.seat).color);
-  const defend=forecastRow(forecast.siegeStage==='garrison'?'Garrison':'Defender',enemy,forecast.defenderHpBefore,forecast.defenderHpAfterHit??forecast.defenderHpAfter,defender.maxHp,forecast.damage+" incoming damage",forecast.defenderType==="wild"?"#c38566":faction(defender.seat).color);
+  text('confirm-combat-label',translate(forecast.capture?'Confirm capture':'Confirm attack'));
+  // On a breached, undefended city the order transfers control. Show the
+  // occupied city's health instead of a 0 → 0 strike with zero damage.
+  const occupation=forecast.capture && forecast.defenderType==='city' && forecast.defenderHpBefore===0;
+  const remaining=occupation ? forecast.cityHpAfter : forecast.defenderHpAfterHit??forecast.defenderHpAfter;
+  const detail=occupation ? translate('After occupation') : forecast.damage+" incoming damage";
+  const defend=forecastRow(forecast.siegeStage==='garrison'?'Garrison':'Defender',enemy,forecast.defenderHpBefore,remaining,defender.maxHp,detail,forecast.defenderType==="wild"?"#c38566":faction(defender.seat).color);
   const garrison=(forecast.cityGarrison || []).filter(g=>Number.isFinite(g.hpAfter)).map(g=>
     forecastRow('Garrison',items[g.type],g.hpBefore,g.hpAfter,g.maxHp,(g.hpBefore-g.hpAfter)+' incoming damage',faction(g.seat).color)
   ).join('');
@@ -1319,15 +1340,6 @@ function chooseOrder(key){
     return;
   }
   const u=getUnit();if(!u||u.seat!==view.seat)return;
-  if(key==='field-desk'){
-    const session=matchKey,id=u.id,round=view.state.round;
-    const read=()=>{const unit=view.state.units.find(piece=>piece.id===id && piece.seat===view.seat);
-      return matchKey===session && view.state.round===round && unit ? {state:view.state,unit,map:mapRegion,distance:hexDistance,mayOrder:mayOrder(),
-        targets:getUnitOptions(view.state,id).moves,routeTo:target=>getRouteDetail(view.state,id,target)} : null;};
-    openFieldDesk(read,action=>{if(read()?.mayOrder) Game.doAction(action);},target=>{
-      const ctx=read();if(ctx?.mayOrder && getUnit()?.id===id)reviewScoutDestination(ctx.unit,target);
-    });return;
-  }
   if(mayOrder() && ['record-terrain','file-atlas'].includes(key)){
     Game.doAction({type:key==='record-terrain'?'recordTransect':'fileTransect',unit:u.id});return;
   }

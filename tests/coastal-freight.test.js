@@ -30,7 +30,10 @@ function twoPorts() {
   order({type:'move',unit:unit('settler').id,tile:'9,17'});
   order({type:'produce',city:city()[0].id,item:'workboat'});
   until(()=>unit('settler').moves);
-  order({type:'move',unit:unit('settler').id,tile:'9,16'});
+  // Settle four hexes from the capital. The first ring at 9,16 still
+  // reaches the same berth, preserving the original three-step sea route.
+  order({type:'move',unit:unit('settler').id,tile:'9,15'});
+  until(()=>unit('settler').moves);
   order({type:'found',unit:unit('settler').id});
   order({type:'produce',city:city()[1].id,item:'harbor',site:'8,16'});
   until(()=>city()[1].portTile && city()[0].food>=4 && unit('workboat').moves);

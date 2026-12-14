@@ -55,7 +55,9 @@ test('each council shows actual unlocks from its own track, policies and success
   const science=renderCouncilBrowser(council(state,'research'),full,catalog,true);
   const civics=renderCouncilBrowser(council(state,'civic'),full,catalog,true);
   assert.match(card(science,'steam'),/Shipyard/);
-  assert.match(card(science,'steam'),/Field Artillery/);
+  assert.match(card(science,'steam'),/Cannon Company/);
+  assert.doesNotMatch(card(science,'steam'),/Self-Propelled Artillery/);
+  assert.match(card(science,'motorization'),/Self-Propelled Artillery/);
   assert.match(card(science,'steam'),/Caltech/);
   assert.match(card(science,'celestialNavigation'),/Soldiers and civilians can embark from shore onto open sea/);
   assert.match(card(science,'celestialNavigation'),/data-tree-jump="navigation"/);

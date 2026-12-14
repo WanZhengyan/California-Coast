@@ -33,7 +33,10 @@ test('Catalina capitals have an opening harbor, fair edge clearance and distinct
     const sea=waterDistances(ports[0],map.byId,map.neighbors);
     assert.ok(ports.every(id=>sea.has(id)));
     assert.ok(map.tiles.every(t=>sea.has(t.id)===(t.terrain==='ocean' || Boolean(t.shoreEdges))));
-    assert.equal(map.mapSize,size);
+    // Forty cities with four-hex spacing need the larger island footprint.
+    assert.equal(state.mapSize,size);
+    assert.equal(map.mapSize,size==='large' && seats===8 ? 'grand' : size);
+    for(const town of state.cities)assert.ok(state.cities.every(c=>c===town || hexDistance(c.tile,town.tile)>=4));
     assert.equal(getMap(migrateGame(JSON.parse(JSON.stringify(state)))),map);
     assert.equal(getMap(campaignView(state,0)),map);
   }

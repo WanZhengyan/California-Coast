@@ -6,8 +6,8 @@ export function influenceCost(player,frontierCost) {
   return Math.ceil(frontierCost*(1+Math.min(2,era.rank)/2));
 }
 
-// Paid land and intelligence use their own four-era schedule. Policy changes,
-// ordinary expeditions and war support continue to use their existing fees.
+// Paid land and intelligence use their own four-era schedule.
+// Policy changes and war support retain their existing fees.
 const feesByEra=[
   {claim:6,charter:12,surcharge:3,delegation:16},
   {claim:12,charter:24,surcharge:5,delegation:30},

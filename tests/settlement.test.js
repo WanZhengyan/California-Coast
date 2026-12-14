@@ -1,7 +1,8 @@
 import {createClassicGame} from './classic-game.js';
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {applyAction, getSettlementAssessment, getUnitOptions} from "../docs/rules.js";
+import {applyAction, campaignView, getSettlementAssessment, getUnitOptions} from "../docs/rules.js";
+import {translate} from "../docs/i18n.js";
 
 function opening() {
   const state = createClassicGame();
@@ -29,14 +30,15 @@ test("all opening survey results agree with the real move and found orders", () 
     assert.equal(survey.canFoundNextTurn, !survey.canFoundThisTurn && canFoundAfterRest);
     if (survey.status === "next-turn") delayed.push(tile);
   }
-  assert.deepEqual(delayed.sort(), ["8,7", "9,5", "9,6", "9,8", "9,9"]);
+  // Even after resting, none of these moves gets four hexes from Downtown.
+  assert.deepEqual(delayed, []);
   assert.equal(JSON.stringify(state), original);
 });
 
 test("founding now includes the current tile and a move that leaves one point", () => {
   const {state, settler} = opening();
-  settler.tile = "8,7";
-  for (const [tile, cost] of [["8,7", 0], ["7,7", 1]]) {
+  settler.tile = "8,9";
+  for (const [tile, cost] of [["8,9", 0], ["8,10", 1]]) {
     const survey = getSettlementAssessment(state, settler.id, tile);
     assert.equal(survey.status, "now");
     assert.equal(survey.canFoundThisTurn, true);
@@ -56,8 +58,27 @@ test("survey names the nearest city and explains its exclusion radius", () => {
   assert.equal(survey.nearestCity.name, "Downtown LA");
   assert.equal(survey.distanceToNearestCity, 1);
   assert.match(survey.reason, /Downtown LA is 1 hex away/);
-  assert.match(survey.reason, /3 hexes/);
+  assert.match(survey.reason, /4 hexes/);
   assert.equal(getSettlementAssessment(state, settler.id, "11,7").nearestCity.distance, 0);
+});
+
+test("orders and both languages reject distance three, while distance four is legal", () => {
+  const {state, settler} = opening();
+  for (const [tile, distance] of [["8,7", 3], ["8,9", 4]]) {
+    settler.tile = tile;
+    for (const view of [state, campaignView(state, 0)]) {
+      const survey = getSettlementAssessment(view, settler.id, tile);
+      assert.equal(survey.distanceToNearestCity, distance);
+      assert.equal(survey.canFoundThisTurn, distance >= 4);
+      if (distance === 3) {
+        assert.match(survey.reason, /at least 4 hexes/);
+        assert.match(translate(survey.reason, "zh-CN"), /至少相距 4 格/);
+      }
+    }
+    const found = () => applyAction(state, 0, {type:"found", unit:settler.id});
+    if (distance === 3) assert.throws(found, /at least four hexes/);
+    else assert.equal(found().cities.at(-1).tile, tile);
+  }
 });
 
 test("terrain, hostile ownership and occupied sites have concrete reasons", () => {
@@ -69,7 +90,8 @@ test("terrain, hostile ownership and occupied sites have concrete reasons", () =
     assert.equal(survey.terrainCost, null);
     assert.match(survey.reason, reason);
   }
-  const site = "8,7";
+  settler.tile = "8,9";
+  const site = "8,10";
   state.board[site] = {...state.board[site], owner:1};
   const rival = getSettlementAssessment(state, settler.id, site);
   assert.equal(rival.reachable, true);

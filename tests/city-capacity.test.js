@@ -43,7 +43,7 @@ test('founding beyond capacity is legal and an earned project immediately restor
   const tile=getMap(s).tiles.find(t=>!['ocean','mountains'].includes(t.terrain)
     && s.board[t.id].owner===null && !s.board[t.id].naturalWonder && !s.board[t.id].facility
     && !s.units.some(u=>u.tile===t.id) && !s.barbarians.camps.some(c=>c.tile===t.id)
-    && s.cities.every(c=>hexDistance(c.tile,t.id)>=3));
+    && s.cities.every(c=>hexDistance(c.tile,t.id)>=4));
   const settler={...s.units.find(u=>u.type==='settler'),id:'arriving-settler',seat:0,tile:tile.id};
   s.units.push(settler);
   s=applyAction(s,0,{type:'research',item:'civics'});

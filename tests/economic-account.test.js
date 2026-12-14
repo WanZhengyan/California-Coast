@@ -43,12 +43,12 @@ test('historic facilities, wonders, and finite builder labor each count once, an
   city.buildings=['workshop','ucla','walls'];city.buildingSites={workshop:parcels[0],walls:city.tile};
   Object.assign(game.board[parcels[0]],{facility:'workshop',facilityCity:city.id});
   Object.assign(game.board[parcels[1]],{wonder:'ucla',wonderCity:city.id});
-  city.fieldCollection='science';city.charter='machinists';city.atlasCopies=1;city.wagonDepot=true;
+  city.charter='machinists';city.atlasCopies=1;city.wagonDepot=true;
   game.players[0].stockpile={grain:2,iron:4};
-  const second={...city,id:'second',tile:'7,6',name:'West',buildings:[],buildingSites:{},fieldCollection:null,charter:null,atlasCopies:0,wagonDepot:false};game.cities.push(second);
+  const second={...city,id:'second',tile:'7,6',name:'West',buildings:[],buildingSites:{},charter:null,atlasCopies:0,wagonDepot:false};game.cities.push(second);
   game.players[0].wagonRoads=[JSON.stringify([city.id,'second']),JSON.stringify([city.id,game.cities[1].id])];
   const worker={...game.units.find(u=>u.seat===0),type:'builder',id:'worker',charges:2};game.units=[worker];
-  const old=account(game);assert.equal(old.assets.units,6);assert.equal(old.assets.depots,6);assert.equal(old.assets.roads,4);assert.equal(old.assets.records,9);assert.equal(old.assets.goods,5);
+  const old=account(game);assert.equal(old.assets.units,6);assert.equal(old.assets.depots,6);assert.equal(old.assets.roads,4);assert.equal(old.assets.records,6);assert.equal(old.assets.goods,5);
   assert.equal(old.assets.buildings,BUILDINGS.workshop.required+BUILDINGS.ucla.required+BUILDINGS.walls.required);
   Object.assign(game.board[parcels[0]],{improvement:'farm'});worker.charges--;game.board[city.tile].level=3;
   const converted=account(game);assert.equal(converted.assets.units,3);assert.equal(converted.assets.improvements,3);assert.equal(converted.value-old.value,4);

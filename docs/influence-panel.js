@@ -60,7 +60,7 @@ function influenceOrders(view,lang) {
     if (!order) continue;
     const city=cities.find(c=>c.id===order.city);
     const distance=city && hexDistance(city.tile,id);
-    const detail=city ? L(distance+' '+(distance===1?'hex':'hexes')+' from '+cityName(city)+'.','距'+cityName(city)+' '+distance+' 格。') : '';
+    const detail=city ? L('Joins '+cityName(city)+', '+distance+' '+(distance===1?'hex':'hexes')+' from its center.','购入后归属'+cityName(city)+'，距市中心 '+distance+' 格。') : '';
     claims.push({key:id,target:parcelName(id),tile:id,cost:order.cost.influence,gold:order.cost.capital,reason:t(order.reason),detail:detail+explainPrice(city,id,'claim'),
       action:{type:order.type,tile:id,city:order.city,expectedInfluence:order.cost.influence}});
   }
@@ -69,7 +69,7 @@ function influenceOrders(view,lang) {
   return [
     {id:'border',title:L('Expand borders now','提前扩张'),description:L('Once per city each round, take its next growth parcel immediately. The frontier extends up to five hexes from the city center.','每座城市每轮可立即取得下一块自然扩张地块。扩张范围最远到市中心外五格。')+landPrice,button:L('Expand now','立即扩张'),
       empty:L('Found your first city to see the district it can annex.','先建立首都，即可看到可以纳入领土的地块。'),options:borders},
-    {id:'claim',title:L('Buy neutral land','购买中立地块'),description:L('Choose an unclaimed parcel in sight, next to your land and within five hexes of one of your cities. Uses one border order.','选择紧邻己方领土、距任一己方城市不超过五格的可见中立地块。消耗一次边境指令。')+landPrice,button:t('Claim district'),
+    {id:'claim',title:L('Buy neutral land','购买中立地块'),description:L('Choose visible neutral land next to your territory. It joins the nearest connected city within five hexes. Uses one border order.','选择紧邻己方领土的可见中立地块。地块将归属五格内与其连通的最近城市。消耗一次边境指令。')+landPrice,button:t('Claim district'),
       empty:L('No neutral parcel is visible along your border.','你的边界上没有可见的中立地块。'),options:claims},
     ...(state.warSupportRules===1 && !soloOnly?[{id:'war',title:L('War support','战争支持度'),description:warSupportRulesText(lang),
       button:L('Review war support','查看战争支持度'),empty:L('Meet a rival to review war mobilization.','接触一个对手后可查看战争动员。'),options:fronts}]:[]),

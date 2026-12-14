@@ -43,7 +43,7 @@ function stage(){
   cell('6,10','natural');cell('7,10','natural');cell('8,10','natural');
   cell('4,10','natural',{facility:'academy',facilityCity:target.id});
   cell('3,12','harbor',{improvement:'fishery',portCity:target.id});
-  cell('4,13','charter',{resource:'fish',naturalWonder:'topanga',fieldStation:'archive'});
+  cell('4,13','charter',{resource:'fish',naturalWonder:'topanga',fieldStation:'post'});
   target.portTile='3,12';target.buildings=['academy','harbor','shipyard'];
   target.buildingSites={academy:'4,10',harbor:'3,12',shipyard:'3,12'};
   return {game,target};
@@ -141,7 +141,7 @@ test('razing clears only that city’s improvements and holdings, preserving phy
   }
   assert.equal(result.board['8,12'].resource,'iron');
   assert.equal(result.board['4,13'].naturalWonder,'topanga');
-  assert.equal(result.board['4,13'].fieldStation,'archive');
+  assert.equal(result.board['4,13'].fieldStation,'post');
   assert.equal(result.board['4,13'].resource,'fish');
   const row=galleryGame(result,[0]).log.find(e=>e.type==='raze');
   assert.equal(row.city,target.id);assert.equal(row.cityName,target.name);

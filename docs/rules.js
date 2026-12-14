@@ -13,11 +13,10 @@ import {unitLayer, canPlaceUnit, blockedUnitTiles} from './unit-occupancy.js';
 import {ARREARS_REASON,rosterUpkeep,settlePayroll,unitUpkeep} from './unit-upkeep.js';
 import {wallForEra,strongestWall,defenseProfile,creditedWallTiers} from './fortifications.js';
 import {FORTIFICATIONS,cityCenterProject,restoreCityDefenses,batteryTargets,batteryOrder,fireBattery} from './city-defenses.js';
-import {fieldOrder,corridorIncome} from './field-expeditions.js';
 import {tradeCorridors,dispatchCaravan,harvestCaravans,workTimber,recallWagon,diversionRoads,divertWagon,establishDepot,gradeRoad,planOverlandCommerce,scheduleFoodLine,cancelFoodLine,fulfillFoodLine} from './land-commerce.js';
 import {expeditionOrder,expeditionScout,runAtlasOrder} from './regional-atlas.js';
 import {constructionTurns,councilFestivalIncome,incomeHorizon} from './harvest-forecast.js';
-import {placeFieldStations,visitFieldStation,nearestKnownStation,volunteerStationOrder} from './field-stations.js';
+import {restoreFieldStations,placeFieldStations,visitFieldStation,nearestKnownStation,volunteerStationOrder} from './field-stations.js';
 import {battleSupport,fundWar,openHostilities,proposeWarSupport,supportedDamage} from './war-support.js';
 import {observeContacts,sendDelegation,proposeDelegation} from './diplomacy.js';
 import {councilProjectCost} from './council-costs.js';
@@ -51,9 +50,9 @@ import {FUTURE_CIVICS} from './future-civics.js';
 import {councilAgenda,proposePolicy} from './assembly-plan.js';
 import {ratifyPolicy} from "./policy.js";
 import {extraHousing} from "./civic-agenda.js";
-import { foodForecast, feedCity, settlerPopulationReason, SETTLER_RESIDENT_COST, SETTLER_MIN_POPULATION } from "./population.js";
+import { foodForecast, feedCity, waterAccess, settlerPopulationReason, SETTLER_RESIDENT_COST, SETTLER_MIN_POPULATION } from "./population.js";
 // Shared rules for the browser and the authoritative room service.
-import {campaignSeed, selectStarts, seededRandom, planGovernorTowns} from './opening.js';
+import {campaignSeed, selectStarts, seededRandom, planGovernorTowns, MIN_CITY_DISTANCE} from './opening.js';
 import {CIVILIZATIONS, MAX_PLAYERS, allocateCivilizations, capitalBonus, foundedCapital} from './civilizations.js';
 import {validDifficulty,AI_STARTING_CITIES} from './ai-levels.js';
 import {actingPerspective,activeTeamSeats,newTeamPhase,nextTeamPhase,seatMayOrder,teamResumeKey} from './team-turns.js';
@@ -79,7 +78,7 @@ export {CAMPAIGN_MAPS, validMapId, validMapSize} from './maps.js';
 import {prepareBattle} from './battle-reports.js';
 import {TRAINING_XP,unitRank,rankAttackNote,chooseDrill,drillAttack,drillDefense,recordExperience,attackTrainingNote,defenseTrainingNote,counterTrainingNote} from './combat-training.js';
 import {fieldPosition,holdGround} from './field-position.js';
-import {attackMode,currentAttackStrength,garrisonImpact} from './attack-mode.js';
+import {attackMode,currentAttackStrength,garrisonImpact,fieldStrength,afterDefense} from './attack-mode.js';
 import {barbarianRound,seedCamps,wildAt,wildForecast,resolveWildAttack} from "./barbarians.js";
 
 export const MAX_ROUNDS = 30;
@@ -418,6 +417,7 @@ function addResearch(state) {
 export function migrateGame(state) {
   if (state?.intel) return state;
   let migrated=repriceBuildingQueues(restoreCityDefenses(modernizeFormations(migrateCore(state),UNIT_TYPES)));
+  migrated=restoreFieldStations(migrated);
   const restoreTerritory=migrated?.phase==='playing' && migrated.cityTerritoryVersion!==1;
   if(restoreTerritory)migrated=restoreCityTerritory(migrated,getMap(migrated));
   migrated=restoreCaptureForecasts(migrated,getMap);
@@ -741,12 +741,13 @@ export function getCityYield(state,cityId) {
   }
   return result;
 }
-function housingBonus(state,city) {
-  return extraHousing(state.players[city.seat]) + (capitalBonus(state,city.seat,city).housing || 0);
+function cityFoodForecast(state,city,harvest) {
+  const housing = extraHousing(state.players[city.seat]) + (capitalBonus(state,city.seat,city).housing || 0);
+  return foodForecast(city,harvest,housing,waterAccess(getMap(state),city.tile));
 }
 export function getPopulationReport(state, cityId) {
   const city = cityOrNull(state, cityId);
-  return city ? foodForecast(city, getCityYield(state, cityId).food, housingBonus(state,city)) : null;
+  return city ? cityFoodForecast(state,city,getCityYield(state,cityId).food) : null;
 }
 export function getStats(state,seat) {
   return calculateStats(state,seat);
@@ -811,8 +812,6 @@ function calculateStats(state,seat,includeSources=false) {
     if (city.buildings.includes('mountWilsonObservatory') && city.buildings.includes('laboratory')) {
       stats.scienceIncome+=CIVIL_WONDERS.mountWilsonObservatory.laboratoryScience;
     }
-    if(city.fieldCollection==='science')stats.scienceIncome++;
-    if(city.fieldCollection==='culture')stats.cultureIncome++;
     const festival=festivalBenefit(state,city);
     stats.cultureIncome+=festival?.culture || 0;
     stats.capitalIncome+=festival?.capital || 0;
@@ -828,7 +827,6 @@ function calculateStats(state,seat,includeSources=false) {
   if (state.campaignVariety===1) sources.atlases=cities.reduce((n,city)=>n+(city.atlasCopies || 0),0);
   stats.capitalIncome+=bonus.capital || 0;
   if (adopted(state,seat,'harborCommission')) stats.capitalIncome += 3 * cities.filter(c=>c.buildings.includes('harbor')).length;
-  stats.cultureIncome+=corridorIncome(state,seat);
   if (adopted(state,seat,'normalSchools')) stats.scienceIncome += 2 * cities.filter(c=>c.population>=3).length;
   if (adopted(state,seat,'exposition')) {
     const campuses=cities.reduce((n,c)=>n+c.buildings.filter(id=>WONDERS[id]).length,0);
@@ -1010,7 +1008,7 @@ function settlementRestriction(state, seat, tile, nearest) {
   if (state.board[tile.id].facility || state.board[tile.id].wonder || state.cities.some(c=>c.queue?.site===tile.id)) return 'construction';
   const owner = state.board[tile.id].owner;
   if (owner !== null && owner !== seat) return 'ownership';
-  if (nearest && nearest.distance < 3) return 'spacing';
+  if (nearest && nearest.distance < MIN_CITY_DISTANCE) return 'spacing';
   if(landCityId(state,tile.id))return 'cityLand';
   if (state.intel?.unavailableSites?.includes(tile.id)) return 'unsuitable';
   return null;
@@ -1018,6 +1016,13 @@ function settlementRestriction(state, seat, tile, nearest) {
 function canSettle(state, seat, id, unit) {
   return !settlementRestriction(state, seat, getMap(state).byId[id], nearestSettlement(state, id)) &&
     canPlaceUnit(state,id,unit || {type:'settler',seat},UNIT_TYPES);
+}
+// Four-hex spacing extends beyond a settler's sight. Humans and governors
+// can check their current tile, without receiving a map of hidden exclusions.
+function unavailableSettlerSites(state,seat) {
+  if(state.phase!=='playing' || state.turn!==seat)return [];
+  return state.units.filter(u=>u.seat===seat && u.type==='settler' && !canSettle(state,seat,u.tile,u))
+    .map(u=>u.tile);
 }
 function settlementWonderProspects(state, seat, tileId) {
   const map=getMap(state),prospects=new Map();
@@ -1076,8 +1081,8 @@ export function getSettlementAssessment(state, unitId, tileId) {
     assessment.reason = 'This site is unavailable for settlement.';
   } else if (restriction === 'spacing') {
     assessment.reason = nearest.distance === 0
-      ? nearest.name+' already occupies this tile. Cities must be at least 3 hexes apart.'
-      : nearest.name+' is '+nearest.distance+(nearest.distance === 1 ? ' hex' : ' hexes')+' away. Cities must be at least 3 hexes apart.';
+      ? nearest.name+' already occupies this tile. Cities must be at least 4 hexes apart.'
+      : nearest.name+' is '+nearest.distance+(nearest.distance === 1 ? ' hex' : ' hexes')+' away. Cities must be at least 4 hexes apart.';
   } else if (!canPlaceUnit(state,tileId,unit,UNIT_TYPES)) {
     assessment.reason = 'Another unit occupies this tile.';
   } else if (!assessment.reachable) {
@@ -1091,6 +1096,7 @@ export function getSettlementAssessment(state, unitId, tileId) {
     assessment.canFoundThisTurn = true;
     assessment.reason = cost === 0 ? 'Found a city here this turn.' : 'Move here and found a city this turn.';
   }
+  if (assessment.status !== 'invalid') assessment.water = waterAccess(getMap(state),tileId,state.intel?.explored);
   return assessment;
 }
 export function getResourceLedger(state,seat) {
@@ -1155,8 +1161,6 @@ function siegeBlocker(state,unit,city){
   const def=UNIT_TYPES[unit.type];
   if(!def.range)return 'This unit has no attack.';
   if(unit.type==='scout')return 'Scouts can fight in the field but cannot attack cities.';
-  if(!def.captures && city.hp<=1 && !getCityGarrison(state,city))
-    return 'The city is at 1 HP with no armed garrison. Use a ground melee unit to occupy it.';
   return '';
 }
 export function getCityAttackBlocker(state,unitId,cityId){
@@ -1493,7 +1497,7 @@ function cloneGame(state) {
 function produceCityTurn(state,city) {
   const yieldNow=getCityYield(state,city.id);
   const previousPopulation=city.population;
-  feedCity(city, foodForecast(city,yieldNow.food,housingBonus(state,city)));
+  feedCity(city, cityFoodForecast(state,city,yieldNow.food));
   if (city.population!==previousPopulation) {
     const verb=city.population>previousPopulation?' grew to ':' fell to ';
     record(state,city.seat,'population',city.name+verb+city.population+' residents.',city.tile,{city:city.id});
@@ -1806,7 +1810,7 @@ export function campaignView(state, seat, {includeCouncilIncome=true}={}) {
   if(!state || state.intel?.seat===seat) return projectForSeat(state,seat);
   if(state.phase==='playing' && state.cityTerritoryVersion!==1)state=restoreCityTerritory(state,getMap(state));
   state=actingPerspective(repriceBuildingQueues(restoreCityDefenses(restoreCaptureForecasts(state,getMap))),seat);
-  const view=projectForSeat(state,seat), forecasts={}, unavailableSites=[], portSites={}, workSites={}, districtChoices=[];
+  const view=projectForSeat(state,seat), forecasts={}, unavailableSites=unavailableSettlerSites(state,seat), portSites={}, workSites={}, districtChoices=[];
   const harborChoices={},visible=new Set(view.intel.visible);
   for(const city of view.cities) if(city.seat===seat) {
     const map=getMap(state);
@@ -1828,7 +1832,6 @@ export function campaignView(state, seat, {includeCouncilIncome=true}={}) {
         }
         workSites[unit.id]=sites;
       }
-      if(unit.type==='settler' && !canSettle(state,seat,unit.tile,unit)) unavailableSites.push(unit.tile);
       if(!UNIT_TYPES[unit.type].range || !active(state,unit))continue;
       for(const target of attackTargets(state,unit,visible)) {
         const forecast=state.intel ? combatPreview(state,unit.id,target) : forecastTarget(state,unit,target);
@@ -1867,7 +1870,7 @@ function forecastTarget(state,unit,target) {
 
   const occupants=state.units.filter(other=>other.tile===target && !sameTeam(state,other.seat,unit.seat));
   const garrison=getCityGarrison(state,town);
-  const breached=town?.hp===1;
+  const breached=town?.hp<=1;
   const defender = town ? (breached ? garrison?.unit : null) :
     (occupants.find(other=>unitLayer(other.type,UNIT_TYPES)==='combat') || occupants[0]);
   const opponent = defender || town;
@@ -1877,7 +1880,9 @@ function forecastTarget(state,unit,target) {
   const walls=!defender && town && (defenseProfile(town.buildings) || defenseProfile(state.board[target]?.visibleBuildings));
   const terrain = getMap(state).byId[target].terrain;
   const terrainDefense = terrain === 'hills' || terrain === 'forest' ? 4 : 0;
-  const strength = currentAttackStrength(unit,UNIT_TYPES[unit.type],state);
+  const strength = currentAttackStrength(unit,UNIT_TYPES[unit.type],state,{
+    defender:defender && UNIT_TYPES[defender.type],againstCity:!defender
+  });
   const attackBonus = (knows(state, unit.seat, 'tactics') ? 7 : 0)
     + (UNIT_TYPES[unit.type].range > 1 && knows(state, unit.seat, 'ballistics') ? 5 : 0);
   const role=matchup(unit,defender,defender ? null : town,state,hexDistance,UNIT_TYPES);
@@ -1897,11 +1902,12 @@ function forecastTarget(state,unit,target) {
   let retaliation = 0;
   if (melee) {
     if (defender) {
-      const military = UNIT_TYPES[defender.type].strength;
+      const military = fieldStrength(UNIT_TYPES[defender.type]);
       retaliation = town ? Math.round(military*.6*defender.hp/defender.maxHp) : Math.round(military * (0.45 + 0.15 * defender.hp / defender.maxHp));
+      retaliation = afterDefense(retaliation,UNIT_TYPES[unit.type]);
       if (military && knows(state, defender.seat, 'tactics')) retaliation += 3;
     } else {
-      retaliation = breached ? 0 : 15+(walls?.counter || 0)+(garrison?.retaliation || 0);
+      retaliation = breached ? 0 : afterDefense(15+(walls?.counter || 0)+(garrison?.retaliation || 0),UNIT_TYPES[unit.type]);
     }
   }
   const counterGuard=drillDefense(state,unit);
@@ -1914,19 +1920,21 @@ function forecastTarget(state,unit,target) {
   // A victorious ground formation can advance ashore. Launching its transport
   // is a separate movement order, even when the last offshore defender falls.
   const mayAdvance=melee && attackerHpAfter>0 && (Boolean(terrainCost[terrain]) || getMap(state).byId[target].waterway==='river');
-  const mayOccupy=Boolean(town && canCapture && mayAdvance);
-  if(!defender && (!mayOccupy || garrison))damage=Math.min(damage,town.hp-1);
+  // A bombardment opens a breach. Only a subsequent strike can claim it from
+  // range, so a ship never needs to move onto a land tile.
+  const mayOccupy=Boolean(town && (melee ? canCapture && mayAdvance : town.hp===0));
+  if(!defender && melee && (!mayOccupy || garrison))damage=Math.min(damage,Math.max(0,town.hp-1));
   const defenderHpAfterHit=opponent.hp-damage;
   const defeated=Boolean(defender && defenderHpAfterHit===0);
   const lastGuard=defeated && town && !occupants.some(other=>other!==defender && UNIT_TYPES[other.type]?.strength>0 && other.hp>0);
   const capture=mayOccupy && (lastGuard || (!defender && defenderHpAfterHit===0));
   const advances=mayAdvance &&
     (capture || (!town && defeated && occupants.length===1));
-  const cityHpAfter=town && (defender ? town.hp : Math.max(1,defenderHpAfterHit));
+  const cityHpAfter=town && (capture ? 1 : defender ? town.hp : defenderHpAfterHit);
   const defenderHpAfter=town && !defender ? cityHpAfter : defenderHpAfterHit;
   return {
     attackMode:mode, ...(state.warSupportRules===1 && {warSupportQuote:support.attack+','+support.counter}), defenderType: defender ? 'unit' : 'city', defenderId: opponent.id, roleNotes:role.notes,
-    ...(town && {siegeStage:defender?'garrison':breached?'occupation':'city',siegeCity:town.id,cityHpAfter,
+    ...(town && {siegeStage:defender?'garrison':breached && capture?'occupation':'city',siegeCity:town.id,cityHpAfter,
       ...(garrison && {garrisonType:garrison.unit.type,garrisonHp:garrison.unit.hp,garrisonMaxHp:garrison.unit.maxHp,
         garrisonDefense:garrison.defense,garrisonRetaliation:garrison.retaliation}),
       cityGarrison:occupants.filter(other=>other!==defender && (!defender || capture)).map(other=>garrisonImpact(other,defender?0:damage,capture))}),
@@ -1955,7 +1963,10 @@ function resolveAttack(state, unit, target) {
   for (const hit of result.cityGarrison || []) unitOrNull(state,hit.id).hp=hit.hpAfter;
   if(result.capture){
     siegeCity.hp=1;
+    delete siegeCity.breach;
     occupyCity(state,siegeCity,unit.seat,getMap(state));
+  }else if(siegeCity?.hp===0){
+    siegeCity.breach=true;
   }
   unit.hp = result.attackerHpAfter;
   unit.moves = 0;
@@ -2007,7 +2018,7 @@ export function getFreightManifest(state,unit) {
 }
 const freightOrders=['loadFreight','landFreight','returnFreight'];
 const unitOrders=['move','attack','found','improve','upgrade','survey','recover','haulFish','landCatch','fortify','train','provisionVoyage',...freightOrders];
-const fieldOrders=['pillage','fieldStudy','recordTransect','fileTransect','visitStation'];
+const fieldOrders=['pillage','recordTransect','fileTransect','visitStation'];
 function unitOrder(state,seat,action) {
   const unit=unitOrNull(state,action.unit);
   if (!unit || unit.seat!==seat) throw new Error('Choose one of your units.');
@@ -2071,7 +2082,7 @@ function unitOrder(state,seat,action) {
   } else if (action.type==='attack') {
     resolveAttack(state,unit,action.tile);
   } else if (action.type==='found') {
-    if (unit.type!=='settler' || !canSettle(state,seat,id,unit)) throw new Error('Found a city on neutral land at least three hexes from every other city.');
+    if (unit.type!=='settler' || !canSettle(state,seat,id,unit)) throw new Error('Found a city on neutral land at least four hexes from every other city.');
     const first=!foundedCapital(state,seat);
     const city=establish(state,seat,id,first);
     state.players[seat].surveyEnabled=true;
@@ -2192,9 +2203,6 @@ function resolveOrder(source,seat,action) {
     commitPillage(next,seat,action,getPillageOffer(next,action.unit),record);
   } else if(action.type==='repairSite' || action.type==='buyRepair'){
     orderRepair(next,seat,action,cityOrNull(next,action.city),getRepairOptions(next,action.city),pauseCityProject,record);
-  } else if(action.type==='fieldStudy'){
-    const receipt=fieldOrder(next,seat,action,getMap(next),hexDistance);
-    record(next,seat,'fieldStudy',receipt,next.units.find(u=>u.id===action.unit).tile,{unit:action.unit});
   } else if (action.type==='recordTransect' || action.type==='fileTransect') {
     const entry=runAtlasOrder(next,seat,action,getMap(next),hexDistance);
     record(next,seat,action.type,entry.text,entry.tile,{unit:action.unit});
@@ -2357,7 +2365,7 @@ function settlementRoute(state,seat,origin,commissioning=false,settler) {
     const neighbors=map.neighbors(tile);
     if((tile!==origin || !exposed(tile)) && canSettle(state,seat,tile,settler)){
       const plots=neighbors.filter(id=>charted.has(id) && terrainCost[map.byId[id].terrain] &&
-        (state.board[id].owner===null || state.board[id].owner===seat) && !state.board[id].naturalWonder);
+        state.board[id].owner===null && !state.board[id].naturalWonder);
       const fields=plots.filter(id=>['coast','plains','forest'].includes(map.byId[id].terrain)).length;
       const industry=plots.filter(id=>['urban','forest','hills'].includes(map.byId[id].terrain)).length;
       if(plots.length>=3 && fields && industry){
@@ -2494,7 +2502,7 @@ function botProject(state,city,difficulty) {
   const charted=new Set(state.intel.explored),map=getMap(state);
   const nearby=map.neighbors(city.tile).filter(id=>charted.has(id)).map(id=>map.byId[id].terrain);
   choices.push(...formationChoices(state,city,units,count,nearby));
-  for (const type of ['armor','artillery','riflemen','cavalry']) {
+  for (const type of ['armor','artillery','cannon','riflemen','cavalry']) {
     if (knows(state,city.seat,UNIT_TYPES[type].tech) && !count(type)) choices.push(type);
   }
   if (count('ranged')<Math.max(1,cities.length-1)) choices.push('ranged');
@@ -2762,7 +2770,9 @@ export function chooseBotAction(source,difficulty,seat=source.turn) {
   if(source.intel)return chooseBotActionFromView(source,difficulty);
   const current=migrateGame(source);
   if (!seatMayOrder(current,seat)) throw new Error('Wait for your turn.');
-  return chooseBotActionFromView(projectForSeat(actingPerspective(current,seat),seat),difficulty);
+  const state=actingPerspective(current,seat),view=projectForSeat(state,seat);
+  view.intel.unavailableSites=unavailableSettlerSites(state,seat);
+  return chooseBotActionFromView(view,difficulty);
 }
 
 function governorObservations(view,seat) {
@@ -2770,7 +2780,8 @@ function governorObservations(view,seat) {
   const observedBerths=Array.isArray(view.intel.visibleBerths) ? {visibleBerths:view.intel.visibleBerths.filter(id=>visible.includes(id))} : {};
   const friendlyHarbors=view.campaignVariety===1 ? {alliedFreightPorts:(view.intel.alliedFreightPorts || []).filter(port=>
     visible.includes(port.portTile) && sameTeam(view,seat,port.seat))} : {};
-  return {...view,intel:{seat,visible,explored,hasFoundedCapital,teamSurveyed,diplomacy:view.intel.diplomacy,borderCharters:view.influencePlanning===1,...observedBerths,...friendlyHarbors}};
+  const unavailableSites=(view.intel.unavailableSites || []).filter(id=>view.units.some(u=>u.seat===seat && u.type==='settler' && u.tile===id));
+  return {...view,intel:{seat,visible,explored,hasFoundedCapital,teamSurveyed,unavailableSites,diplomacy:view.intel.diplomacy,borderCharters:view.influencePlanning===1,...observedBerths,...friendlyHarbors}};
 }
 
 // Use only the active governor's observed holdings. A pillage removes the
@@ -2882,9 +2893,11 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
     const rivalCities=state.cities.filter(city=>!sameTeam(state,seat,city.seat))
       .sort((a,b)=>Number(b.originalSeat!=null)-Number(a.originalSeat!=null));
     for (const unit of available) {
-      if (!UNIT_TYPES[unit.type].captures) continue;
+      const def=UNIT_TYPES[unit.type];
+      if (!def.range || unit.type==='scout') continue;
       for (const city of rivalCities) {
-        if (hexDistance(unit.tile,city.tile)<=UNIT_TYPES[unit.type].range && calculateCombatPreview(state,unit.id,city.tile)?.capture) {
+        if (!def.captures && city.hp!==0) continue;
+        if (hexDistance(unit.tile,city.tile)<=def.range && calculateCombatPreview(state,unit.id,city.tile)?.capture) {
           return {type:'attack',unit:unit.id,tile:city.tile};
         }
       }
@@ -2955,7 +2968,7 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
             value+=(guard.hpBefore-guard.hpAfter)*.4;
             if(guard.hpAfter===0)value+=40;
           }
-          if(result.defenderType==='city' && !UNIT_TYPES[unit.type].captures && !result.damage)continue;
+          if(result.defenderType==='city' && !result.capture && !result.damage)continue;
           if(UNIT_TYPES[unit.type].range>1 && result.damage>0)value+=10;
         }
         if(value>bestValue){bestValue=value;combinedAttack={type:'attack',unit:unit.id,tile};}

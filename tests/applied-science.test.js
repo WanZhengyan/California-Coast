@@ -124,7 +124,8 @@ test('research links follow real prerequisites and formation requirements',async
   const options=getResearchOptions(fundedCampaign(),0);
   const links=researchLinks('steam',options,UNIT_TYPES);
   assert.ok(links.discoveries.includes('District Railways'));
-  assert.ok(links.formations.includes('Field Artillery'));
+  assert.ok(links.formations.includes('Cannon Company'));
+  assert.ok(researchLinks('motorization',options,UNIT_TYPES).formations.includes('Self-Propelled Artillery'));
   assert.ok(researchLinks('hydrography',options,UNIT_TYPES).discoveries.includes('Coastal Radar'));
 });
 

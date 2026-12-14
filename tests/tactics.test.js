@@ -145,9 +145,10 @@ test("a ranged siege leaves city ownership intact and melee captures a weakened 
   defender.hp=2;
   const ranged=order(state,{type:"attack",unit:attacker.id,tile:defender.tile});
   assert.equal(findCity(ranged,defender.id).seat,1);
-  assert.equal(findCity(ranged,defender.id).hp,1);
+  assert.equal(findCity(ranged,defender.id).hp,0);
   defender.hp=1;
-  assert.throws(()=>order(state,{type:"attack",unit:attacker.id,tile:defender.tile}));
+  const shot=order(state,{type:"attack",unit:attacker.id,tile:defender.tile});
+  assert.equal(findCity(shot,defender.id).hp,0);
   attacker.type="melee";
   const occupied=order(state,{type:"attack",unit:attacker.id,tile:defender.tile});
   const captured=order(occupied,{type:"resolveCapture",city:defender.id,item:"keep"});

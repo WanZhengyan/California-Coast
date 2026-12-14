@@ -21,7 +21,8 @@ function coastalOpening(technology) {
 
 test('advanced formations require their full training investment and buy out at the advertised era price',()=>{
   for(const [item,technology,required,gold,upkeep] of [
-    ['artillery','steam',28,224,4],['destroyer','radar',40,560,6],['armor','motorization',44,616,6]
+    ['cannon','steam',20,160,4],['artillery','motorization',36,504,6],
+    ['destroyer','radar',40,560,6],['armor','motorization',44,616,6]
   ]) {
     const {state,city}=coastalOpening(technology);
     state.players[1].capital=gold;
