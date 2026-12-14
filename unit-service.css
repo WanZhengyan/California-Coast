@@ -22,3 +22,7 @@
 .retained-training{font-size:.81rem;color:var(--muted);line-height:1.45}
 .service-panel .service-metric{font-variant-numeric:tabular-nums}
 .service-panel .service-commit{min-height:40px}
+.service-commit[data-order="promote"]{font-size:.83rem;line-height:1.45;background:#163737;border-color:#609b90}
+.service-commit[data-order="promote"] span{display:block;font-size:.75rem;color:#d6e6e2}
+.service-commit[data-order="promote"]:enabled:hover{background:#1b4745;border-color:var(--gold)}
+.roster-unit .rank-ready{color:#ffda76;font-weight:650}

@@ -1,5 +1,5 @@
 const highlights=new Set(['attack','cityBattery','capture','raze','pillage','repairSite','buyRepair','repairComplete','found','produce','complete','improve']);
-const mapOrders=new Set(['move','claim','contest','train','upgrade']);
+const mapOrders=new Set(['move','claim','contest','train','promote','upgrade']);
 
 export const SPECTATOR_HIGHLIGHT_MS=4000;
 export const SPECTATOR_MAP_MS=3000;

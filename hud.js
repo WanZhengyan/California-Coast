@@ -77,7 +77,7 @@ import {sameTeam,teamLabel} from './teams.js';
 import {cityKind,foundingLabel} from './district-command.js';
 import {CIVIL_WONDERS,WONDERS,WORLD_WONDERS, campusStatus} from './wonders.js';
 import {cityAttackHint,combatOutcome,currentAttackStrength,forecastCounterLabel,siegeQuote} from './attack-mode.js';
-import {militaryTraining,rankReadout,trainingPanel} from './combat-training.js';
+import {militaryTraining,rankReadout,promotionOffer,promotionPanel,trainingPanel} from './combat-training.js';
 import {fieldPosition,fieldPositionPanel} from './field-position.js';
 import {advancementPanel,recoveryPanel,retainedTraining} from './unit-service-ui.js';
 import {canSetUnitSleep,canSkipUnit,getUpgradePlans,getRecoveryForecast} from './rules.js';
@@ -536,6 +536,7 @@ function inspect(){
       info+=note(canEmbarkUnit(state,u)?'Select a reachable sea hex to embark. Boarding uses all remaining movement.':'Research Celestial Navigation to embark from this shore.');
     }
     if(own){
+      if(!embarked)actions+=promotionPanel(training,u,disabled,lang);
       const moving=o.moves.length>0 && order!=="inspect" && order!=="attack";
       actions+=actionButton("move",embarked?"Sail or disembark":moving?"Move unit":"Show moves",moving?o.moves.length+" hexes":u.moves?"Select":"Spent","green",disabled||!o.moves.length,moving);
       if(!embarked && trainedAs(u,'scout') && state.intel && o.moves.length)actions+=actionButton('scout-routes','Scouting routes','Compare new ground','',disabled);
@@ -783,7 +784,9 @@ function roster(){
     const subtitle=unitTab?o.moves+' / '+mapMoveAllowance(o,mapRegion.byId[o.tile])+' movement':o.queue?(items[o.queue.item]||o.queue.item)+' · '+(turns===null?queueWaitReason(o):turns?turnsText(turns):'Awaiting deployment'):'Awaiting production';
     const skipped=unitTab && o.sleeping ? ' · <span>Sleeping</span>' : unitTab && o.skippedRound===view.state.round ? ' · <span>Skipped this turn</span>' : '';
     const embarked=unitTab && isEmbarkedUnit(o,mapRegion) ? ' · <span>Embarked</span>' : '';
-    return '<button class="roster-unit" aria-pressed="'+active+'" data-roster-id="'+esc(o.id)+'"><span class="roster-symbol">'+icon(unitTab?o.type:'city')+'</span><span><b'+(unitTab?'':cityNameAttrs(o))+'>'+esc(label)+'</b><small><span>'+esc(subtitle)+'</span>'+embarked+skipped+'</small></span></button>';
+    const ready=unitTab && !embarked && o.moves>=1 && promotionOffer(militaryTraining(view.state,o,UNIT_TYPES[o.type]),o);
+    const rankHint=ready ? ' · <span class="rank-ready" translate="no">'+(getLanguage()==='zh-CN'?'可晋升':'Promotion ready')+'</span>' : '';
+    return '<button class="roster-unit" aria-pressed="'+active+'" data-roster-id="'+esc(o.id)+'"><span class="roster-symbol">'+icon(unitTab?o.type:'city')+'</span><span><b'+(unitTab?'':cityNameAttrs(o))+'>'+esc(label)+'</b><small><span>'+esc(subtitle)+'</span>'+embarked+skipped+rankHint+'</small></span></button>';
   }).join('')||'<div class="roster-empty">'+(unitTab?'You have no units in the field.':'You have no cities.')+'</div>');
   el("next-unit").disabled=!mayOrder()||!readyUnits().length;
 }
@@ -1380,6 +1383,7 @@ function chooseOrder(key){
     });
     return;
   }
+  if(key==="promote"){order="";Game.doAction({type:"promote",unit:u.id});return}
   if(key.startsWith("train:")){order="";Game.doAction({type:"train",unit:u.id,item:key.slice(6)});return}
   if(key==="fortify"){order="";Game.doAction({type:"fortify",unit:u.id});return}
   if(["provisionVoyage","loadFreight","landFreight","returnFreight","landCatch","haulFish"].includes(key)){order="";Game.doAction({type:key,unit:u.id});return}
