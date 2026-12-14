@@ -1065,7 +1065,7 @@ const guideSections = {
     ['Explore the fog', state=>!state || state.researchPace===2
       ? 'Units normally see two hexes. Celestial Navigation gives ships and fishing crews a third ring of sight. Dark tiles are uncharted. Shaded tiles show remembered terrain and hide enemy units.'
       : 'Each unit sees two hexes in every direction. Dark tiles are uncharted. Shaded tiles keep the terrain you explored, but enemies there are hidden.'],
-    ['Survey for deposits', 'Resources are hidden at the start. Choose Survey resources on your settler to spend one movement point and reveal deposits in sight. Founding your first city also unlocks surveying. Deposits you have seen remain marked as your units move on.'],
+    ['Survey for deposits', 'Resources are hidden at the start. Choose Survey resources on your settler to spend one movement point and reveal deposits in sight. Founding your first city also unlocks surveying. Round icons mark surveyed deposits, even after construction. Zoom out to see colored dots. Use Layers → Resource icons to hide them.'],
     ['Choose your map', 'Choose among Los Angeles, San Francisco Bay, San Diego and the eight Channel Islands of California. Each region, map size and water layout has its own solo save. Choose a civilization, a victory condition and up to seven opponents. In a multiplayer room, the host chooses the map for everyone.'],
     ['Give your capital a project', 'Open Cities in the Empire roster, select your capital and choose production. Your cities add food and production when you end your turn.'],
     ['Choose research', 'Open Technology and Civics beside the map. Choose a project in each council. Once you found your first city, your faction earns science and culture separately every turn.'],
@@ -1313,7 +1313,7 @@ function content() {
       ? '<button type="button" class="modal-primary" data-influence-open>'+ (getLanguage()==='zh-CN'?'使用影响力':'Spend influence')+'</button>' : '';
     const resourceKey=guideTab==='start' ? '<details class="guide-resource-key"><summary>'+
       (getLanguage()==='zh-CN'?'辨认地图上的六种资源':'Identify the six map resources')+
-      '</summary><img loading="lazy" width="1080" height="642" src="./art/resource-field-guide.webp" alt="'+
+      '</summary><img loading="lazy" width="1080" height="642" src="./art/resource-field-guide.webp?asset=abdfc8ce4f7a" alt="'+
       (getLanguage()==='zh-CN'?'谷物、柑橘、木材、石料、铁矿和鱼群的实机地块对照。':'Map tiles showing grain, citrus, timber, stone, iron ore and fish shoals.')+'"></details>' : '';
     const guides=guideTab==='formations' ? armyHandbook(escapeHTML) :
       list(guideTopics(guideTab,getLanguage(),guideState).filter(topic=>!topic.inJournal).map(({title,body,key})=>

@@ -1,5 +1,24 @@
 # Development notes
 
+## Reading a surveyed resource while choosing a move
+
+In the SF Large opening at seed 12 on a 390 × 844 phone, orange fruit at 23,9 occupied just one or two pixels per fruit. A settlement flag shared the tile. Construction could also replace the resource model. Test whether a separate symbol can identify a surveyed deposit while leaving the existing hex, order and sight rules intact.
+
+Use a save from `7cb8dcf`. Open each map with the starting settler at 165%, inspect a neighboring deposit before surveying, spend one movement on Survey, then inspect that same hex again. With the camera held still, compare canvas pixels with the icon layer on and off. Count pixels within the target whose summed absolute RGB change exceeds 40 at device pixel ratio 1. Tap the center of that difference, check the inspector name and art, then order the settler onto the same tile using the last point of movement.
+
+| Large map, seed 12 | Target | Icon pixels | Changed pixels at a hidden deposit | Move |
+| --- | --- | ---: | ---: | --- |
+| LA, desktop English | Stone 18,14 | 666 | 0 | Confirmed |
+| SF, Chinese touch | Citrus 23,9 | 453 | 0 | Confirmed |
+| San Diego, desktop English | Grain 21,12 | 673 | 0 | Confirmed |
+| Channel Islands, Chinese touch | Citrus 20,31 | 158 | 0 | Confirmed |
+
+Also check SF seed 1 at 24,15 for fish, LA seed 2 at 16,7 for timber and LA seed 3 at 19,7 for iron. All seven taps reported the expected deposit and image or model. No deposit appeared before survey. Reload with the layer disabled, then enabled, on both screen sizes. The guide illustration decoded at 1080 × 642 in both languages. A two-seat room keeps unsurveyed land hidden and remembers surveyed shoals after departure. A three-seat check shares the chart only with the ally.
+
+Run `npm test` and `npm run playtest`. The reference suite passed 1,114 tests and the candidate passed 1,119. No file in the 67-module playtest dependency graph changed. The 18 standard and scout-first openings, each repeated twice at seed 417003 plus seat count, reproduced the same action and final state hashes. One run of all openings totals 844 rounds.
+
+Keep the icon layer. Its drawings use the existing filtered board, with no new pointer targets, save fields or server actions. At regional zoom the symbols reduce to colored dots. Crowded sites may lose their icon to protect a command, army or label. The pixel measurements establish visibility and tap accuracy, not how quickly a person recognizes the symbols. Next, compare recognition errors for grain and citrus at regional zoom on a phone using distinct silhouettes in place of dots.
+
 ## Choosing a promotion and recognizing formations on the coast
 
 Baseline `2de53cc`. Give a 20 HP unit 3 combat XP and one remaining movement point. If experience unlocks an order, the player should be able to defer the reward, see the exact result and claim it once, at the same strength as with full movement. For a given Modern target, the most expensive Industrial upgrade must cost less than the cheapest Frontier upgrade. Avoid revealing pending decisions to another seat.

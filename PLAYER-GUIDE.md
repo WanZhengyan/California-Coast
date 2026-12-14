@@ -102,6 +102,8 @@ A finished site stands on the terrain of its hex. Look for rows of trees in an o
 
 [![The six surveyed resources on the map: grain, citrus, timber, stone, iron ore and fish shoals.](./docs/art/resource-field-guide.webp)](./docs/art/resource-field-guide.webp)
 
+Survey with a settler or found your first city to reveal resources in sight. Round icons show the resource even after you build on the tile. Faded icons mark deposits outside current sight. At regional zoom the icons shrink to colored dots. Hover to see a name, or use Inspect and tap the hex. Toggle **Layers → Resource icons** to keep just the terrain models. This choice is saved on your device.
+
 Select a resource hex before committing a Builder charge. The tile inspector names the matching improvement, its benefit and the good the site can supply to its city. Citizen work and goods deliveries are listed separately. For example, one campaign showed that an orchard would add 3 food and one stored Citrus each harvest. The same tile offered 1 production and 2 science if a citizen took the job. A damaged orchard stops contributing its improvement and goods until it is repaired.
 
 During a war, move an armed unit onto a rival's developed parcel and choose **Pillage site**. The unit spends its remaining movement and receives the quoted gold once. The asset stays on the tile, with its yields and services suspended. A pillaged harbor loses its launch services and a pillaged wonder remains reserved. Clear hostile units to unlock repairs. The owning city can put production toward repairs or pay for the remaining work immediately. Site repairs have their own rate per remaining production point. The city pays 4 gold in Frontier, 6 in Industrial, 8 in Modern and 10 in Future.

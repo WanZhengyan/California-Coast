@@ -382,6 +382,8 @@ function updateHint(id){
   }
   if(order==="inspect" && surveyUnitId)hint="Inspect mode · "+hint;
   if(tile && !visible.has(id))hint=tile.name+" · "+(waterKind(tile)||terrain[tile.terrain])+" · Outside current sight";
+  const deposit=tile && canSeeDeposits(view.state,view.seat) && RESOURCES[view.state.board[id]?.resource];
+  if(deposit)hint=translate(deposit.name)+' · '+hint;
   const crossings=tile ? knownCrossings(mapRegion,tile.id,explored) : [];
   if(crossings.length)hint+=" · "+crossings.map(b=>b.name).join(", ");
   const identified=tile && mapIdentification(view.state,tile);

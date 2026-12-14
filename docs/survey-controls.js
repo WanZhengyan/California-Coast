@@ -9,6 +9,18 @@ export function mountSurveyControls(atlas) {
   menu.prepend(grid);
   const input = grid.querySelector('input');
 
+  const markers = document.createElement('label');
+  markers.innerHTML = '<input type="checkbox" id="map-resource-markers" checked>Resource icons';
+  grid.after(markers);
+  const toggle = markers.querySelector('input');
+  const preference = 'california-coast.resource-icons';
+  try { toggle.checked = localStorage.getItem(preference) !== 'off'; } catch {}
+  atlas.setResourceMarkers(toggle.checked);
+  toggle.addEventListener('change',()=>{
+    atlas.setResourceMarkers(toggle.checked);
+    try { localStorage.setItem(preference,toggle.checked?'on':'off'); } catch {}
+  });
+
   const key = document.createElement('div');
   key.className = 'map-survey-key';
   key.setAttribute('role','group');

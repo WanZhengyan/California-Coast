@@ -17,6 +17,7 @@ import {atlasSites,atlasFoundationKind} from './atlas-sites.js';
 import {W,H,ROW,dX,dY,pos,idFor,adjacent,chartHit,chartExtent,chartFrame,paintChartMargin,inkChartFrame,chartMesh,inkHexGrid,regionOverviewZoom,chartViewport,atlasRasterLayout} from './hex-survey.js';
 import {politicalPaths, inkPolitics} from './political-borders.js';
 import {drawResource} from './resource-art.js';
+import {resourceMarkers,paintResourceMarkers} from './resource-markers.js';
 import {drawCampus} from './campus-art.js';
 import {WONDERS,CIVIL_WONDERS} from './wonders.js';
 import {getLanguage,translate} from './i18n.js';
@@ -1149,7 +1150,7 @@ function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes,vi
     });
     occupied.push(rect);
   }
-
+  return occupied;
 }
 import { getMap, getMovePath, UNIT_TYPES } from './rules.js';
 import {unitLayer} from './unit-occupancy.js';
@@ -1177,7 +1178,7 @@ export function createAtlas(host, options = {}) {
   model.scene=reliefView?scene:null;
   const camera=()=>({cx,cy,scale:base*zoom,pitch:model.pitch,yaw:model.yaw,width:boxW,height:boxH});
   syncProjection();
-  let labels=true,territories=true,grid=true,fresh=true,pendingFocus=null,gesture=null,didDrag=false,disposed=false;
+  let labels=true,showMarkers=true,territories=true,grid=true,fresh=true,pendingFocus=null,gesture=null,didDrag=false,disposed=false;
   let frame=chartFrame(tiles), mesh=chartMesh(tiles), extent=chartExtent(tiles);
   let scenicBounds=surroundExtent(extent),rim=perimeterTiles(tiles),outside=exteriorPath(scenicBounds,frame);
   let fringe=scenicFringe(model.region,model.byId,scenicBounds),banks=null;
@@ -1288,7 +1289,12 @@ export function createAtlas(host, options = {}) {
     tacticalLayer(ctx,model,s);
     ctx.rotate(-cam.yaw);
     projectedRoute(ctx,model,s);settlementMarkers(ctx,model,s);
-    if(labels)paintChartLabels(ctx,surveyed,model,s,territories,unitBoxes,cityBoxes,[u0-halfW,v0-halfH,u0+halfW,v0+halfH]);
+    const viewport=[u0-halfW,v0-halfH,u0+halfW,v0+halfH];
+    const occupied=labels?paintChartLabels(ctx,surveyed,model,s,territories,unitBoxes,cityBoxes,viewport):cityBoxes.concat(unitBoxes);
+    if(showMarkers && model.showResources){
+      const markers=resourceMarkers(model,surveyed,s,(x,y)=>elevatedPoint(model,x,y),occupied,viewport);
+      paintResourceMarkers(ctx,markers,s,model.pitch);
+    }
     if(model.fog && !reliefView){ctx.fillStyle='#24333c9c';ctx.fill(model.fog.memory);}
     ctx.restore();
     inkChartFrame(ctx,frame,cam,dpi);
@@ -1767,6 +1773,7 @@ export function createAtlas(host, options = {}) {
     get3DBearing(){return bearing;},
     set3DBearing(degrees){setCameraAngles(tilt,degrees,'control');},
     setGrid(show){grid=Boolean(show);schedule();},
+    setResourceMarkers(show){showMarkers=Boolean(show);schedule();},
     setLabels(show){labels=Boolean(show);schedule();},
     setTerritories(show){territories=Boolean(show);schedule();},
     destroy(){disposed=true;stopResolutionListener();observer.disconnect();input.abort();cancelAnimationFrame(request);cancelAnimationFrame(tween);cancelAnimationFrame(resizeFrame);canvas.remove();renderer?.destroy();forgetBackground();}

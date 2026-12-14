@@ -2,6 +2,7 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
+- Spot grain, citrus, timber, stone, iron ore and fish with distinct map icons after surveying. The icons stay upright as you rotate, remain visible on improved land and turn into small colored dots at regional zoom. Hover to read the resource name or switch icons off in Layers. The bilingual field guide now pairs each icon with its terrain model.
 - Look for a gold rank tab and choose when to promote a veteran at 3, 8, 16 and 28 lifetime XP. Spend all remaining movement, even a single point, for +2 permanent attack damage and up to 50 HP. Earlier saves keep their earned ranks. Other players see the confirmed rank without seeing pending promotions.
 - Compare direct and two-turn gold costs in Field Command. Militia and Pike Guard can now upgrade directly to Armored Column, Rangers to Self-Propelled Artillery and Revenue Cutter to Escort Destroyer. Every Industrial predecessor pays less than a Frontier unit for the same Modern target.
 - Rotate San Francisco Bay on the bilingual home page. In a campaign, zoom in on modeled crews, sails, wagons, town halls, coastal forests, deposits and bridge towers. Large San Francisco maps now show only one Golden Gate Bridge.
