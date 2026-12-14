@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="3600" viewBox="0 0 1360 3600" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="3820" viewBox="0 0 1360 3820" role="img" aria-labelledby="title desc">
 <title id="title">California Coast · Five rounds of feedback</title>
-<desc id="desc">Five rounds start from frozen V0. Once launched, play, feedback, voting, development and testing run automatically through round 5 without human input or approval. Each group recruits 100 fresh agents per round. Open a separate session for each seat with persistent memory off. Only the retained game build carries over. Use the current public rules and the seat’s own observations and actions across this match. Hide version labels, change logs, past chats, comments, votes and developer decisions. Agents play and vote only within their model group. All groups use matched seeds and seats in 1v1, games against built-in AI, four-player free-for-all and 2v2 team games. Play without a turn cap until the game engine declares the result. Replay failed or stalled games and exclude incomplete games. Built-in opponents never propose or vote. At the end, each player independently chooses the single change they most want after considering functionality, entertainment, willingness to play again and all twelve design and technical checks. Explain one event, its impact, a concrete change, the expected result and how to test it. No topic quotas or unsupported visual claims. Lock every original before revealing shuffled anonymous choices. Each player votes for five distinct ideas. Group duplicates only for voting, retain every author and block self-votes. Use the same developer model in 20 isolated sessions, one per group per round, with persistent memory off. Supply only the group’s current source snapshot, all verbatim anonymous comments for this round’s Top 10, and fixed instructions and budget. Exclude prior chats, version history, past feedback, adoption logs and other groups’ data. Archive full and partial adoptions, deferrals and reasons separately. Never feed these logs to later rounds. Independent test agents blind-test the candidate against the current build. Apply preset criteria automatically and keep the current build on failure or insufficient evidence. After each of rounds 1–4, either outcome immediately starts the next round with the retained build and 100 fresh agents per group. After round 5, freeze the four builds before inviting human testers to blind comparisons against V0 on unseen tests. Plan for 2,000 agents, 2,000 comments, 10,000 votes and five Top 10 lists per group. The study includes five ablations, three player outcomes and twelve design and technical checks.</desc>
+<desc id="desc">Four groups start from the same V0. Each runs five rounds of play, suggestions, voting and development independently, without human intervention. Model names identify the source of player feedback. Groups never wait for one another or exchange builds or ideas during iteration. Each group recruits 100 fresh agents per round. Open a separate session for each seat with persistent memory off. Only the new build from the group’s previous round carries over. Use the current public rules and the seat’s own observations and actions across this match. Hide version labels, change logs, past chats, comments, votes and developer decisions. Agents play and vote only within their model group. All groups use matched seeds and seats in 1v1, games against built-in AI, four-player free-for-all and 2v2 team games. Play without a turn cap until the game engine declares the result. Replay failed or stalled games and exclude incomplete games. Built-in opponents never propose or vote. At the end, each player independently chooses the single change they most want after considering functionality, entertainment, willingness to play again and all twelve design and technical checks. Explain one event, its impact, a concrete change, the expected result and how to test it. No topic quotas or unsupported visual claims. Lock every original before revealing shuffled anonymous choices. Each player votes for five distinct ideas. Group duplicates only for voting, retain every author and block self-votes. Use the same developer model in 20 isolated sessions, one per group per round, with persistent memory off. Supply only the group’s current source snapshot, all verbatim anonymous comments for this round’s Top 10, and fixed instructions and budget. Exclude prior chats, version history, past feedback, adoption logs and other groups’ data. Archive full and partial adoptions, deferrals and reasons separately. Never feed these logs to later rounds. In rounds 1–4, votes select suggestions only. There are no blind tests, build scores, comparisons or score-based rollbacks. Each group gives its new build directly to 100 new agents from that group for the next round. After round 5 each group freezes its own V5. Only when all four final builds are ready do human or AI judges score the four anonymized games in random order using the same criteria. Report functionality, entertainment and willingness to play again separately. AI ratings cannot establish actual player retention. Plan for 2,000 agents, 2,000 comments, 10,000 votes and five Top 10 lists per group. The study includes five ablations, three player outcomes and twelve design and technical checks.</desc>
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="1" y2=".2">
 <stop stop-color="#0b303b"/>
@@ -19,7 +19,7 @@
 <rect x="350" y="0" width="1010" height="245"/>
 </clipPath>
 </defs>
-<rect x="0" y="0" width="1360" height="3600" rx="0" fill="#f8f9f5" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1360" height="3820" rx="0" fill="#f8f9f5" stroke="none" stroke-width="1.5"/>
 <rect x="0" y="0" width="1360" height="245" rx="0" fill="url(#sky)" stroke="none" stroke-width="1.5"/>
 <g clip-path="url(#landscape)">
 <circle cx="1113" cy="111" r="103" fill="none" stroke="#528b88" stroke-width="1.15"/>
@@ -154,14 +154,14 @@
 <path d="M1026 380 L1058 380" fill="none" stroke="#116c69" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M1052 374l10 6 -10 6Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <rect x="1065" y="342" width="233" height="76" rx="12" fill="#123e48" stroke="none" stroke-width="1.5"/>
-<text xml:space="preserve" x="1181.5" y="389" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#fffaf0" text-anchor="middle" letter-spacing="0">Final test vs V0</text>
+<text xml:space="preserve" x="1181.5" y="389" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#fffaf0" text-anchor="middle" letter-spacing="0">Rate four games</text>
 <rect x="62" y="437" width="1236" height="68" rx="14" fill="#dcece8" stroke="none" stroke-width="1.5"/>
 <g transform="translate(87 452) scale(1.1875)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <path d="M25 10a12 12 0 1 0 2 11M26 3v8h-8"/>
 </g>
-<text xml:space="preserve" x="146" y="480" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Five automated rounds</text>
+<text xml:space="preserve" x="146" y="480" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Four automated runs</text>
 <path d="M445 451 L445 491" fill="none" stroke="#99beb5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
-<text xml:space="preserve" x="481" y="479" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">No human input or approval. Human testing starts after all five rounds.</text>
+<text xml:space="preserve" x="481" y="479" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Groups progress independently. Only the four final games get scores.</text>
 <g transform="translate(0 80)">
 <text xml:space="preserve" x="63" y="476" font-family="Inter, Arial, Helvetica, sans-serif" font-size="34" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Every round</text>
 <text xml:space="preserve" x="923" y="474" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="end" letter-spacing="0">Agents play and vote only within their model group.</text>
@@ -173,7 +173,7 @@
 <text xml:space="preserve" x="148" y="553" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">New session per seat and round. Long-term memory off.</text>
 <path d="M94 576 L891 576" fill="none" stroke="#b8d3cc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
 <text xml:space="preserve" x="94" y="614" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Build</text>
-<text xml:space="preserve" x="199" y="614" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Start at V0. Only the group’s retained build carries over.</text>
+<text xml:space="preserve" x="199" y="614" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Start at V0. Play your group’s new build in the next round.</text>
 <text xml:space="preserve" x="94" y="654" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Inputs</text>
 <text xml:space="preserve" x="199" y="654" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Current public rules and this seat’s view and actions this match.</text>
 <text xml:space="preserve" x="94" y="694" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Privacy</text>
@@ -339,10 +339,32 @@
 <path d="M92 1211 L894 1211" fill="none" stroke="#54787b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
 <text xml:space="preserve" x="94" y="1251" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#f6d99f" text-anchor="start" letter-spacing="0">Log full or partial adoption or deferral and why. Keep logs separate.</text>
 <g transform="translate(0 182)">
+<g id="lane-GPT">
 <path d="M163 1097 L163 1121" fill="none" stroke="#229782" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M156 1118l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<rect x="62" y="1133" width="202" height="146" rx="16" fill="#fff" stroke="#cfdbd7" stroke-width="1.7"/>
-<g transform="translate(163 1196)">
+<rect x="62" y="1133" width="202" height="530" rx="16" fill="#e3f3eb" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="163" y="1175" font-family="Inter, Arial, Helvetica, sans-serif" font-size="27" font-weight="700" fill="#0b766b" text-anchor="middle" letter-spacing="0">GPT</text>
+<text xml:space="preserve" x="163" y="1208" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="middle" letter-spacing="0">Shared start V0</text>
+<path d="M163 1220 L163 1235" fill="none" stroke="#229782" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M156 1232l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="91" y="1246" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="163" y="1275" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#0b766b" text-anchor="middle" letter-spacing="0">V1</text>
+<path d="M163 1290 L163 1304" fill="none" stroke="#229782" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M156 1301l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="91" y="1314" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="163" y="1343" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#0b766b" text-anchor="middle" letter-spacing="0">V2</text>
+<path d="M163 1358 L163 1372" fill="none" stroke="#229782" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M156 1369l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="91" y="1382" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="163" y="1411" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#0b766b" text-anchor="middle" letter-spacing="0">V3</text>
+<path d="M163 1426 L163 1440" fill="none" stroke="#229782" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M156 1437l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="91" y="1450" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="163" y="1479" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#0b766b" text-anchor="middle" letter-spacing="0">V4</text>
+<path d="M163 1494 L163 1508" fill="none" stroke="#229782" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M156 1505l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="73" y="1519" width="180" height="132" rx="11" fill="#fff" stroke="none" stroke-width="1.5"/>
+<g transform="translate(163 1579)">
 <path d="M-50-7l49-24L49-7V8L0 31-50 8Z" fill="#0b766b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M0 15L49-7V8L0 31Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M-50-7L-1-31 49-7 0 16Z" fill="#e3f3eb" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
@@ -364,12 +386,35 @@
 <path d="M-5 8 L2 5" fill="none" stroke="#229782" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M4 8 L17 2" fill="none" stroke="#229782" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
 </g>
-<text xml:space="preserve" x="163" y="1260" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#0b766b" text-anchor="middle" letter-spacing="0">Build A</text>
-<path d="M163 1280 L163 1302" fill="none" stroke="#72928d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="163" y="1631" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#0b766b" text-anchor="middle" letter-spacing="0">GPT · V5</text>
+<path d="M163 1664 L163 1695" fill="none" stroke="#229782" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g id="lane-Claude">
 <path d="M383 1097 L383 1121" fill="none" stroke="#d97849" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M376 1118l7 11 7 -11Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<rect x="282" y="1133" width="202" height="146" rx="16" fill="#fff" stroke="#cfdbd7" stroke-width="1.7"/>
-<g transform="translate(383 1196)">
+<rect x="282" y="1133" width="202" height="530" rx="16" fill="#ffede0" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="383" y="1175" font-family="Inter, Arial, Helvetica, sans-serif" font-size="27" font-weight="700" fill="#a84a2b" text-anchor="middle" letter-spacing="0">Claude</text>
+<text xml:space="preserve" x="383" y="1208" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="middle" letter-spacing="0">Shared start V0</text>
+<path d="M383 1220 L383 1235" fill="none" stroke="#d97849" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M376 1232l7 11 7 -11Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="311" y="1246" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="383" y="1275" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#a84a2b" text-anchor="middle" letter-spacing="0">V1</text>
+<path d="M383 1290 L383 1304" fill="none" stroke="#d97849" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M376 1301l7 11 7 -11Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="311" y="1314" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="383" y="1343" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#a84a2b" text-anchor="middle" letter-spacing="0">V2</text>
+<path d="M383 1358 L383 1372" fill="none" stroke="#d97849" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M376 1369l7 11 7 -11Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="311" y="1382" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="383" y="1411" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#a84a2b" text-anchor="middle" letter-spacing="0">V3</text>
+<path d="M383 1426 L383 1440" fill="none" stroke="#d97849" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M376 1437l7 11 7 -11Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="311" y="1450" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="383" y="1479" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#a84a2b" text-anchor="middle" letter-spacing="0">V4</text>
+<path d="M383 1494 L383 1508" fill="none" stroke="#d97849" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M376 1505l7 11 7 -11Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="293" y="1519" width="180" height="132" rx="11" fill="#fff" stroke="none" stroke-width="1.5"/>
+<g transform="translate(383 1579)">
 <path d="M-50-7l49-24L49-7V8L0 31-50 8Z" fill="#a84a2b" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M0 15L49-7V8L0 31Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M-50-7L-1-31 49-7 0 16Z" fill="#ffede0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
@@ -391,12 +436,35 @@
 <path d="M-5 8 L2 5" fill="none" stroke="#d97849" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M4 8 L17 2" fill="none" stroke="#d97849" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
 </g>
-<text xml:space="preserve" x="383" y="1260" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#a84a2b" text-anchor="middle" letter-spacing="0">Build B</text>
-<path d="M383 1280 L383 1302" fill="none" stroke="#72928d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="383" y="1631" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#a84a2b" text-anchor="middle" letter-spacing="0">Claude · V5</text>
+<path d="M383 1664 L383 1695" fill="none" stroke="#d97849" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g id="lane-Gemini">
 <path d="M603 1097 L603 1121" fill="none" stroke="#8185d4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M596 1118l7 11 7 -11Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<rect x="502" y="1133" width="202" height="146" rx="16" fill="#fff" stroke="#cfdbd7" stroke-width="1.7"/>
-<g transform="translate(603 1196)">
+<rect x="502" y="1133" width="202" height="530" rx="16" fill="#eeedfb" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="603" y="1175" font-family="Inter, Arial, Helvetica, sans-serif" font-size="27" font-weight="700" fill="#4c55a0" text-anchor="middle" letter-spacing="0">Gemini</text>
+<text xml:space="preserve" x="603" y="1208" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="middle" letter-spacing="0">Shared start V0</text>
+<path d="M603 1220 L603 1235" fill="none" stroke="#8185d4" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M596 1232l7 11 7 -11Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="531" y="1246" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="603" y="1275" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#4c55a0" text-anchor="middle" letter-spacing="0">V1</text>
+<path d="M603 1290 L603 1304" fill="none" stroke="#8185d4" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M596 1301l7 11 7 -11Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="531" y="1314" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="603" y="1343" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#4c55a0" text-anchor="middle" letter-spacing="0">V2</text>
+<path d="M603 1358 L603 1372" fill="none" stroke="#8185d4" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M596 1369l7 11 7 -11Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="531" y="1382" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="603" y="1411" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#4c55a0" text-anchor="middle" letter-spacing="0">V3</text>
+<path d="M603 1426 L603 1440" fill="none" stroke="#8185d4" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M596 1437l7 11 7 -11Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="531" y="1450" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="603" y="1479" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#4c55a0" text-anchor="middle" letter-spacing="0">V4</text>
+<path d="M603 1494 L603 1508" fill="none" stroke="#8185d4" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M596 1505l7 11 7 -11Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="513" y="1519" width="180" height="132" rx="11" fill="#fff" stroke="none" stroke-width="1.5"/>
+<g transform="translate(603 1579)">
 <path d="M-50-7l49-24L49-7V8L0 31-50 8Z" fill="#4c55a0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M0 15L49-7V8L0 31Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M-50-7L-1-31 49-7 0 16Z" fill="#eeedfb" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
@@ -418,12 +486,35 @@
 <path d="M-5 8 L2 5" fill="none" stroke="#8185d4" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M4 8 L17 2" fill="none" stroke="#8185d4" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
 </g>
-<text xml:space="preserve" x="603" y="1260" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#4c55a0" text-anchor="middle" letter-spacing="0">Build C</text>
-<path d="M603 1280 L603 1302" fill="none" stroke="#72928d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="603" y="1631" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#4c55a0" text-anchor="middle" letter-spacing="0">Gemini · V5</text>
+<path d="M603 1664 L603 1695" fill="none" stroke="#8185d4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g id="lane-DeepSeek">
 <path d="M823 1097 L823 1121" fill="none" stroke="#4e99cd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M816 1118l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<rect x="722" y="1133" width="202" height="146" rx="16" fill="#fff" stroke="#cfdbd7" stroke-width="1.7"/>
-<g transform="translate(823 1196)">
+<rect x="722" y="1133" width="202" height="530" rx="16" fill="#e4f1fb" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="823" y="1175" font-family="Inter, Arial, Helvetica, sans-serif" font-size="27" font-weight="700" fill="#1e65a0" text-anchor="middle" letter-spacing="0">DeepSeek</text>
+<text xml:space="preserve" x="823" y="1208" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="middle" letter-spacing="0">Shared start V0</text>
+<path d="M823 1220 L823 1235" fill="none" stroke="#4e99cd" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M816 1232l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="751" y="1246" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="823" y="1275" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#1e65a0" text-anchor="middle" letter-spacing="0">V1</text>
+<path d="M823 1290 L823 1304" fill="none" stroke="#4e99cd" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M816 1301l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="751" y="1314" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="823" y="1343" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#1e65a0" text-anchor="middle" letter-spacing="0">V2</text>
+<path d="M823 1358 L823 1372" fill="none" stroke="#4e99cd" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M816 1369l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="751" y="1382" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="823" y="1411" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#1e65a0" text-anchor="middle" letter-spacing="0">V3</text>
+<path d="M823 1426 L823 1440" fill="none" stroke="#4e99cd" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M816 1437l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="751" y="1450" width="144" height="42" rx="10" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="823" y="1479" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#1e65a0" text-anchor="middle" letter-spacing="0">V4</text>
+<path d="M823 1494 L823 1508" fill="none" stroke="#4e99cd" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M816 1505l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="733" y="1519" width="180" height="132" rx="11" fill="#fff" stroke="none" stroke-width="1.5"/>
+<g transform="translate(823 1579)">
 <path d="M-50-7l49-24L49-7V8L0 31-50 8Z" fill="#1e65a0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M0 15L49-7V8L0 31Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M-50-7L-1-31 49-7 0 16Z" fill="#e4f1fb" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
@@ -445,11 +536,14 @@
 <path d="M-5 8 L2 5" fill="none" stroke="#4e99cd" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M4 8 L17 2" fill="none" stroke="#4e99cd" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
 </g>
-<text xml:space="preserve" x="823" y="1260" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#1e65a0" text-anchor="middle" letter-spacing="0">Build D</text>
-<path d="M823 1280 L823 1302" fill="none" stroke="#72928d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M163 1302 L823 1302" fill="none" stroke="#72928d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M493 1302 L493 1325" fill="none" stroke="#54817d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M486 1322l7 11 7 -11Z" fill="#54817d" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="823" y="1631" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#1e65a0" text-anchor="middle" letter-spacing="0">DeepSeek · V5</text>
+<path d="M823 1664 L823 1695" fill="none" stroke="#4e99cd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g id="four-final-builds">
+<path d="M163 1695 L823 1695" fill="none" stroke="#72928d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M493 1695 L493 1717" fill="none" stroke="#54817d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M486 1714l7 11 7 -11Z" fill="#54817d" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+</g>
 </g>
 </g>
 </g>
@@ -523,46 +617,30 @@
 <text xml:space="preserve" x="985" y="1888" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#744716" text-anchor="start" letter-spacing="0">4 groups × 5 rounds</text>
 <text xml:space="preserve" x="985" y="1920" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#744716" text-anchor="start" letter-spacing="0">20 isolated dev sessions</text>
 </g>
-<g transform="translate(0 966)">
-<rect x="62" y="1552" width="1236" height="129" rx="17" fill="#fff" stroke="#accac4" stroke-width="2"/>
-<g transform="translate(92.5 1588.5) scale(1.71875)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<rect x="963" y="2492" width="335" height="354" rx="16" fill="#e3f1ed" stroke="#b8d3cc" stroke-width="1.7"/>
+<g transform="translate(990 2517) scale(1.0625)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M25 10a12 12 0 1 0 2 11M26 3v8h-8"/>
+</g>
+<text xml:space="preserve" x="1036" y="2543" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Rounds 1–4</text>
+<path d="M985 2565 L1276 2565" fill="none" stroke="#a7c8bc" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="985" y="2604" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Each new build goes to</text>
+<text xml:space="preserve" x="985" y="2640" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">100 fresh agents in the</text>
+<text xml:space="preserve" x="985" y="2676" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">same group immediately.</text>
+<text xml:space="preserve" x="985" y="2738" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Votes select ideas only.</text>
+<text xml:space="preserve" x="985" y="2774" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">No interim blind tests,</text>
+<text xml:space="preserve" x="985" y="2810" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">scores or build selection.</text>
+<g transform="translate(0 1186)">
+<g id="final-scoring">
+<rect x="62" y="1726" width="1236" height="196" rx="17" fill="#123e48" stroke="none" stroke-width="1.5"/>
+<g transform="translate(95.5 1752.5) scale(1.53125)" stroke="#f2c276" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <path d="M16 3v24M9 28h14M2 8h28M7 8 1 20h12ZM25 8l-6 12h12ZM1 20q6 9 12 0M19 20q6 9 12 0"/>
 </g>
-<text xml:space="preserve" x="174" y="1605" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Independent agents run blind tests</text>
-<text xml:space="preserve" x="174" y="1648" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">Apply preset criteria to current and candidate builds.</text>
-<path d="M727 1571 L727 1662" fill="none" stroke="#c3d8d3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-<circle cx="765" cy="1596" r="7" fill="#116c69" stroke="none" stroke-width="1"/>
-<circle cx="765" cy="1640" r="7" fill="#b05a2b" stroke="none" stroke-width="1"/>
-<text xml:space="preserve" x="785" y="1605" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Pass — adopt the candidate automatically</text>
-<text xml:space="preserve" x="785" y="1649" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.7" font-weight="700" fill="#904726" text-anchor="start" letter-spacing="0">Fail or inconclusive — keep the current build</text>
-<path d="M313 1682 L313 1700" fill="none" stroke="#116c69" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M306 1697l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<rect x="62" y="1711" width="503" height="64" rx="12" fill="#116c69" stroke="none" stroke-width="1.5"/>
-<text xml:space="preserve" x="313" y="1753" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="0">After rounds 1–4, new agents take over</text>
-<path d="M62 1743H46Q24 1743 24 1721V-400Q24 -422 45 -422H54" fill="none" stroke="#116c69" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M46 -432L62 -422L46 -412Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M16 -82l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M16 301l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M16 656l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M16 968l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M16 1291l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M16 1596l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M927 1682 L927 1700" fill="none" stroke="#116c69" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M920 1697l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<rect x="671" y="1711" width="512" height="64" rx="12" fill="#dcece8" stroke="none" stroke-width="1.5"/>
-<text xml:space="preserve" x="927" y="1753" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#116c69" text-anchor="middle" letter-spacing="0">After round 5, freeze all four builds</text>
-<path d="M927 1776 L927 1798" fill="none" stroke="#116c69" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M920 1795l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<rect x="62" y="1808" width="1236" height="114" rx="17" fill="#123e48" stroke="none" stroke-width="1.5"/>
-<g transform="translate(92 1838) scale(1.6875)" stroke="#f2c276" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
-<path d="M1 16Q16-5 31 16Q16 37 1 16Z"/>
-<circle cx="16" cy="16" r="4.7" fill="none" stroke="#f2c276" stroke-width="2.25"/>
+<text xml:space="preserve" x="172" y="1787" font-family="Inter, Arial, Helvetica, sans-serif" font-size="27.5" font-weight="700" fill="#fff" text-anchor="start" letter-spacing="0">Humans or AI score the games once all four V5s are frozen</text>
+<path d="M93 1811 L1266 1811" fill="none" stroke="#54787b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="96" y="1854" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="400" fill="#d2eae6" text-anchor="start" letter-spacing="0">Hide model identities. Randomize play order and use matched starts and the same rubric.</text>
+<text xml:space="preserve" x="96" y="1895" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="400" fill="#d2eae6" text-anchor="start" letter-spacing="0">Score all four games separately and report each outcome.</text>
+<text xml:space="preserve" x="1264" y="1895" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="700" fill="#f2c276" text-anchor="end" letter-spacing="0">Ties allowed  /  No auto-deploy</text>
 </g>
-<text xml:space="preserve" x="177" y="1857" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#fff" text-anchor="start" letter-spacing="0">Human blind tests of each final build vs V0</text>
-<text xml:space="preserve" x="177" y="1897" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="400" fill="#cbe6e2" text-anchor="start" letter-spacing="0">Use unseen tests, matched starts and randomized version order.</text>
-<path d="M985 1828 L985 1902" fill="none" stroke="#638a8b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
-<text xml:space="preserve" x="1146" y="1855" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#f2c276" text-anchor="middle" letter-spacing="0">Ties allowed</text>
-<text xml:space="preserve" x="1146" y="1893" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#fffaf0" text-anchor="middle" letter-spacing="0">No auto-deploy</text>
 <g transform="translate(0 442)">
 <text xml:space="preserve" x="62" y="1522" font-family="Inter, Arial, Helvetica, sans-serif" font-size="33" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Three player outcomes</text>
 <text xml:space="preserve" x="1294" y="1520" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="end" letter-spacing="0">Separate stated intent from observed behavior</text>
@@ -612,7 +690,7 @@
 <text xml:space="preserve" x="1024" y="1955" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Spectator camera</text>
 <rect x="0" y="2016" width="1360" height="96" rx="0" fill="#103641" stroke="none" stroke-width="1.5"/>
 <text xml:space="preserve" x="62" y="2075" font-family="Inter, Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#f2c276" text-anchor="start" letter-spacing="0">Evidence</text>
-<text xml:space="preserve" x="222" y="2075" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="400" fill="#fff" text-anchor="start" letter-spacing="0">Test clarity with screenshots, fun with players and retention with return visits.</text>
+<text xml:space="preserve" x="222" y="2075" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="400" fill="#fff" text-anchor="start" letter-spacing="0">AI can estimate replay intent. Retention requires real players’ return visits.</text>
 </g>
 </g>
 </g>
