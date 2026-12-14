@@ -23,6 +23,8 @@ In `npm run playtest`, both builds reproduced all 18 scenarios twice (seed 41700
 
 One limit showed up in four additional LA room games from normal starts. Firing once per round took the city from 100 to 79 HP and the Militia from 100 to 95. By the next shot the city had repaired to 99 and the Militia was back at 100, restoring the full defense bonus. Next, compare time to breach with one versus two Rangers, with and without a one-harvest pause on healing after collateral damage. Leave healing unchanged until that comparison.
 
+The deployed LA room reproduced those two hits on turns 10 and 11. Both players saw the same health and report after reconnecting. On the public English LA replay at 1280 × 810, the diplomacy bar still covered the right end of the heading area. Hide it during a report on desktop as well. Three points across the incoming and replay headings now hit the text, and dismissal restores the bar. This layout adjustment leaves the simulated rules unchanged.
+
 ## Breaking a city and entering it
 
 On `4b13ba6`, the attack preview treated 1 HP as a breach. With an 8 HP Militia inside a 1 HP city, the first shot killed the Militia, the second took the city to zero and a third could claim it from a distance. Moving in was blocked. Test whether one threshold shared by the forecast, attack and route planner makes ownership predictable. Only entry should grant the occupation decision.

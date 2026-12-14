@@ -3,6 +3,7 @@
 ## v7.4.1 — Shared shores, team turns and construction costs
 
 - Units in a city now take 25% of its actual HP loss, rounded to the nearest point. Check each unit’s projected health before attacking. A wounded garrison gives less protection on subsequent hits. The city inspector shows the strongest defender’s base strength, current health and bonuses.
+- Incoming alerts and replays temporarily hide the diplomacy bar so that long names and damage reports stay readable. On small screens you can scroll the report without moving the map.
 - Ranged fire can bring a city to 0 HP without changing ownership. At zero, fight the units inside as on open ground. Move a combat unit into the cleared center to occupy it. The map previews the entry and asks for confirmation. Ships need a navigable route.
 - The homepage pairs each feature with an in-game view in English or Chinese. Compare the four campaign maps and select a region to start there.
 - **Follow** now pans to the action from your current view. Drag or turn it off to stop the camera. Zoom and tilt stay under your control. If your device requests reduced motion, the camera goes straight to the target.
