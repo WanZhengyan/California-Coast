@@ -1,8 +1,18 @@
+import {cityLossHint} from './attack-mode.js';
 import {sameTeam} from './teams.js';
 import {defenseProfile} from './fortifications.js';
 import {getCityGarrison,UNIT_TYPES} from './rules.js';
 import {cityRecoveryStatus} from './city-capture.js';
 import {translate} from './i18n.js';
+
+// Forecast losses are already capped at each unit's remaining health.
+export function cityOccupantLoss(hit,lang='en'){
+  const zh=lang==='zh-CN',name=translate(UNIT_TYPES[hit.type].name,lang);
+  const loss=hit.hpBefore-hit.hpAfter;
+  const hp=hit.hpBefore+' → '+hit.hpAfter+(zh?' 生命':' HP');
+  const outcome=hit.hpAfter===0 ? (zh?' · 阵亡':' · defeated') : '';
+  return name+' · '+hp+(loss?' (−'+loss+')':'')+outcome;
+}
 
 export function citySiegeReadout(state,city,lang='en') {
   if(!city || (state.intel && !state.intel.visible?.includes(city.tile)))return [];
@@ -19,9 +29,10 @@ export function citySiegeReadout(state,city,lang='en') {
   }
   const guard=getCityGarrison(state,city);
   if(city.hp>0 && guard){
-    const name=translate(UNIT_TYPES[guard.unit.type].name,lang);
-    lines.push(zh?'驻军 · '+name+'。城市减伤 '+guard.defense+'，近战反击伤害 +'+guard.retaliation+'。':
-      'Garrison · '+name+'. Blocks '+guard.defense+' damage to the city and adds '+guard.retaliation+' melee counterdamage.');
+    const def=UNIT_TYPES[guard.unit.type],name=translate(def.name,lang);
+    const hp=guard.unit.hp+'/'+(guard.unit.maxHp || def.maxHp);
+    lines.push(zh?'驻军 · '+name+'，基础战力 '+def.strength+'，生命 '+hp+'。城防 +'+guard.defense+'，近战反击 +'+guard.retaliation+'。':
+      'Garrison · '+name+' · '+def.strength+' base strength · '+hp+' HP. City defense +'+guard.defense+', melee retaliation +'+guard.retaliation+'.');
   }
   if(city.hp===0){
     const occupant=guard?.unit || state.units.find(unit=>unit.tile===city.tile && unit.hp>0);
@@ -38,8 +49,10 @@ export function citySiegeReadout(state,city,lang='en') {
         'At 0 HP, the city no longer protects the '+name+'. Defeat all units inside, then enter with a combat unit to capture it.');
     }else lines.push(zh?'城市生命已归零，城内无单位。战斗单位移入即可占领，耗尽剩余移动力。':
       'At 0 HP, this city is empty. Move a combat unit inside to capture it. Entry spends all remaining movement.');
-  }else if(city.hp===1)lines.push(zh?'城市剩 1 生命。下一次远程攻击可将城市打到 0 生命，守方仍保有城市，城内单位不受伤。':
-    'At 1 HP, a ranged strike will bring the city to 0 HP. The owner keeps the city and units inside take no damage.');
+  }else if(city.hp===1)lines.push(zh?'远程攻击可将城市从 1 血打到 0 血，归属不变。这一击的连带伤害四舍五入为 0。':
+    'At 1 HP, a ranged strike will bring the city to 0 HP without changing ownership. Damage to units inside rounds to zero.');
+  else if(guard || state.units.some(unit=>unit.tile===city.tile && unit.hp>0))
+    lines.push(translate(cityLossHint,lang));
   if(city.hp>=city.maxHp && !city.occupationHarvests)return lines;
   const recovery=cityRecoveryStatus(city);
   if(!recovery)return lines;

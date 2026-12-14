@@ -18,6 +18,7 @@ export function prepareBattle(state, attacker, target, result, details = {}) {
   const victim = combatant(state,result.defenderType, target, result.defenderHpAfterHit);
   const outcome = details.outcome ?? (result.capture ? 'captured' : result.defeated ? 'destroyed' : 'hit');
   const siege=details.siegeStage ? {siegeStage:details.siegeStage,cityName:details.cityName,citySeat:details.citySeat} : {};
+  const garrisonHits=result.cityGarrison?.map(({seat,type,hpBefore,hpAfter})=>({seat,type,hpBefore,hpAfter}));
   const witnesses = [];
   for (let seat = 0; seat < state.players.length; seat++) {
     const visible = getVisibleTiles(state, seat);
@@ -29,7 +30,7 @@ export function prepareBattle(state, attacker, target, result, details = {}) {
     if (Array.isArray(state.spectatorReports)) {
       const id=(state.spectatorReports.at(-1)?.id || 0)+1;
       state.spectatorReports=[...state.spectatorReports.slice(1-historyLimit),{id,round:state.round,
-        attacker:source,target:victim,outcome,...siege,damage:result.damage,retaliation:result.retaliation,
+        attacker:source,target:victim,outcome,...siege,...(garrisonHits?.length && {garrisonHits}),damage:result.damage,retaliation:result.retaliation,
         attackerLost:Boolean(result.attackerDefeated),targetLost:Boolean(result.defeated)}];
     }
     const journals = [...(state.battleReports || [])];
@@ -49,8 +50,8 @@ export function prepareBattle(state, attacker, target, result, details = {}) {
         attackerLost:sawOrigin && Boolean(result.attackerDefeated), targetLost:Boolean(result.defeated)
       };
       if (sawOrigin && result.attackMode) report.attackMode=result.attackMode;
-      if (result.cityGarrison?.length) {
-        report.garrisonHits=result.cityGarrison.map(({seat,type,hpBefore,hpAfter})=>({seat,type,hpBefore,hpAfter}));
+      if (garrisonHits?.length) {
+        report.garrisonHits=garrisonHits;
         if(result.capture)report.garrisonLost=result.cityGarrison.map(({seat,type})=>({seat,type}));
       }
       if (details.garrison) report.garrison = details.garrison;

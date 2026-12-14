@@ -40,6 +40,7 @@ export function forecastCounterLabel(result) {
   return result.retaliation ? loss : 'No retaliation';
 }
 
+export const cityLossHint='Each unit inside takes 25% of the HP the city loses, rounded to the nearest point.';
 export const captureOrderHint='At 0 HP, clear the city and move a combat unit inside to capture it.';
 
 export function combatOutcome(forecast,defender,attackerDefinition) {
@@ -64,8 +65,8 @@ export function cityAttackHint(forecast,definition,city) {
       'The city will be empty. Move a combat unit inside to capture it.';
     return 'At 0 HP, the city offers no protection. Field combat rules apply.';
   }
-  if(forecast.siegeOccupants?.length || forecast.garrisonType)
-    return 'This attack only damages the city. At 0 HP, you can attack the units inside.';
+  if(forecast.cityGarrison?.length || forecast.siegeOccupants?.length || forecast.garrisonType)
+    return cityLossHint;
   if(forecast.defenderType==='city' && forecast.cityHpAfter===0)
     return 'Move a combat unit into the undefended city to occupy it.';
   if(forecast.defenderType==='city' && !definition.captures)return 'Reaching 0 HP pauses city repairs for one owner harvest.';

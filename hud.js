@@ -5,7 +5,7 @@ import {tileEconomyRows,tileEconomyMarkup,siteItemNames,offlineInstallationRows}
 import {cityRepairs,repairChoices,repairOrderFromControl} from './site-orders-ui.js';
 import {landCityId} from './city-territory.js';
 import {getPillageOffer} from './rules.js';
-import {citySiegeReadout} from './city-siege-ui.js';
+import {cityOccupantLoss,citySiegeReadout} from './city-siege-ui.js';
 import {capacityLabel,capacityWarning,mountCaptureDecision,parcelCityLabel} from './capture-decision-ui.js';
 import {getCityCapacity} from './city-capacity.js';
 import {cityTerritory} from './city-territory.js';
@@ -1068,15 +1068,14 @@ function drawCombat(){
   const remaining=forecast.defenderHpAfterHit??forecast.defenderHpAfter;
   const detail=forecast.damage+" incoming damage";
   const defend=forecastRow(forecast.siegeStage==='garrison' && UNIT_TYPES[defender.type]?.strength?'Garrison':'Defender',enemy,forecast.defenderHpBefore,remaining,defender.maxHp,detail,forecast.defenderType==="wild"?"#c38566":faction(defender.seat).color);
-  const garrison=(forecast.cityGarrison || []).filter(g=>Number.isFinite(g.hpAfter)).map(g=>
-    forecastRow('Garrison',items[g.type],g.hpBefore,g.hpAfter,g.maxHp,(g.hpBefore-g.hpAfter)+' incoming damage',faction(g.seat).color)
-  ).join('');
+  const garrison=(forecast.cityGarrison || []).filter(g=>Number.isFinite(g.hpAfter))
+    .map(g=>cityOccupantLoss(g,getLanguage()));
   const cityHint=cityAttackHint(forecast,UNIT_TYPES[u.type],cityAt(battle.tile));
-  const guardBonus=forecast.siegeStage==='city' && forecast.garrisonType ? (getLanguage()==='zh-CN'?'驻军防御 · 减伤 '+forecast.garrisonDefense+'，近战反击 +'+forecast.garrisonRetaliation+'。':'Garrison defense · '+forecast.garrisonDefense+' damage blocked, +'+forecast.garrisonRetaliation+' melee counterdamage.'):'';
-  const notes=[...(forecast.roleNotes||[]),guardBonus,cityHint].filter(Boolean).map(note=>'<li>'+esc(translate(note))+'</li>').join('');
+  const guardBonus=forecast.siegeStage==='city' && forecast.garrisonType ? (getLanguage()==='zh-CN'?'驻军 · 城防 +'+forecast.garrisonDefense+'，近战反击 +'+forecast.garrisonRetaliation+'。':'Garrison · Defense +'+forecast.garrisonDefense+', melee retaliation +'+forecast.garrisonRetaliation+'.'):'';
+  const notes=[...(forecast.roleNotes||[]),guardBonus,cityHint,...garrison].filter(Boolean).map(note=>'<li>'+esc(translate(note))+'</li>').join('');
   const modifiers=notes?'<ul class="formation-notes">'+notes+'</ul>':'';
   const outcome=translate(combatOutcome(forecast,defender,UNIT_TYPES[u.type]));
-  el("combat-preview").innerHTML='<div class="forecast-grid">'+attack+defend+garrison+'</div>'+modifiers+'<p class="forecast-outcome">'+esc(outcome)+'</p>';
+  el("combat-preview").innerHTML='<div class="forecast-grid">'+attack+defend+'</div>'+modifiers+'<p class="forecast-outcome">'+esc(outcome)+'</p>';
   return true;
 }
 function openCombat(unit,tile,city=null){

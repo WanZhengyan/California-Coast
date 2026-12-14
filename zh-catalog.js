@@ -1022,7 +1022,7 @@ Your unit will defeat the last defender and enter the city.|你的部队将击�
 Other units will remain in the city. Defeat them before entering.|城内还有其他单位，需先将其击败才能进城。
 The city will be empty. Move a combat unit inside to capture it.|城内即将清空。将战斗单位移入城内即可占领。
 At 0 HP, the city offers no protection. Field combat rules apply.|城市生命为 0，城内单位不再受保护，按野战规则交战。
-This attack only damages the city. At 0 HP, you can attack the units inside.|此次攻击只伤害城市。城市生命归零后，可直接攻击城内单位。
+Each unit inside takes 25% of the HP the city loses, rounded to the nearest point.|城内每个单位各承受城市实际损血量的 25%，四舍五入。
 At 0 HP, clear the city and move a combat unit inside to capture it.|城市生命降至 0 后，先消灭城内单位，再将战斗单位移入城内即可占领。
 The city will fall to 0 HP and stay under its current owner.|城市生命将降至 0，归属不变。
 Move a combat unit into the undefended city to occupy it.|将战斗单位移入空城即可占领。
@@ -1032,7 +1032,7 @@ Garrison|驻军
 Reaching 0 HP pauses city repairs for one owner harvest.|城市生命归零后，所属方下次收获时城市不会回血。
 Ranged strike|远程攻击
 Melee strike|近战攻击
-Reduce the city to 0 HP to expose the units inside. They take no damage until you attack them directly. Defeat all of them and move a combat unit into the city to capture it. A surviving melee attacker can enter on the final blow. Ranged units must move in separately. Scouts can fight and enter at 0 HP. Entry uses all remaining movement.|先将城市生命降至 0，再按野战规则攻击城内单位。攻城伤害不会波及城内单位。清空城市后，战斗单位进城才能占领。近战部队打出最后一击并存活时可立即进城，远程部队需另行移动。城市生命归零后，侦察兵也可以参战和占城。进城占领会耗尽剩余移动力。
+Each time a city loses HP, every unit inside takes 25% of the loss, rounded to the nearest point. At 0 HP, attack survivors directly. Move a combat unit into the cleared city to capture it. A surviving melee attacker can enter on the final blow. Ranged units must move in separately. Scouts can fight and enter at 0 HP. Entry uses all remaining movement.|城市每次受击，城内每个单位各承受城市实际损血量的 25%，四舍五入。城市生命归零后，直接攻击幸存单位。清空城市后，战斗单位进城才能占领。近战部队打出最后一击并存活时可立即进城，远程部队需另行移动。城市生命归零后，侦察兵也可以参战和占城。进城占领会耗尽剩余移动力。
 Your militia will capture this city.|你的民兵将占领这座城市。
 Both units will fall.|双方单位均会阵亡。
 Your unit will fall in this attack.|你的单位会在这次进攻中阵亡。
