@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="2930" viewBox="0 0 1360 2930" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="3450" viewBox="0 0 1360 3450" role="img" aria-labelledby="title desc">
 <title id="title">California Coast · 玩家反馈驱动的五轮迭代</title>
-<desc id="desc">五轮主实验从冻结原版 V0 开始。每轮每组 100 名新 Agent，只和同一模型的 Agent 对战和投票，或对战内置 AI。各组按相同种子和席位安排 1v1、人机、四人混战和 2v2 组队赛。不限回合，等游戏引擎判定终局。异常或卡死重赛，未完成的对局不计。内置 AI 不提意见、不投票。完赛后每人提交一条原创意见，匿名投五票。去重只用于投票，保留所有作者，禁止自投。各组 Top 10 及每条关联原文匿名逐字交给同一开发模型，不改写、不摘要，逐条记录采纳或暂缓及理由。每组盲测通过后采用候选版，否则保留本组当前版本。前四轮后重复流程，第五轮后用未见测试集比较各组最终版与 V0。五轮计划共 2,000 名 Agent、2,000 条意见、10,000 票，每组产生 5 份 Top 10。另有五项消融、三项玩家体验结果与十二项设计和技术检查。</desc>
+<desc id="desc">五轮主实验从冻结原版 V0 开始。每轮每组 100 名新 Agent，每席使用独立新会话，关闭长期记忆。只有游戏版本延续。玩家只接触当前公开规则与本局本席可见的信息，保留本局经历，不接触旧对话、版本号、更新记录、往轮提案、投票和开发决定。模型玩家只与同组成员对战和互投，也可与内置 AI 对战。各组按相同种子和席位安排 1v1、人机、四人混战和 2v2 组队赛。不限回合，等游戏引擎判定终局。异常或卡死重赛，未完成的对局不计。内置 AI 不提意见、不投票。完赛后每人独立回答同一问题，考虑功能性、娱乐性、继续游玩的意愿及十二项设计与技术检查，自由选出最想改的一点。用本局具体经历说明影响，给出一项改法、预期效果和验证方法。只收到辅助描述时须注明来源，不能当作亲眼所见。没有主题配额。全组原文锁定后，才能看到打乱顺序的匿名候选，每人投五项不同意见。去重只用于投票，保留所有作者，禁止自投。各组 Top 10 及每条关联原文匿名逐字交给同一开发模型，不改写、不摘要，逐条记录完整采纳、部分采纳或暂缓及理由。每组盲测通过后采用候选版，否则保留本组当前版本。前四轮后重复流程，第五轮后用未见测试集比较各组最终版与 V0。五轮计划共 2,000 名 Agent、2,000 条意见、10,000 票，每组产生 5 份 Top 10。另有五项消融、三项玩家体验结果与十二项设计和技术检查。</desc>
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="1" y2=".2">
 <stop stop-color="#0b303b"/>
@@ -19,7 +19,7 @@
 <rect x="350" y="0" width="1010" height="245"/>
 </clipPath>
 </defs>
-<rect x="0" y="0" width="1360" height="2930" rx="0" fill="#f8f9f5" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1360" height="3450" rx="0" fill="#f8f9f5" stroke="none" stroke-width="1.5"/>
 <rect x="0" y="0" width="1360" height="245" rx="0" fill="url(#sky)" stroke="none" stroke-width="1.5"/>
 <g clip-path="url(#landscape)">
 <circle cx="1113" cy="111" r="103" fill="none" stroke="#528b88" stroke-width="1.15"/>
@@ -158,20 +158,29 @@
 <text xml:space="preserve" x="63" y="476" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="34" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">每轮主实验</text>
 <text xml:space="preserve" x="923" y="474" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#48616a" text-anchor="end" letter-spacing="0">Agent 之间只在同一模型组内对战和投票</text>
 <text xml:space="preserve" x="963" y="476" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="34" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">消融实验</text>
-<rect x="62" y="502" width="862" height="85" rx="15" fill="#dcece8" stroke="none" stroke-width="1.5"/>
-<g transform="translate(92 523) scale(1.3125)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<rect x="62" y="502" width="862" height="255" rx="16" fill="#e3f1ed" stroke="#b8d3cc" stroke-width="1.7"/>
+<g transform="translate(89.5 523.5) scale(1.21875)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <path d="M25 10a12 12 0 1 0 2 11M26 3v8h-8"/>
 </g>
-<text xml:space="preserve" x="158" y="553" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">第一轮统一用 V0，此后试玩本组上轮保留的版本</text>
-<path d="M163 588 L163 609" fill="none" stroke="#116c69" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M156 606l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M383 588 L383 609" fill="none" stroke="#116c69" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M376 606l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M603 588 L603 609" fill="none" stroke="#116c69" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M596 606l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M823 588 L823 609" fill="none" stroke="#116c69" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M816 606l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<g transform="translate(0 217)">
+<text xml:space="preserve" x="148" y="553" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="28" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">每轮为每名玩家新开会话，关闭长期记忆</text>
+<path d="M94 576 L891 576" fill="none" stroke="#b8d3cc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="94" y="614" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">版本</text>
+<text xml:space="preserve" x="205" y="614" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">首轮用 V0。后续只继承本组保留的游戏版本。</text>
+<text xml:space="preserve" x="94" y="654" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">可见</text>
+<text xml:space="preserve" x="205" y="654" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">当前公开规则、本席从开局到终局的可见信息和操作。</text>
+<text xml:space="preserve" x="94" y="694" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">隔离</text>
+<text xml:space="preserve" x="205" y="694" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">不读其他席位的私有记录，不共享对话或记忆。</text>
+<text xml:space="preserve" x="94" y="734" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">不传入</text>
+<text xml:space="preserve" x="205" y="734" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">版本号、更新日志、往轮对话、评论、票数及采纳记录。</text>
+<path d="M163 758 L163 779" fill="none" stroke="#116c69" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M156 776l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M383 758 L383 779" fill="none" stroke="#116c69" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M376 776l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M603 758 L603 779" fill="none" stroke="#116c69" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M596 776l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M823 758 L823 779" fill="none" stroke="#116c69" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M816 776l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(0 387)">
 <rect x="62" y="403" width="202" height="158" rx="16" fill="#e3f3eb" stroke="none" stroke-width="1.5"/>
 <g transform="translate(77.5 429.5) scale(0.90625)" stroke="#0b766b" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <path d="M16 2 7 14h5L4 24h24l-8-10h5ZM16 24v6"/>
@@ -229,15 +238,38 @@
 <path d="M596 849l7 11 7 -11Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M823 829 L823 852" fill="none" stroke="#4e99cd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M816 849l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<g transform="translate(0 264)">
+<g transform="translate(0 862)">
+<rect x="62" y="0" width="862" height="315" rx="18" fill="#123e48" stroke="none" stroke-width="1.5"/>
+<g transform="translate(93.5 23.5) scale(1.21875)" stroke="#f2c276" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M7 4h18q4 0 4 4v11q0 4-4 4H14l-8 6v-6q-3 0-3-4V8q0-4 4-4ZM9 11h14M9 16h9"/>
+</g>
+<text xml:space="preserve" x="151" y="54" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="29" font-weight="700" fill="#fffdf6" text-anchor="start" letter-spacing="0">赛后提示词</text>
+<text xml:space="preserve" x="889" y="53" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#bbe5db" text-anchor="end" letter-spacing="0">四组通用  /  每席单独作答</text>
+<path d="M95 78 L891 78" fill="none" stroke="#51777b" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="95" y="120" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#ffda96" text-anchor="start" letter-spacing="0">回想刚才这一局。如果只能改一件事，你最想改什么？</text>
+<text xml:space="preserve" x="95" y="161" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#e2f1ef" text-anchor="start" letter-spacing="0">想想你能否顺利操作、玩得是否有趣、还想不想再玩一局。</text>
+<text xml:space="preserve" x="95" y="193" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#e2f1ef" text-anchor="start" letter-spacing="0">请浏览随附的十二项检查，自由选题，无需逐项回答。</text>
+<text xml:space="preserve" x="95" y="225" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#e2f1ef" text-anchor="start" letter-spacing="0">请用一个你亲历的场景说明发生了什么、对你有什么影响。</text>
+<text xml:space="preserve" x="95" y="257" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#e2f1ef" text-anchor="start" letter-spacing="0">只提一项具体改法。说明预期效果，以及怎样检验收益和副作用。</text>
+<text xml:space="preserve" x="95" y="289" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#e2f1ef" text-anchor="start" letter-spacing="0">区分观察和推测。若只有文字描述，请注明来源，别当作亲眼所见。</text>
+<path d="M163 317 L163 340" fill="none" stroke="#229782" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M156 337l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M383 317 L383 340" fill="none" stroke="#d97849" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M376 337l7 11 7 -11Z" fill="#d97849" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M603 317 L603 340" fill="none" stroke="#8185d4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M596 337l7 11 7 -11Z" fill="#8185d4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M823 317 L823 340" fill="none" stroke="#4e99cd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M816 337l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(0 614)">
 <rect x="62" y="598" width="862" height="236" rx="18" fill="#fff" stroke="#c3d5d1" stroke-width="2"/>
-<text xml:space="preserve" x="493" y="636" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="middle" letter-spacing="0">各组完赛后独立投票</text>
-<path d="M95 628 L304 628" fill="none" stroke="#cbded9" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M682 628 L890 628" fill="none" stroke="#cbded9" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="493" y="636" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="middle" letter-spacing="0">先锁定全组原文，再开放匿名投票</text>
+<path d="M95 628 L276 628" fill="none" stroke="#cbded9" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M710 628 L890 628" fill="none" stroke="#cbded9" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
 <g transform="translate(143 664) scale(1.25)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <path d="M7 4h18q4 0 4 4v11q0 4-4 4H14l-8 6v-6q-3 0-3-4V8q0-4 4-4ZM9 11h14M9 16h9"/>
 </g>
-<text xml:space="preserve" x="163" y="739" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="28" font-weight="700" fill="#102f3c" text-anchor="middle" letter-spacing="0">提交原文</text>
+<text xml:space="preserve" x="163" y="739" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="28" font-weight="700" fill="#102f3c" text-anchor="middle" letter-spacing="0">独立提交</text>
 <text xml:space="preserve" x="163" y="774" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="middle" letter-spacing="0">每人原创 1 条</text>
 <path d="M242 687 L300 687" fill="none" stroke="#8aa9a4" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M294 681l10 6 -10 6Z" fill="#8aa9a4" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
@@ -259,7 +291,7 @@
 <path d="M3 18h26v11H3ZM8 18V3h16v15M12 10l3 3 5-6M12 23h8"/>
 </g>
 <text xml:space="preserve" x="823" y="739" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="28" font-weight="700" fill="#102f3c" text-anchor="middle" letter-spacing="0">匿名投票</text>
-<text xml:space="preserve" x="823" y="774" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="middle" letter-spacing="0">每人 5 票</text>
+<text xml:space="preserve" x="823" y="774" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="middle" letter-spacing="0">每人选 5 项</text>
 <path d="M95 788 L891 788" fill="none" stroke="#dce7e4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
 <text xml:space="preserve" x="493" y="819" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="middle" letter-spacing="0">作者和共同作者不能自投，按得票数占可投人数的比例排序</text>
 <path d="M163 835 L163 861" fill="none" stroke="#229782" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
@@ -291,11 +323,11 @@
 <path d="M10 7 1 16l9 9M22 7l9 9-9 9M19 3l-6 26"/>
 </g>
 <text xml:space="preserve" x="178" y="1032" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="32" font-weight="700" fill="#fffdf6" text-anchor="start" letter-spacing="0">五轮固定同一个开发模型</text>
-<text xml:space="preserve" x="178" y="1071" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="400" fill="#d2eae6" text-anchor="start" letter-spacing="0">预算相同，分别修改各组当前版。</text>
+<text xml:space="preserve" x="178" y="1071" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="400" fill="#d2eae6" text-anchor="start" letter-spacing="0">每组每轮独立会话，在相同预算内修改本组版本。</text>
 <path d="M92 1091 L894 1091" fill="none" stroke="#54787b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
 <text xml:space="preserve" x="94" y="1124" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#fff" text-anchor="start" letter-spacing="0">匿名交付每组 Top 10，附上每条入选意见对应的全部作者原文。</text>
 <text xml:space="preserve" x="94" y="1158" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#d2eae6" text-anchor="start" letter-spacing="0">所有同义表述逐字保留，不改写、不摘要。</text>
-<text xml:space="preserve" x="94" y="1191" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#f6d99f" text-anchor="start" letter-spacing="0">逐条记录采纳或暂缓，并说明理由。</text>
+<text xml:space="preserve" x="94" y="1191" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#f6d99f" text-anchor="start" letter-spacing="0">逐条记录完整采纳、部分采纳或暂缓及理由。</text>
 <g transform="translate(0 112)">
 <path d="M163 1097 L163 1121" fill="none" stroke="#229782" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M156 1118l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
@@ -446,6 +478,26 @@
 <text xml:space="preserve" x="985" y="1410" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">保留各组独立投票</text>
 <text xml:space="preserve" x="985" y="1444" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">各组看自己的对局回放</text>
 <text xml:space="preserve" x="985" y="1474" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">或看同一批回放</text>
+<rect x="963" y="1536" width="335" height="484" rx="16" fill="#e7eff6" stroke="#c4d6e5" stroke-width="1.6"/>
+<g transform="translate(988.5 1561.5) scale(1.03125)" stroke="#235476" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M1 16Q16-5 31 16Q16 37 1 16Z"/>
+<circle cx="16" cy="16" r="4.7" fill="none" stroke="#235476" stroke-width="2.25"/>
+</g>
+<text xml:space="preserve" x="1035" y="1587" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#235476" text-anchor="start" letter-spacing="0">输入与投票控制</text>
+<path d="M985 1608 L1276 1608" fill="none" stroke="#afcbd9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="985" y="1641" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#235476" text-anchor="start" letter-spacing="0">视觉证据</text>
+<text xml:space="preserve" x="985" y="1671" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20.8" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">仅用本席画面。辅助描述</text>
+<text xml:space="preserve" x="985" y="1698" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20.8" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">标明来源，缺失则记未知。</text>
+<text xml:space="preserve" x="985" y="1738" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#235476" text-anchor="start" letter-spacing="0">选题自由</text>
+<text xml:space="preserve" x="985" y="1768" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20.8" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">轮换十二项的展示顺序。</text>
+<text xml:space="preserve" x="985" y="1795" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20.8" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">不分配主题，不设配额。</text>
+<text xml:space="preserve" x="985" y="1835" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#235476" text-anchor="start" letter-spacing="0">独立作答</text>
+<text xml:space="preserve" x="985" y="1865" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20.8" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">锁定前不看他人意见，</text>
+<text xml:space="preserve" x="985" y="1892" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20.8" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">不预设相似意见的数量。</text>
+<text xml:space="preserve" x="985" y="1932" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#235476" text-anchor="start" letter-spacing="0">组内盲投</text>
+<text xml:space="preserve" x="985" y="1962" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20.8" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">隐藏作者、模型和票数。</text>
+<text xml:space="preserve" x="985" y="1989" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20.8" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">为每人单独打乱候选顺序。</text>
+<g transform="translate(0 520)">
 <rect x="963" y="1536" width="335" height="339" rx="16" fill="#fcf2dc" stroke="#ead1a1" stroke-width="1.6"/>
 <text xml:space="preserve" x="985" y="1584" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="27" font-weight="700" fill="#744716" text-anchor="start" letter-spacing="0">每组每轮计划</text>
 <path d="M985 1606 L1276 1606" fill="none" stroke="#dcbd85" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
@@ -458,7 +510,8 @@
 <path d="M985 1787 L1276 1787" fill="none" stroke="#dcbd85" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
 <text xml:space="preserve" x="985" y="1820" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#744716" text-anchor="start" letter-spacing="0">按原文统计意见总数，</text>
 <text xml:space="preserve" x="985" y="1851" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#744716" text-anchor="start" letter-spacing="0">局数按赛程统计。</text>
-<g transform="translate(0 376)">
+</g>
+<g transform="translate(0 896)">
 <rect x="62" y="1552" width="1236" height="129" rx="17" fill="#fff" stroke="#accac4" stroke-width="2"/>
 <g transform="translate(92.5 1588.5) scale(1.71875)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <path d="M16 3v24M9 28h14M2 8h28M7 8 1 20h12ZM25 8l-6 12h12ZM1 20q6 9 12 0M19 20q6 9 12 0"/>
@@ -473,13 +526,15 @@
 <path d="M313 1682 L313 1700" fill="none" stroke="#116c69" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M306 1697l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <rect x="62" y="1711" width="503" height="64" rx="12" fill="#116c69" stroke="none" stroke-width="1.5"/>
-<text xml:space="preserve" x="313" y="1753" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="0">第 1–4 轮后，重新招募并进入下一轮</text>
-<path d="M62 1743H46Q24 1743 24 1721V190Q24 168 45 168H54" fill="none" stroke="#116c69" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M46 158L62 168L46 178Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M16 420l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M16 820l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M16 1192l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M16 1544l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="313" y="1753" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="0">第 1–4 轮后，只传版本，换新玩家</text>
+<path d="M62 1743H46Q24 1743 24 1721V-330Q24 -352 45 -352H54" fill="none" stroke="#116c69" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M46 -362L62 -352L46 -342Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M16 -82l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M16 301l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M16 656l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M16 968l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M16 1291l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M16 1596l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M927 1682 L927 1700" fill="none" stroke="#116c69" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M920 1697l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <rect x="671" y="1711" width="512" height="64" rx="12" fill="#dcece8" stroke="none" stroke-width="1.5"/>
