@@ -12,17 +12,19 @@ const labels = {
 
 function gameDisplay(doc) {
   const root = doc.documentElement;
+  const view = doc.defaultView;
   const controls = new Set();
-  let owner, request, expanded = false, cancelled = false;
+  let owner, request, expanded = false, cancelled = false, native = false;
   const activeElement = () => doc.fullscreenElement || doc.webkitFullscreenElement;
   function nativeAPI() {
     if (doc.fullscreenEnabled !== false && root.requestFullscreen && doc.exitFullscreen)
-      return {enter:() => root.requestFullscreen(), exit:() => doc.exitFullscreen()};
+      return {enter:() => root.requestFullscreen({navigationUI:'hide'}), exit:() => doc.exitFullscreen()};
     if (doc.webkitFullscreenEnabled !== false && root.webkitRequestFullscreen && doc.webkitExitFullscreen)
       return {enter:() => root.webkitRequestFullscreen(), exit:() => doc.webkitExitFullscreen()};
   }
   function paint() {
     const mode = activeElement() === root ? 'fullscreen' : expanded ? 'expanded' : 'normal';
+    root.classList.toggle('game-display-active',mode !== 'normal');
     const label = labels[getLanguage()][mode === 'fullscreen' ? 'exit' : expanded ? 'restore' : nativeAPI() ? 'enter' : 'expand'];
     for (const button of controls) {
       button.dataset.displayMode = mode;
@@ -43,30 +45,38 @@ function gameDisplay(doc) {
     try { Promise.resolve(nativeAPI()?.exit()).catch(paint); }
     catch { paint(); }
   }
+  function clearRequest() {
+    if (request) view?.clearTimeout(request.timer);
+    request = null;
+  }
   function leave(button) {
     if (!owner || (button && owner !== button)) return;
     cancelled = Boolean(request);
-    request = owner = null;
+    clearRequest();
+    owner = null;
     setExpanded(false);
     if (activeElement() === root) exitNative();
   }
   function rejected(attempt) {
     if (attempt && attempt === request) {
-      request = null;
+      clearRequest();
       setExpanded(true);
     }
   }
   function changed() {
-    if (activeElement() === root) {
-      request = null;
+    const wasNative = native;
+    native = activeElement() === root;
+    if (native) {
+      clearRequest();
       setExpanded(false);
       if (cancelled) { cancelled = false; exitNative(); }
-    } else {
-      owner = request = null;
+    } else if (wasNative) {
+      owner = null;
       setExpanded(false);
-    }
+    } else paint();
   }
   function toggle(button) {
+    if (native !== (activeElement() === root)) changed();
     if (activeElement() === root) { exitNative(); return; }
     if (expanded) { leave(); return; }
     if (request) return;
@@ -76,6 +86,12 @@ function gameDisplay(doc) {
     if (!api) { setExpanded(true); return; }
     // Some WebKit versions return void and signal the outcome only through events.
     const attempt = request = {};
+    // Rotation can interrupt that response. Don't lock out the next tap.
+    attempt.timer = view?.setTimeout(() => {
+      if (activeElement() === root) changed();
+      // Keep the pending token so leaving can cancel even a very late success.
+      else if (attempt === request) setExpanded(true);
+    },1200);
     try { Promise.resolve(api.enter()).catch(() => rejected(attempt)); }
     catch { rejected(attempt); }
   }
@@ -86,7 +102,11 @@ function gameDisplay(doc) {
   doc.addEventListener('keydown',event => {
     if (expanded && event.key === 'Escape' && !event.defaultPrevented && !doc.querySelector('dialog[open]')) leave();
   });
-  doc.defaultView?.addEventListener('pagehide',() => leave());
+  // Reconcile browser exits even if the fullscreen event was lost during rotation.
+  // Only a tap can start a new native request.
+  view?.addEventListener('resize',changed);
+  view?.screen?.orientation?.addEventListener('change',changed);
+  view?.addEventListener('pagehide',() => leave());
   return {add(button) { controls.add(button); button.onclick = () => toggle(button); paint(); },leave};
 }
 
