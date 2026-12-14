@@ -4,6 +4,8 @@
 
 Run the game engine locally to compare GPT, Claude, Gemini and DeepSeek across native APIs, LiteLLM Proxy and OpenRouter. **All commands below are offline and cost $0.** No API keys, npm dependencies or room server are needed.
 
+[Game iteration protocol](#game-iteration-protocol) · Four independent groups, visual feedback and developer comparisons.
+
 ## Start in VS Code
 
 Install Node.js 22.13 or newer. Open the repository root in VS Code and select **Terminal → New Terminal**.
@@ -58,3 +60,36 @@ LiteLLM assumes the configured upstream prices and excludes hosting. Review mode
 - **Wins.** Count sole wins over complete rotations for each route. Shared victories stay in the denominator. A standard game ends by science or conquest. The default 120-round cutoff leaves unfinished games without a winner. Check completion rates because excluding incomplete seeds can favor shorter games.
 - **Uncertainty.** The 95% Hoeffding intervals treat seeds as independent draws. Paired differences use common completed seeds. JSON also includes bootstrap intervals from 4,000 whole-seed resamples. With few fixed seeds, treat results as descriptive.
 - **Accounting.** `combinedUSD` uses each reported cost when available and falls back to the catalog estimate. Check `reportedCount`, `unknownUsage` and `unknownCost` before comparing totals.
+
+## Game iteration protocol
+
+The research question is which group of playtesters produces feedback that improves the game. This repository records the study design. The iteration simulator, candidate builds, ballots and run results are kept separately.
+
+### From playtests to four candidates
+
+1. **Play within groups.** GPT, Claude, Gemini and DeepSeek each have 100 agents. Form 50 pairs per group and play each opening twice with seats reversed. Match maps, seeds, pairings and initiative across groups. Preserve fog of war for each seat.
+2. **Propose one change per agent.** Describe a problem, an edit and a way to check it. Consider art direction, 3D silhouettes, UI, fairness, strategic choices and reasons to play again. Distinguish observations from hypotheses.
+3. **Vote anonymously within groups.** Merge proposals with the same target and direction, retaining all coauthors. Keep opposing directions separate. Hide authors and models, shuffle options and collect five distinct choices per voter. Exclude all coauthors from voting for that proposal. Rank by votes divided by eligible voters and select ten proposals per group.
+4. **Use one developer.** Give the same developer model four separate anonymous shortlists. Build each candidate independently from the same baseline. Record which changes were implemented, their size and why any were deferred. Selection alone only sends a proposal for consideration.
+5. **Validate independently.** Freeze all changes before evaluating old and new builds with fresh seeds and testers. Compare matched openings. For visual edits, also compare blind A/B views of the same position and seat. Keep the baseline on regressions, failed checks or insufficient evidence. No automatic deployment.
+
+### Separate the two ablations
+
+| Question | Hold fixed | Vary |
+| --- | --- | --- |
+| Which group's feedback helps? | Baseline, developer, development budget and evaluation | The group's Top 10 |
+| How well does a model improve the game itself? | The same frozen shortlist | Shared developer or the group's own model |
+| Does visual evidence improve feedback? | Player model, recorded games and developer | Text alone or text plus a fixed reader's descriptions. Collect proposals and votes separately |
+| How does vision affect gameplay? | Player model, openings and seats | Switch visual evidence on or off during decisions and replay separately. Outcomes include changes in play |
+
+Image-enabled players see their own game screenshots. Assign access for the specific model version and interface. A single fixed helper describes screenshots for assisted players. It has no role in action selection, proposals or voting. Audit descriptions for omissions and errors. Set request and spending limits in advance, counting images, descriptions, retries, voting and development.
+
+### What counts as improvement?
+
+| Dimension | Player question | Suggested evidence |
+| --- | --- | --- |
+| Functionality | Can I understand and complete the task? | Successes, errors and blockers when finding a resource, selecting a city or starting construction |
+| Entertainment | Were the choices enjoyable? | Post-play ratings and accounts of meaningful decisions or repetitive tasks |
+| Continue playing | Do I want to keep playing, and do I actually continue? | Measure intent, voluntary starts of another game and later return visits separately |
+
+For example, a larger orange icon could help players find a resource while hiding a nearby unit. Compare recognition time and errors at the same zoom level. Pixel differences, win rates and the development of the trailing player cannot establish enjoyment or retention on their own.
