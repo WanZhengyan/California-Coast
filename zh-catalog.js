@@ -866,6 +866,7 @@ Inspect hexes without moving|只查看地块，不移动单位
 Inspect|查看
 Layers|图层
 Hex grid|六角格线
+Resource icons|资源图标
 Map edge|地图边界
 Territory border|领土边界
 Fit region|查看全图
@@ -1217,7 +1218,7 @@ First turn|第一回合
 Use stored goods|使用库存物资
 Each connected, improved deposit adds one good to your stockpile at the end of your turn. Open the Supply ledger to sell two matching goods for five capital or send them to one of your cities. You can make one shipment per turn.|每处已改良并连通城市的资源在回合结束时提供一份物资。打开「物资账簿」可将两份同类物资卖得五点资金，或运送到己方城市。每回合可发运一次。
 Survey for deposits|寻找资源
-Resources are hidden at the start. Choose Survey resources on your settler to spend one movement point and reveal deposits in sight. Founding your first city also unlocks surveying. Deposits you have seen remain marked as your units move on.|开局时资源尚未显现。选择开拓者的「勘探资源」，消耗一点移动力即可看见视野内的资源。建立首都也会自动开启勘探。单位离开后，已发现的资源仍会标在地图上。
+Resources are hidden at the start. Choose Survey resources on your settler to spend one movement point and reveal deposits in sight. Founding your first city also unlocks surveying. Round icons mark surveyed deposits, even after construction. Zoom out to see colored dots. Use Layers → Resource icons to hide them.|开局时资源尚未显现。选择开拓者的「勘探资源」，消耗一点移动力即可看见视野内的资源。建立首都也会自动开启勘探。已发现的资源用圆形图标表示，建造设施后仍会保留。拉远镜头时，图标会缩成彩色圆点。可在「图层」里关闭「资源图标」。
 Read city markers|辨认城市标记
 Read territory borders|辨认领土边界
 At the edge of neutral land, a solid line has a colored band on the owned side. Where two civilizations meet, a dashed line separates their colored bands. Open Layers to see both symbols.|领土与中立土地之间用实线分隔，色带在有主的一侧。两个文明接壤时，虚线两侧各有一道代表所属文明的色带。打开「图层」可查看这两种图例。
