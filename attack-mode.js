@@ -40,12 +40,7 @@ export function forecastCounterLabel(result) {
   return result.retaliation ? loss : 'No retaliation';
 }
 
-export function garrisonImpact(unit,cityDamage,captured) {
-  const hpAfter=captured ? 0 : Math.max(0,unit.hp-Math.round(cityDamage/4));
-  return {id:unit.id,seat:unit.seat,type:unit.type,hpBefore:unit.hp,hpAfter,maxHp:unit.maxHp};
-}
-
-export const captureOrderHint='At 0 HP, another ranged or naval strike can take the city once the last guard falls.';
+export const captureOrderHint='At 0 HP, clear the city and move a combat unit inside to capture it.';
 
 export function combatOutcome(forecast,defender,attackerDefinition) {
   if(forecast.defenderType==='wild' && defender.type==='camp' && forecast.defeated)
@@ -54,6 +49,8 @@ export function combatOutcome(forecast,defender,attackerDefinition) {
   if(forecast.attackerDefeated && forecast.defeated)return 'Both units will fall.';
   if(forecast.attackerDefeated)return 'Your unit will fall in this attack.';
   if(forecast.defeated)return 'The defending unit will fall.';
+  if(forecast.defenderType==='city' && forecast.cityHpAfter===0)
+    return 'The city will fall to 0 HP and stay under its current owner.';
   if(forecast.defenderType==='city' && !attackerDefinition.captures)return captureOrderHint;
   return 'Both sides will hold their positions.';
 }
@@ -61,16 +58,16 @@ export function combatOutcome(forecast,defender,attackerDefinition) {
 export function cityAttackHint(forecast,definition,city) {
   if(!city)return '';
   if(forecast.siegeStage==='garrison'){
-    if(forecast.capture)return 'This attack defeats the last guard and occupies the city in this assault.';
-    if(forecast.defeated)return 'This attack removes the guard. Clear any remaining guards before taking the city.';
-    return 'This strike hits the defending combat unit directly.';
+    if(forecast.capture)return 'Your unit will defeat the last defender and enter the city.';
+    if(forecast.defeated)return forecast.siegeOccupants?.length>1 ?
+      'Other units will remain in the city. Defeat them before entering.' :
+      'The city will be empty. Move a combat unit inside to capture it.';
+    return 'At 0 HP, the city offers no protection. Field combat rules apply.';
   }
-  if(forecast.siegeStage==='occupation')return forecast.advances ?
-    'No armed garrison remains. Your unit can enter without retaliation.' :
-    'Your unit takes the undefended city from its current position.';
-  if(forecast.siegeStage==='city' && forecast.garrisonType)return 'This strike hits the city first. Each garrison unit loses 25% of the city’s HP loss. At 1 HP or less, attack the surviving guard directly.';
-  if(forecast.defenderType==='city' && forecast.cityGarrison?.length)
-    return forecast.capture?'On capture, the city garrison is defeated and removed.':'Each garrison unit loses 25% of the HP lost by the city, rounded to the nearest whole point.';
+  if(forecast.siegeOccupants?.length || forecast.garrisonType)
+    return 'This attack only damages the city. At 0 HP, you can attack the units inside.';
+  if(forecast.defenderType==='city' && forecast.cityHpAfter===0)
+    return 'Move a combat unit into the undefended city to occupy it.';
   if(forecast.defenderType==='city' && !definition.captures)return 'Reaching 0 HP pauses city repairs for one owner harvest.';
   return '';
 }
@@ -79,5 +76,5 @@ export function cityAttackHint(forecast,definition,city) {
 export function siegeQuote(forecast) {
   if(!Array.isArray(forecast?.cityGarrison))return forecast?.warSupportQuote;
   return JSON.stringify([forecast.siegeCity,forecast.siegeStage,forecast.cityHpAfter,forecast.garrisonType,forecast.garrisonHp,forecast.defenderId,forecast.defenderHpBefore,forecast.defenderHpAfterHit,
-    forecast.attackerHpAfter,forecast.capture,forecast.cityGarrison.map(g=>JSON.stringify([g.id,g.seat,g.type,g.hpBefore,g.hpAfter])).sort()]);
+    forecast.attackerHpAfter,forecast.capture,forecast.siegeOccupants,forecast.cityGarrison.map(g=>JSON.stringify([g.id,g.seat,g.type,g.hpBefore,g.hpAfter])).sort()]);
 }

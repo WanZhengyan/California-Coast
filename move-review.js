@@ -7,12 +7,12 @@ export function previewMove(state,unit,target) {
   if (!route) return null;
   const frontier=trainedAs(unit,'scout') && state.intel?.seat===unit.seat
     ? unchartedFrom(state,target,new Set(state.intel.explored)) : undefined;
-  return {frontier,unit:unit.id,round:state.round,tile:target,path:route.path,cost:route.cost,left:unit.moves-route.cost};
+  return {frontier,...(route.capture!=null && {capture:route.capture}),unit:unit.id,round:state.round,tile:target,path:route.path,cost:route.cost,left:unit.moves-route.cost};
 }
 
 // A teammate may block a route while the player is looking at the quote.
 export function sameMove(a,b) {
-  return Boolean(a && b && a.unit===b.unit && a.round===b.round && a.tile===b.tile &&
+  return Boolean(a && b && a.unit===b.unit && a.round===b.round && a.tile===b.tile && a.capture===b.capture &&
     a.frontier?.length===b.frontier?.length && (!a.frontier || a.frontier.every((id,i)=>id===b.frontier[i])) &&
     a.cost===b.cost && a.left===b.left && a.path.length===b.path.length && a.path.every((id,i)=>id===b.path[i]));
 }

@@ -163,7 +163,9 @@ function tileAt(){return mapRegion.byId[selectedTile]}
 function cityAt(tile){return view.state.cities.find(c=>c.tile===tile)}
 function siegeActionLabel(city){
   const unit=getUnit();
-  return unit && combatPreview(view.state,unit.id,city.tile)?.capture ? 'Preview capture' : 'Preview city attack';
+  const preview=unit && combatPreview(view.state,unit.id,city.tile);
+  if(preview?.capture)return 'Preview capture';
+  return preview?.siegeStage==='garrison'?'Preview unit attack':'Preview city attack';
 }
 function cityTargetButton(city,onlyTarget,disabled){
   const key=onlyTarget?'attack':'siege:'+city.tile;
@@ -251,6 +253,11 @@ function onMapSelect(tileId,unitId,cityPlate=false,pointer="keyboard"){
     moveDraft=null;openCombat(unit.id,tileId);return;
   }
   const targetCity=cityAt(tileId);
+  // A breach is a movement destination. Review entry even for mouse clicks
+  // on the nameplate so taking the city always requires confirmation.
+  if(order!=="attack" && targetCity && options && options.moves.includes(tileId) && !sameTeam(view.state,unit.seat,targetCity.seat)){
+    reviewDestination(unit,tileId);return;
+  }
   if(available && (order==="attack" || (UNIT_TYPES[unit.type].range && visible.has(tileId))) &&
     targetCity && !sameTeam(view.state,unit.seat,targetCity.seat)){
     const reason=getCityAttackBlocker(view.state,unit.id,targetCity.id);
@@ -354,7 +361,8 @@ function updateHint(id){
     hint=tile.name+" · "+(waterKind(tile)||terrain[tile.terrain]);
     const city=visible.has(id) && cityAt(id);
     if(ready && city && UNIT_TYPES[u.type].range && !sameTeam(view.state,u.seat,city.seat)){
-      const reason=selectedOptions?.attacks.includes(id)?'':getCityAttackBlocker(view.state,u.id,city.id);
+      const reason=order!=='attack' && selectedOptions?.moves.includes(id) ? 'Move in to capture' :
+        selectedOptions?.attacks.includes(id)?'':getCityAttackBlocker(view.state,u.id,city.id);
       hint=(customCity(city)?city.name:translate(city.name))+" · "+translate(reason || siegeActionLabel(city));
     }
     else if(ready && selectedOptions?.attacks.includes(id))hint+=" · Click to preview attack";
@@ -565,6 +573,12 @@ function inspect(){
         }
         explanation=water?(u.freight?"Unload at another friendly berth for food and gold, or return the crate to its origin.":u.fishCargo?"Return to an owned harbor berth to land this catch.":"Load a catch at a fish shoal or fishery, or build a fishery on suitable water."):"Work an owned site connected to a city within two land steps.";
       }else{
+        for(const city of state.cities){
+          if(o.moves.includes(city.tile) && !sameTeam(state,city.seat,u.seat)){
+            const name=customCity(city)?city.name:translate(city.name);
+            actions+=actionButton('occupy:'+city.tile,translate('Move in to capture'),name,'gold',disabled);
+          }
+        }
         const targetCities=state.cities.filter(city=>o.attacks.includes(city.tile));
         const onlyCity=o.attacks.length===1 && targetCities.length===1;
         if(!onlyCity)actions+=actionButton("attack","Preview attack",o.attacks.length+' '+(o.attacks.length===1?'target':'targets'),"red",disabled||!o.attacks.length,order==="attack");
@@ -638,7 +652,7 @@ function inspect(){
     const battery=defenseProfile(c.buildings)?.battery;
     if(own && battery){
       const targets=getBatteryTargets(state,view.seat,c.id);
-      const hint=c.batteryRound===state.round ? 'Battery fired this round.' :
+      const hint=c.hp===0 ? 'Battery disabled at 0 HP.' : c.batteryRound===state.round ? 'Battery fired this round.' :
         targets.length ? (battery.range===3?'Three-hex range':'Two-hex range') : 'No visible field forces in range.';
       actions+=actionButton('city-fire',order==='city-fire'?'Cancel targeting':'Fire city battery',hint,'',!mayOrder() || (!targets.length && order!=='city-fire'),order==='city-fire');
     }
@@ -730,13 +744,15 @@ function paintMove(){
   moveBar.hidden=!moveDraft;
   if(!moveDraft)return;
   const tile=mapRegion.byId[moveDraft.tile];
-  text("move-place",tile.name);
+  const occupation=moveDraft.capture!=null ? cityAt(moveDraft.tile) : null;
+  el('move-place').translate=!customCity(occupation);
+  text("move-place",occupation?.name || tile.name);
   text("move-coord",tile.q+" / "+tile.r);
   text("move-cost",moveDraft.cost);
   const unit=getUnit(),transfer=shoreOrder(unit,mapRegion,tile);
   const allowance=transfer==='Disembark' ? UNIT_TYPES[unit.type].moves : mapMoveAllowance(unit,tile);
   text("move-left",moveDraft.left+" / "+allowance);
-  moveBar.querySelector('[data-move-confirm]').textContent=translate(transfer || 'Confirm move');
+  moveBar.querySelector('[data-move-confirm]').textContent=translate(occupation?'Confirm capture':transfer || 'Confirm move');
   el('move-frontier').hidden=!moveDraft.frontier;
   if(moveDraft.frontier)text('move-new',moveDraft.frontier.length);
 }
@@ -1049,12 +1065,9 @@ function drawCombat(){
   const enemy=forecast.defenderType==="wild"?WILDS[defender.type].name:defender.type?items[defender.type]:defender.name;
   const attack=forecastRow("Attacker",items[u.type],forecast.attackerHpBefore,forecast.attackerHpAfter,u.maxHp,forecastCounterLabel(forecast),faction(u.seat).color);
   text('confirm-combat-label',translate(forecast.capture?'Confirm capture':'Confirm attack'));
-  // On a breached, undefended city the order transfers control. Show the
-  // occupied city's health instead of a 0 → 0 strike with zero damage.
-  const occupation=forecast.capture && forecast.defenderType==='city' && forecast.defenderHpBefore===0;
-  const remaining=occupation ? forecast.cityHpAfter : forecast.defenderHpAfterHit??forecast.defenderHpAfter;
-  const detail=occupation ? translate('After occupation') : forecast.damage+" incoming damage";
-  const defend=forecastRow(forecast.siegeStage==='garrison'?'Garrison':'Defender',enemy,forecast.defenderHpBefore,remaining,defender.maxHp,detail,forecast.defenderType==="wild"?"#c38566":faction(defender.seat).color);
+  const remaining=forecast.defenderHpAfterHit??forecast.defenderHpAfter;
+  const detail=forecast.damage+" incoming damage";
+  const defend=forecastRow(forecast.siegeStage==='garrison' && UNIT_TYPES[defender.type]?.strength?'Garrison':'Defender',enemy,forecast.defenderHpBefore,remaining,defender.maxHp,detail,forecast.defenderType==="wild"?"#c38566":faction(defender.seat).color);
   const garrison=(forecast.cityGarrison || []).filter(g=>Number.isFinite(g.hpAfter)).map(g=>
     forecastRow('Garrison',items[g.type],g.hpBefore,g.hpAfter,g.maxHp,(g.hpBefore-g.hpAfter)+' incoming damage',faction(g.seat).color)
   ).join('');
@@ -1115,7 +1128,7 @@ function openPendingTask(task){
     el("production-options").querySelector("[data-produce]:enabled")?.focus();
   }
 }
-function reviewScoutDestination(unit,target){
+function reviewDestination(unit,target){
   const draft=previewMove(view.state,unit,target);
   if(!draft){toast('The route has changed. Choose a destination again.');return;}
   moveDraft=draft;order="";openMapOnMobile();updateMap();atlas.focus(target);
@@ -1138,7 +1151,7 @@ function reviewAdvice(link){
     const unit=ownUnits().find(u=>u.id===link.unit);
     if(!unit)return;
     select(unit.tile,unit.id);atlas.focus(unit.tile);redraw();inspectMapOnMobile();
-    if(link.kind==='move' && mayOrder())reviewScoutDestination(unit,link.tile);
+    if(link.kind==='move' && mayOrder())reviewDestination(unit,link.tile);
     if(link.kind==='freight')chooseOrder('freight-course:'+link.tile);
     if(link.kind==='care')document.querySelector('[data-order="'+(link.rest?'recover':'locate-care')+'"]')?.focus();
     return;
@@ -1178,7 +1191,7 @@ function locateTutorialOrder(lesson){
   }else if(unit){
     select(unit.tile,unit.id);atlas.focus(unit.tile);redraw();
     if(step==="explore" && lesson.route && mayOrder()){
-      reviewScoutDestination(unit,lesson.route.tile);return;
+      reviewDestination(unit,lesson.route.tile);return;
     }
     if(step==="found"){
       inspectMapOnMobile();
@@ -1395,12 +1408,18 @@ function chooseOrder(key){
     openScoutingRoutes(scoutingRoutes(view.state,u,selectedOptions.moves),mapRegion,esc,target=>{
       const unit=getUnit();
       if(!mayOrder() || matchKey!==origin || view.state.round!==round || unit?.id!==unitId || unit.seat!==view.seat)return;
-      reviewScoutDestination(unit,target);
+      reviewDestination(unit,target);
     });
     return;
   }
   if(key==="move"){
     order="move";redraw();openMapOnMobile();return;
+  }
+  if(key.startsWith("occupy:")){
+    const target=key.slice(7);
+    if(getRouteDetail(view.state,u.id,target)?.capture!=null)reviewDestination(u,target);
+    else toast("The route has changed. Choose a destination again.");
+    return;
   }
   if(key.startsWith("siege:")){
     const city=cityAt(key.slice(6));
@@ -1550,7 +1569,7 @@ function mount(){
     const valid=commit && sameMove(draft,currentMove());
     moveDraft=null;updateMap();
     el("atlas").querySelector("canvas")?.focus({preventScroll:true});
-    if(valid)Game.doAction({type:"move",unit:draft.unit,tile:draft.tile});
+    if(valid)Game.doAction({type:"move",unit:draft.unit,tile:draft.tile,...(draft.capture!=null && {capture:draft.capture})});
     else if(commit)toast("The route has changed. Choose a destination again.");
   };
   freightBar=document.createElement("section");

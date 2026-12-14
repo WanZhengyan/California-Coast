@@ -17,7 +17,7 @@ export function cityRecoveryStatus(city){
 // requests and the occupation decision itself never advance the clock.
 export function repairCityAtHarvest(city,mutualAid){
   if(city.occupiedBy!=null)return;
-  // A lone ranged formation needs its next turn to secure a breach. This
+  // Give nearby formations one turn to enter the breach. This
   // pause runs alongside occupation recovery and never marks land disputed.
   const breached=city.breach;
   delete city.breach;
@@ -97,7 +97,7 @@ export function restoreCaptureForecasts(state,mapFor){
   return {...state,players};
 }
 
-// The siege has already destroyed the garrison. Ownership and elimination are
+// The occupier has entered the cleared city. Ownership and elimination are
 // resolved only when the captor chooses; its own provisional city earns nothing.
 export function occupyCity(state,city,seat,map){
   rememberScenicWorks(state,city.buildings);
@@ -107,6 +107,8 @@ export function occupyCity(state,city,seat,map){
   }
   releaseReservedBerth(state,city);
   city.queue=null;delete city.parkedProduction;delete city.parkedBaseRequired;city.productionRevision=(city.productionRevision||0)+1;
+  city.hp=1;
+  delete city.breach;
   city.occupiedBy=seat;
   updateCampusRegistry(state);
   state.players[seat].pendingCapture={city:city.id,from:city.seat,...captureLand(state,city,map).forecast};

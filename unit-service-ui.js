@@ -52,7 +52,7 @@ export function advancementPanel(plans,open=false,disabled=false,unitId='') {
       metric('Movement',change(old.maxMoves,out.maxMoves))+metric('HP',change(old.hp+' / '+old.maxHp,out.hp+' / '+out.maxHp))+
       metric('HP restored on upgrade','+'+(out.hp-old.hp));
     const capture=def.captures ? 'Can capture cities' :
-      attackMode(def)==='ranged' ? 'Can capture cities at 0 HP' : 'Cannot capture cities';
+      attackMode(def)==='ranged' ? 'Move into an empty city at 0 HP to capture it' : 'Cannot capture cities';
     const training=retainedTraining(plan.retained);
     const gains=serviceSpecialties[plan.to] ? '<p>'+label(serviceSpecialties[plan.to])+'</p>' : '';
     const balance=roundHarvest(plan.capital-plan.cost);

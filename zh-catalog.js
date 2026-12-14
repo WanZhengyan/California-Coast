@@ -215,6 +215,7 @@ City center|市中心
 City battery|城防炮台
 Cancel targeting|取消瞄准
 Fire city battery|发动城防炮击
+Battery disabled at 0 HP.|城市生命为 0，炮台停用。
 Battery fired this round.|本轮已炮击。
 Two-hex range|射程两格
 No visible field forces in range.|射程内没有可见敌军。
@@ -834,7 +835,6 @@ Each citizen eats two food every turn. Cities store surplus harvest for new citi
 `);
 section(`
 Scout|侦察兵
-Light reconnaissance infantry. Moves three points per turn, can skirmish with units, and cannot occupy cities.|轻装侦察步兵。每回合有三点移动力，可以与敌军交战，不能占领城市。
 Train a scout|训练侦察兵
 Train a Scout after founding a city. It has three movement points to a Militia unit’s two. Move again after revealing new ground. Topographic Mapping makes foothills cost only one point for scouts and light cavalry.|建城后可以训练侦察兵。侦察兵每回合有三点移动力，民兵有两点。发现新地块后，还可使用剩余移动力继续前进。研究地形测绘后，侦察兵和轻骑兵进入丘陵只需一点移动力。
 Choose your first city site|选择首都的位置
@@ -1018,19 +1018,21 @@ Discover now|立即研究
 Attacker|进攻方
 Defender|防守方
 No retaliation|无反击伤害
-This attack defeats the last guard and occupies the city in this assault.|此次攻击将击败最后一支驻军并占领城市。
-This attack removes the guard. Clear any remaining guards before taking the city.|此次攻击将击败驻军。若还有其他驻军，需先将其击败。
-This strike hits the defending combat unit directly.|本次攻击将直接打击守城部队。
-No armed garrison remains. Your unit can enter without retaliation.|城内已无作战驻军。部队可直接进城，不会受到反击。
-This strike hits the city first. Each garrison unit loses 25% of the city’s HP loss. At 1 HP or less, attack the surviving guard directly.|此次攻击先打城市。每支驻军将承受城市实际生命损失的 25%。城市生命不超过 1 时，可直接攻击幸存驻军。
-At 0 HP, another ranged or naval strike can take the city once the last guard falls.|城市生命归零后，远程部队或战舰可再次攻击，在最后一支驻军倒下时占领城市。
-On capture, the city garrison is defeated and removed.|城市陷落时，城内驻军将被击败并移除。
-Each garrison unit loses 25% of the HP lost by the city, rounded to the nearest whole point.|每支驻军受到城市实际损失生命值的 25% 作为伤害，四舍五入取整。
+Your unit will defeat the last defender and enter the city.|你的部队将击败最后一个守方单位并进城占领。
+Other units will remain in the city. Defeat them before entering.|城内还有其他单位，需先将其击败才能进城。
+The city will be empty. Move a combat unit inside to capture it.|城内即将清空。将战斗单位移入城内即可占领。
+At 0 HP, the city offers no protection. Field combat rules apply.|城市生命为 0，城内单位不再受保护，按野战规则交战。
+This attack only damages the city. At 0 HP, you can attack the units inside.|此次攻击只伤害城市。城市生命归零后，可直接攻击城内单位。
+At 0 HP, clear the city and move a combat unit inside to capture it.|城市生命降至 0 后，先消灭城内单位，再将战斗单位移入城内即可占领。
+The city will fall to 0 HP and stay under its current owner.|城市生命将降至 0，归属不变。
+Move a combat unit into the undefended city to occupy it.|将战斗单位移入空城即可占领。
+Move in to capture|进城占领
+Preview unit attack|预览攻击单位
 Garrison|驻军
 Reaching 0 HP pauses city repairs for one owner harvest.|城市生命归零后，所属方下次收获时城市不会回血。
 Ranged strike|远程攻击
 Melee strike|近战攻击
-Attack the city first. Its strongest guard reduces city damage and boosts melee retaliation. Each garrison unit takes 25% of the city’s HP loss. At 1 HP or less, attacks hit any remaining guards. Melee troops can occupy immediately when they defeat the last guard. Ranged units and warships can reduce a city to 0 HP and attack again to take it once the last guard falls. Each hit at 0 HP delays repairs through the next owner harvest. Scouts cannot assault cities.|攻城时先扣城市生命。最强的驻军能减少城市受击伤害并增强近战反击。城内每支单位承受城市实际生命损失的 25%。城市生命不超过 1 时，攻击会直接打击驻军。近战部队击败最后的驻军后可立即占领。远程部队和战舰可将城市生命降至 0，再次攻击时若已无驻军或击败了最后的驻军，即可原地占领。城市生命归零时和归零后每次遭到攻击，所属方下次收获时城市都不会回血。侦察兵不能攻城。
+Reduce the city to 0 HP to expose the units inside. They take no damage until you attack them directly. Defeat all of them and move a combat unit into the city to capture it. A surviving melee attacker can enter on the final blow. Ranged units must move in separately. Scouts can fight and enter at 0 HP. Entry uses all remaining movement.|先将城市生命降至 0，再按野战规则攻击城内单位。攻城伤害不会波及城内单位。清空城市后，战斗单位进城才能占领。近战部队打出最后一击并存活时可立即进城，远程部队需另行移动。城市生命归零后，侦察兵也可以参战和占城。进城占领会耗尽剩余移动力。
 Your militia will capture this city.|你的民兵将占领这座城市。
 Both units will fall.|双方单位均会阵亡。
 Your unit will fall in this attack.|你的单位会在这次进攻中阵亡。
@@ -1399,7 +1401,7 @@ Generates 6 science per harvest. Requires an Academy to build.|每次收获提�
 Crossbows against infantry · +8 damage|弩兵攻击步兵 · 伤害 +8
 Corvette against a warship · +10 damage|护卫舰攻击军舰 · 伤害 +10
 Anti-armor fire · +20 damage|反装甲射击 · 伤害 +20
-Scouts have 3 movement points and can survey resources or attack units outside cities. They cannot attack cities, upgrade or choose combat drills.|侦察兵有 3 点移动力，可以勘探资源，也可以攻击城外单位。侦察兵无法攻城、升级兵种或接受战斗训练。
+Scouts have 3 movement points and can survey resources. They can fight inside cities and enter them at 0 HP. They cannot damage cities, upgrade or choose combat drills.|侦察兵有 3 点移动力，可以勘探资源。城市生命归零后，侦察兵可以攻击城内单位和进城占领。侦察兵无法破坏城防、升级兵种或接受战斗训练。
 Rifle Company|步枪连
 Cannon Company|加农炮连
 Self-Propelled Artillery|自行火炮
@@ -1575,8 +1577,8 @@ Starting over replaces the saved campaign on the selected map. Your other region
 Recon unit|侦察单位
 Fast riders move four hexes and can occupy a weakened city.|轻骑兵可移动四格，并能占领防御薄弱的城市。
 Durable infantry fight at close range and capture weakened cities.|耐久的步兵擅长近战，可以攻占防御薄弱的城市。
-Fires up to two hexes away. A follow-up shot can take an undefended city at 0 HP.|射程为两格。无守军的城市降至 0 生命值后，再次攻击即可占领。
-Fires up to three hexes away with a spotter. A follow-up shot can take an undefended city at 0 HP.|借助友方视野，射程可达三格。无守军的城市降至 0 生命值后，再次攻击即可占领。
+Fires up to two hexes away. Move into an empty city at 0 HP to capture it.|射程为两格。城市生命降至 0 且城内无单位时，移入城内即可占领。
+Fires up to three hexes away with a spotter. Move into an empty city at 0 HP to capture it.|借助友方视野，射程可达三格。城市生命降至 0 且城内无单位时，移入城内即可占领。
 Armored columns move four hexes, break defended positions and occupy cities.|装甲纵队可移动四格，突破防线并占领城市。
 Move into your territory to upgrade.|进入己方领土后才能升级。
 Your treasury cannot cover this upgrade.|金库中的资金不足以升级。
@@ -1600,7 +1602,7 @@ Found on the shore or connect a city to your own coast within two hexes. Choose 
 Put a crew to work|派渔船出海
 Train a Fishing crew at a harbor. Sail to open water within two water hexes of a friendly harbor and build a Fishery. Each crew has two charges.|在港口训练渔船队，驶入距己方港口两格水路内的空水域，再选择建设渔场。每支渔船队可施工两次。
 Launch a fleet|组建舰队
-A harbor trains Revenue cutters. Research Steam Power to unlock the Shipyard, then build one to train Steam frigates. Warships can occupy an undefended city at 0 HP by attacking again from the water.|港口可训练海岸巡逻舰。研究蒸汽动力可解锁船厂，在港口建好船厂即可训练蒸汽护卫舰。城市生命降为 0 且无作战驻军时，战舰可从水上再次攻击以占领城市。
+A harbor trains Revenue cutters. Research Steam Power to unlock the Shipyard, then build one to train Steam frigates. Warships can capture an empty city at 0 HP by sailing into its center if the route is navigable.|港口可训练海岸巡逻舰。研究蒸汽动力可解锁船厂，建好船厂后可训练蒸汽护卫舰。城市生命归零且城内无单位时，战舰可沿可通航的路线驶入市中心占领城市。
 `);
 section(`
 Harbor district|港区
@@ -2064,7 +2066,6 @@ This unit has no attack.|该单位没有攻击能力。
 Scouts can fight in the field but cannot attack cities.|侦察兵可以在野外作战，但无法攻城。
 This bridge attack needs 2 movement points.|跨桥攻击需要 2 点移动力。
 The city is outside this unit’s attack range.|这座城市超出了该单位的攻击范围。
-Your unit takes the undefended city from its current position.|部队将在原地占领这座没有驻军的城市。
 `);
 
 section(`

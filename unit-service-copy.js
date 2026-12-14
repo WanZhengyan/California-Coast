@@ -14,7 +14,7 @@ Gold after upgrade|升级后剩余金币
 Two turns via|分两回合升级，先转为
 Gold upkeep per turn|每回合金币维护费
 Can capture cities|可以占领城市
-Can capture cities at 0 HP|可以占领生命为 0 的城市
+Move into an empty city at 0 HP to capture it|移入生命为 0 的空城即可占领
 Cannot capture cities|无法占领城市
 Retained training|保留的专长
 Survey resources, chart routes and record terrain.|勘探资源、规划侦察路线并记录地形。

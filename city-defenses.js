@@ -45,9 +45,9 @@ export function restoreCityDefenses(state) {
 
 export function batteryTargets(state,seat,city,distance,units) {
   const battery=defenseProfile(city?.buildings)?.battery;
-  if(!city || city.seat!==seat || state.phase!=='playing' || !seatMayOrder(state,seat) ||
+  if(!city || city.hp===0 || city.seat!==seat || state.phase!=='playing' || !seatMayOrder(state,seat) ||
     (state.intel && state.intel.seat!==seat) || !battery || city.batteryRound===state.round)return [];
-  const visible=getVisibleTiles(state,seat),cityTiles=new Set(state.cities.map(c=>c.tile));
+  const visible=getVisibleTiles(state,seat),cityTiles=new Set(state.cities.filter(c=>c.hp!==0 || c.occupiedBy!=null).map(c=>c.tile));
   const enemyUnits=state.units.filter(u=>units[u.type]?.strength>0 && !sameTeam(state,seat,u.seat));
   const parties=state.barbarians?.parties || [];
   return [...enemyUnits,...parties].filter(piece=>piece.hp>0 && visible.has(piece.tile) &&
