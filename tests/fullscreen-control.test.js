@@ -118,3 +118,65 @@ test('a delayed browser response after leaving a room cannot expand the next scr
   assert.equal(doc.fullscreenElement,null);
   assert.equal(element.dataset.displayMode,'normal');
 });
+
+test('rotation reconciles a missing native exit and permits another tap from either view', () => {
+  const doc=fixture(),root=doc.documentElement;
+  const orientation=new EventTarget();
+  doc.defaultView=Object.assign(new EventTarget(),{screen:{orientation},setTimeout,clearTimeout});
+  let entries=0;
+  root.requestFullscreen=({navigationUI})=>{
+    entries++;
+    assert.equal(navigationUI,'hide');
+    doc.fullscreenElement=root;
+    doc.dispatchEvent(new Event('fullscreenchange'));
+  };
+  doc.exitFullscreen=()=>{doc.fullscreenElement=null;doc.dispatchEvent(new Event('fullscreenchange'));};
+  const {element:game}=createFullscreenControl('game-fullscreen',doc);
+  const {element:watch}=createFullscreenControl('watch-fullscreen',doc);
+  game.onclick();
+  assert.ok(root.classList.contains('game-display-active'));
+  orientation.dispatchEvent(new Event('change'));
+  assert.equal(game.dataset.displayMode,'fullscreen');
+  doc.fullscreenElement=null; // The browser dismissed native fullscreen on rotation.
+  doc.defaultView.dispatchEvent(new Event('resize'));
+  assert.equal(watch.attrs['aria-pressed'],'false');
+  assert.ok(!root.classList.contains('game-display-active'));
+  assert.equal(entries,1);
+  watch.onclick();
+  assert.equal(entries,2);
+  assert.equal(game.dataset.displayMode,'fullscreen');
+  watch.onclick();
+  assert.equal(watch.dataset.displayMode,'normal');
+});
+
+test('a stalled WebKit request falls back across rotation and cannot reopen a closed board', () => {
+  const doc=fixture(),root=doc.documentElement;
+  let timeout,exits=0;
+  doc.defaultView=Object.assign(new EventTarget(),{
+    setTimeout(fn){timeout=fn;return 1;},
+    clearTimeout(){timeout=null;}
+  });
+  root.webkitRequestFullscreen=()=>{};
+  doc.webkitExitFullscreen=()=>{
+    exits++;
+    doc.webkitFullscreenElement=null;
+    doc.dispatchEvent(new Event('webkitfullscreenchange'));
+  };
+  const {element,leave}=createFullscreenControl('watch-fullscreen',doc);
+  element.onclick();
+  doc.defaultView.dispatchEvent(new Event('resize'));
+  timeout();
+  assert.equal(element.dataset.displayMode,'expanded');
+  doc.dispatchEvent(new Event('webkitfullscreenchange'));
+  doc.defaultView.dispatchEvent(new Event('resize'));
+  assert.equal(element.dataset.displayMode,'expanded');
+  assert.ok(root.classList.contains('game-display-active'));
+  leave();
+  doc.webkitFullscreenElement=root;
+  doc.dispatchEvent(new Event('webkitfullscreenchange'));
+  assert.equal(exits,1);
+  assert.equal(element.dataset.displayMode,'normal');
+  element.onclick();
+  leave();
+  assert.equal(timeout,null);
+});

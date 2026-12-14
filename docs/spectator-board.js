@@ -20,6 +20,7 @@ import {createSpectatorPlayback,galleryActionKind,newSpectatorEvents,spectatorAc
 
 const words={
   speed:['Match speed','对局速度'],speedHelp:['Changes the live pace for everyone watching this room.','调整本对局的实时速度，所有观众同步生效。'],
+  speedShort:['Speed','对局速度'],
   cameraHelp:['Zoom while following the action. Drag the map to explore. Select Follow the action to resume.','跟随行动时也可缩放。拖动地图可自由浏览，选择“跟随行动”即可恢复跟随。'],
   watching:['Spectator','观战席'],room:['Room','房间'],round:['Round','回合'],
   tools:['More','更多'],toolsLabel:['Spectator tools','观战工具'],followShort:['Follow','跟随'],
@@ -231,6 +232,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     setPanel(false);
     following=!following;
     if(following){selected=null;updateMap();focusAction();}
+    else atlas.stopTracking();
     paintControls();
   });
   const resolution=button('watch-button','',()=>setStandardMapResolution(!standardMapResolution()));
@@ -317,7 +319,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
   layout();
 
   function manualCamera(){
-    if(following){following=false;paintControls();}
+    if(following){following=false;atlas.stopTracking();paintControls();}
   }
   const storageKey=code=>'civilization-ca.watch-camera.'+code;
   function rememberCamera(){
@@ -401,6 +403,7 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     const inspection=spectatorInspection(state,selected,locale);
     write(attention,inspection);attention.hidden=!inspection;
     write(follow,copy(compact.matches?'followShort':'follow',locale));
+    write(speedLabel,copy(compact.matches?'speedShort':'speed',locale));
     inspectionLink.hidden=!(compact.matches && inspection);
     root.classList.toggle('watch-inspecting',!inspectionLink.hidden);
     if(!inspectionLink.hidden)write(inspectionLink,copy('tile',locale)+' · '+translate(city?.name || getMap(state).byId[selected]?.name,locale));
@@ -518,7 +521,6 @@ export function mountSpectatorBoard(root,openRoom,setWatchSpeed) {
     follow.title=copy('cameraHelp',locale);
     speedGroup.hidden=!canAdjustWatchSpeed(room);
     if(!speedGroup.hidden){
-      write(speedLabel,copy('speed',locale));
       speedGroup.title=copy('speedHelp',locale);
       speedSelect.setAttribute('aria-label',copy('speed',locale));
       speedSelect.setAttribute('aria-description',speedGroup.title);

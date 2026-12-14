@@ -18,6 +18,7 @@
     "playtest": "node scripts/playtest.mjs",
     "playtest:city": "node scripts/playtest-city.mjs",
     "playtest:sitebar": "node scripts/playtest-sitebar.mjs",
+    "playtest:fullscreen": "node scripts/playtest-fullscreen.mjs",
     "benchmark": "node benchmark/cli.mjs",
     "benchmark:estimate": "node benchmark/cli.mjs estimate --routes all",
     "benchmark:test": "node --test \"benchmark/test/*.test.mjs\"",

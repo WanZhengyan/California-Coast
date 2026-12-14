@@ -2,6 +2,8 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
+- **Follow** now pans to the action from your current view. Drag or turn it off to stop the camera. Zoom and tilt stay under your control. If your device requests reduced motion, the camera goes straight to the target.
+- Turn your phone sideways and tap the four corners to give the map more room. The game tools share one row in landscape, and spectator controls float over the map. Browsers without native fullscreen can still use the visible window.
 - After selecting a university site on a phone, review the parcel, terrain, charter fee and saved production together with **Confirm site**. Tap **Details** for the full quote. The home page now links to this changelog from the top menu.
 - Spot grain, citrus, timber, stone, iron ore and fish with distinct map icons after surveying. The icons stay upright as you rotate, remain visible on improved land and turn into small colored dots at regional zoom. Hover to read the resource name or switch icons off in Layers. The bilingual field guide now pairs each icon with its terrain model.
 - Look for a gold rank tab and choose when to promote a veteran at 3, 8, 16 and 28 lifetime XP. Spend all remaining movement, even a single point, for +2 permanent attack damage and up to 50 HP. Earlier saves keep their earned ranks. Other players see the confirmed rank without seeing pending promotions.

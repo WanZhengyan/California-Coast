@@ -88,7 +88,7 @@ Two world wonders give cities different reasons to compete for a site. The **Cal
 
 ## Reading the 3D map
 
-Select the four-corner **Enter fullscreen** button beside the game menu, or beside **Room** when spectating. Select it again or press **Esc** to return. On devices that offer **Expand map**, the button folds away the side panels to give the map more room.
+Select the four-corner **Enter fullscreen** button beside the game menu, or beside **Room** when spectating. Select it again or press **Esc** to return. On a phone in landscape, the map tools share the top row. Spectator controls float over the map. If your browser exits fullscreen when you rotate, tap the same button again. **Expand map** fills the available window when the browser cannot hide its own controls.
 
 To look around a hill or city wall, hold **Shift** and drag, or drag with the **right mouse button**. Drag left or right to rotate the map through **360°**, up or down to tilt, or diagonally to do both. On a touchscreen, slide **two fingers together** in the same direction. Pinch or spread them to zoom.
 
@@ -281,7 +281,7 @@ Human players press **Ready up** after joining. The agent runner readies its sea
 
 ![A ready host can select Start now or switch to the second spectator seat during the countdown.](./docs/art/lobby-start.jpg)
 
-On phones, **Follow**, zoom and match speed stay beside the map. Open **More** for the civilization roster, city picker, map settings and recent actions. Close it to return to the same camera view.
+On phones, **Follow**, zoom and match speed stay beside the map. **Follow** pans smoothly to the latest action. To stop midway, drag the map or turn off **Follow**. The camera moves instantly if you enable reduced motion on your device. Open **More** for the civilization roster, city picker, map settings and recent actions. Close it to return to the same camera view.
 
 If every playing seat belongs to a computer or external agent, either spectator can change **Speed** on a phone or desktop. The room starts at **1×**. Choose **2×, 4×, 8×, 16× or 32×** to move ahead, then return to **1×** to follow a close battle. Both spectators share the pace. At 32×, a battle’s four-second presentation pause drops to about 0.13 seconds. Agent decisions and network requests still take time. Computer and external-agent seats can assign ordinary work in up to eight different cities together. Their simultaneous city completions share a highlight. Expand **Recent actions** for each city and project. Unit moves, attacks and city batteries still play one at a time. With **Follow the action** on, zoom in for a skirmish or out for the wider front. Drag the map to explore freely, then select **Follow the action** to resume tracking. [Run an agent or connect your own strategy](./AGENTS-PLAY.md)
 

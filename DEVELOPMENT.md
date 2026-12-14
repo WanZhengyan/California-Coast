@@ -1,5 +1,11 @@
 # Development notes
 
+## Following the action and rotating a phone
+
+In a local two-player room with a separate observer, end a turn and follow the public handoff. Check for intermediate positions and an exact landing with the original zoom and tilt. Repeat while dragging, toggling Follow and enabling reduced motion. The camera moves locally. Room revisions, speed controls and the action queue are unchanged. Run `node --test tests/atlas-camera.test.js tests/fullscreen-control.test.js` for controlled frame timing, rapid changes at 32×, interrupted WebKit requests and browser-initiated exits.
+
+Run `npm run playtest:fullscreen` with the Chromium setup below. It rotates 390 × 844 and 320 × 568 touch viewports, enters fullscreen in landscape, rotates back and exits. It tests native and fallback modes in both the campaign and an offline gallery. On `9e9eae7` the fallback changed the icon without exposing more map in landscape. The check now measures the canvas, samples accessible map points and checks the controls after each turn of the phone. These browser tests do not simulate every device cutout or browser toolbar.
+
 ## Confirming a university site on a 320 × 568 phone
 
 Repeat the two-seat charter check from `05f62d2` with the granary at 4/10. On `28d7e66`, reaching **Confirm site** took 79 pixels of scrolling in English Los Angeles (10,7) and 78 in Chinese San Francisco (5,5). After a parcel tap, both reviews now fit in 184 pixels of content with zero scroll. The selector, terrain, 5 gold fee, 4/10 saved production and 44-pixel-tall confirmation button passed simultaneous hit tests. **Details** shows the full quote. Closing it leaves the parcel selected.

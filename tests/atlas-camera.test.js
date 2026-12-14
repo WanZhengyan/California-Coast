@@ -305,6 +305,77 @@ test('the spectator atlas waits for queued motion, retimes a running march and p
   assert.deepEqual(h.atlas.cameraView(),camera);
 });
 
+test('spectator follow glides from the displayed center to the latest action even at 32×',t=>{
+  let now=1000;
+  t.mock.method(performance,'now',()=>now);
+  const h=harness(t,{width:390,height:844,insets:{},cameraOptions:{spectatorPlayback:true,centerZoom:()=>true}});
+  t.mock.method(window,'matchMedia',()=>({matches:false}));
+  const follow=id=>h.atlas.focus(id,{track:true});
+  const view=()=>h.atlas.cameraView();
+  follow('1,3');h.flush();
+  const start=view();
+  follow('6,3');
+  assert.deepEqual(view(),start);
+  now+=900;assert.ok(h.drawOnce(),'a delayed first paint still shows intermediate positions');
+  const mid=view();
+  assert.ok(mid.x>start.x && mid.x<pos(6,3)[0]);
+  follow('0,3');
+  h.atlas.setSpectatorSpeed(32);
+  assert.deepEqual(view(),mid,'a speed change and retarget cannot jump to either destination');
+  h.emit('wheel',{clientX:20,clientY:30,deltaY:-60});
+  const zoom=view().zoom;
+  assert.ok(zoom>start.zoom);
+  let last=mid.x;
+  for(let i=0;i<8;i++){
+    follow('0,3'); // Repeated snapshots of this action must not restart the pan.
+    now+=24;
+    const moving=h.drawOnce();
+    assert.ok(view().x<last && view().x>=pos(0,3)[0]);
+    last=view().x;
+    if(!i)assert.ok(moving,'the fast pan still has intermediate frames');
+    if(!moving)break;
+  }
+  assert.deepEqual(view(),{...start,x:pos(0,3)[0],zoom});
+  assert.equal(h.drawOnce(),false);
+});
+
+test('stopping follow or dragging mid-pan releases the camera immediately',t=>{
+  let now=1000,navigated=0;
+  t.mock.method(performance,'now',()=>now);
+  const h=harness(t,{cameraOptions:{spectatorPlayback:true,onNavigate:()=>navigated++}});
+  t.mock.method(window,'matchMedia',()=>({matches:false}));
+  h.atlas.focus('1,3');h.flush();
+  h.atlas.focus('6,3',{track:true});
+  now+=100;assert.ok(h.drawOnce());
+  const stopped=h.atlas.cameraView();
+  h.atlas.stopTracking();
+  now+=100;assert.equal(h.drawOnce(),false);
+  assert.deepEqual(h.atlas.cameraView(),stopped);
+  h.atlas.focus('6,3',{track:true});
+  now+=80;assert.ok(h.drawOnce());
+  const pressed=h.atlas.cameraView();
+  assert.ok(pressed.x>stopped.x);
+  const touch=(name,x)=>h.emit(name,{pointerType:'touch',clientX:x,clientY:300});
+  touch('pointerdown',250);
+  now+=60;h.drawOnce();assert.deepEqual(h.atlas.cameraView(),pressed);
+  touch('pointermove',290);touch('pointerup',290);
+  const dragged=h.atlas.cameraView();
+  assert.ok(dragged.x<pressed.x);assert.equal(navigated,1);
+  now+=800;assert.equal(h.drawOnce(),false);
+  assert.deepEqual(h.atlas.cameraView(),dragged);
+});
+
+for(const spectatorPlayback of [true,false]){
+  test((spectatorPlayback?'reduced-motion spectators':'players')+' retain instant map focus',t=>{
+    const h=harness(t,{cameraOptions:{spectatorPlayback}});
+    t.mock.method(window,'matchMedia',()=>({matches:spectatorPlayback}));
+    h.flush();
+    h.atlas.focus('5,3',{track:true});
+    assert.equal(h.atlas.cameraView().x,pos(5,3)[0]);
+    assert.equal(h.drawOnce(),false);
+  });
+}
+
 test('production focus returns from a distant city to the open map beside the drawer',t=>{
   const insets={left:150,right:210,top:72,bottom:90};
   const h=harness(t,{insets});

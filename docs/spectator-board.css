@@ -139,3 +139,22 @@
   .watch-compact .watch-notice strong,.watch-compact .watch-notice span {display:block}
   .watch-compact .watch-tools {margin-left:auto}
 }
+
+/* Fullscreen on a phone leaves the map visible and draggable between controls. */
+.game-display-active .watch-compact .watch-map {grid-area:1/1/-1/-1;min-width:0;z-index:0}
+.game-display-active .watch-compact .watch-map .atlas-north {bottom:calc(94px + env(safe-area-inset-bottom));left:var(--watch-left)}
+.game-display-active .watch-compact :is(.watch-header,.watch-dock) {
+  position:relative;z-index:2;background:none;border:0;pointer-events:none;
+}
+.game-display-active .watch-compact :is(.watch-header,.watch-dock) :is(button,select) {pointer-events:auto}
+.game-display-active .watch-compact :is(.watch-heading,.watch-round,.watch-tools,.watch-notice) {
+  background:#142827ed;border-radius:6px;box-shadow:0 1px 5px #0a19194d;
+}
+.game-display-active .watch-compact .watch-heading {flex:0 1 auto;margin-right:auto;padding:.42rem .55rem}
+.game-display-active .watch-compact :is(.watch-more,.watch-round) {flex:none;white-space:nowrap}
+.game-display-active .watch-compact .watch-round {padding:.42rem}
+.game-display-active .watch-compact .watch-tools {width:fit-content;max-width:100%;margin-inline:auto;padding:2px}
+@media(max-height:490px) and (orientation:landscape) {
+  .game-display-active .watch-compact .watch-tools {margin-right:0}
+  .game-display-active .watch-compact .watch-map .atlas-north {bottom:calc(55px + env(safe-area-inset-bottom))}
+}

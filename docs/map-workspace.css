@@ -440,14 +440,51 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   .game-map-expanded .map-workspace .atlas-north {bottom:94px}
 }
 @media(max-width:600px) {
-  .game-map-expanded body:not(.on-title) .map-workspace {--top:48px}
-  .game-map-expanded .map-workspace .masthead .nav-inner {display:flex;gap:4px}
-  .game-map-expanded .map-workspace .brand-mark {display:block;width:21px;height:26px}
-  .game-map-expanded .map-workspace .brand>div {display:none}
-  .game-map-expanded .map-workspace .masthead .resources {
+  .game-display-active body:not(.on-title) .map-workspace {--top:48px}
+  .game-display-active .map-workspace .masthead .nav-inner {display:flex;gap:4px}
+  .game-display-active .map-workspace .brand-mark {display:block;width:21px;height:26px}
+  .game-display-active .map-workspace .brand>div {display:none}
+  .game-display-active .map-workspace .masthead .resources {
     flex:1;align-items:center;display:flex;align-self:stretch;border:0;width:auto;overscroll-behavior-x:contain;
   }
-  .game-map-expanded .map-workspace .masthead .resources .resource {flex:none;min-height:40px;padding-inline:5px}
-  .game-map-expanded .map-workspace .masthead .resources .resource-label {font-size:10px;line-height:1}
-  .game-map-expanded .map-workspace .masthead .resources .resource-value {flex-direction:row;align-items:baseline;gap:3px}
+  .game-display-active .map-workspace .masthead .resources .resource {flex:none;min-height:40px;padding-inline:5px}
+  .game-display-active .map-workspace .masthead .resources .resource-label {font-size:10px;line-height:1}
+  .game-display-active .map-workspace .masthead .resources .resource-value {flex-direction:row;align-items:baseline;gap:3px}
+}
+
+/* Keep the playable surface inside the live viewport as mobile browser bars move. */
+.game-display-active body:not(.on-title) .map-workspace,
+.game-display-active #spectator-board {height:100dvh}
+@media(max-height:510px) and (orientation:landscape) {
+  /* Put the map tools on the same line as the scrollable treasury. */
+  .game-display-active body:not(.on-title) .map-workspace {
+    --tools-width:388px;
+    --tools-left:max(4px,env(safe-area-inset-left));
+    --ribbon-width:max(166px,31vw);
+  }
+  .game-display-active .map-workspace .masthead .nav-inner {
+    display:flex;gap:4px;padding-left:calc(var(--tools-left) + var(--tools-width) + 4px);
+  }
+  .game-display-active .map-workspace .masthead .resources {flex:1;justify-content:start;overflow-x:auto}
+  .game-display-active .map-workspace .masthead .brand>div {display:none}
+  .game-display-active .map-workspace .masthead .game-display-toggle {width:44px;height:44px}
+  .game-display-active .map-workspace .map-heading {
+    z-index:7;top:calc(3px + env(safe-area-inset-top));left:var(--tools-left);right:auto;
+    transform:none;width:var(--tools-width);background:none;box-shadow:none;border-color:transparent;
+  }
+  .game-display-active .map-workspace .map-head-tools {width:100%;justify-content:space-between}
+  .game-display-active .map-workspace .diplomatic-ribbon {
+    top:calc(var(--top) + env(safe-area-inset-top) + 4px);max-width:var(--ribbon-width);
+  }
+  .game-display-active .map-workspace .map-messages:has(.settlement-key:not([hidden])) {
+    left:var(--tools-left);right:calc(var(--ribbon-width) + 12px + env(safe-area-inset-right));
+    top:calc(var(--top) + env(safe-area-inset-top) + 4px);bottom:auto;justify-items:start;align-content:start;
+  }
+}
+@media(max-height:510px) and (orientation:landscape) and (max-width:750px) {
+  .game-display-active body:not(.on-title) .map-workspace {--tools-width:316px}
+  .game-display-active .map-workspace :is(#inspect-map,#layers) svg {display:none}
+  .game-display-active .map-workspace :is(#inspect-map,#layers) {padding-inline:3px}
+  .game-display-active .map-workspace .multiplayer span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .game-display-active .map-workspace .multiplayer svg {display:block}
 }
