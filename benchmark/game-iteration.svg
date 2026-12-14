@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="3450" viewBox="0 0 1360 3450" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="3600" viewBox="0 0 1360 3600" role="img" aria-labelledby="title desc">
 <title id="title">California Coast · Five rounds of feedback</title>
-<desc id="desc">Five rounds start from frozen V0. Each group recruits 100 fresh agents per round. Open a separate session for each seat with persistent memory off. Only the retained game build carries over. Use the current public rules and the seat’s own observations and actions across this match. Hide version labels, change logs, past chats, comments, votes and developer decisions. Agents play and vote only within their model group. All groups use matched seeds and seats in 1v1, games against built-in AI, four-player free-for-all and 2v2 team games. Play without a turn cap until the game engine declares the result. Replay failed or stalled games and exclude incomplete games. Built-in opponents never propose or vote. At the end, each player independently chooses the single change they most want after considering functionality, entertainment, willingness to play again and all twelve design and technical checks. Explain one event, its impact, a concrete change, the expected result and how to test it. No topic quotas or unsupported visual claims. Lock every original before revealing shuffled anonymous choices. Each player votes for five distinct ideas. Group duplicates only for voting, retain every author and block self-votes. One fixed developer receives each group’s anonymous Top 10 with all original variants verbatim, without rewriting or summarizing. Record full adoption, partial adoption or deferral with a reason for each. Blind tests determine whether to adopt the candidate or retain the current build. Repeat after rounds 1–4. After round 5 compare each final build with V0 on unseen tests. Plan for 2,000 agents, 2,000 comments, 10,000 votes and five Top 10 lists per group. The study includes five ablations, three player outcomes and twelve design and technical checks.</desc>
+<desc id="desc">Five rounds start from frozen V0. Once launched, play, feedback, voting, development and testing run automatically through round 5 without human input or approval. Each group recruits 100 fresh agents per round. Open a separate session for each seat with persistent memory off. Only the retained game build carries over. Use the current public rules and the seat’s own observations and actions across this match. Hide version labels, change logs, past chats, comments, votes and developer decisions. Agents play and vote only within their model group. All groups use matched seeds and seats in 1v1, games against built-in AI, four-player free-for-all and 2v2 team games. Play without a turn cap until the game engine declares the result. Replay failed or stalled games and exclude incomplete games. Built-in opponents never propose or vote. At the end, each player independently chooses the single change they most want after considering functionality, entertainment, willingness to play again and all twelve design and technical checks. Explain one event, its impact, a concrete change, the expected result and how to test it. No topic quotas or unsupported visual claims. Lock every original before revealing shuffled anonymous choices. Each player votes for five distinct ideas. Group duplicates only for voting, retain every author and block self-votes. Use the same developer model in 20 isolated sessions, one per group per round, with persistent memory off. Supply only the group’s current source snapshot, all verbatim anonymous comments for this round’s Top 10, and fixed instructions and budget. Exclude prior chats, version history, past feedback, adoption logs and other groups’ data. Archive full and partial adoptions, deferrals and reasons separately. Never feed these logs to later rounds. Independent test agents blind-test the candidate against the current build. Apply preset criteria automatically and keep the current build on failure or insufficient evidence. After each of rounds 1–4, either outcome immediately starts the next round with the retained build and 100 fresh agents per group. After round 5, freeze the four builds before inviting human testers to blind comparisons against V0 on unseen tests. Plan for 2,000 agents, 2,000 comments, 10,000 votes and five Top 10 lists per group. The study includes five ablations, three player outcomes and twelve design and technical checks.</desc>
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="1" y2=".2">
 <stop stop-color="#0b303b"/>
@@ -19,7 +19,7 @@
 <rect x="350" y="0" width="1010" height="245"/>
 </clipPath>
 </defs>
-<rect x="0" y="0" width="1360" height="3450" rx="0" fill="#f8f9f5" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1360" height="3600" rx="0" fill="#f8f9f5" stroke="none" stroke-width="1.5"/>
 <rect x="0" y="0" width="1360" height="245" rx="0" fill="url(#sky)" stroke="none" stroke-width="1.5"/>
 <g clip-path="url(#landscape)">
 <circle cx="1113" cy="111" r="103" fill="none" stroke="#528b88" stroke-width="1.15"/>
@@ -155,6 +155,14 @@
 <path d="M1052 374l10 6 -10 6Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <rect x="1065" y="342" width="233" height="76" rx="12" fill="#123e48" stroke="none" stroke-width="1.5"/>
 <text xml:space="preserve" x="1181.5" y="389" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#fffaf0" text-anchor="middle" letter-spacing="0">Final test vs V0</text>
+<rect x="62" y="437" width="1236" height="68" rx="14" fill="#dcece8" stroke="none" stroke-width="1.5"/>
+<g transform="translate(87 452) scale(1.1875)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M25 10a12 12 0 1 0 2 11M26 3v8h-8"/>
+</g>
+<text xml:space="preserve" x="146" y="480" font-family="Inter, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Five automated rounds</text>
+<path d="M445 451 L445 491" fill="none" stroke="#99beb5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="481" y="479" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">No human input or approval. Human testing starts after all five rounds.</text>
+<g transform="translate(0 80)">
 <text xml:space="preserve" x="63" y="476" font-family="Inter, Arial, Helvetica, sans-serif" font-size="34" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Every round</text>
 <text xml:space="preserve" x="923" y="474" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#48616a" text-anchor="end" letter-spacing="0">Agents play and vote only within their model group.</text>
 <text xml:space="preserve" x="963" y="476" font-family="Inter, Arial, Helvetica, sans-serif" font-size="34" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Ablations</text>
@@ -318,17 +326,19 @@
 <text xml:space="preserve" x="823" y="916" font-family="Inter, Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#1e65a0" text-anchor="middle" letter-spacing="0">Top 10</text>
 <path d="M823 941 L823 974" fill="none" stroke="#4e99cd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M816 971l7 11 7 -11Z" fill="#4e99cd" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
-<rect x="62" y="984" width="862" height="224" rx="18" fill="#123e48" stroke="none" stroke-width="1.5"/>
+<rect x="62" y="984" width="862" height="294" rx="18" fill="#123e48" stroke="none" stroke-width="1.5"/>
 <g transform="translate(96 1013) scale(1.6875)" stroke="#f3ce8b" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <path d="M10 7 1 16l9 9M22 7l9 9-9 9M19 3l-6 26"/>
 </g>
-<text xml:space="preserve" x="178" y="1032" font-family="Inter, Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#fffdf6" text-anchor="start" letter-spacing="0">One developer model for all five rounds</text>
-<text xml:space="preserve" x="178" y="1071" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#d2eae6" text-anchor="start" letter-spacing="0">Fresh session for each group and round. Equal budgets.</text>
+<text xml:space="preserve" x="178" y="1032" font-family="Inter, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" fill="#fffdf6" text-anchor="start" letter-spacing="0">One developer model, 20 isolated sessions</text>
+<text xml:space="preserve" x="178" y="1071" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="400" fill="#d2eae6" text-anchor="start" letter-spacing="0">Start fresh for every group and round. Persistent memory off.</text>
 <path d="M92 1091 L894 1091" fill="none" stroke="#54787b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-<text xml:space="preserve" x="94" y="1124" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="700" fill="#fff" text-anchor="start" letter-spacing="0">Send all original comments for each Top 10 idea anonymously.</text>
-<text xml:space="preserve" x="94" y="1158" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="400" fill="#d2eae6" text-anchor="start" letter-spacing="0">Attach all authors’ variants verbatim. Do not rewrite or summarize.</text>
-<text xml:space="preserve" x="94" y="1191" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="700" fill="#f6d99f" text-anchor="start" letter-spacing="0">Log full adoption, partial adoption or deferral and explain why.</text>
-<g transform="translate(0 112)">
+<text xml:space="preserve" x="94" y="1124" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.4" font-weight="700" fill="#fff" text-anchor="start" letter-spacing="0">Only give each group’s source snapshot and its current Top 10.</text>
+<text xml:space="preserve" x="94" y="1158" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="400" fill="#d2eae6" text-anchor="start" letter-spacing="0">Keep all anonymous originals verbatim. Fix the instructions and budget.</text>
+<text xml:space="preserve" x="94" y="1192" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#d2eae6" text-anchor="start" letter-spacing="0">Exclude past chats, revision history, old feedback, decisions and other groups’ data.</text>
+<path d="M92 1211 L894 1211" fill="none" stroke="#54787b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="94" y="1251" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#f6d99f" text-anchor="start" letter-spacing="0">Log full or partial adoption or deferral and why. Keep logs separate.</text>
+<g transform="translate(0 182)">
 <path d="M163 1097 L163 1121" fill="none" stroke="#229782" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M156 1118l7 11 7 -11Z" fill="#229782" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <rect x="62" y="1133" width="202" height="146" rx="16" fill="#fff" stroke="#cfdbd7" stroke-width="1.7"/>
@@ -498,7 +508,7 @@
 <text xml:space="preserve" x="985" y="1962" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19.5" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">Hide authors, models and</text>
 <text xml:space="preserve" x="985" y="1989" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19.5" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">tallies. Shuffle per voter.</text>
 <g transform="translate(0 520)">
-<rect x="963" y="1536" width="335" height="339" rx="16" fill="#fcf2dc" stroke="#ead1a1" stroke-width="1.6"/>
+<rect x="963" y="1536" width="335" height="409" rx="16" fill="#fcf2dc" stroke="#ead1a1" stroke-width="1.6"/>
 <text xml:space="preserve" x="985" y="1584" font-family="Inter, Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#744716" text-anchor="start" letter-spacing="0">Per group per round</text>
 <path d="M985 1606 L1276 1606" fill="none" stroke="#dcbd85" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
 <text xml:space="preserve" x="1054" y="1654" font-family="Inter, Arial, Helvetica, sans-serif" font-size="33" font-weight="700" fill="#7d4920" text-anchor="end" letter-spacing="0">100</text>
@@ -507,28 +517,30 @@
 <text xml:space="preserve" x="1075" y="1708" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.3" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">anonymous votes</text>
 <text xml:space="preserve" x="1054" y="1766" font-family="Inter, Arial, Helvetica, sans-serif" font-size="33" font-weight="700" fill="#7d4920" text-anchor="end" letter-spacing="0">10</text>
 <text xml:space="preserve" x="1075" y="1764" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.3" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">shortlisted ideas</text>
-<path d="M985 1787 L1276 1787" fill="none" stroke="#dcbd85" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-<text xml:space="preserve" x="985" y="1820" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#744716" text-anchor="start" letter-spacing="0">Count original comments.</text>
-<text xml:space="preserve" x="985" y="1851" font-family="Inter, Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#744716" text-anchor="start" letter-spacing="0">Match totals vary by schedule.</text>
+<text xml:space="preserve" x="1054" y="1822" font-family="Inter, Arial, Helvetica, sans-serif" font-size="33" font-weight="700" fill="#7d4920" text-anchor="end" letter-spacing="0">1</text>
+<text xml:space="preserve" x="1075" y="1820" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.3" font-weight="400" fill="#102f3c" text-anchor="start" letter-spacing="0">fresh dev session</text>
+<path d="M985 1851 L1276 1851" fill="none" stroke="#dcbd85" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="985" y="1888" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#744716" text-anchor="start" letter-spacing="0">4 groups × 5 rounds</text>
+<text xml:space="preserve" x="985" y="1920" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#744716" text-anchor="start" letter-spacing="0">20 isolated dev sessions</text>
 </g>
-<g transform="translate(0 896)">
+<g transform="translate(0 966)">
 <rect x="62" y="1552" width="1236" height="129" rx="17" fill="#fff" stroke="#accac4" stroke-width="2"/>
 <g transform="translate(92.5 1588.5) scale(1.71875)" stroke="#116c69" stroke-width="2.15" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <path d="M16 3v24M9 28h14M2 8h28M7 8 1 20h12ZM25 8l-6 12h12ZM1 20q6 9 12 0M19 20q6 9 12 0"/>
 </g>
-<text xml:space="preserve" x="174" y="1605" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Blind test within each group</text>
-<text xml:space="preserve" x="174" y="1648" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">Fresh testers compare candidate and current build.</text>
+<text xml:space="preserve" x="174" y="1605" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#102f3c" text-anchor="start" letter-spacing="0">Independent agents run blind tests</text>
+<text xml:space="preserve" x="174" y="1648" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="400" fill="#48616a" text-anchor="start" letter-spacing="0">Apply preset criteria to current and candidate builds.</text>
 <path d="M727 1571 L727 1662" fill="none" stroke="#c3d8d3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
 <circle cx="765" cy="1596" r="7" fill="#116c69" stroke="none" stroke-width="1"/>
 <circle cx="765" cy="1640" r="7" fill="#b05a2b" stroke="none" stroke-width="1"/>
-<text xml:space="preserve" x="785" y="1605" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Pass — adopt the candidate</text>
-<text xml:space="preserve" x="785" y="1649" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#904726" text-anchor="start" letter-spacing="0">Otherwise, keep the group’s current build</text>
+<text xml:space="preserve" x="785" y="1605" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#116c69" text-anchor="start" letter-spacing="0">Pass — adopt the candidate automatically</text>
+<text xml:space="preserve" x="785" y="1649" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20.7" font-weight="700" fill="#904726" text-anchor="start" letter-spacing="0">Fail or inconclusive — keep the current build</text>
 <path d="M313 1682 L313 1700" fill="none" stroke="#116c69" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M306 1697l7 11 7 -11Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <rect x="62" y="1711" width="503" height="64" rx="12" fill="#116c69" stroke="none" stroke-width="1.5"/>
-<text xml:space="preserve" x="313" y="1753" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="0">Rounds 1–4 pass on the build only</text>
-<path d="M62 1743H46Q24 1743 24 1721V-330Q24 -352 45 -352H54" fill="none" stroke="#116c69" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" />
-<path d="M46 -362L62 -352L46 -342Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<text xml:space="preserve" x="313" y="1753" font-family="Inter, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="0">After rounds 1–4, new agents take over</text>
+<path d="M62 1743H46Q24 1743 24 1721V-400Q24 -422 45 -422H54" fill="none" stroke="#116c69" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M46 -432L62 -422L46 -412Z" fill="#116c69" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M16 -82l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M16 301l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
 <path d="M16 656l8 -10 8 10" fill="none" stroke="#116c69" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
@@ -546,7 +558,7 @@
 <path d="M1 16Q16-5 31 16Q16 37 1 16Z"/>
 <circle cx="16" cy="16" r="4.7" fill="none" stroke="#f2c276" stroke-width="2.25"/>
 </g>
-<text xml:space="preserve" x="177" y="1857" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#fff" text-anchor="start" letter-spacing="0">Final blind test of each build against V0</text>
+<text xml:space="preserve" x="177" y="1857" font-family="Inter, Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#fff" text-anchor="start" letter-spacing="0">Human blind tests of each final build vs V0</text>
 <text xml:space="preserve" x="177" y="1897" font-family="Inter, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="400" fill="#cbe6e2" text-anchor="start" letter-spacing="0">Use unseen tests, matched starts and randomized version order.</text>
 <path d="M985 1828 L985 1902" fill="none" stroke="#638a8b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
 <text xml:space="preserve" x="1146" y="1855" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#f2c276" text-anchor="middle" letter-spacing="0">Ties allowed</text>
@@ -601,6 +613,7 @@
 <rect x="0" y="2016" width="1360" height="96" rx="0" fill="#103641" stroke="none" stroke-width="1.5"/>
 <text xml:space="preserve" x="62" y="2075" font-family="Inter, Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#f2c276" text-anchor="start" letter-spacing="0">Evidence</text>
 <text xml:space="preserve" x="222" y="2075" font-family="Inter, Arial, Helvetica, sans-serif" font-size="23" font-weight="400" fill="#fff" text-anchor="start" letter-spacing="0">Test clarity with screenshots, fun with players and retention with return visits.</text>
+</g>
 </g>
 </g>
 </svg>
