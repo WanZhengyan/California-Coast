@@ -2,6 +2,7 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
+- After selecting a university site on a phone, review the parcel, terrain, charter fee and saved production together with **Confirm site**. Tap **Details** for the full quote. The home page now links to this changelog from the top menu.
 - Spot grain, citrus, timber, stone, iron ore and fish with distinct map icons after surveying. The icons stay upright as you rotate, remain visible on improved land and turn into small colored dots at regional zoom. Hover to read the resource name or switch icons off in Layers. The bilingual field guide now pairs each icon with its terrain model.
 - Look for a gold rank tab and choose when to promote a veteran at 3, 8, 16 and 28 lifetime XP. Spend all remaining movement, even a single point, for +2 permanent attack damage and up to 50 HP. Earlier saves keep their earned ranks. Other players see the confirmed rank without seeing pending promotions.
 - Compare direct and two-turn gold costs in Field Command. Militia and Pike Guard can now upgrade directly to Armored Column, Rangers to Self-Propelled Artillery and Revenue Cutter to Escort Destroyer. Every Industrial predecessor pays less than a Frontier unit for the same Modern target.
@@ -23,7 +24,7 @@
 - **Standard** is the mode with both science and conquest victories. The five Future technologies are also available in **Conquest**. In that mode, researching the fifth discovery lets play continue until one team eliminates every rival civilization.
 - Academies, grain mills, foundries, printing houses, produce exchanges, shipyards and research laboratories require more production. Their full gold prices stay the same. Completing half the work covers half the buyout. Existing active and paused orders keep their original production targets.
 - A single-city civilization can build an Integrated Defense Grid for 88 production or buy it for 1,408 gold. Upgrading Modern Fortifications takes 36 production or 576 gold. Work already invested and the usual extra-city construction costs apply.
-- The [homepage gallery](https://wanzhengyan.github.io/California-Coast/#whats-new) shows a cutter sailing into the shallows and a city continuing work after Skip turn. English and Chinese captures also show the final Future technology in Conquest and the price of a defense grid upgrade.
+- The [English](./PLAYER-GUIDE.md) and [Chinese](./PLAYER-GUIDE.zh-CN.md) player guides show a cutter sailing into the shallows, city production after Skip turn, the final Future technology in Conquest and the price of a defense grid upgrade.
 
 ## v7.4.0 — Barracks, navigation and war support
 

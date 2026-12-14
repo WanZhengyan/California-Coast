@@ -49,21 +49,23 @@ function imageSize(webp) {
   }
 }
 
-test('the homepage, campaign setup and project READMEs identify the same release', () => {
+test('the homepage links directly to the changelog in both languages without an inline report', () => {
+  const nav = homepage.match(/<header\b[\s\S]*?<nav\b[\s\S]*?<\/nav>/)[0];
+  const link = nav.match(/<a\b[^>]*href="[^"]+\/CHANGELOG\.md"[^>]*>[^<]+<\/a>/)[0];
+  assert.equal(attribute(link, 'href'), 'https://github.com/WanZhengyan/California-Coast/blob/main/CHANGELOG.md');
+  assert.match(link, />Changelog<\/a>/);
+  assert.equal(attribute(link, 'data-zh'), '更新报告');
+  assert.equal(homepage.match(/\/CHANGELOG\.md/g).length, 1);
+  assert.doesNotMatch(homepage, /whats-new|release-notes|release-changes/);
+  for (const readme of readmes) assert.doesNotMatch(readme, /#whats-new/);
+});
+
+test('campaign setup, project READMEs and changelog identify the same release', () => {
   const game = readFileSync(new URL('game.html', site), 'utf8');
   const notes = readFileSync(new URL('CHANGELOG.md', guideDir), 'utf8');
   const release = 'v' + version;
-  for (const page of [homepage, game]) {
-    const header = page.match(/<header\b[\s\S]*?<\/header>/)[0];
-    assert.ok(header.includes('>' + release + '</a>'));
-  }
-  assert.ok(homepage.includes('aria-label="Release notes for ' + release + '"'));
-  assert.ok(homepage.includes('data-zh-label="查看 ' + release + ' 版本更新"'));
-  assert.match(homepage, /class="version-link" href="#whats-new"/);
-  const highlights = homepage.match(/<section id="whats-new"[^>]*>([\s\S]*?)<\/section>/)[1];
-  assert.ok(highlights.includes(release));
-  assert.ok(highlights.includes('/blob/main/CHANGELOG.md'));
-  for (const readme of readmes) assert.ok(readme.includes(gameHome + '#whats-new'));
+  const header = game.match(/<header\b[\s\S]*?<\/header>/)[0];
+  assert.ok(header.includes('>' + release + '</a>'));
   for (const readme of readmes) assert.ok(readme.includes('[' + release + ' '));
   assert.ok(notes.match(/^## .+$/m)[0].startsWith('## ' + release + ' '));
 });
@@ -124,27 +126,20 @@ test('changing a homepage screenshot, film, stylesheet or script changes its bro
   }
 });
 
-test('release recordings have matching localized stills and playable MP4s before a viewer presses play', () => {
-  const release = homepage.match(/<section id="whats-new"[^>]*>([\s\S]*?)<\/section>/)[1];
-  const videos = [...release.matchAll(/<video\b[^>]*>/g)].map(match => match[0]);
-  assert.equal(videos.length, 2);
-  for (const tag of videos) {
-    assert.match(tag, / controls[ >]/);
-    assert.doesNotMatch(tag, / autoplay/);
-    assert.equal(attribute(tag, 'preload'), 'none');
-    const posters = [attribute(tag, 'poster'), attribute(tag, 'data-zh-poster')];
-    checkLocalizedCaptures(posters);
-    for (const [language, file] of [attribute(tag, 'src'), attribute(tag, 'data-zh-src')].entries()) {
-      const film = new URL(file, site);
-      assert.equal(film.pathname.split('/').at(-1).replace('.mp4', '.webp'),
-        new URL(posters[language], site).pathname.split('/').at(-1));
-      assert.equal(readFileSync(film).toString('ascii', 4, 8), 'ftyp');
-    }
+test('the player guides still provide the localized gameplay captures and films', () => {
+  for (const name of ['shared-shores', 'skip-turn', 'conquest-research', 'defense-grid']) {
+    const captures = checkLocalizedCaptures(['./art/' + name + '.webp', './art/' + name + '-zh.webp']);
+    assert.deepEqual(imageSize(captures[0]), imageSize(captures[1]));
   }
-  for (const [, tag] of release.matchAll(/(<img\b[^>]*>)/g)) {
-    const captures = checkLocalizedCaptures([attribute(tag, 'src'), attribute(tag, 'data-zh-src')]);
-    for (const capture of captures) assert.deepEqual(imageSize(capture),
-      ['width', 'height'].map(name => Number(attribute(tag, name))));
+  for (const name of ['shared-shores', 'skip-turn']) {
+    const films = playerGuides.map((guide, language) => {
+      const path = './film/' + name + (language ? '-zh' : '') + '.mp4';
+      assert.ok(guide.includes('](' + new URL(path, gameHome).href + ')'));
+      const film = readFileSync(new URL(path, site));
+      assert.equal(film.toString('ascii', 4, 8), 'ftyp');
+      return film;
+    });
+    assert.ok(!films[0].equals(films[1]), 'Expected two localized films for ' + name);
   }
 });
 

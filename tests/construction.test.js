@@ -177,6 +177,28 @@ test('map order bar supports a keyboard tile choice, confirmation, cancellation 
  paintSiteBar(bar,draft,c,o,sites,true);
  for (const label of ['data-site-back','data-site-list','data-site-confirm','data-site-cancel','Terrain','Hills','Specialty terrain','&lt;A&gt;','data-model="ucla"','>4 turns<','>18<','Charter fee','5 <span>gold']) assert(bar.innerHTML.includes(label));
 });
+test('the selected campus review uses the current quote and queue without bypassing order checks',()=>{
+ const s=order(fresh(),'produce','granary'),c=city(s),bar={dataset:{}};
+ Object.assign(s.players[0],{capital:20,civics:['publicWorks','charter']});
+ c.queue.progress=4;
+ const option=getProductionOptions(s,c.id,{replace:true}).find(o=>o.item==='ucla');
+ const sites=getProjectSites(s,c.id,option.item),draft={...draftOrder(c,option,false),university:true};
+ paintSiteBar(bar,draft,c,option,sites,true);
+ assert.doesNotMatch(bar.innerHTML,/data-site-details/);
+ assert.match(bar.innerHTML,/data-site-confirm type="button" disabled/);
+ draft.site=sites[0].id;
+ paintSiteBar(bar,draft,c,option,sites,true);
+ assert.match(bar.innerHTML,/data-site-details aria-expanded="false"/);
+ assert.match(bar.innerHTML,/site-fee.*Charter fee.*5 <span>gold/);
+ assert.match(bar.innerHTML,/site-saved.*4 \/ 10/);
+ assert.doesNotMatch(bar.innerHTML,/data-site-confirm type="button" disabled/);
+ c.queue.progress=6.5;
+ paintSiteBar(bar,draft,c,{...option,grant:7},sites,true);
+ assert.match(bar.innerHTML,/site-fee.*Charter fee.*7 <span>gold/);
+ assert.match(bar.innerHTML,/site-saved.*6\.5 \/ 10/);
+ assert.match(bar.innerHTML,/data-site-confirm type="button" disabled/);
+ assert.equal(translate('Details','zh-CN'),'详情');
+});
 import {drawCivicBuilding,drawWorkInProgress} from '../docs/construction-art.js';
 test('civic building and construction markers render separately from city flags',()=>{
  const strokes=[];const g=new Proxy({},{get:(_,k)=>(...args)=>strokes.push([k,...args]),set:()=>true});

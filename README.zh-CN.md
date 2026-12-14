@@ -6,7 +6,7 @@
 
 [![旧金山湾实机画面。金门大桥横跨海峡，沿岸可见三个时代的市政厅、港口、篷车和骑兵。](./docs/art/coast-in-3d-zh.webp)](./docs/art/coast-in-3d-zh.webp)
 
-在[官网](https://wanzhengyan.github.io/California-Coast/)拖动旧金山湾，绕到桥塔背后。进入战役后，拉近镜头，看看篷车、红杉林、橘园和各时代的市政厅。[查看玩法更新](https://wanzhengyan.github.io/California-Coast/#whats-new)
+在[官网](https://wanzhengyan.github.io/California-Coast/)拖动旧金山湾，绕到桥塔背后。进入战役后，拉近镜头，看看篷车、红杉林、橘园和各时代的市政厅。[查看玩法更新](./CHANGELOG.md)
 
 ## 选一种玩法
 

@@ -1,5 +1,13 @@
 # Development notes
 
+## Confirming a university site on a 320 × 568 phone
+
+Repeat the two-seat charter check from `05f62d2` with the granary at 4/10. On `28d7e66`, reaching **Confirm site** took 79 pixels of scrolling in English Los Angeles (10,7) and 78 in Chinese San Francisco (5,5). After a parcel tap, both reviews now fit in 184 pixels of content with zero scroll. The selector, terrain, 5 gold fee, 4/10 saved production and 44-pixel-tall confirmation button passed simultaneous hit tests. **Details** shows the full quote. Closing it leaves the parcel selected.
+
+Run `npm run playtest:sitebar` with Playwright and Chromium installed (`npm install --no-save playwright` and `npx playwright install chromium`, or point `CHROMIUM_PATH` to an installed browser). The check serves local assets, taps the map and verifies the order in the save. It also checks both languages at 1280 × 800, where the full quote stays open. These are browser emulations. Physical phones were not tested.
+
+In separate local two-human rooms, each combination of language and map submitted one order. Both seats moved from revision 5 to 6. The owner had 15 gold, the selected UCLA parcel and 4 production saved for the granary. The desktop placement panel screenshots matched the previous version in both languages.
+
 ## Reading a surveyed resource while choosing a move
 
 In the SF Large opening at seed 12 on a 390 × 844 phone, orange fruit at 23,9 occupied just one or two pixels per fruit. A settlement flag shared the tile. Construction could also replace the resource model. Test whether a separate symbol can identify a surveyed deposit while leaving the existing hex, order and sight rules intact.

@@ -6,7 +6,7 @@ One settler, an unexplored coast and a choice. Settle by a river for faster grow
 
 [![San Francisco Bay in play. Three cities with different town halls overlook the Golden Gate Bridge, a covered wagon, a rider and the harbor.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
 
-Drag the bay on the [home page](https://wanzhengyan.github.io/California-Coast/) to look behind the bridge towers. In a campaign, zoom in on the wagons, redwoods, citrus groves and city halls across eras. [See what’s new](https://wanzhengyan.github.io/California-Coast/#whats-new)
+Drag the bay on the [home page](https://wanzhengyan.github.io/California-Coast/) to look behind the bridge towers. In a campaign, zoom in on the wagons, redwoods, citrus groves and city halls across eras. [See what’s new](./CHANGELOG.md)
 
 <a id="your-first-campaign"></a>
 <a id="set-up-a-campaign"></a>
