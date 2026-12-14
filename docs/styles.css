@@ -224,3 +224,23 @@ html[lang="zh-CN"] :is(.section-label,.eyebrow,.modal-kicker,.resource-label,.en
 .music-heading strong,.music-heading small{display:block}.menu-music small{color:#b5c7c3;font-size:.85rem}
 .music-heading button{background:#2c393a;border:1px solid #788b85;border-radius:.35rem;padding:.45rem .85rem;color:inherit;font:inherit;cursor:pointer}
 .music-volume{font-size:.9rem}.music-volume input{flex:1;min-width:2rem;accent-color:#d9b16f}.music-volume output{width:3ch;font-variant-numeric:tabular-nums}
+
+/* Keep both decisions reachable when long city names and stacked units need more space. */
+#combat-modal .modal-body{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#combat-preview{overflow:auto;overscroll-behavior:contain}
+#combat-modal .engagement-actions{flex:none}
+#combat-modal .forecast-grid{grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere}
+@media (max-height:700px){
+  #combat-modal{max-height:94dvh;max-width:calc(100vw - 16px)}
+  #combat-modal .modal-shell{max-height:calc(94dvh - 2px)}
+  #combat-modal .modal-head{padding:10px 12px 8px}
+  #combat-modal .modal-title{font-size:22px!important;margin:3px 0 0}
+  #combat-modal .modal-body{padding:10px;line-height:1.35}
+  #combat-modal .forecast-grid{gap:7px}
+  #combat-modal .forecast-side{padding:8px}
+  #combat-modal .forecast-side h3{font-size:17px;line-height:1.2;margin:4px 0}
+  #combat-modal .forecast-bar{margin:5px 0}
+  #combat-modal .formation-notes{margin:7px 0;padding-inline-start:16px;font-size:13px;line-height:1.3}
+  #combat-modal .forecast-outcome{margin:7px 0!important}
+  #combat-modal .engagement-actions>button{min-height:44px;padding-inline:8px;font-size:13px}
+}

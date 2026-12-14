@@ -1878,14 +1878,23 @@ function calculateCombatPreview(state,unitId,target) {
   return forecastTarget(state,unit,target);
 }
 
+// The city loses HP first. Round once from that capped loss, then clamp
+// each occupant separately. A field attack against a breached tile never
+// applies this second time, even if other units share the center.
+function siegeLosses(occupants,cityDamage){
+  const loss=Math.round(cityDamage/4);
+  return occupants.map(({id,seat,type,hp,maxHp})=>({
+    id,seat,type,hpBefore:hp,hpAfter:Math.max(0,hp-loss),maxHp:maxHp ?? UNIT_TYPES[type].maxHp
+  }));
+}
+
 function forecastTarget(state,unit,target) {
   const town = state.cities.find(city => city.tile === target && !sameTeam(state,city.seat,unit.seat));
   const wild=!town && wildAt(state,target);
   if (wild) return wildForecast(unit,UNIT_TYPES[unit.type],wild,state);
 
   const occupants=state.units.filter(other=>other.tile===target && !sameTeam(state,other.seat,unit.seat));
-  // A positive city HP pool absorbs the entire hit. At zero the same
-  // target priority, defense and retaliation apply as on an open hex.
+  // Only a city already at zero exposes its occupants to direct attacks.
   const protectedCity=town && town.hp>0;
   const garrison=protectedCity && getCityGarrison(state,town);
   const defender = protectedCity ? null :
@@ -1938,7 +1947,9 @@ function forecastTarget(state,unit,target) {
   const mayAdvance=melee && attackerHpAfter>0 && (Boolean(terrainCost[terrain]) || getMap(state).byId[target].waterway==='river');
   const defenderHpAfterHit=opponent.hp-damage;
   const defeated=Boolean(defender && defenderHpAfterHit===0);
-  const advances=mayAdvance && defenderHpAfterHit===0 && occupants.length===(defender ? 1 : 0);
+  const cityGarrison=protectedCity ? siegeLosses(occupants,damage) : [];
+  const cleared=protectedCity ? cityGarrison.every(hit=>hit.hpAfter===0) : occupants.length===1;
+  const advances=mayAdvance && defenderHpAfterHit===0 && cleared;
   const capture=Boolean(town && advances);
   const cityHpAfter=town && (capture ? 1 : defender ? town.hp : defenderHpAfterHit);
   const defenderHpAfter=town && !defender ? cityHpAfter : defenderHpAfterHit;
@@ -1947,7 +1958,7 @@ function forecastTarget(state,unit,target) {
     ...(town && {siegeStage:defender?'garrison':'city',siegeCity:town.id,cityHpAfter,
       ...(garrison && {garrisonType:garrison.unit.type,garrisonHp:garrison.unit.hp,garrisonMaxHp:garrison.unit.maxHp,
         garrisonDefense:garrison.defense,garrisonRetaliation:garrison.retaliation}),
-      cityGarrison:[],siegeOccupants:occupants.map(other=>other.id).sort()}),
+      cityGarrison,siegeOccupants:occupants.map(other=>other.id).sort()}),
     damage, retaliation, capture:Boolean(capture), defeated, advances:Boolean(advances), attackerDefeated:attackerHpAfter===0,
     attackerHpBefore:unit.hp,defenderHpBefore:opponent.hp,attackerHpAfter,defenderHpAfterHit,defenderHpAfter
   };
@@ -1970,6 +1981,7 @@ function resolveAttack(state, unit, target) {
     ...(result.capture && {outcome:'occupied'}),...(siegeCity && {siegeStage:result.siegeStage,cityName:siegeCity.name,citySeat:siegeCity.seat})});
   const name = isUnit ? UNIT_TYPES[defender.type].name+' in '+getMap(state).byId[target].name : defender.name;
   defender.hp = result.defenderHpAfter;
+  for(const hit of result.cityGarrison || [])unitOrNull(state,hit.id).hp=hit.hpAfter;
   if(result.capture){
     occupyCity(state,siegeCity,unit.seat,getMap(state));
   }else if(siegeCity?.hp===0){
@@ -1982,7 +1994,8 @@ function resolveAttack(state, unit, target) {
     if (isUnit) recordExperience(state,defender,UNIT_TYPES[defender.type],result.attackerDefeated);
   }
   if (result.advances) unit.tile = target;
-  if (result.attackerDefeated || result.defeated) state.units = state.units.filter(other => other.hp > 0);
+  if(result.attackerDefeated || result.defeated || result.cityGarrison?.some(hit=>hit.hpAfter===0))
+    state.units=state.units.filter(other=>other.hp>0);
   const text = UNIT_TYPES[unit.type].name+(result.capture ? ' occupied '+siegeCity.name : ' attacked '+name)+' for '+result.damage+' damage.';
   record(state, unit.seat, 'attack', text, target, {unit: unit.id, from, ...result});
   recordResult();

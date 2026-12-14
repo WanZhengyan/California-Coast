@@ -100,13 +100,13 @@ test('field combat strikes the armed escort first and melee advances only after 
   }
 });
 
-test('a city protects both slots until 0 HP, then both must be cleared before entry',()=>{
+test('city hits wound both slots until 0 HP, then both must be cleared before entry',()=>{
   const state=campaign(unit('attacker','melee',0,'7,7'),unit('civilian','signals',1,'8,7'),unit('escort','ranged',1,'8,7'));
   const city=state.cities[1];city.tile='8,7';
   const hit=combatPreview(state,'attacker',city.tile);
   assert.equal(hit.defenderId,city.id);
   const damaged=attack(state,'attacker',city.tile);
-  for (const u of damaged.units.filter(u=>u.seat===1)) assert.equal(u.hp,u.maxHp);
+  for (const u of damaged.units.filter(u=>u.seat===1)) assert.equal(u.hp,u.maxHp-Math.round(hit.damage/4));
   city.hp=0;state.units.find(u=>u.id==='escort').hp=10;
   const cleared=attack(state,'attacker',city.tile);
   assert.deepEqual(cleared.units.filter(u=>u.tile===city.tile).map(u=>u.id),['civilian']);

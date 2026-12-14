@@ -109,7 +109,7 @@ test('the city order forecast distinguishes breaching, clearing and entering',as
   const {cityAttackHint}=await import('../docs/attack-mode.js');
   const city={tile:'20,15'};
   assert.match(cityAttackHint({defenderType:'city'},{captures:false},city),/0 HP/);
-  assert.match(cityAttackHint({defenderType:'city',siegeOccupants:['guard']},{captures:false},city),/only damages the city/);
+  assert.match(cityAttackHint({defenderType:'city',siegeOccupants:['guard']},{captures:false},city),/25% of the HP the city loses/);
   assert.match(cityAttackHint({defenderType:'city',cityHpAfter:0},{captures:false},city),/Move a combat unit/);
   assert.match(cityAttackHint({siegeStage:'garrison',defeated:true,siegeOccupants:['guard','civilian']},{},city),/Other units/);
   assert.match(cityAttackHint({siegeStage:'garrison',defeated:true,siegeOccupants:['guard']},{},city),/Move a combat unit/);

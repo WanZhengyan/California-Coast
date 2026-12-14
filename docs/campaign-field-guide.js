@@ -37,6 +37,9 @@ const chapters = {
       '从帝国名册打开城市总览。按生产力排序，或筛选住房受限的城市，再直接进入该城的生产或市民管理界面。']
   ],
   battle: [
+    ['Defend a city', '驻军守城',
+      'Station a combat unit in the center. Multiply its base strength by its remaining health fraction and 30%, then round to the nearest point. The strongest result adds to both city defense and melee retaliation. A Militia unit with 42 strength adds 13 at full health and 6 at half health. If the city loses 20 HP, every unit inside loses 5 HP, including civilians. Civilians add no defense.',
+      '把战斗单位派进市中心。基础战力乘以剩余生命比例，再乘以 30%，四舍五入后取最高值，分别加到城防和近战反击上。基础战力 42 的民兵满血时加 13 点，半血时加 6 点。城市损失 20 点生命时，城内每个单位各损失 5 点。平民也会受伤，但不提供防御。'],
     ['Decide the fate of a captured city', '决定陷落城市的去留',
       'After your unit enters the city, choose whether to keep it or raze it. Keeping the city uses one city slot and retains half its population, rounded down to at least one. Each lost resident can release one naturally grown parcel. Razing clears the city and costs 4 gold and 3 influence per harvest for three harvests.',
       '部队进城占领后，选择保留或夷平城市。保留需一个城市名额，人口减半并向下取整，至少留一人。每失去一人最多失去一块自然扩张地。夷平会清除城市，之后三次收获各扣 4 金币、3 影响力。'],

@@ -488,3 +488,13 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   .game-display-active .map-workspace .multiplayer span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   .game-display-active .map-workspace .multiplayer svg {display:block}
 }
+
+/* Incoming battle alerts and replays share a row with the mobile diplomacy strip. */
+@media (max-width:820px),(max-height:510px){
+  .map-workspace:has(.battle-dispatch:not([hidden])) :is(.diplomatic-ribbon,.map-intel){display:none}
+  .map-workspace .battle-dispatch{max-height:calc(100% - var(--top) - 166px);overflow:auto;overscroll-behavior:contain}
+}
+@media(max-height:380px) and (orientation:landscape){
+  .map-workspace:has(.battle-dispatch:not([hidden])) .map-heading{visibility:hidden}
+  .map-workspace .battle-dispatch{top:calc(var(--top) + 4px);max-height:calc(100% - var(--top) - 118px)}
+}

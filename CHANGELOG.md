@@ -2,7 +2,8 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
-- Ranged fire takes a city from 1 HP to 0 without changing ownership or hurting its occupants. At zero, fight the units inside as on open ground. Move a combat unit into the cleared center to occupy it. The map previews the entry and asks for confirmation. Ships need a navigable route.
+- Units in a city now take 25% of its actual HP loss, rounded to the nearest point. Check each unit’s projected health before attacking. A wounded garrison gives less protection on subsequent hits. The city inspector shows the strongest defender’s base strength, current health and bonuses.
+- Ranged fire can bring a city to 0 HP without changing ownership. At zero, fight the units inside as on open ground. Move a combat unit into the cleared center to occupy it. The map previews the entry and asks for confirmation. Ships need a navigable route.
 - The homepage pairs each feature with an in-game view in English or Chinese. Compare the four campaign maps and select a region to start there.
 - **Follow** now pans to the action from your current view. Drag or turn it off to stop the camera. Zoom and tilt stay under your control. If your device requests reduced motion, the camera goes straight to the target.
 - Turn your phone sideways and tap the four corners to give the map more room. The game tools share one row in landscape, and spectator controls float over the map. Browsers without native fullscreen can still use the visible window.
@@ -129,7 +130,7 @@ Connections from the same project share a line until they split. Select any tech
 
 - **Set the opposition.** Each Easy, Normal and Hard computer starts with 1, 3 and 5 one-resident cities respectively. Each has one original capital. Online rooms apply the setting separately to each computer seat. The Pasadena tutorial has no rival. When an archived compact map cannot fit a newly requested roster at legal spacing, the new campaign uses Large. Existing saves retain their map.
 - **Find the right city.** Production opens on the left, identifies its city and centers it in the remaining map area. Walls go directly into the city center. Old wall construction keeps its progress and completed defenses keep their health.
-- **Defend the center.** Existing walls and Motorization unlock Modern fortifications. Their battery fires once per round at a visible enemy field formation within two hexes, for up to 32 damage. A siege damages the city first and each garrison unit takes 25% of the actual city damage. Capture removes every surviving enemy occupant.
+- **Defend the center.** Existing walls and Motorization unlock Modern fortifications. Their battery fires once per round at a visible enemy field formation within two hexes, for up to 32 damage. A siege damages the city first and each garrison unit takes 25% of the actual city damage. Clear the center before moving in.
 - **Budget for the army.** The treasury itemizes gross income, unit maintenance, arrears and net income. Recruitment shows the recurring charge. Paid units may retire. Unpaid maintenance postpones paid recruitment and upgrades that raise maintenance.
 - **Review an upgrade.** The field service panel compares combat strength, maximum health, range, movement, capture ability and recurring cost. Armored columns preserve cavalry mobility. Escort destroyers gain hull strength and firepower over frigates. Skirmishers can advance to artillery, and siege engineers can advance to armor.
 - **See what the councils deliver.** Land Surveying grants one extra point of natural border growth per city each turn. County Federation adds two more. Manual claims and contests share two border orders per turn.

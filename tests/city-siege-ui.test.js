@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {citySiegeReadout} from '../docs/city-siege-ui.js';
+import {cityOccupantLoss,citySiegeReadout} from '../docs/city-siege-ui.js';
 import {cityAttackHint,combatOutcome,siegeQuote} from '../docs/attack-mode.js';
 import {captureDecisionBody} from '../docs/capture-decision-ui.js';
 import {translate} from '../docs/i18n.js';
@@ -12,14 +12,28 @@ test('the city inspector explains visible garrison defense, the last point of ci
   assert.match(en,/Garrison · Militia/);assert.match(en,/1 HP, a ranged strike will bring the city to 0 HP/);
   assert.match(en,/3 more owner harvests/);assert.match(en,/\+20 HP on harvest 4/);
   const zh=citySiegeReadout({...state,units:[]},{...city,occupationHarvests:1},'zh-CN').join(' ');
-  assert.match(zh,/城内单位不受伤/);assert.match(zh,/第 2 次收获恢复 20 生命/);
+  assert.match(zh,/连带伤害四舍五入为 0/);assert.match(zh,/第 2 次收获恢复 20 生命/);
   assert.match(citySiegeReadout(state,{...city,hp:99},'en').join(' '),/\+1 HP/);
   assert.deepEqual(citySiegeReadout({...state,intel:{visible:[]}},city,'en'),[]);
 });
+test('damage previews show the actual loss for each occupant, even when rounded or lethal',()=>{
+  assert.equal(cityOccupantLoss({type:'melee',hpBefore:8,hpAfter:3}),'Militia · 8 → 3 HP (−5)');
+  assert.equal(cityOccupantLoss({type:'melee',hpBefore:8,hpAfter:8},'zh-CN'),'民兵 · 8 → 8 生命');
+  const casualty={type:'builder',hpBefore:2,hpAfter:0};
+  assert.equal(cityOccupantLoss(casualty),'Builder · 2 → 0 HP (−2) · defeated');
+  assert.equal(cityOccupantLoss(casualty,'zh-CN'),'建设者 · 2 → 0 生命 (−2) · 阵亡');
+});
+test('the city inspector displays the guard’s current strength and health contribution but no civilian bonus',()=>{
+  const read=(type,hp,lang)=>citySiegeReadout({...state,units:[{...state.units[0],type,hp}]},{...city,hp:50},lang).join(' ');
+  assert.match(read('melee',100,'en'),/42 base strength · 100\/100 HP.*defense \+13, melee retaliation \+13.*25%/);
+  assert.match(read('melee',50,'zh-CN'),/基础战力 42，生命 50\/100.*城防 \+6，近战反击 \+6.*25%/);
+  const builder=read('builder',20,'en');
+  assert.match(builder,/25%/);assert.doesNotMatch(builder,/City defense/);
+});
 test('the bilingual assault forecast distinguishes wall damage, field combat and entry after a melee victory',()=>{
   const cases=[
-    [{siegeStage:'city',garrisonType:'melee'},/only damages the city/,/只伤害城市/],
-    [{siegeStage:'city',siegeOccupants:['builder']},/only damages the city/,/只伤害城市/],
+    [{siegeStage:'city',garrisonType:'melee'},/25% of the HP the city loses/,/25%，四舍五入/],
+    [{siegeStage:'city',siegeOccupants:['builder']},/25% of the HP the city loses/,/25%，四舍五入/],
     [{siegeStage:'city',defenderType:'city'},/pauses city repairs/,/下次收获/],
     [{siegeStage:'city',defenderType:'city',cityHpAfter:0},/Move a combat unit/,/移入空城/],
     [{siegeStage:'garrison'},/Field combat/,/野战规则/],

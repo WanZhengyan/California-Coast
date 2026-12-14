@@ -1,5 +1,28 @@
 # Development notes
 
+## How much protection survives the next hit?
+
+On `efe7033`, a combat unit in a city reduced incoming damage but lost no HP while the city stood. Test whether charging each occupant a quarter of the city's actual loss weakens the next defense without letting a ranged attack take the city. Keep the existing bonus of 30% of base strength scaled by remaining health. Round both results to the nearest point. Neither percentage comes from another game's rules.
+
+Reproduce with the classic LA fixture, a 100 HP city at 4,7, no buildings and fresh Rangers at 5,7 and 4,6. Fire both before healing. The first shot did the same city damage in both builds. Previously the defenders took zero damage and the second hit repeated the first.
+
+| Occupant | Initial defense bonus | First city loss | Occupant HP after hit | Next bonus | Next city loss |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Builder | 0 | 35 | 60 → 51 | 0 | 35 |
+| Militia | 13 | 22 | 100 → 94 | 12 | 23 |
+| Wounded Militia | 6 | 29 | 50 → 43 | 5 | 30 |
+| Armored Column | 20 | 15 | 130 → 126 | 20 | 15 |
+
+Keep the change. In the Large seed 12 browser setup described below, set the city to 20 HP. Load the same pre-change saves in both clients. On LA and San Diego in English and SF and Channel Islands in Chinese, the first hit took the city to zero and left 3 of 8 Militia HP instead of 8. The second hit defeated the survivor. Neither shot changed ownership. Canceling entry preserved the save. Tapping the map, confirming entry and choosing Keep transferred the city. The 1 HP case still rounds to zero collateral.
+
+With both a Militia and Builder inside, the extra detail initially put the confirmation button below the fold. At 320 × 568 both languages now fit a 44 px button without scrolling. The defender's alert and manual replay show both HP changes. In 568 × 320 landscape the report can require a swipe. Map controls return on dismissal. A pre-existing overlap between the ordinary movement hint and diplomacy remains on that narrow landscape screen. These were Chromium touch emulations, not physical phones.
+
+All 1,139 tests passed with `npm test`. Two authenticated local room seats agreed on previews, occupant deaths, reports and entry. The server rejected a stale confirmation. The opening production lists for all four maps hid advanced projects in solo and private seat views. The wonder checks still require discovery and a worked neighbor. No save conversion is needed.
+
+In `npm run playtest`, both builds reproduced all 18 scenarios twice (seed 417003 plus seats). Counting each scenario once, rounds went from 908 to 906, attacks from 7,854 to 7,800 and captures from 252 to 274. No winner or victory type changed. The cost was more city transfers in both openings for three-seat SF (15 → 19 each) and four-seat San Diego (20 → 27 each). The counts do not distinguish repeated recaptures from first conquests. These paired games share seeds and cannot establish general balance.
+
+One limit showed up in four additional LA room games from normal starts. Firing once per round took the city from 100 to 79 HP and the Militia from 100 to 95. By the next shot the city had repaired to 99 and the Militia was back at 100, restoring the full defense bonus. Next, compare time to breach with one versus two Rangers, with and without a one-harvest pause on healing after collateral damage. Leave healing unchanged until that comparison.
+
 ## Breaking a city and entering it
 
 On `4b13ba6`, the attack preview treated 1 HP as a breach. With an 8 HP Militia inside a 1 HP city, the first shot killed the Militia, the second took the city to zero and a third could claim it from a distance. Moving in was blocked. Test whether one threshold shared by the forecast, attack and route planner makes ownership predictable. Only entry should grant the occupation decision.

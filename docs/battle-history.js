@@ -248,7 +248,7 @@ export function mountBattleReports(atlas) {
     if(!r){atlas.stopBattle();return;}
     playing=notice=r;
     played=Math.max(played,r.id);persist();
-    renderNotice();atlas.playBattle(r,false,exposure);
+    renderNotice();strip.scrollTop=0;atlas.playBattle(r,false,exposure);
     timer=setTimeout(()=>{playing=null;next();},exposure);
   }
   function showReviewed(index) {
@@ -263,7 +263,7 @@ export function mountBattleReports(atlas) {
       persist();
     }
     recent=recent.filter(report=>report.id!==notice.id);
-    renderNotice();atlas.playBattle(notice,true,exposure);
+    renderNotice();strip.scrollTop=0;atlas.playBattle(notice,true,exposure);
     if(document.activeElement===earlier && earlier.disabled)later.focus({preventScroll:true});
     if(document.activeElement===later && later.disabled)earlier.focus({preventScroll:true});
   }

@@ -232,7 +232,9 @@ One friendly combat unit and one civilian can share a hex. For example, select e
 
 Check **Field command** for field strength, defense and strength against cities. Defense reduces incoming damage in unit combat. A healthy Armored Column can defeat a full-health Militia in a single hit on open ground. The Industrial Cannon Company requires Steam Power and has range 2. Motorization unlocks both the Armored Column and range-3 Self-Propelled Artillery in the Modern era. You need sight of the target to use the full range.
 
-**Break the defenses.** The city plate shows current and maximum HP. Even at 1 HP, the city absorbs the whole hit. A healthy garrison improves defense and melee retaliation. A ranged strike can bring the city to 0 HP. The owner keeps the city and the units inside stay unharmed.
+**Break the defenses.** While the city has HP, the strongest combat unit inside adds 30% of its base strength times its remaining HP fraction, rounded to the nearest point, to defense and melee retaliation. A Militia with 42 base strength adds 13 at full health and 6 at half health. Civilian units give no bonus.
+
+Each unit in the city center, including civilians, loses 25% of the HP the city actually loses, rounded to the nearest point. If the city has only 20 HP left, even a stronger hit costs each occupant at most 5 HP. A final 1 HP costs them zero. The next strike uses the surviving guard’s new health. A ranged strike can bring the city to 0 HP without changing ownership.
 
 **Clear the center.** At 0 HP, the battery falls silent and units inside fight under field combat rules. Defeat the combat unit first, then any remaining civilians. Ranged troops and ships stay on their own tile when firing. The city skips its next repair after a breach.
 
