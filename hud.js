@@ -1488,6 +1488,11 @@ function mount(){
   };
   parcelBar.onclick=e=>{
     if (!parcelOrder) return;
+    const details=e.target.closest('[data-site-details]');
+    if (details) {
+      details.setAttribute('aria-expanded',String(details.getAttribute('aria-expanded')!=='true'));
+      return;
+    }
     if (e.target.closest('[data-site-back]')) {
       const city=view.state.cities.find(c=>c.id===parcelOrder.city && c.seat===view.seat);
       endPlacement();

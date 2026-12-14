@@ -559,6 +559,7 @@ Project purchased.|项目已用金币购入。
 Buy with gold|金币购买
 Gold cost|金币价格
 Work saved if you switch|更换后保留的生产力
+Details|详情
 Stored production|已保留的生产力
 Construction tile|建造地块
 Confirm purchase|确认购买

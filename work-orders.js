@@ -59,7 +59,7 @@ function workQuote(draft,city,option) {
   const purchase=draft.type==='buyProduction';
   const invested=city.queue?.item===option.item ? city.queue.progress : option.saved || 0;
   const remaining=roundHarvest(Math.max(0,option.required-invested));
-  const row=(name,value,unit='')=>'<div><dt>'+name+'</dt><dd>'+escape(value)+
+  const row=(name,value,unit='',className='')=>'<div'+(className?' class="'+className+'"':'')+'><dt>'+name+'</dt><dd>'+escape(value)+
     (unit?' <span>'+unit+'</span>':'')+'</dd></div>';
   const timing=purchase ? 'Immediately' : option.turns===null ? (option.productionRate===0?'Awaiting production income':option.reason) : option.turns===0 && option.kind==='unit' ? 'Awaiting deployment' :
     option.turns+' '+(option.turns===1?'turn':'turns');
@@ -85,7 +85,7 @@ function workQuote(draft,city,option) {
         '<div><dt>Current purchase rate</dt><dd>'+purchaseRateMarkup(option.purchaseEra,rate)+'</dd></div>');
   } else {
     rows+=row('Production remaining',remaining);
-    if (WORLD_WONDERS[option.item]) rows+=row(CIVIL_WONDERS[option.item]?'Construction deposit':'Charter fee',option.grant ?? WORLD_WONDERS[option.item].grant,'gold');
+    if (WORLD_WONDERS[option.item]) rows+=row(CIVIL_WONDERS[option.item]?'Construction deposit':'Charter fee',option.grant ?? WORLD_WONDERS[option.item].grant,'gold','site-fee');
   }
   if(invested)rows+=row('Stored production',invested+' / '+option.required);
   return '<dl class="work-quote">'+rows+'</dl>';
@@ -116,17 +116,24 @@ export function paintSiteBar(bar,draft,city,option,sites,canOrder) {
   bar.hidden=!draft;
   if (!draft) {bar.replaceChildren();return;}
   const selected=sites.find(s=>s.id===draft.site);
+  const campus=selected && draft.university;
   const html='<button class="site-back" data-site-back type="button">Back to production</button><div class="work-bar-title">'+illustration(option.item)+'<div><strong>'+escape(option.label)+'</strong><small>'+escape(city.name)+'</small></div></div>'+
+    (campus ? '<button type="button" data-site-details aria-expanded="false">Details</button>' : '')+
     workQuote(draft,city,option)+
     (SCENIC_WORKS[option.item] ? '<p class="scenic-site">'+scenicLandmark(option.item)+'</p><p>'+scenicSiteHint+'</p>' : '<p><span>'+escape(CIVIL_WONDERS[option.item]?.siteHint || 'Choose a highlighted tile on the map.')+'</span></p>')+
     '<label class="site-choice"><span>Construction tile</span><select data-site-list><option value="">Select a tile</option>'+
     sites.map(t=>'<option value="'+escape(t.id)+'" '+(selected?.id===t.id?'selected':'')+'>'+escape(t.name)+' · '+escape(t.id)+'</option>').join('')+'</select></label>'+
-    (selected?.terrain ? '<p class="site-terrain"><span>Terrain</span> · <span>'+escape(selected.terrain[0].toUpperCase()+selected.terrain.slice(1))+'</span></p>' : '')+
-    (selected && Object.hasOwn(selected,'favored') && option.item && draft.university ? '<small><span>'+(selected.favored?'Specialty terrain':'Standard campus yield')+'</span></small>' : '')+
+    (selected?.terrain ? '<p class="site-terrain"><span>Terrain</span><span class="site-divider"> · </span><span>'+escape(selected.terrain[0].toUpperCase()+selected.terrain.slice(1))+'</span></p>' : '')+
+    (campus && Object.hasOwn(selected,'favored') ? '<small class="site-yield"><span>'+(selected.favored?'Specialty terrain':'Standard campus yield')+'</span></small>' : '')+
     (draft.type==='switchProduction' || (draft.type==='buyProduction' && city.queue && city.queue.item!==draft.item) ?
-      '<small><span>Work saved if you switch</span> · '+Number(city.queue?.progress||0)+' / '+Number(city.queue?.required||0)+'</small>' : '')+
+      '<small class="site-saved"><span>Work saved if you switch</span><span class="site-divider"> · </span><span>'+Number(city.queue?.progress||0)+' / '+Number(city.queue?.required||0)+'</span></small>' : '')+
     '<div class="work-bar-actions"><button data-site-cancel type="button">Cancel placement</button><button data-site-confirm type="button" '+
     (siteOrderAllowed(draft,city,option,sites,canOrder)?'':'disabled')+'><span>'+(draft.type==='buyProduction'?'Confirm purchase':'Confirm site')+'</span>'+
     '</button></div>';
-  if(bar.dataset.rendered!==html){bar.innerHTML=html;bar.dataset.rendered=html;}
+  if(bar.dataset.rendered!==html){
+    bar.innerHTML=html;
+    bar.dataset.rendered=html;
+    // A new phone selection must start at the top, even after reading a long quote.
+    if(campus && bar.scrollTop && bar.querySelector('[data-site-details]').offsetHeight)bar.scrollTop=0;
+  }
 }

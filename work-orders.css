@@ -82,6 +82,7 @@ body:not(.on-title) dialog#production-modal::backdrop {background:transparent;ba
 .work-sitebar .site-choice select {width:100%}
 .work-sitebar .work-bar-actions {margin:0;display:grid;grid-template-columns:1fr 1fr}
 .work-sitebar .site-terrain {color:#e8d29d}
+.work-sitebar [data-site-details] {display:none}
 @media(max-width:680px),(max-height:510px) {
   body:not(.on-title) dialog#production-modal {width:min(22rem,59vw);max-height:75dvh}
   #production-modal .modal-shell {max-height:75dvh}
@@ -105,6 +106,47 @@ body:not(.on-title) dialog#production-modal::backdrop {background:transparent;ba
   .work-sitebar .work-quote {display:flex}
   .work-sitebar .site-choice {grid-template-columns:auto minmax(0,1fr);align-items:center}
   .work-sitebar .work-bar-actions {grid-template-columns:1fr 1fr}
+
+  /* Keep the selected campus, quote and controls in normal flow above the dock. */
+  .map-workspace>.work-sitebar:has(>[data-site-details]) {
+    grid-template-columns:minmax(0,1fr) minmax(0,1.75fr) minmax(0,1fr);
+    gap:.3rem;background:#202c31;
+  }
+  .map-workspace>.work-sitebar:has(>[data-site-details][aria-expanded=true]) {max-height:56dvh}
+  .work-sitebar [data-site-details] {display:block;padding:.35rem .15rem;min-height:36px}
+  .work-sitebar [data-site-details]::after {content:" ▾"}
+  .work-sitebar [data-site-details][aria-expanded=true]::after {content:" ▴"}
+  .work-sitebar:has(>[data-site-details]) .site-back {min-height:36px}
+  .work-sitebar:has(>[data-site-details]) .work-bar-title {display:grid;grid-template-columns:minmax(0,1fr);text-align:center}
+  .work-sitebar:has(>[data-site-details][aria-expanded=false]) .work-bar-title small {
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .work-sitebar:has(>[data-site-details]) .item-illustration {display:none}
+  [data-site-details]~.site-choice {grid-area:2 / 1 / 3 / 3;grid-template-columns:minmax(0,1fr)}
+  [data-site-details]~.site-choice>span {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+  }
+  [data-site-details]~.site-choice select {min-height:40px}
+  [data-site-details]~.site-terrain {grid-area:2 / 3;display:grid;text-align:center}
+  [data-site-details]~.site-terrain .site-divider {display:none}
+  [data-site-details]~.work-bar-actions button {min-height:44px}
+
+  /* Reuse the actual fee row, including the current city's surcharge. */
+  [data-site-details][aria-expanded=false]~:is(p:not(.site-terrain),.site-yield),
+  [data-site-details][aria-expanded=false]~.work-quote>div:not(.site-fee),
+  [data-site-details][aria-expanded=false]~.site-saved .site-divider {display:none}
+  [data-site-details][aria-expanded=false]~.work-quote {justify-content:center}
+  [data-site-details][aria-expanded=false]~.work-quote:has(~.site-saved) {grid-column:1}
+  [data-site-details][aria-expanded=false]~.site-saved {
+    grid-column:2 / -1;display:grid;gap:.1rem;border-left:1px solid #566460;color:#c1c9c1;
+  }
+  [data-site-details][aria-expanded=false]~:is(.work-quote,.site-saved) {
+    text-align:center;font-size:.75rem;line-height:1.25;
+  }
+  [data-site-details][aria-expanded=false]~.work-quote dt {font-size:inherit}
+  .work-sitebar:has(>[data-site-details][aria-expanded=false]) :is(.site-saved>span:last-child,.site-fee dd) {
+    font-size:.875rem;font-weight:650;color:#f1d699;font-variant-numeric:tabular-nums;
+  }
 }
 
 #production-modal #production-coordinates {display:block;margin-top:.2rem;color:#c5cfc8;font-variant-numeric:tabular-nums}
