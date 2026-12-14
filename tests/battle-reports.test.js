@@ -45,44 +45,55 @@ test('a lethal shot preserves last-unit sight, hides its unobserved origin and e
   assert.deepEqual(campaignView(game,1).intel.battles,[]);
 });
 
-test('a bombardment wounds each garrison by a quarter of actual city damage and ground capture removes the survivors',()=>{
+test('siege reports separate city damage, a ranged kill and a final melee capture',()=>{
   const game=battlefield();
   const city={...createClassicGame(['A','B']).cities[1],id:'harbor',name:'Sunset Harbor',seat:1,tile:'10,6',hp:24};
-  game.cities=[city];game.units=[piece('one',0,'ranged','9,6'),piece('two',0,'melee','10,7'),piece('guard',1,'melee',city.tile,24),piece('weak',1,'ranged',city.tile,2)];
+  game.cities=[city];game.units=[piece('one',0,'ranged','9,6'),piece('two',0,'ranged','11,6'),
+    piece('three',0,'melee','10,7'),piece('guard',1,'melee',city.tile,24),piece('weak',1,'ranged',city.tile,2)];
   const forecast=campaignView(game,0).intel.forecasts.one[city.tile];
   assert.equal(forecast.defenderId,city.id);assert.equal(forecast.retaliation,0);
   assert.equal(forecast.defenderHpAfter,0);assert.equal(forecast.capture,false);
   assert.equal(forecast.damage,24);
-  assert.deepEqual(forecast.cityGarrison.map(g=>[g.hpBefore,g.hpAfter]),[[24,18],[2,0]]);
+  assert.deepEqual(forecast.cityGarrison,[]);
   let state=attack(game,'one',city.tile);
   const first=journal(state,1)[0];
   assert.equal(first.target.kind,'city');assert.equal(first.target.hpAfter,0);assert.equal(first.garrisonLost,undefined);
-  assert.equal(state.units.find(u=>u.id==='guard').hp,18);assert.ok(!state.units.some(u=>u.id==='weak'));
-  assert.deepEqual(first.garrisonHits,[{seat:1,type:'melee',hpBefore:24,hpAfter:18},{seat:1,type:'ranged',hpBefore:2,hpAfter:0}]);
-  assert.match(describeBattle(first,state.players,getMap(state),1,'zh-CN').details,/24 → 18 生命/);
+  assert.equal(state.units.find(u=>u.id==='guard').hp,24);assert.equal(state.units.find(u=>u.id==='weak').hp,2);
+  assert.equal(first.garrisonHits,undefined);
+  assert.match(describeBattle(first,state.players,getMap(state),1,'zh-CN').details,/城防归零，归属未变/);
+  assert.match(describeBattle(first,state.players,getMap(state),0,'en').details,/ownership unchanged/);
+  const legacy={...first,garrisonHits:[{seat:1,type:'melee',hpBefore:24,hpAfter:18}]};
+  assert.match(describeBattle(legacy,state.players,getMap(state),1,'zh-CN').details,/24 → 18 生命/);
   state=attack(JSON.parse(JSON.stringify(state)),'two',city.tile);
+  const hit=journal(state,1).at(-1);
+  assert.equal(hit.target.hpBefore,24);assert.equal(hit.target.hpAfter,0);assert.equal(hit.outcome,'destroyed');
+  assert.equal(state.cities[0].seat,1);assert.equal(state.cities[0].hp,0);
+  state=attack(state,'three',city.tile);
   state=applyAction(state,0,{type:'resolveCapture',city:city.id,item:'keep'});
-  const [saved,second]=journal(state,1);
-  assert.deepEqual(saved,first);assert.equal(second.id,first.id+1);
-  assert.equal(second.outcome,'occupied');assert.equal(second.targetLost,true);
-  assert.equal(second.siegeStage,'garrison');assert.equal(second.cityName,'Sunset Harbor');
-  assert.equal(second.attacker.tile,'10,7');assert.equal(second.target.seat,1);
-  assert.equal(second.target.kind,'unit');assert.equal(second.target.hpBefore,18);
-  assert.equal(second.target.hpAfter,0);assert.equal(state.cities[0].seat,0);
-  assert.deepEqual(state.units.filter(u=>u.tile===city.tile).map(u=>u.id),['two']);
+  const [saved,direct,last]=journal(state,1);
+  assert.deepEqual(saved,first);assert.deepEqual(direct,hit);assert.equal(last.id,hit.id+1);
+  assert.equal(last.outcome,'occupied');assert.equal(last.targetLost,true);
+  assert.equal(last.siegeStage,'garrison');assert.equal(last.cityName,'Sunset Harbor');
+  assert.equal(last.attacker.tile,'10,7');assert.equal(last.target.seat,1);
+  assert.equal(last.target.kind,'unit');assert.equal(last.target.hpBefore,2);
+  assert.equal(last.target.hpAfter,0);assert.equal(state.cities[0].seat,0);
+  assert.deepEqual(state.units.filter(u=>u.tile===city.tile).map(u=>u.id),['three']);
   assert.deepEqual(journal(state,2),[]);
 });
 
-test('a garrison cannot let scouts or ranged units bypass city targeting restrictions',()=>{
+test('a scout must wait for a breach to target the guard, and a dying attacker cannot occupy',()=>{
   const game=battlefield(),city={...createClassicGame(['A','B']).cities[1],seat:1,tile:'10,6',hp:55};
   game.cities=[city];game.units=[piece('scout',0,'scout','9,6'),piece('shot',0,'ranged','10,7'),piece('guard',1,'melee',city.tile)];
   assert.throws(()=>attack(game,'scout',city.tile),/range/);
   city.hp=1;
   const shot=attack(game,'shot',city.tile);
-  assert.equal(shot.cities[0].seat,1);assert.ok(shot.units.find(u=>u.id==='guard').hp<UNIT_TYPES.melee.maxHp);
-  game.units[0]=piece('wounded',0,'melee','9,6',1);
-  const failed=attack(game,'wounded',city.tile);
-  assert.equal(failed.cities[0].seat,1);assert.equal(failed.cities[0].hp,1);
+  assert.equal(shot.cities[0].seat,1);assert.equal(shot.cities[0].hp,0);
+  assert.equal(shot.units.find(u=>u.id==='guard').hp,UNIT_TYPES.melee.maxHp);
+  const scouted=attack(shot,'scout',city.tile);
+  assert.ok(scouted.units.find(u=>u.id==='guard').hp<UNIT_TYPES.melee.maxHp);
+  shot.units[0]=piece('wounded',0,'melee','9,6',1);
+  const failed=attack(shot,'wounded',city.tile);
+  assert.equal(failed.cities[0].seat,1);assert.equal(failed.cities[0].hp,0);
   assert.ok(failed.units.find(u=>u.id==='guard').hp<UNIT_TYPES.melee.maxHp);assert.ok(!failed.units.some(u=>u.id==='wounded'));
 });
 

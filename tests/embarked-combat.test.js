@@ -22,7 +22,7 @@ function coast() {
   return {game,land:land.id,sea,offshore,add};
 }
 
-test('transports cannot assault a breached city, raid a fishery, or issue a land task at sea',()=>{
+test('transports cannot assault a 1 HP city, raid a fishery, or issue a land task at sea',()=>{
   const {game,sea,land,add}=coast();
   const city=game.cities.find(c=>c.seat===1);
   city.tile=land;city.hp=1;
@@ -49,6 +49,23 @@ test('transports cannot assault a breached city, raid a fishery, or issue a land
   }
   assert.equal(applyAction(game,0,{type:'sleepUnit',unit:troop.id}).units.find(u=>u.id===troop.id).sleeping,true);
   assert.equal(game.wars?.['0-1'],undefined);
+});
+
+test('a transport may land in an empty breached city but cannot take it through a defender',()=>{
+  const {game,sea,land,add}=coast();
+  const city=game.cities.find(c=>c.seat===1);
+  city.tile=land;city.hp=0;game.board[land].owner=city.seat;
+  const troop=add('ranged',0,sea),defender=add('melee',1,land);
+  const landing={type:'move',unit:troop.id,tile:land};
+  assert.throws(()=>applyAction(game,0,landing));
+  game.units=game.units.filter(u=>u!==defender);
+  for(const view of [game,campaignView(game,0)]){
+    assert.equal(combatPreview(view,troop.id,land),null);
+    assert.deepEqual(getMovePath(view,troop.id,land),[sea,land]);
+  }
+  const occupied=applyAction(game,0,landing);
+  assert.equal(occupied.units[0].tile,land);assert.equal(occupied.units[0].moves,0);
+  assert.equal(occupied.players[0].pendingCapture.city,city.id);
 });
 
 test('an enemy ship can strike an escorted transport, then the civilian after the escort sinks',()=>{

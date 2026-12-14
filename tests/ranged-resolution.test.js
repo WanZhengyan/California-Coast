@@ -105,12 +105,14 @@ test('reduced-motion replay displays both numeric HP deltas without moving the s
   assert.deepEqual(marks.map(m=>[m.s,m.x]),[['−35',90],['0',30]]);
 });
 
-test('the city order forecast explains naval bombardment, capture-capable troops and garrison losses on capture',async()=>{
+test('the city order forecast distinguishes breaching, clearing and entering',async()=>{
   const {cityAttackHint}=await import('../docs/attack-mode.js');
   const city={tile:'20,15'};
   assert.match(cityAttackHint({defenderType:'city'},{captures:false},city),/0 HP/);
-  assert.match(cityAttackHint({defenderType:'city',cityGarrison:[{}]},{captures:false},city),/25%/);
-  assert.match(cityAttackHint({defenderType:'city',cityGarrison:[{}],capture:true},{captures:true},city),/defeated and removed/);
+  assert.match(cityAttackHint({defenderType:'city',siegeOccupants:['guard']},{captures:false},city),/only damages the city/);
+  assert.match(cityAttackHint({defenderType:'city',cityHpAfter:0},{captures:false},city),/Move a combat unit/);
+  assert.match(cityAttackHint({siegeStage:'garrison',defeated:true,siegeOccupants:['guard','civilian']},{},city),/Other units/);
+  assert.match(cityAttackHint({siegeStage:'garrison',defeated:true,siegeOccupants:['guard']},{},city),/Move a combat unit/);
   assert.equal(cityAttackHint({defenderType:'city'},{captures:true},city),'');
   assert.equal(cityAttackHint({defenderType:'unit'},{captures:false},null),'');
 });

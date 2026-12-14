@@ -48,7 +48,7 @@ test('a newly founded coastal city launches a cutter which sails into a generate
  assert.deepEqual(s,replay);
 });
 
-for(const researchPace of [1,2])test('a governor sends a ground force but the cutter captures the breached capital first with council profile '+researchPace,()=>{
+for(const researchPace of [1,2])test('a governor sends a ground force but the cutter enters the breached capital first with council profile '+researchPace,()=>{
  let {s}=playToFirstLakeStrike(researchPace);
  const objective=s.cities.find(city=>city.seat===1).tile;
  const siege=[],train=[],checked=new Set();
@@ -56,7 +56,8 @@ for(const researchPace of [1,2])test('a governor sends a ground force but the cu
   const seat=s.turn,action=seat===0 ? chooseBotAction(s) : {type:'end'};
   const unit=s.units.find(other=>other.id===action.unit);
   if(action.type==='produce' && UNIT_TYPES[action.item]?.captures)train.push(action.item);
-  if(action.type==='attack' && action.tile===objective)siege.push({round:s.round,type:unit.type,hp:s.cities.find(city=>city.tile===objective).hp});
+  if(['attack','move'].includes(action.type) && action.tile===objective)
+   siege.push({round:s.round,type:unit.type,order:action.type,hp:s.cities.find(city=>city.tile===objective).hp});
 
   const decision=action.type==='produce' && UNIT_TYPES[action.item]?.captures ? 'commission' :
     action.type==='move' && UNIT_TYPES[unit.type].captures ? 'advance' : null;
@@ -74,10 +75,11 @@ for(const researchPace of [1,2])test('a governor sends a ground force but the cu
  }
  assert.deepEqual(checked,new Set(['commission','advance']));
  assert.equal(train.length,1);assert.ok(UNIT_TYPES[train[0]].captures);
- assert.equal(siege.at(-2).type,'cutter');
+ assert.equal(siege.at(-2).type,'cutter');assert.equal(siege.at(-2).order,'attack');
+ assert.equal(siege.at(-1).order,'move');
  assert.equal(siege.at(-1).type,'cutter');assert.equal(siege.at(-1).hp,0);
  assert.ok(siege.at(-2).hp>0);assert.ok(siege.at(-1).round<=18);
- assert.equal(s.units.some(unit=>unit.type==='cutter' && unit.tile===objective),false);
+ assert.equal(s.units.some(unit=>unit.type==='cutter' && unit.tile===objective),true);
  assert.deepEqual(s.winners,[0]);assert.equal(s.victoryReason,'conquest');
 });
 

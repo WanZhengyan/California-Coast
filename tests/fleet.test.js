@@ -86,7 +86,7 @@ test('a fishing crew has two offshore charges which feed and fund its own harbor
   assert.equal(byId(state,crew.id),undefined);
 });
 
-test('warships breach and capture from water without entering the city',()=>{
+test('warships breach from water and must sail into the coastal city to occupy it',()=>{
   let state=portGame();
   const port=state.cities[1], ocean=port.portTile, harbor=port.tile;
   state.turn=0;const frigate=vessel('frigate',0,'frigate',ocean);
@@ -98,12 +98,15 @@ test('warships breach and capture from water without entering the city',()=>{
   const s=order(state,{type:'attack',unit:frigate.id,tile:harbor});
   assert.equal(s.cities[1].hp,0); assert.equal(byId(s,frigate.id).tile,ocean);
   const follow=order(order(s,{type:'end'}),{type:'end'});
-  const forecast=combatPreview(follow,frigate.id,harbor);
-  assert.equal(forecast.capture,true);assert.equal(forecast.advances,false);
-  const occupied=order(follow,{type:'attack',unit:frigate.id,tile:harbor});
+  assert.equal(combatPreview(follow,frigate.id,harbor),null);
+  assert.throws(()=>order(follow,{type:'attack',unit:frigate.id,tile:harbor}));
+  const map=getMap(follow),entry=getMovePath(follow,frigate.id,harbor);
+  assert.equal(entry[0],ocean);assert.equal(entry.at(-1),harbor);
+  assert.ok(entry.slice(1).every((to,i)=>navigableStep(map.byId[entry[i]],map.byId[to])));
+  const occupied=order(follow,{type:'move',unit:frigate.id,tile:harbor});
   assert.equal(occupied.players[0].pendingCapture.city,port.id);
   const kept=order(occupied,{type:'resolveCapture',city:port.id,item:'keep'});
-  assert.equal(kept.cities[1].seat,0);assert.equal(byId(kept,frigate.id).tile,ocean);
+  assert.equal(kept.cities[1].seat,0);assert.equal(byId(kept,frigate.id).tile,harbor);
   const target=neighbors(ocean).find(id=>TILE_BY_ID[id].terrain==='ocean');
   state.units.push(vessel('enemy-ship',1,'cutter',target));
   const duel=combatPreview(state,frigate.id,target);

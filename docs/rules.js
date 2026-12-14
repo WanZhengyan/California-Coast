@@ -78,7 +78,7 @@ export {CAMPAIGN_MAPS, validMapId, validMapSize} from './maps.js';
 import {prepareBattle} from './battle-reports.js';
 import {TRAINING_XP,militaryTraining,promotionOffer,promoteUnit,restoreServiceRanks,unitRank,rankAttackNote,chooseDrill,drillAttack,drillDefense,recordExperience,attackTrainingNote,defenseTrainingNote,counterTrainingNote} from './combat-training.js';
 import {fieldPosition,holdGround} from './field-position.js';
-import {attackMode,currentAttackStrength,garrisonImpact,fieldStrength,afterDefense} from './attack-mode.js';
+import {attackMode,currentAttackStrength,fieldStrength,afterDefense} from './attack-mode.js';
 import {barbarianRound,seedCamps,wildAt,wildForecast,resolveWildAttack} from "./barbarians.js";
 
 export const MAX_ROUNDS = 30;
@@ -950,7 +950,7 @@ function routeStepCost(state,unit,from,to,map=getMap(state),remaining=unit.moves
 export function getRouteDetail(state,unitId,target) {
   const unit=unitOrNull(state,unitId);
   if(!active(state,unit) || target===unit.tile)return null;
-  const {parents,costs}=findRoutes(state,unit);
+  const {parents,costs,entries}=findRoutes(state,unit);
   if(!parents.has(target))return null;
   const path=[target],map=getMap(state);
   while(path[0]!==unit.tile)path.unshift(parents.get(path[0]));
@@ -958,7 +958,7 @@ export function getRouteDetail(state,unitId,target) {
   for(let i=1;i<path.length;i++){
     const bridge=bridgeTo(state,path[i-1],path[i],map);if(bridge && UNIT_TYPES[unit.type].domain!=='sea')crossings.push(bridge.name);
   }
-  return {path,cost:costs.get(target),crossings};
+  return {path,cost:entries.has(target)?unit.moves:costs.get(target),crossings,...(entries.has(target) && {capture:entries.get(target)})};
 }
 // The search budget is the unit's remaining movement on this turn.
 function orderSight(state,unit) {
@@ -969,7 +969,16 @@ function findRoutes(state,unit,seen=orderSight(state,unit)) {
   const map=getMap(state);
   const costs=new Map([[unit.tile,0]]),parents=new Map(),queue=[unit.tile];
   const blocked=blockedUnitTiles(state,unit,UNIT_TYPES);
-  for (const c of state.cities) if (!sameTeam(state,c.seat,unit.seat)) blocked.add(c.tile);
+  // A hostile city is a destination, never a shortcut. Occupancy and the
+  // normal terrain, sight, landing and bridge checks still apply.
+  const entries=new Map();
+  for(const city of state.cities){
+    if(city.occupiedBy!=null)blocked.add(city.tile);
+    else if(!sameTeam(state,city.seat,unit.seat)){
+      if(city.hp===0 && UNIT_TYPES[unit.type].strength>0)entries.set(city.tile,city.id);
+      else blocked.add(city.tile);
+    }
+  }
   for (const group of [state.barbarians?.camps,state.barbarians?.parties]) for (const p of group || []) blocked.add(p.tile);
   for (let i=0;i<queue.length;i++) {
     const here=queue[i];
@@ -982,10 +991,11 @@ function findRoutes(state,unit,seen=orderSight(state,unit)) {
       if (!step)continue;
       const cost=costs.get(here)+step;
       if (cost>unit.moves || cost>=(costs.get(next)??Infinity)) continue;
-      costs.set(next,cost); parents.set(next,here); queue.push(next);
+      costs.set(next,cost);parents.set(next,here);
+      if(!entries.has(next))queue.push(next);
     }
   }
-  return {costs,parents};
+  return {costs,parents,entries};
 }
 function active(state,unit) {
   return unit && seatMayOrder(state,unit.seat) && unit.moves>0 && !state.players[unit.seat]?.pendingCapture;
@@ -1161,6 +1171,8 @@ function siegeBlocker(state,unit,city){
   if(city.occupiedBy!=null)return 'This city is awaiting an occupation decision.';
   const def=UNIT_TYPES[unit.type];
   if(!def.range)return 'This unit has no attack.';
+  if(city.hp===0)return state.units.some(other=>other.tile===city.tile && !sameTeam(state,other.seat,unit.seat))
+    ? '' : 'Move a combat unit into the undefended city to occupy it.';
   if(unit.type==='scout')return 'Scouts can fight in the field but cannot attack cities.';
   return '';
 }
@@ -1872,12 +1884,13 @@ function forecastTarget(state,unit,target) {
   if (wild) return wildForecast(unit,UNIT_TYPES[unit.type],wild,state);
 
   const occupants=state.units.filter(other=>other.tile===target && !sameTeam(state,other.seat,unit.seat));
-  const garrison=getCityGarrison(state,town);
-  const breached=town?.hp<=1;
-  const defender = town ? (breached ? garrison?.unit : null) :
+  // A positive city HP pool absorbs the entire hit. At zero the same
+  // target priority, defense and retaliation apply as on an open hex.
+  const protectedCity=town && town.hp>0;
+  const garrison=protectedCity && getCityGarrison(state,town);
+  const defender = protectedCity ? null :
     (occupants.find(other=>unitLayer(other.type,UNIT_TYPES)==='combat') || occupants[0]);
   const opponent = defender || town;
-  const canCapture = UNIT_TYPES[unit.type].captures === true;
   const mode=attackMode(UNIT_TYPES[unit.type]);
   const melee=mode==='melee';
   const walls=!defender && town && (defenseProfile(town.buildings) || defenseProfile(state.board[target]?.visibleBuildings));
@@ -1901,16 +1914,16 @@ function forecastTarget(state,unit,target) {
   if(support.counter && melee)role.notes.push('War support reduces retaliation by '+support.counter+'%.');
   const shield=!defender && garrison ? garrison.defense : 0;
   const hit=Math.max(1,strength + role.damage + attackBonus + assault - guard - terrainDefense - (position?.guard || 0) - (walls?.guard || 0) - shield);
-  let damage=Math.min(opponent.hp,supportedDamage(hit,support.attack));
+  const damage=Math.min(opponent.hp,supportedDamage(hit,support.attack));
   let retaliation = 0;
   if (melee) {
     if (defender) {
       const military = fieldStrength(UNIT_TYPES[defender.type]);
-      retaliation = town ? Math.round(military*.6*defender.hp/defender.maxHp) : Math.round(military * (0.45 + 0.15 * defender.hp / defender.maxHp));
+      retaliation = Math.round(military * (0.45 + 0.15 * defender.hp / defender.maxHp));
       retaliation = afterDefense(retaliation,UNIT_TYPES[unit.type]);
       if (military && knows(state, defender.seat, 'tactics')) retaliation += 3;
     } else {
-      retaliation = breached ? 0 : afterDefense(15+(walls?.counter || 0)+(garrison?.retaliation || 0),UNIT_TYPES[unit.type]);
+      retaliation = afterDefense(15+(walls?.counter || 0)+(garrison?.retaliation || 0),UNIT_TYPES[unit.type]);
     }
   }
   const counterGuard=drillDefense(state,unit);
@@ -1923,24 +1936,18 @@ function forecastTarget(state,unit,target) {
   // A victorious ground formation can advance ashore. Launching its transport
   // is a separate movement order, even when the last offshore defender falls.
   const mayAdvance=melee && attackerHpAfter>0 && (Boolean(terrainCost[terrain]) || getMap(state).byId[target].waterway==='river');
-  // A bombardment opens a breach. Only a subsequent strike can claim it from
-  // range, so a ship never needs to move onto a land tile.
-  const mayOccupy=Boolean(town && (melee ? canCapture && mayAdvance : town.hp===0));
-  if(!defender && melee && (!mayOccupy || garrison))damage=Math.min(damage,Math.max(0,town.hp-1));
   const defenderHpAfterHit=opponent.hp-damage;
   const defeated=Boolean(defender && defenderHpAfterHit===0);
-  const lastGuard=defeated && town && !occupants.some(other=>other!==defender && UNIT_TYPES[other.type]?.strength>0 && other.hp>0);
-  const capture=mayOccupy && (lastGuard || (!defender && defenderHpAfterHit===0));
-  const advances=mayAdvance &&
-    (capture || (!town && defeated && occupants.length===1));
+  const advances=mayAdvance && defenderHpAfterHit===0 && occupants.length===(defender ? 1 : 0);
+  const capture=Boolean(town && advances);
   const cityHpAfter=town && (capture ? 1 : defender ? town.hp : defenderHpAfterHit);
   const defenderHpAfter=town && !defender ? cityHpAfter : defenderHpAfterHit;
   return {
     attackMode:mode, ...(state.warSupportRules===1 && {warSupportQuote:support.attack+','+support.counter}), defenderType: defender ? 'unit' : 'city', defenderId: opponent.id, roleNotes:role.notes,
-    ...(town && {siegeStage:defender?'garrison':breached && capture?'occupation':'city',siegeCity:town.id,cityHpAfter,
+    ...(town && {siegeStage:defender?'garrison':'city',siegeCity:town.id,cityHpAfter,
       ...(garrison && {garrisonType:garrison.unit.type,garrisonHp:garrison.unit.hp,garrisonMaxHp:garrison.unit.maxHp,
         garrisonDefense:garrison.defense,garrisonRetaliation:garrison.retaliation}),
-      cityGarrison:occupants.filter(other=>other!==defender && (!defender || capture)).map(other=>garrisonImpact(other,defender?0:damage,capture))}),
+      cityGarrison:[],siegeOccupants:occupants.map(other=>other.id).sort()}),
     damage, retaliation, capture:Boolean(capture), defeated, advances:Boolean(advances), attackerDefeated:attackerHpAfter===0,
     attackerHpBefore:unit.hp,defenderHpBefore:opponent.hp,attackerHpAfter,defenderHpAfterHit,defenderHpAfter
   };
@@ -1963,10 +1970,7 @@ function resolveAttack(state, unit, target) {
     ...(result.capture && {outcome:'occupied'}),...(siegeCity && {siegeStage:result.siegeStage,cityName:siegeCity.name,citySeat:siegeCity.seat})});
   const name = isUnit ? UNIT_TYPES[defender.type].name+' in '+getMap(state).byId[target].name : defender.name;
   defender.hp = result.defenderHpAfter;
-  for (const hit of result.cityGarrison || []) unitOrNull(state,hit.id).hp=hit.hpAfter;
   if(result.capture){
-    siegeCity.hp=1;
-    delete siegeCity.breach;
     occupyCity(state,siegeCity,unit.seat,getMap(state));
   }else if(siegeCity?.hp===0){
     siegeCity.breach=true;
@@ -1978,7 +1982,7 @@ function resolveAttack(state, unit, target) {
     if (isUnit) recordExperience(state,defender,UNIT_TYPES[defender.type],result.attackerDefeated);
   }
   if (result.advances) unit.tile = target;
-  if (result.attackerDefeated || result.defeated || result.cityGarrison?.some(hit=>hit.hpAfter===0)) state.units = state.units.filter(other => other.hp > 0);
+  if (result.attackerDefeated || result.defeated) state.units = state.units.filter(other => other.hp > 0);
   const text = UNIT_TYPES[unit.type].name+(result.capture ? ' occupied '+siegeCity.name : ' attacked '+name)+' for '+result.damage+' damage.';
   record(state, unit.seat, 'attack', text, target, {unit: unit.id, from, ...result});
   recordResult();
@@ -2041,12 +2045,18 @@ function unitOrder(state,seat,action) {
     record(state,seat,'fortify','The unit prepared a defensive position.',id,{unit:unit.id});
   } else if (action.type==='move') {
     const route=getRouteDetail(state,unit.id,action.tile);
-    if (!route) throw new Error('Choose a reachable tile with an open slot for this unit.');
+    if (!route || (action.capture!==undefined && action.capture!==route.capture))
+      throw new Error('Choose a reachable tile with an open slot for this unit.');
     const map=getMap(state),wasEmbarked=isEmbarkedUnit(unit,map),{path,cost}=route;
     unit.moves-=cost;
     unit.tile=action.tile;
     const embarked=isEmbarkedUnit(unit,map);
     if(embarked!==wasEmbarked)unit.maxMoves=embarked ? EMBARKED_MOVES : UNIT_TYPES[unit.type].moves;
+    if(route.capture){
+      const city=cityOrNull(state,route.capture);
+      openHostilities(state,seat,city.seat);
+      occupyCity(state,city,seat,map);
+    }
     record(state,seat,'move',label+' moved to '+map.byId[unit.tile].name+'.',unit.tile,{from:id,unit:unit.id,path});
   } else if (action.type==='survey') {
     if (!canSurvey(state,unit)) throw new Error('This unit cannot start a resource survey.');
@@ -2900,8 +2910,10 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
       .sort((a,b)=>Number(b.originalSeat!=null)-Number(a.originalSeat!=null));
     for (const unit of available) {
       const def=UNIT_TYPES[unit.type];
-      if (!def.range || unit.type==='scout') continue;
+      if (!def.range) continue;
       for (const city of rivalCities) {
+        if(city.hp===0 && getRouteDetail(state,unit.id,city.tile)?.capture)
+          return {type:'move',unit:unit.id,tile:city.tile};
         if (!def.captures && city.hp!==0) continue;
         if (hexDistance(unit.tile,city.tile)<=def.range && calculateCombatPreview(state,unit.id,city.tile)?.capture) {
           return {type:'attack',unit:unit.id,tile:city.tile};
@@ -2973,10 +2985,6 @@ export function chooseBotActionFromView(view,difficulty=view.players[view.turn]?
           -Number(result.attackerDefeated)*40-result.defenderHpAfterHit*.1;
         if(difficulty==='hard') {
           if(result.attackerDefeated && !result.defeated && !result.capture)continue;
-          for(const guard of result.cityGarrison || []) {
-            value+=(guard.hpBefore-guard.hpAfter)*.4;
-            if(guard.hpAfter===0)value+=40;
-          }
           if(result.defenderType==='city' && !result.capture && !result.damage)continue;
           if(UNIT_TYPES[unit.type].range>1 && result.damage>0)value+=10;
         }

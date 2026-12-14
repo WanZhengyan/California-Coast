@@ -1100,7 +1100,7 @@ const guideSections = {
     ['Occupied cities', 'After occupying a city, choose its fate before giving other orders. Keeping an undisputed city halves its population, rounded down to at least one. Retaking a disputed city preserves its population and land. Every transfer starts at 1 HP and pauses healing for three owner harvests. From the fourth harvest, the city repairs up to 20 HP each harvest.'],
     ['Read a resource tile', 'Select a surveyed resource on the map. Its improvement preview shows the food, production or gold supplied each harvest, plus the stored resource. A connected improvement supplies the city without a citizen. A citizen assigned to that tile also earns its terrain yields.'],
     ['Pillage and repair', 'Move a combat unit onto an enemy installation during war to pillage it for gold. This spends its remaining movement and stops the site’s benefits. The owning city can repair the site with production or pay gold immediately. First clear any hostile unit from the site.'],
-    ['Take a city', 'Attack the city first. Its strongest guard reduces city damage and boosts melee retaliation. Each garrison unit takes 25% of the city’s HP loss. At 1 HP or less, attacks hit any remaining guards. Melee troops can occupy immediately when they defeat the last guard. Ranged units and warships can reduce a city to 0 HP and attack again to take it once the last guard falls. Each hit at 0 HP delays repairs through the next owner harvest. Scouts cannot assault cities.'],
+    ['Take a city', 'Reduce the city to 0 HP to expose the units inside. They take no damage until you attack them directly. Defeat all of them and move a combat unit into the city to capture it. A surviving melee attacker can enter on the final blow. Ranged units must move in separately. Scouts can fight and enter at 0 HP. Entry uses all remaining movement.'],
     advancementGuide,
     ['Repel a raid', 'A lookout near an established city may return to its camp. Intercept it before it reports, or attack the camp before the party leaves two rounds later. A military defender within one hex of the city, or city walls, repels the raid. Raiders leave civilian units alone.'],
     ['Clear a camp', 'Watch for tan tents with a red pennant. A lookout marks an active camp nearby. Select a military unit and preview the attack. Ranged units weaken a camp; a surviving close-combat unit can clear it and earn 12 capital.'],
@@ -1119,7 +1119,7 @@ const guideSections = {
     voyageGuide,
     inlandGuide,
     ['Choose a warship', 'An ironclad moves three hexes and excels at coastal sieges. An escort destroyer moves four hexes and deals extra damage to armed ships. Both launch from a shipyard.'],
-    ['Launch a fleet', 'A harbor trains Revenue cutters. Research Steam Power to unlock the Shipyard, then build one to train Steam frigates. Warships can occupy an undefended city at 0 HP by attacking again from the water.']
+    ['Launch a fleet', 'A harbor trains Revenue cutters. Research Steam Power to unlock the Shipyard, then build one to train Steam frigates. Warships can capture an empty city at 0 HP by sailing into its center if the route is navigable.']
   ]},
   research: {label:'Research & victory', entries:[
     ['Choose a specialization', state=>!state || state.researchPace===2

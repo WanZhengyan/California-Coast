@@ -60,7 +60,7 @@ test('historic facilities, wonders, and finite builder labor each count once, an
 
 test('a capture transfers completed city assets and destroys the garrison stock on the defeated seat',()=>{
   let game=createClassicGame(['A','B']);const target=game.cities[1],map=getMap(game);
-  target.hp=1;target.buildings=['academy'];target.population=3;
+  target.hp=0;target.buildings=['academy'];target.population=3;
   const near=map.neighbors(target.tile).find(id=>!['ocean','mountains'].includes(map.byId[id].terrain));
   const attacker=game.units.find(u=>u.seat===0 && u.type==='melee');attacker.tile=near;
   const guard=game.units.find(u=>u.seat===1 && u.type==='melee');guard.tile=target.tile;guard.hp=10;game.units=[attacker,guard];

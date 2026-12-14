@@ -187,3 +187,23 @@ test('a defending veteran earns XP from surviving a battery shot and takes the q
   assert.equal(campaignView(promoted,0).units.find(u=>u.id===soldier.id).serviceLevel,4);
   assert.equal(promoted.units.find(u=>u.id===soldier.id).drill,'guard');
 });
+
+test('a breached city cannot fire and no longer shelters a field target from nearby batteries',()=>{
+  const {s,city}=battlefield();
+  const rival=s.cities[1];
+  rival.hp=1;
+  const exposed=state=>getBatteryTargets(state,0,city.id).find(t=>t.id==='garrison');
+  assert.equal(exposed(s),undefined);
+  rival.hp=0;
+  const target=exposed(s);
+  assert.ok(target);
+  assert.deepEqual(exposed(campaignView(s,0)),target);
+  const shot=batteryOrder(city,s.round,target);
+  const fired=applyAction(s,0,shot);
+  assert.equal(fired.cities[1].hp,0);
+  assert.equal(fired.cities[1].seat,1);
+  assert.equal(fired.units.find(u=>u.id==='garrison').hp,target.hpAfter);
+  city.hp=0;
+  assert.deepEqual(getBatteryTargets(s,0,city.id),[]);
+  assert.throws(()=>applyAction(s,0,shot),/changed/);
+});

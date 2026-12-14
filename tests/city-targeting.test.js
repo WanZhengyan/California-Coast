@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyAction,campaignView,combatPreview,getCityAttackBlocker,getMap,getUnitOptions,hexDistance,UNIT_TYPES} from '../docs/rules.js';
+import {previewMove,sameMove} from '../docs/move-review.js';
 import {createClassicGame} from './classic-game.js';
 
 function piece(id,type,seat,tile){
@@ -37,13 +38,21 @@ test('city targeting gives the same actionable verdict as the unit options and t
     const role=!def.range?'This unit has no attack.':type==='scout'?'Scouts can fight in the field but cannot attack cities.':'';
     city.hp=60;check(state,city,role);
     city.hp=1;check(state,city,role);
-    city.hp=0;check(state,city,role);
-    if(!role){
-      const hit=combatPreview(state,'field',city.tile);
-      assert.equal(hit.capture,true,type);
-      assert.equal(hit.advances,Boolean(def.captures),type);
+    city.hp=0;
+    check(state,city,def.range?'Move a combat unit into the undefended city to occupy it.':'This unit has no attack.');
+    for(const view of [state,campaignView(state,0)]){
+      const options=getUnitOptions(view,'field');
+      assert.equal(options.moves.includes(city.tile),Boolean(def.strength),type);
+      if(def.strength){
+        const draft=previewMove(view,view.units.find(u=>u.id==='field'),city.tile);
+        assert.equal(draft.capture,city.id,type);
+        assert.equal(draft.left,0,type);
+        assert.equal(sameMove(draft,{...draft,capture:undefined}),false);
+      }
     }
-    state.units.push(piece('defender','ranged',1,city.tile));check(state,city,role);
+    state.units.push(piece('defender','ranged',1,city.tile));
+    check(state,city,def.range?'':'This unit has no attack.');
+    assert.equal(previewMove(state,state.units[0],city.tile),null);
     state.units[0].moves=0;check(state,city,'This unit has spent its movement for the turn.');
   }
 });

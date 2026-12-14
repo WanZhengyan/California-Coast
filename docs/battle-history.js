@@ -55,6 +55,8 @@ export function describeBattle(report,players,region,seat,locale=getLanguage()) 
     details.push(zh?'反击造成 '+report.retaliation+' 伤害':report.retaliation+' counterdamage');
   const outcome=({destroyed:'destroyed',occupied:'occupied',captured:'captured',repelled:'repelled',looted:'raided'})[report.outcome] || (report.targetLost?'destroyed':null);
   if(outcome)details.push(words(outcome,locale));
+  if(report.target.kind==='city' && report.target.hpAfter===0 && report.outcome==='hit')
+    details.push(zh?'城防归零，归属未变':'City at 0 HP, ownership unchanged');
   if(report.attackerLost)details.push(words('lost',locale));
   if(report.loot>0)details.push(zh?'被掠走 '+report.loot+' 资金':report.loot+' capital looted');
   for(const guard of report.garrisonHits || []) {

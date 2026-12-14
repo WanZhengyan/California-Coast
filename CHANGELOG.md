@@ -2,6 +2,7 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
+- Ranged fire takes a city from 1 HP to 0 without changing ownership or hurting its occupants. At zero, fight the units inside as on open ground. Move a combat unit into the cleared center to occupy it. The map previews the entry and asks for confirmation. Ships need a navigable route.
 - The homepage pairs each feature with an in-game view in English or Chinese. Compare the four campaign maps and select a region to start there.
 - **Follow** now pans to the action from your current view. Drag or turn it off to stop the camera. Zoom and tilt stay under your control. If your device requests reduced motion, the camera goes straight to the target.
 - Turn your phone sideways and tap the four corners to give the map more room. The game tools share one row in landscape, and spectator controls float over the map. Browsers without native fullscreen can still use the visible window.
@@ -13,7 +14,6 @@
 - Found cities at least four hexes apart. A city keeps its own parcels when a neighbor expands. Survey water access before settling. The first new resident needs 6 stored food near fresh water, 8 on the coast and 10 inland.
 - The dark-edged gold line traces the playable region in 3D and overhead views, even with the hex grid off.
 - Field Command shows strength, defense and city attack values. Later formations hit harder and resist more damage. Steam Power unlocks the range-two Cannon Company. Range-three Self-Propelled Artillery joins Armored Columns at Motorization.
-- Ranged units and armed ships can reduce city health to zero. A follow-up attack can occupy the city from within range once the last guard falls.
 - Scouts retain trading posts, trail lodges and their regional atlas. Field archives and expedition contracts have been retired. Previously earned rewards remain in old campaigns.
 
 - On phones up to 480 pixels wide in portrait, the construction site picker sits below the map’s focus. You can tap land on either side of your city and confirm the parcel from the bottom panel.
@@ -56,7 +56,7 @@
 - Municipal Charter unlocks the Theatre Square. Four regional world wonders add the Old Point Loma Lighthouse, Cable Car Powerhouse, Mount Wilson Observatory and Spreckels Organ Pavilion.
 - Late-game turns reuse sight and score calculations. The standard-resolution map setting caps pixel density at 1× on player and spectator maps.
 - The playable map opens onto a bounded landscape surround. Fresh capitals and Settlers start at least five hexes from the chart edge. The tutorial begins in East Los Angeles.
-- Visible city plates show numeric health. At 1 HP a city with armed defenders holds until those defenders fall. A stronger, healthier garrison improves city defense and melee retaliation. Keeping a captured city preserves its developed parcels. Quick recaptures preserve residents and territory. The new owner waits three harvests before city repairs resume at 20 HP per harvest. Field upgrades restore up to 50 HP. Mutual Aid Pacts supplies a city with two stored food when it actually repairs.
+- Visible city plates show numeric health. A stronger, healthier garrison improves city defense and melee retaliation. Keeping a captured city preserves its developed parcels. Quick recaptures preserve residents and territory. The new owner waits three harvests before city repairs resume at 20 HP per harvest. Field upgrades restore up to 50 HP. Mutual Aid Pacts supplies a city with two stored food when it actually repairs.
 - Every claimed parcel belongs to one city. Construction, border growth, citizen jobs and resource supply use that city's territory.
 - Founding and retaining a conquered city each use a city slot. The four era bases are 5, 7, 9 and 11. One technology and one civic in each era can each add a permanent slot.
 - After a successful siege the attacker chooses whether to keep or raze the city. A first occupation halves its population and can release undeveloped, naturally grown land. Razing restores neutral terrain and reduces gold and influence income for three harvests.

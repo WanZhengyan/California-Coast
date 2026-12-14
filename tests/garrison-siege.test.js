@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyAction,campaignView,chooseBotAction,combatPreview,getCityGarrison,getMap,getUnitOptions,migrateGame,UNIT_TYPES} from '../docs/rules.js';
+import {applyAction,campaignView,chooseBotAction,combatPreview,getCityGarrison,getMap,getMovePath,getUnitOptions,migrateGame,UNIT_TYPES} from '../docs/rules.js';
 import {createClassicGame} from './classic-game.js';
 import {roomFixture} from './room-fixture.js';
 import {captureRoomOrder} from '../docs/room-turn.js';
@@ -9,8 +9,8 @@ function piece(id,type,seat,tile,hp=UNIT_TYPES[type].maxHp) {
   const {moves,maxHp}=UNIT_TYPES[type];
   return {id,type,seat,tile,hp,maxHp,moves,maxMoves:moves};
 }
-function siege(cityHp=100) {
-  const state=createClassicGame(['Attacker','City','Far shore']);
+function siege(cityHp=100,players=['Attacker','City','Far shore']) {
+  const state=createClassicGame(players);
   const city=state.cities[1],map=getMap(state);
   const ground=map.neighbors(city.tile).filter(id=>!['mountains','ocean'].includes(map.byId[id].terrain));
   assert.ok(ground.length>=2);
@@ -36,51 +36,81 @@ test('city defenses reflect a real formation’s remaining strength and HP; civi
     assert.equal(hit.garrisonDefense,bonus);assert.equal(hit.retaliation,dry.retaliation+bonus);
     assert.equal(hit.damage,Math.max(1,dry.damage-bonus));
     assert.equal(shot.retaliation,0);assert.equal(shot.damage,Math.max(1,dryShot.damage-bonus));
-    const [impact]=hit.cityGarrison.filter(entry=>entry.id==='guard');
-    assert.equal(impact.hpAfter,Math.max(0,hp-Math.round(hit.damage/4)));
+    assert.deepEqual(hit.cityGarrison,[]);assert.deepEqual(shot.cityGarrison,[]);
     assert.deepEqual(combatPreview(campaignView(state,0),'foot',city.tile),hit);
   }
   guard.type='melee';guard.hp=guard.maxHp=100;
   assert.equal(forecast(state,'foot').garrisonDefense,13);
 });
 
-test('breaching first attacks the city, then the guard; weak melee cannot occupy; ranged can clear and infantry enter',()=>{
+test('a guarded city absorbs the breach and its occupants then fight as if on the same tile in the field',()=>{
   const {state,city,forecast,order}=siege(7);
-  const guard=piece('guard','armor',1,city.tile,30),worker=piece('captives','settler',1,city.tile);
+  const guard=piece('guard','armor',1,city.tile,30),worker=piece('civilian','settler',1,city.tile,15);
   state.units.push(guard,worker);
-  let hit=forecast(state,'foot');
-  assert.equal(hit.siegeStage,'city');assert.equal(hit.cityHpAfter,1);assert.equal(hit.capture,false);
-  const breached=order(state,'foot');assert.equal(breached.cities[1].hp,1);
-  assert.equal(breached.units.find(u=>u.id==='guard').hp,28);
-  breached.units.push(piece('weak','melee',0,state.units[0].tile,1),piece('scout','scout',0,state.units[0].tile));
-  assert.ok(!getUnitOptions(breached,'scout').attacks.includes(city.tile));
-  const weak=forecast(breached,'weak');assert.equal(weak.siegeStage,'garrison');assert.equal(weak.defenderId,'guard');
-  assert.equal(weak.capture,false);assert.equal(weak.attackerDefeated,true);
-  let after=order(breached,'weak');
-  assert.equal(after.players[0].pendingCapture,undefined);assert.equal(after.cities[1].hp,1);
-  const guarded=after.units.find(u=>u.id==='guard');assert.ok(guarded.hp>0);
-  hit=forecast(after,'bow');assert.equal(hit.defeated,true);assert.equal(hit.capture,false);assert.equal(hit.advances,false);
-  assert.equal(hit.defenderId,'guard');assert.equal(hit.retaliation,0);
-  const beforeWorker=after.units.find(u=>u.id==='captives').hp;
-  after=order(after,'bow');assert.ok(!after.units.some(u=>u.id==='guard'));
-  assert.equal(after.units.find(u=>u.id==='captives').hp,beforeWorker);
-  assert.equal(after.cities[1].seat,1);assert.equal(after.players[0].pendingCapture,undefined);
-  after.units.push(piece('relief','melee',0,state.units[0].tile));
-  hit=forecast(after,'relief');
-  assert.equal(hit.siegeStage,'occupation');assert.equal(hit.capture,true);assert.equal(hit.retaliation,0);
-  after=order(after,'relief');assert.equal(after.players[0].pendingCapture.city,city.id);
-  assert.equal(after.units.some(u=>u.id==='captives'),false);
-  after=applyAction(after,0,{type:'resolveCapture',city:city.id,item:'keep'});
-  assert.equal(after.cities[1].hp,1);assert.equal(getCityGarrison(after,after.cities[1]).unit.id,'relief');
+  const hit=forecast(state,'foot');
+  assert.equal(hit.siegeStage,'city');assert.equal(hit.cityHpAfter,0);assert.equal(hit.capture,false);
+  const breached=order(state,'foot');
+  assert.equal(breached.cities[1].hp,0);assert.equal(breached.cities[1].seat,1);
+  assert.equal(breached.units.find(u=>u.id==='guard').hp,30);
+  assert.equal(breached.units.find(u=>u.id==='civilian').hp,15);
+  const map=getMap(state);
+  const free=map.neighbors(city.tile).filter(tile=>!state.units.some(u=>u.tile===tile) &&
+    !['mountains','ocean'].includes(map.byId[tile].terrain));
+  breached.units.push(piece('weak','melee',0,free[0],1),piece('scout','scout',0,free[1]));
+  const cities=breached.cities.filter(c=>c.id!==city.id);
+  for(const id of ['foot','bow','scout']){
+    const source=structuredClone(breached);
+    source.units.find(u=>u.id===id).moves=1;
+    const fight=forecast(source,id),outdoors=forecast({...source,cities},id);
+    assert.equal(fight.siegeStage,'garrison');assert.equal(fight.defenderId,'guard');
+    assert.equal(fight.damage,outdoors.damage);assert.equal(fight.retaliation,outdoors.retaliation);
+    assert.equal(fight.capture,false);assert.equal(fight.advances,false);
+    assert.deepEqual(combatPreview(campaignView(source,0),id,city.tile),fight);
+  }
+  const weak=forecast(breached,'weak');assert.equal(weak.attackerDefeated,true);assert.equal(weak.capture,false);
+  const after=order(breached,'weak');
+  assert.equal(after.players[0].pendingCapture,undefined);assert.equal(after.cities[1].hp,0);
+  const shot=forecast(after,'bow');
+  assert.equal(shot.defeated,true);assert.equal(shot.capture,false);assert.equal(shot.advances,false);
+  const cleared=order(after,'bow');
+  assert.ok(!cleared.units.some(u=>u.id==='guard'));
+  assert.equal(cleared.units.find(u=>u.id==='civilian').hp,15);
+  assert.equal(cleared.cities[1].seat,1);assert.equal(cleared.players[0].pendingCapture,undefined);
+  assert.ok(!getUnitOptions(cleared,'scout').moves.includes(city.tile));
+  assert.equal(forecast(cleared,'scout').defenderId,'civilian');
+});
+
+test('a breach is a military destination, never a route through the enemy city or a remote attack target',()=>{
+  const {state,city,forecast,order}=siege(0);
+  city.tile='8,7';
+  for(const type of ['ranged','melee','scout','armor','settler','builder']){
+    state.units=[piece('incoming',type,0,'7,7')];
+    const military=UNIT_TYPES[type].strength>0;
+    for(const view of [state,campaignView(state,0)]){
+      const options=getUnitOptions(view,'incoming');
+      assert.equal(options.moves.includes(city.tile),military);
+      assert.ok(!options.attacks.includes(city.tile));
+      assert.equal(forecast(view,'incoming'),null);
+      assert.deepEqual(getMovePath(view,'incoming',city.tile),military?['7,7','8,7']:[]);
+      assert.ok(!getMovePath(view,'incoming','9,7').includes(city.tile));
+    }
+    assert.throws(()=>order(state,'incoming'));
+    const enter=()=>applyAction(state,0,{type:'move',unit:'incoming',tile:city.tile});
+    if(!military){assert.throws(enter);continue;}
+    assert.throws(()=>applyAction(state,0,{type:'move',unit:'incoming',tile:city.tile,capture:'wrong-city'}));
+    const next=enter();
+    assert.equal(next.units[0].moves,0);
+    assert.equal(next.units[0].tile,city.tile);assert.equal(next.players[0].pendingCapture.city,city.id);
+  }
 });
 
 test('multiple historical armed defenders are fought one at a time; the last melee kill can occupy on the same order',()=>{
-  const {state,city,forecast,order}=siege(1);
-  state.units.push(piece('shield','armor',1,city.tile,7),piece('second','ranged',1,city.tile,3),piece('crew','builder',1,city.tile));
+  const {state,city,forecast,order}=siege(0);
+  state.units.push(piece('shield','armor',1,city.tile,7),piece('second','ranged',1,city.tile,3));
   let hit=forecast(state,'foot');
   assert.equal(hit.defenderId,'shield');assert.equal(hit.defeated,true);assert.equal(hit.capture,false);
   const first=order(state,'foot');assert.equal(first.units.find(u=>u.id==='foot').tile,state.units[0].tile);
-  assert.ok(first.units.some(u=>u.id==='second'));assert.ok(first.units.some(u=>u.id==='crew'));
+  assert.ok(first.units.some(u=>u.id==='second'));
   first.units.push(piece('second-strike','melee',0,state.units[0].tile));
   hit=forecast(first,'second-strike');
   assert.equal(hit.defenderId,'second');assert.equal(hit.capture,true);assert.equal(hit.advances,true);
@@ -104,48 +134,72 @@ test('a lone archer can claim a breach next turn across a save, but skipping tha
   const reloaded=migrateGame(JSON.parse(JSON.stringify(hit)));
   const next=nextRound(reloaded);
   assert.equal(next.cities[1].hp,0);assert.equal(next.cities[1].breach,undefined);
-  const capture=forecast(next,'bow');
-  assert.equal(capture.capture,true);assert.equal(capture.damage,0);assert.equal(capture.advances,false);
-  assert.deepEqual(chooseBotAction(next),{type:'attack',unit:'bow',tile:city.tile});
-  const occupied=order(next,'bow');
-  assert.equal(occupied.units[0].tile,bow.tile);assert.equal(occupied.units[0].hp,bow.hp);
+  assert.equal(forecast(next,'bow'),null);assert.throws(()=>order(next,'bow'));
+  const enter={type:'move',unit:'bow',tile:city.tile};
+  assert.deepEqual(chooseBotAction(next),enter);
+  const occupied=applyAction(next,0,enter);
+  assert.equal(occupied.units[0].tile,city.tile);assert.equal(occupied.units[0].hp,bow.hp);
   assert.equal(occupied.players[0].pendingCapture.city,city.id);
   const repaired=nextRound(next);
   assert.equal(repaired.cities[1].hp,20);assert.equal(forecast(repaired,'bow').capture,false);
 });
 
-test('both room seats see a breach and the second shooter can claim it only by defeating the guard',async t=>{
+test('two seats see 1 HP fall to zero, then the guard fall, and only entry starts occupation',async t=>{
   const f=roomFixture(t);
   const host=await f.call('POST',{op:'create',name:'West'},null,201),code=host.room.code;
   const guest=await f.call('POST',{op:'join',code,name:'East'});await f.launch(code,host.token);
-  const {state,city}=siege(2);
+  const {state,city}=siege(1,['West','East']);
   state.units[0]=piece('first','ranged',0,state.units[0].tile);
-  state.units.push(piece('shield','melee',1,city.tile,8));
+  state.units.push(piece('shield','melee',1,city.tile,8),piece('entrant','ranged',0,'5,6'));
   f.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(state),code);
   const read=async token=>(await f.call('GET',{code},token)).room;
-  const fire=async (room,unit)=>(await f.call('POST',captureRoomOrder(room,{type:'attack',unit,tile:city.tile}),host.token)).room;
-  const open=await fire(await read(host.token),'first');
-  assert.equal(open.game.players[0].pendingCapture,undefined);
+  const act=async (room,action)=>(await f.call('POST',captureRoomOrder(room,action),host.token)).room;
+  const fire=(room,unit)=>act(room,{type:'attack',unit,tile:city.tile});
+  const initial=await read(host.token),first=initial.game.intel.forecasts.first[city.tile];
+  assert.equal(first.defenderId,city.id);assert.equal(first.damage,1);assert.equal(first.cityHpAfter,0);
+  const open=await fire(initial,'first');
   for(const {game} of [open,await read(guest.token)]){
     const breached=game.cities.find(c=>c.id===city.id);
     assert.equal(breached.hp,0);assert.equal(breached.breach,true);assert.equal(breached.seat,1);
+    assert.equal(game.units.find(u=>u.id==='shield').hp,8);
+    assert.equal(game.players[0].pendingCapture,undefined);
   }
+  const move={type:'move',unit:'entrant',tile:city.tile,capture:city.id};
+  assert.ok(!getUnitOptions(open.game,'entrant').moves.includes(city.tile));
+  await f.call('POST',captureRoomOrder(open,move),host.token,422);
   const plan=open.game.intel.forecasts.bow[city.tile];
-  assert.equal(plan.defenderId,'shield');assert.equal(plan.defenderHpBefore,7);
-  assert.equal(plan.capture,true);assert.equal(plan.advances,false);
-  const occupied=await fire(open,'bow');
+  assert.equal(plan.defenderId,'shield');assert.equal(plan.defenderHpBefore,8);
+  assert.equal(plan.capture,false);assert.equal(plan.advances,false);assert.equal(plan.retaliation,0);
+  const clear=await fire(open,'bow');
+  for(const {game} of [clear,await read(guest.token)]){
+    const breached=game.cities.find(c=>c.id===city.id);
+    assert.equal(breached.hp,0);assert.equal(breached.seat,1);assert.equal(breached.occupiedBy,undefined);
+    assert.ok(!game.units.some(u=>u.id==='shield'));
+    assert.equal(game.players[0].pendingCapture,undefined);
+    const journal=game.intel.battles;
+    assert.equal(journal.at(-2).target.hpAfter,0);assert.equal(journal.at(-1).outcome,'destroyed');
+    assert.equal(journal.at(-1).target.type,'melee');assert.equal(journal.at(-1).targetLost,true);
+  }
+  assert.equal(clear.game.units.find(u=>u.id==='bow').tile,state.units[1].tile);
+  assert.ok(getUnitOptions(clear.game,'entrant').moves.includes(city.tile));
+  await f.call('POST',captureRoomOrder(clear,{type:'attack',unit:'entrant',tile:city.tile}),host.token,422);
+  const request=captureRoomOrder(clear,move);
+  const occupied=(await f.call('POST',request,host.token)).room;
   assert.equal(occupied.game.players[0].pendingCapture.city,city.id);
-  assert.equal(occupied.game.units.find(u=>u.id==='bow').tile,state.units[1].tile);
-  const journal=(await read(guest.token)).game.intel.battles;
-  assert.equal(journal.at(-2).target.hpAfter,0);assert.equal(journal.at(-1).outcome,'occupied');
-  assert.equal(journal.at(-1).target.type,'melee');assert.equal(journal.at(-1).targetLost,true);
+  assert.equal(occupied.game.units.find(u=>u.id==='entrant').tile,city.tile);
+  await f.call('POST',request,host.token,409);
+  const reloaded=await read(host.token);assert.equal(reloaded.revision,occupied.revision);
+  assert.ok(reloaded.orderReceipts.includes(request.actionId));
+  const kept=await act(reloaded,{type:'resolveCapture',city:city.id,item:'keep'});
+  assert.equal(kept.game.cities.find(c=>c.id===city.id).seat,0);
+  assert.equal(kept.game.board[city.tile].owner,0);
 });
 
 test('room siege forecasts, committed guard HP and retried occupation receipts agree across the two private views',async t=>{
   const f=roomFixture(t);
   const host=await f.call('POST',{op:'create',name:'West'},null,201),code=host.room.code;
   const guest=await f.call('POST',{op:'join',code,name:'East'});await f.launch(code,host.token);
-  const {state,city}=siege(1);state.units.push(piece('shield','melee',1,city.tile,8));
+  const {state,city}=siege(0,['West','East']);state.units.push(piece('shield','melee',1,city.tile,8));
   f.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(state),code);
   const read=async token=>(await f.call('GET',{code},token)).room;
   const initial=await read(host.token),hit=initial.game.intel.forecasts.foot[city.tile];
@@ -161,4 +215,20 @@ test('room siege forecasts, committed guard HP and retried occupation receipts a
   assert.equal(journal.retaliation,hit.retaliation);assert.equal(journal.target.hpAfter,hit.defenderHpAfter);
   assert.equal(journal.cityName,city.name);assert.equal(journal.outcome,'occupied');
   assert.equal(victim.game.players[0].pendingCapture,undefined);
+});
+
+test('the entrant gains the city, even when a different civilization fired the last shot',()=>{
+  const {state,city,order}=siege(1);
+  state.units[0].seat=2;
+  const hit=order(state,'bow');
+  const owner=applyAction(hit,0,{type:'end'});
+  assert.equal(owner.cities[1].seat,1);
+  const entrant=applyAction(owner,1,{type:'end'});
+  const moved=applyAction(entrant,2,{type:'move',unit:'foot',tile:city.tile});
+  assert.equal(moved.players[0].pendingCapture,undefined);
+  assert.equal(moved.players[2].pendingCapture.city,city.id);
+  const kept=applyAction(moved,2,{type:'resolveCapture',city:city.id,item:'keep'});
+  assert.equal(kept.cities[1].seat,2);
+  assert.equal(kept.board[city.tile].owner,2);
+  assert.equal(kept.units.find(u=>u.id==='foot').tile,city.tile);
 });

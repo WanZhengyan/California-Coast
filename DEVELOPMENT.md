@@ -1,5 +1,26 @@
 # Development notes
 
+## Breaking a city and entering it
+
+On `4b13ba6`, the attack preview treated 1 HP as a breach. With an 8 HP Militia inside a 1 HP city, the first shot killed the Militia, the second took the city to zero and a third could claim it from a distance. Moving in was blocked. Test whether one threshold shared by the forecast, attack and route planner makes ownership predictable. Only entry should grant the occupation decision.
+
+Use a Large map with seed 12 and three human seats. Found all three capitals, end each turn, set the second capital to 1 HP and put an 8 HP Militia inside. Place three fresh rival Rangers on the first three neighboring land hexes. Load the save, fire twice, open the third unit's entry preview and cancel it. Tap the center, confirm capture and keep the city. Use the same save for both builds.
+
+| Browser test | Center | First hit | Second hit | Entry |
+| --- | --- | --- | --- | --- |
+| English LA, 1280 × 810 | 10,12 | City 1 → 0 | Militia 8 → 0 | Rangers |
+| Chinese SF, 390 × 844 | 11,7 | City 1 → 0 | Militia 8 → 0 | Rangers or cutter from 11,6 |
+| English San Diego, 1280 × 810 | 27,16 | City 1 → 0 | Militia 8 → 0 | Rangers |
+| Chinese Channel Islands, 390 × 844 | 37,23 | City 1 → 0 | Militia 8 → 0 | Rangers |
+
+In each Chromium check the city stayed with its owner through both shots. Cancel preserved the save, the tile received the tap, entry spent all movement and Keep transferred the city and land. At range two in LA, a hit against 20 HP also stopped at zero without spilling onto the guard. The phones were emulated. A route test caught a detour when a short entry and a long entry both used up the turn. Pathfinding now compares terrain costs before charging the remaining movement.
+
+Two authenticated seats on the local room server agreed on both HP changes and the battle reports. The server rejected premature entry, firing at a cleared city and a duplicate occupation order. A third-seat check awarded the city to the entrant even when another player opened the breach. Legacy saves, repaired breaches, exposed civilians, blocked routes and both old river layouts have regression checks. All four opening production lists hid advanced units. Natural wonder tests still require discovery and a worked adjacent tile for the yield.
+
+Keep the change. All 1,134 tests passed with `npm test`. Easy, Normal and Hard governors chose to enter and keep the cleared city in all 12 staged map and difficulty pairs. In `npm run playtest` the 18 standard and scout-first scenarios (seed 417003 plus seats) each reproduced twice per build. Counting each scenario once, rounds rose from 844 to 908, attacks from 6,790 to 7,854 and captures from 242 to 252. The winning civilizations stayed the same. Both San Diego three-seat openings switched from conquest to science victory. Results share seeds and do not estimate general win rates.
+
+There is a real cost to the extra step. SF duels went from 38 to 49 rounds and from 6 to 14 captures. The counts alone cannot distinguish repeated recaptures from new conquests. Next, test whether reserving a reachable formation for entry before an AI bombardment shortens the time from breach to sustained control in that SF opening.
+
 ## Refreshing the homepage screenshots
 
 Run `npm run capture:features -- ../homepage-review` with Playwright and Chromium installed. Set `CHROMIUM_PATH` to use a local browser. The script plays three seeded openings offline and renders each position twice in the game client, once in English and once in Chinese. Without a directory argument it writes to a fresh temporary folder.

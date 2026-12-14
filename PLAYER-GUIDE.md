@@ -232,9 +232,11 @@ One friendly combat unit and one civilian can share a hex. For example, select e
 
 Check **Field command** for field strength, defense and strength against cities. Defense reduces incoming damage in unit combat. A healthy Armored Column can defeat a full-health Militia in a single hit on open ground. The Industrial Cannon Company requires Steam Power and has range 2. Motorization unlocks both the Armored Column and range-3 Self-Propelled Artillery in the Modern era. You need sight of the target to use the full range.
 
-A city plate shows current and maximum HP. While the city has more than 1 HP, attacks hit its defenses first. The strongest armed garrison adds to both city defense and melee retaliation in proportion to its current health. Each unit inside takes 25% of the HP actually lost by the city, rounded to the nearest point.
+**Break the defenses.** The city plate shows current and maximum HP. Even at 1 HP, the city absorbs the whole hit. A healthy garrison improves defense and melee retaliation. A ranged strike can bring the city to 0 HP. The owner keeps the city and the units inside stay unharmed.
 
-At 1 HP or less, attacks hit the remaining armed defenders directly. A surviving ground unit with the ability to capture cities can enter as it defeats the last defender. Ranged troops and armed ships can bring the city to 0 HP. Attack again within range to take it once the last armed defender falls. The attacker holds position. A breach at 0 HP delays repairs for one owner harvest. The city starts at 1 HP and skips the next three harvests of its new owner. Starting with the fourth, a damaged city heals 20 HP per harvest, up to its maximum.
+**Clear the center.** At 0 HP, the battery falls silent and units inside fight under field combat rules. Defeat the combat unit first, then any remaining civilians. Ranged troops and ships stay on their own tile when firing. The city skips its next repair after a breach.
+
+**Enter the city.** Move a combat unit onto the empty city and confirm capture. This spends its remaining movement. A ship needs a navigable route into the center. A surviving melee attacker can enter immediately if its strike clears the tile. Choose **Keep** to transfer the city or **Raze** to remove it. A retained city starts at 1 HP and skips the next three owner harvests. From the fourth it repairs 20 HP per harvest, up to its maximum.
 
 ## Explore California
 
