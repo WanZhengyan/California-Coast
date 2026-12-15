@@ -1,5 +1,23 @@
 # Development notes
 
+## Can a settler review a move without opening diplomacy?
+
+The last replay check left an overlap in ordinary landscape play. On `87f9db2`, load Los Angeles, Large, Standard, seed 12, two seats, 568 × 320 with touch. The settler starts at 19,14. Tap (267,252) to preview 19,16. Diplomacy intercepted the middle and right columns of both English controls. Test whether moving diplomacy alongside the map tools leaves the whole button reachable without hiding the selected unit or removing access to civilizations.
+
+Count hits with `elementFromPoint` at the center and four pixels inside each edge on both axes. Run `node scripts/playtest-landscape.mjs` with Playwright and Chromium installed. The script uses local assets and an in-memory room.
+
+| Control | English before → after | 简体中文 before → after |
+| --- | --- | --- |
+| View sites | 3/9 → 9/9 | 9/9 → 9/9 |
+| Confirm move | 3/9 → 9/9 | 9/9 → 9/9 |
+| Survey button height | 20 → 44 px | 23 → 44 px |
+
+Keep the layout. In Chromium, all four maps and both languages kept a full-window canvas, tappable center, survey and civilization controls at 480 × 320, 568 × 320, 640 × 320 and 844 × 390. Open both panels at 568 × 320. Cancel and confirm the LA move in each language. In the local English host and Chinese guest room, only the confirmed move advanced the revision. The guest could not see the distant settler.
+
+In a separate pass, found the starting city and review a Scout on all eight map/language pairs. The same eight opening projects appeared, with advanced units and universities absent. Chromium decoded all 81 catalog illustrations, including six resources. This checks the files, not every live 3D preview. The 1,139 checks in `npm test` include private natural wonder discovery, worked adjacent yields and old saves. The fullscreen, sitebar and 50 city scenarios passed. `npm run playtest` repeated 18 openings twice. The totals per set still match the prior record of 906 rounds, 7,800 attacks and 274 captures. No rule, API or save changes.
+
+Tradeoff: at 480–600 px wide on short landscape displays, the header drops the written game and region names and the economy row can scroll. The narrowest layouts also omit the diplomacy label. Device cutouts were not emulated. Next, can a player on a notched phone still tap both the last map tool and the first portrait without scrolling after rotating into landscape?
+
 ## How much protection survives the next hit?
 
 On `efe7033`, a combat unit in a city reduced incoming damage but lost no HP while the city stood. Test whether charging each occupant a quarter of the city's actual loss weakens the next defense without letting a ranged attack take the city. Keep the existing bonus of 30% of base strength scaled by remaining health. Round both results to the nearest point. Neither percentage comes from another game's rules.

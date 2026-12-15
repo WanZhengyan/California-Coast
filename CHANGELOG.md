@@ -2,6 +2,7 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
+- On short landscape screens, diplomacy sits beside the map tools so you can open the settlement survey and confirm a move without tapping a portrait. The survey button is now at least 44 pixels tall in this layout.
 - Units in a city now take 25% of its actual HP loss, rounded to the nearest point. Check each unit’s projected health before attacking. A wounded garrison gives less protection on subsequent hits. The city inspector shows the strongest defender’s base strength, current health and bonuses.
 - Incoming alerts and replays temporarily hide the diplomacy bar so that long names and damage reports stay readable. On small screens you can scroll the report without moving the map.
 - Ranged fire can bring a city to 0 HP without changing ownership. At zero, fight the units inside as on open ground. Move a combat unit into the cleared center to occupy it. The map previews the entry and asks for confirmation. Ships need a navigable route.
