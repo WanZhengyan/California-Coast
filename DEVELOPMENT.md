@@ -1,5 +1,26 @@
 # Development notes
 
+## Can a player reach both ends of the toolbar after rotating a phone?
+
+On `966a5f7`, load Los Angeles, Large, Standard, two seats, seed 12. With 44 px reserved on each side of a 568 × 320 viewport, the first English portrait started at x=526, beyond the ribbon's right edge at x=524. At 932 × 430 with 59 px reserved, Reset map view started at x=890, beyond the usable edge at x=873. Hypothesis: reserve a full portrait, compress the tools when space is tight and honor the right inset when the toolbar sits above diplomacy. Both controls should be reachable without scrolling.
+
+Use Chromium touch emulation with a 21 px bottom inset. Count a point only if it lies between the side insets and hits the intended control or a child. Sample the center and 4 px inside each edge along both axes. Chromium changes the CSS environment but does not block touches in the simulated cutout.
+
+| Viewport · inset per side | Control | English before → after | 简体中文 before → after |
+| --- | --- | --- | --- |
+| 480 × 320 · 44 px | First portrait | 0/9 → 9/9 | 0/9 → 9/9 |
+| 568 × 320 · 44 px | First portrait | 0/9 → 9/9 | 9/9 → 9/9 |
+| 568 × 320 · 59 px | First portrait | 0/9 → 9/9 | 3/9 → 9/9 |
+| 932 × 430 · 59 px | Reset map view | 0/9 → 9/9 | 0/9 → 9/9 |
+
+Keep the change. Run `node scripts/playtest-landscape.mjs` with Playwright and Chromium. Across the four maps and both languages, five portrait-to-landscape sizes per opening kept a full-window canvas and separate controls. Taps opened and closed the dossier. The existing LA move still reached 19,16. In a local room, the English host and Chinese guest received the same revision without exposing the distant settler. Both seats also passed rotation checks.
+
+In a separate 568 × 320 pass with 44 px side insets, zoom in and reset, then found the starting city on each map in each language. Scroll each of the eight illustrations into view to trigger lazy rendering. All 64 cards showed nonempty pictures. The seven enabled cards per opening reached review or site placement and returned. Settler stayed population locked. Advanced projects stayed hidden. All 81 catalog files decoded, including six resources. This does not check every late-game model.
+
+All 1,139 checks in `npm test` passed, including exploration, adjacent yields and legacy saves. Fullscreen and site placement passed four checks each, and all 50 city scenarios passed. `npm run playtest` repeated 18 openings twice with identical replays. Each set matched the prior 906 rounds, 7,800 attacks and 274 captures. No game rule, save or API changes.
+
+Tradeoff: ordinary short landscape layouts up to 660 px wide omit the diplomacy label. At 480–540 px Inspect and Layers keep their text but drop the icons. Tests used simulated insets, not physical phones. With a 21 px bottom inset at 568 × 320, the visitor counter starts at y=279 while Planning ends at y=293. A tap 4 px above the lower edge missed Planning in both languages. Next, can the counter clear the bottom buttons without covering the move preview?
+
 ## Can a settler review a move without opening diplomacy?
 
 The last replay check left an overlap in ordinary landscape play. On `87f9db2`, load Los Angeles, Large, Standard, seed 12, two seats, 568 × 320 with touch. The settler starts at 19,14. Tap (267,252) to preview 19,16. Diplomacy intercepted the middle and right columns of both English controls. Test whether moving diplomacy alongside the map tools leaves the whole button reachable without hiding the selected unit or removing access to civilizations.

@@ -54,6 +54,30 @@ async function checkTarget(page,selector) {
   assert.equal(hits,9,selector+' at '+page.viewportSize().width+'px');
 }
 
+// Chromium sets the CSS insets but still dispatches taps inside a cutout.
+// Verify the physical bounds as well as hit testing after rotation.
+async function rotateAndCheck(page,cdp,width,height,inset) {
+  await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:inset,bottom:21}});
+  await page.setViewportSize({width:height,height:width});
+  await page.locator('#atlas canvas').first().waitFor();
+  await page.setViewportSize({width,height});
+  await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:inset,right:inset,bottom:21}});
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  assert.deepEqual(await page.locator('#atlas canvas').first().boundingBox(),{x:0,y:0,width,height});
+  for(const selector of ['.map-heading','#recenter','.delegate-seal']) {
+    const rect=await page.locator(selector).first().boundingBox();
+    assert.ok(rect.x>=inset && rect.x+rect.width<=width-inset,
+      selector+' outside safe area at '+width+'px with '+inset+'px insets');
+    if(selector!=='.map-heading')await checkTarget(page,selector);
+  }
+  const tools=await page.locator('.map-heading').boundingBox();
+  const ribbon=await page.locator('.diplomatic-ribbon').boundingBox();
+  assert.ok(tools.y+tools.height<=ribbon.y || tools.x+tools.width<=ribbon.x,'overlap at '+width);
+  await page.locator('#recenter').tap();
+  await page.locator('.delegate-seal').first().tap();
+  await page.locator('[data-dossier-close]').tap();
+}
+
 async function move(page) {
   // LA seed 12. Two steps south to West Adams, without adjusting the camera.
   const confirm=page.locator('[data-move-confirm]');
@@ -92,6 +116,9 @@ for(const {id} of CAMPAIGN_MAPS)for(const locale of ['en','zh-CN']) {
       await move(page);
       await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).units[0].tile==='19,16',SOLO_KEY);
     }
+    const cdp=await page.context().newCDPSession(page);
+    for(const size of [[480,320,59],[568,320,44],[568,320,59],[844,390,47],[932,430,59]])
+      await rotateAndCheck(page,cdp,...size);
   });
 }
 
@@ -113,4 +140,6 @@ test('two seats share the move revision without revealing the distant settler',a
   assert.equal(b.revision,a.revision);
   assert.ok(a.game.units.some(u=>u.tile==='19,16'));
   assert.ok(!b.game.units.some(u=>u.tile==='19,16'));
+  await rotateAndCheck(page,await page.context().newCDPSession(page),568,320,44);
+  await rotateAndCheck(other,await other.context().newCDPSession(other),932,430,59);
 });
