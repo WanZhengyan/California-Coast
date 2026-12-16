@@ -187,7 +187,7 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   .map-workspace .turn-panel .turn-top h2{font-size:12px;line-height:1.1}
 }
 @media(max-height:510px) and (min-width:600px){
-  .map-workspace .map-heading{left:auto;right:8px;transform:none}
+  .map-workspace .map-heading{left:auto;right:max(8px,env(safe-area-inset-right));transform:none}
   .map-workspace .map-drawer{max-height:calc(100dvh - 140px);max-width:340px}
   .map-workspace .drawer-command{right:7px;left:auto;width:285px}
   .map-workspace .turn-panel{width:180px}
@@ -515,7 +515,9 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   }
   html:not(.game-display-active) .map-workspace .diplomatic-ribbon {
     top:calc(var(--top) + env(safe-area-inset-top) + 2px);
-    max-width:calc(100% - 400px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    /* One 44px portrait plus the ribbon's padding and border must fit. */
+    min-width:54px;
+    max-width:calc(100% - var(--tool-space,400px) - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
   html:not(.game-display-active) .map-workspace .civilization-dossier {
     top:calc(var(--top) + env(safe-area-inset-top) + 56px);
@@ -534,6 +536,14 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   html:not(.game-display-active) .map-workspace #survey-sites {grid-column:2;grid-row:1/3;min-height:44px}
   html:not(.game-display-active) .map-workspace .survey-key-title {display:none}
 }
-@media (orientation:landscape) and (max-height:400px) and (min-width:480px) and (max-width:560px) {
+@media (orientation:landscape) and (max-height:400px) and (min-width:480px) and (max-width:660px) {
   html:not(.game-display-active) .map-workspace .delegate-label {display:none}
+}
+@media (orientation:landscape) and (max-height:400px) and (min-width:480px) and (max-width:540px) {
+  html:not(.game-display-active) .map-workspace .diplomatic-ribbon {--tool-space:328px}
+  html:not(.game-display-active) .map-workspace .map-heading {padding-inline:2px}
+  html:not(.game-display-active) .map-workspace .map-head-tools {gap:1px}
+  html:not(.game-display-active) .map-workspace .map-tilt {padding-inline:4px}
+  html:not(.game-display-active) .map-workspace :is(#inspect-map,#layers) svg {display:none}
+  html:not(.game-display-active) .map-workspace :is(#inspect-map,#layers) {padding-inline:3px}
 }
