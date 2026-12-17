@@ -1,5 +1,28 @@
 # Development notes
 
+## Can the bottom buttons and visitor counts both accept taps?
+
+On `6192259`, load Los Angeles, Large, Standard, two seats, seed 12. In Chromium touch emulation at 568 × 320, reserve 44 px on each side and 21 px below. The footer added its text height to the bottom inset while the dock used the larger of 24 px and the inset. The buttons ended at y=293 and the visitor bar began at y=279. Tapping Planning 4 px above its lower edge opened the visitor explanation in both languages.
+
+Hypothesis: reserve one line for the counts above the home indicator, then position the dock, turn panel, drawers and order previews relative to that line. All four buttons should receive taps along the bottom edge without losing the visitor explanation or the ability to confirm a move.
+
+Count hits with `elementFromPoint` at the center and 4 px inside both edges on each axis, nine points per button across Planning, Roster, Battles and Command. The scores below are per viewport with the visitor explanation closed.
+
+| Viewport and bottom inset | English before → after | 简体中文 before → after |
+| --- | --- | --- |
+| 568 × 320, 21 px | 24/36 → 36/36 | 25/36 → 36/36 |
+| 480 × 320 and 844 × 390, 21 px | 24/36 → 36/36 | 25/36 → 36/36 |
+| 390 × 844, 34 px | 24/36 → 36/36 | 25/36 → 36/36 |
+| 568 × 320 and 320 × 568, no inset | 36/36 → 36/36 | 36/36 → 36/36 |
+
+Keep the change. At 568 × 320 the buttons now end at y=276. Run `node scripts/playtest-landscape.mjs` with Playwright and Chromium. The 11 cases include all four maps in both languages, portrait overflow and an in-memory room. Each lower-edge tap opened the intended panel. The counter still expanded and closed. With insets, the host could cancel and then confirm the move to West Adams. The guest received the same revision without seeing the distant settler. Rotation retained the full-window canvas.
+
+Separate checks at 568 × 320 used the same insets. Found the opening city and open Treasury on each map in both languages. All six ledger images decoded in each case. Scrolling through production showed eight nonempty illustrations each time. The seven enabled choices reached review or site placement and returned, Settler was population locked, and advanced projects stayed hidden. Repeat the six incoming attacks from the classic LA and SF fixture below. In both languages at 568 × 320 and 320 × 568, open Battles at its lower edge, filter to incoming, replay 6, step back to 5 and exit.
+
+All 1,139 checks in `npm test` passed, including private landmark discovery, worked adjacent yields and legacy saves. Fullscreen and construction placement passed four cases each. All 50 city scenarios passed. `npm run playtest` reproduced 18 openings twice with identical results, matching the prior 906 rounds, 7,800 attacks and 274 captures per set. No changes to rules, saves, visitor tracking or room protocols.
+
+Tradeoff: long counts can require horizontal scrolling. The controls sit 17 px higher with a 21 px bottom inset. On the English 480 × 320 opening with 59 px side insets, 365 of 1,080 points reached the map, down from 407. Sample every 10 px starting 5 px inside the usable edges. The center remained tappable. These measurements simulate safe areas, not device gestures. Next, can a player inspect a tile immediately behind the turn panel without dragging the map or losing access to orders?
+
 ## Can a player reach both ends of the toolbar after rotating a phone?
 
 On `966a5f7`, load Los Angeles, Large, Standard, two seats, seed 12. With 44 px reserved on each side of a 568 × 320 viewport, the first English portrait started at x=526, beyond the ribbon's right edge at x=524. At 932 × 430 with 59 px reserved, Reset map view started at x=890, beyond the usable edge at x=873. Hypothesis: reserve a full portrait, compress the tools when space is tight and honor the right inset when the toolbar sits above diplomacy. Both controls should be reachable without scrolling.

@@ -42,8 +42,8 @@ async function enter(t,map,locale,seat) {
 }
 
 // A visible control may still send part of its taps to a different panel.
-async function checkTarget(page,selector) {
-  const hits=await page.locator(selector).first().evaluate(button=>{
+async function checkTarget(page,selector,element=page.locator(selector).first()) {
+  const hits=await element.evaluate(button=>{
     const r=button.getBoundingClientRect();
     let n=0;
     for(const x of [r.left+4,r.x+r.width/2,r.right-4])
@@ -76,6 +76,33 @@ async function rotateAndCheck(page,cdp,width,height,inset) {
   await page.locator('#recenter').tap();
   await page.locator('.delegate-seal').first().tap();
   await page.locator('[data-dossier-close]').tap();
+}
+
+// A tap near the lower edge used to toggle the visitor explanation.
+async function checkDock(page) {
+  const dock=page.locator('.map-dock');
+  const counts=page.locator('#visitor-counts');
+  const box=await dock.boundingBox();
+  assert.ok(box.y+box.height<=(await counts.boundingBox()).y,'visitor bar overlaps dock');
+  const buttons=await dock.locator('.dock-button:visible').all();
+  assert.equal(buttons.length,4);
+  for(const button of buttons){
+    await checkTarget(page,await button.textContent(),button);
+    const {x,y,width,height}=await button.boundingBox();
+    await page.touchscreen.tap(x+width/2,y+height-4);
+    assert.equal(await counts.locator('details').evaluate(d=>d.open),false);
+    if(await button.getAttribute('id')==='battle-reports-button'){
+      await page.locator('#battle-history[open] .modal-close').tap();
+    }else{
+      const panel=page.locator('#'+(await button.getAttribute('aria-controls')));
+      await panel.waitFor();
+      await button.tap();
+      await panel.waitFor({state:'hidden'});
+    }
+  }
+  await counts.locator('summary').tap();
+  await counts.locator('#visitor-method').waitFor();
+  await counts.locator('summary').tap();
 }
 
 async function move(page) {
@@ -117,7 +144,9 @@ for(const {id} of CAMPAIGN_MAPS)for(const locale of ['en','zh-CN']) {
       await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).units[0].tile==='19,16',SOLO_KEY);
     }
     const cdp=await page.context().newCDPSession(page);
-    for(const size of [[480,320,59],[568,320,44],[568,320,59],[844,390,47],[932,430,59]])
+    await rotateAndCheck(page,cdp,568,320,44);
+    await checkDock(page);
+    for(const size of [[480,320,59],[568,320,59],[844,390,47],[932,430,59]])
       await rotateAndCheck(page,cdp,...size);
   });
 }
@@ -133,6 +162,11 @@ test('two seats share the move revision without revealing the distant settler',a
   const other=await enter(t,'la','zh-CN',{fixture,code,token:guest.token});
   await checkTarget(page,'#survey-sites');
   await checkTarget(other,'.delegate-seal');
+  for(const seat of [page,other]){
+    const cdp=await seat.context().newCDPSession(seat);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,right:44,bottom:21}});
+    await checkDock(seat);
+  }
   await move(page);
   const read=async token=>(await fixture.call('GET',{code},token)).room;
   const a=await read(host.token),b=await read(guest.token);
@@ -142,4 +176,20 @@ test('two seats share the move revision without revealing the distant settler',a
   assert.ok(!b.game.units.some(u=>u.tile==='19,16'));
   await rotateAndCheck(page,await page.context().newCDPSession(page),568,320,44);
   await rotateAndCheck(other,await other.context().newCDPSession(other),932,430,59);
+});
+
+for(const locale of ['en','zh-CN'])test(locale+' portrait controls with long visitor counts',async t=>{
+  const page=await enter(t,'la',locale);
+  const cdp=await page.context().newCDPSession(page);
+  await page.setViewportSize({width:390,height:844});
+  await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:47,bottom:34}});
+  await page.locator('[data-visit-count]').evaluateAll(nodes=>{
+    for(const node of nodes)node.textContent='123,456,789,012,345';
+  });
+  await checkDock(page);
+  const summary=page.locator('#visitor-counts summary');
+  assert.ok(await summary.evaluate(el=>el.scrollWidth>el.clientWidth),'fixture should require scrolling');
+  await summary.evaluate(el=>{el.scrollLeft=el.scrollWidth});
+  const last=await summary.locator('[data-visit-count="day"]').boundingBox();
+  assert.ok(last.x>=0 && last.x+last.width<=390 && last.y+last.height<=844-34);
 });
