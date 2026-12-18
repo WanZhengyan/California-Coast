@@ -1,5 +1,28 @@
 # Development notes
 
+## Inspect a coastal tile and return to orders
+
+On `517cdd9`, start Los Angeles, Large, Standard, seed 12, two seats. In Chromium touch emulation at 480 × 320, reserve 59 px on each side and 21 px below. Tap Inspect, then (298, 216) without dragging or zooming. The turn panel intercepted the tap in both languages. Separately, tapping Unit needs orders opened and then immediately closed the command drawer in the same click.
+
+Hypothesis: a single row of turn actions and a compact survey key should expose West Adams at 20,16 while keeping both actions and View sites available. Dismiss the old drawer before the turn action so the next unit's orders stay open.
+
+Keep the change. Both languages opened 20,16 directly. In solo this tile has a trading post. The two-human opening generates an ordinary district here, so the room test checks the location rather than assuming a station. The host inspected it without advancing the room revision. The next-unit button returned to the settler at 19,14. The host then canceled and confirmed a move to 19,16 and the guest saw the same new revision without seeing the distant settler. Restore 568 × 320 before focusing the settler for that separate movement check.
+
+Count samples reaching the map in Inspect, every 10 CSS px starting 5 px inside the usable edges. These are hit tests, not counts of tiles. The canvas still fills the window.
+
+| Viewport · side/bottom insets | English before → after | 简体中文 before → after |
+| --- | --- | --- |
+| 480 × 320 · 59/21 | 365 → 450 of 1,080 | 395 → 484 of 1,080 |
+| 568 × 320 · 44/21 | 595 → 696 of 1,440 | 662 → 733 of 1,440 |
+| 844 × 390 · 47/21 | 1,722 → 1,854 of 2,775 | 1,786 → 1,913 of 2,775 |
+| 390 × 844 · 0/34 | 2,086 unchanged | 2,227 unchanged |
+
+Run `node scripts/playtest-landscape.mjs` with Playwright and Chromium. All 11 cases passed, including four maps in both languages and a local two-seat room. The three controls passed nine hit tests each and remained at least 44 px tall in the tested short landscape layouts. The command close button now clears the header. In separate LA checks, Skip turn advanced to round two in ordinary and fullscreen play in both languages.
+
+Open View sites from Inspect and found the opening city on all eight map/language pairs. All 48 ledger pictures decoded and all 64 production cards rendered nonempty illustrations. Seven choices per opening reached review or placement, Settler stayed population locked and advanced projects stayed hidden. Incoming battle replay reached 6/6 then 5/6 in both languages on classic LA and SF. Fullscreen, construction placement and 50 city cases passed. All 1,139 checks in `npm test` passed, including private discovery, worked natural wonder bonuses and old saves. `npm run playtest` repeated 18 openings twice with identical results, matching the previous 906 rounds, 7,800 attacks and 274 captures per set. No rules, save or room protocol changes.
+
+Tradeoff: short touch screens temporarily omit the turn number when both actions are present in Inspect. The survey explanation returns when leaving Inspect. The command drawer can require more scrolling. Tested in emulation only. In normal movement mode the same tap at (298, 216) still fails to preview the reachable 20,16. Next, can players preview that move directly from the inspected tile while retaining explicit confirmation?
+
 ## Can the bottom buttons and visitor counts both accept taps?
 
 On `6192259`, load Los Angeles, Large, Standard, two seats, seed 12. In Chromium touch emulation at 568 × 320, reserve 44 px on each side and 21 px below. The footer added its text height to the bottom inset while the dock used the larger of 24 px and the inset. The buttons ended at y=293 and the visitor bar began at y=279. Tapping Planning 4 px above its lower edge opened the visitor explanation in both languages.

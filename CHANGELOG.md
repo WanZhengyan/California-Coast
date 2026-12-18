@@ -2,6 +2,7 @@
 
 ## v7.4.1 — Shared shores, team turns and construction costs
 
+- Inspect on short landscape touchscreens now makes room for coastal tiles while keeping View sites and both turn actions available. Selecting the next unit keeps its orders open.
 - On phones with a home indicator, tapping the bottom of Planning, Roster, Battles or Command now opens the intended panel. Long visitor counts scroll sideways below the controls.
 - On phones with a display cutout, the first civilization portrait and Reset map view stay within reach after rotating into landscape. Narrow displays make room by trimming toolbar labels and icons.
 - On short landscape screens, diplomacy sits beside the map tools so you can open the settlement survey and confirm a move without tapping a portrait. The survey button is now at least 44 pixels tall in this layout.
