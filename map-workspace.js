@@ -101,8 +101,11 @@ export function mountMapWorkspace() {
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && current && !document.querySelector('dialog[open]'))closeMapPanel(true);
   });
+  // The turn button can open the next unit's orders. Close the previous
+  // drawer before that handler runs so the new one survives this click.
+  app.querySelector('#end-turn').addEventListener('click',()=>closeMapPanel(),true);
   document.addEventListener('click',e=>{
-    if (current && !document.querySelector('dialog[open]') && e.target.closest('.map-heading, .end-turn, .masthead, #battle-dispatch') &&
+    if (current && !document.querySelector('dialog[open]') && e.target.closest('.map-heading, .masthead, #battle-dispatch') &&
         !e.target.closest('#cities-summary, #units-summary'))closeMapPanel();
   });
   app.querySelector('.brand').addEventListener('click',()=>closeMapPanel());
