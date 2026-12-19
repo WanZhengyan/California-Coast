@@ -42,7 +42,7 @@ import {SCENIC_WORKS, getScenicWorkStatus,rememberScenicWorks} from './scenic-wo
 export {SCENIC_WORKS,getScenicWorkStatus};
 import {matchup, formationChoices, signalPosition} from './regiments.js';
 import {WONDERS, CIVIL_WONDERS, WORLD_WONDERS, universityYield, surveyCampus, campusStatus, updateCampusRegistry, settleCampusRace} from './wonders.js';
-import {getVision, getVisibleTiles, projectForSeat, rememberVision, sightFrom} from './vision.js';
+import {getSightRadius, getVision, getVisibleTiles, projectForSeat, rememberVision, sightFrom} from './vision.js';
 import {RESOURCES, populateDeposits, canSeeDeposits, canSurvey, SPECIAL_IMPROVEMENTS, serviceCity, connectedDeposit, resourceAccounts, bankHarvest, isProduce, shipGoods, planShipment} from './resources.js';
 export {RESOURCES, canSeeDeposits, canSurvey};
 import { assignWorkforce, CITY_FOCUS } from "./workforce.js";
@@ -965,9 +965,7 @@ function orderSight(state,unit) {
   return (state.intel || state.opening==='settlers' || state.enforceSight) && getVisibleTiles(state,unit.seat);
 }
 
-function findRoutes(state,unit,seen=orderSight(state,unit)) {
-  const map=getMap(state);
-  const costs=new Map([[unit.tile,0]]),parents=new Map(),queue=[unit.tile];
+function routeObstacles(state,unit) {
   const blocked=blockedUnitTiles(state,unit,UNIT_TYPES);
   // A hostile city is a destination, never a shortcut. Occupancy and the
   // normal terrain, sight, landing and bridge checks still apply.
@@ -980,12 +978,20 @@ function findRoutes(state,unit,seen=orderSight(state,unit)) {
     }
   }
   for (const group of [state.barbarians?.camps,state.barbarians?.parties]) for (const p of group || []) blocked.add(p.tile);
+  return {blocked,entries};
+}
+function routeNeighbors(map,unit,here) {
+  const bridges=UNIT_TYPES[unit.type].domain!=='sea' && map.bridgesByTile?.[here];
+  const nearby=map.neighbors(here);
+  return bridges ? [...nearby,...bridges.map(link=>link.to)] : nearby;
+}
+function findRoutes(state,unit,seen=orderSight(state,unit)) {
+  const map=getMap(state);
+  const costs=new Map([[unit.tile,0]]),parents=new Map(),queue=[unit.tile];
+  const {blocked,entries}=routeObstacles(state,unit);
   for (let i=0;i<queue.length;i++) {
     const here=queue[i];
-    const bridges=UNIT_TYPES[unit.type].domain!=='sea' && map.bridgesByTile?.[here];
-    const nearby=map.neighbors(here);
-    const directions=bridges ? [...nearby,...bridges.map(link=>link.to)] : nearby;
-    for (const next of directions) {
+    for (const next of routeNeighbors(map,unit,here)) {
       if (blocked.has(next) || (seen && !seen.has(next))) continue;
       const step=routeStepCost(state,unit,here,next,map,unit.moves-costs.get(here));
       if (!step)continue;
@@ -1027,6 +1033,71 @@ function settlementRestriction(state, seat, tile, nearest) {
 function canSettle(state, seat, id, unit) {
   return !settlementRestriction(state, seat, getMap(state).byId[id], nearestSettlement(state, id)) &&
     canPlaceUnit(state,id,unit || {type:'settler',seat},UNIT_TYPES);
+}
+
+// A forecast, never an order. Known terrain may extend past current sight.
+// For a recruit start on its projected deployment tile on its first active
+// turn. For a field unit use its actual movement. A zero-turn ETA means now.
+export function getSettlementRoute(state,seat,{unitId,cityId}={}) {
+  if(!Number.isInteger(seat) || !state?.players[seat] || (state.intel && state.intel.seat!==seat) || state.phase!=='playing' ||
+    !seatMayOrder(state,seat) || state.players[seat].pendingCapture || (unitId==null)===(cityId==null))return null;
+  const view=state.intel ? state : campaignView(state,seat);
+  const city=cityId!=null && cityOrNull(view,cityId);
+  if(cityId!=null && (city?.seat!==seat || city.occupiedBy!=null))return null;
+  const unit=city ? {type:'settler',seat,tile:unitDeployment(view,city,'settler').tile,moves:UNIT_TYPES.settler.moves}
+    : unitOrNull(view,unitId);
+  if(unit?.seat!==seat || unit.type!=='settler' || !unit.tile)return null;
+  const explored=new Set(view.intel.explored),visible=new Set(view.intel.visible),map=getMap(view);
+  if(!explored.has(unit.tile))return null;
+  const {blocked}=routeObstacles(view,unit);
+  const sight=getSightRadius(unit.type,view.players[seat]);
+  const remembered=[];
+  for(const contact of view.intel.diplomacy || [])for(const site of contact.knownCities || []){
+    if(!visible.has(site.tile) && explored.has(site.tile)){
+      blocked.add(site.tile);
+      remembered.push(site.tile);
+    }
+  }
+
+  // Visit by earliest possible founding turn, then most movement left.
+  // Each step advances to a later bucket. A spent last point forces a
+  // refresh before founding. A costly step can require waiting to move.
+  const stride=Math.max(UNIT_TYPES.settler.moves,EMBARKED_MOVES,unit.moves);
+  const best=new Map(),buckets=[];
+  function allowance(tile){
+    return isEmbarkationWater(map.byId[tile]) ? EMBARKED_MOVES : UNIT_TYPES.settler.moves;
+  }
+  function offer(tile,turns,left,parent,firstStop){
+    if(!left){turns++;left=allowance(tile);}
+    const time=turns*stride+stride-left;
+    if(time>=(best.get(tile)??Infinity))return;
+    best.set(tile,time);
+    (buckets[time]??=[]).push({tile,turns,left,parent,firstStop});
+  }
+  offer(unit.tile,0,unit.moves,null,null);
+  for(let time=0;time<buckets.length;time++)for(const node of buckets[time] || []){
+    const {tile,turns,left,firstStop}=node;
+    if(time!==best.get(tile))continue;
+    if(canSettle(view,seat,tile,unit) && !remembered.some(id=>hexDistance(id,tile)<MIN_CITY_DISTANCE)){
+      const path=[];
+      for(let p=node;p;p=p.parent)path.push(p.tile);
+      const capacity=getCityCapacity(view,seat);
+      const penaltyPercentAfterFound=capacity ? 100-cityOutputPercent(capacity.used+1,capacity.limit) : 0;
+      return {tile,path:path.reverse(),turns,firstStop,penaltyPercentAfterFound};
+    }
+    for(const next of routeNeighbors(map,unit,tile)){
+      if(!explored.has(next) || blocked.has(next))continue;
+      // An adjacent recruit will bring its own sight. Long bridges still
+      // require someone to see the far bank before the crossing is possible.
+      if(!visible.has(next) && ((!turns && !city) || hexDistance(tile,next)>sight))continue;
+      let depart=turns,remaining=left;
+      const step=routeStepCost(view,unit,tile,next,map,left);
+      if(!step)continue;
+      if(step>left){depart++;remaining=allowance(tile);}
+      if(step<=remaining)offer(next,depart,remaining-step,node,depart ? firstStop : next);
+    }
+  }
+  return null;
 }
 // Four-hex spacing extends beyond a settler's sight. Humans and governors
 // can check their current tile, without receiving a map of hidden exclusions.

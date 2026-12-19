@@ -125,6 +125,8 @@ export function chartViewInsets() {
     overlayDrawers() ? 0 : bounds(panels.get('plan').panel).right-viewport.left;
   const right=overlayDrawers() ? 0 : viewport.right-bounds(panels.get('command').panel).left;
   const top=bounds(app.querySelector('.map-heading')).bottom-viewport.top+4;
-  const bottom=viewport.bottom-bounds(bottomSheet ? placement : dock).top+8;
+  // Center a settlement preview in the visible space above its controls.
+  const route=app.querySelector(':is(.settlement-route,.settlement-leg):not([hidden])');
+  const bottom=viewport.bottom-bounds(bottomSheet ? placement : route || dock).top+8;
   return {left,right,top,bottom};
 }

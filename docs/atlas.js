@@ -1311,16 +1311,23 @@ export function createAtlas(host, options = {}) {
     const groundProject=(x,y)=>cameraProject(cam,x,y);
     const project=reliefView?(x,y)=>projectMeshPoint(cam,x,y,scene.height(x,y)):groundProject;
     const unitBoxes=overlayUnitBoxes(model,s,poses),[u0,v0]=overlayPoint(model,cx,cy);
+    // Reserve the route marker in the same plane as the unit badges, so
+    // nearby city names cannot hide the proposed stop on a compact map.
+    const stop=model.reviewPath?.length>1 && model.byId.get(model.reviewPath.at(-1));
+    if(stop){
+      const [u,v]=tilePoint(model,stop),dx=Math.max(7,12/s),dy=Math.max(7,12/sy);
+      unitBoxes.push([u-dx,v+4-dy,u+dx,v+4+dy]);
+    }
     const overlayScreen=(u,v)=>[boxW/2+(u-u0)*s,boxH/2+(v-v0)*sy];
     const screenOverlay=(x,y)=>[u0+(x-boxW/2)/s,v0+(y-boxH/2)/sy];
     const view=clearView();
     minimap?.(model,extent,cam,view,territories);
     ctx.font=cityFont(s);
-    cityMarks=planCityLabels({forecasts:model.borderForecasts,cities:model.cities,byId:model.byId,visible:model.fog?.visible,seat:model.state?.intel?.seat,
+    cityMarks=planCityLabels({forecasts:model.borderForecasts,cities:model.cities,units:model.units,byId:model.byId,visible:model.fog?.visible,seat:model.state?.intel?.seat,
       selectedTile:model.selectedId,project,view,scale:s,
       unitBoxes:unitBoxes.map(([a,b,c,d])=>[...overlayScreen(a,b),...overlayScreen(c,d)]),measure:name=>ctx.measureText(name).width});
     cityCamera={s,cx,cy,boxW,boxH,pitch:cam.pitch,yaw:cam.yaw};
-    const cityBoxes=cityMarks.flatMap(({x,y,radius,box})=>[[x-radius,y-radius,x+radius,y+radius],...(box?[box]:[])])
+    const cityBoxes=cityMarks.flatMap(({x,y,radius,box,hpBox})=>[[x-radius,y-radius,x+radius,y+radius],...(box || hpBox?[box || hpBox]:[])])
       .map(([a,b,c,d])=>[...screenOverlay(a,b),...screenOverlay(c,d)]);
     ctx.save();ctx.translate(boxW/2,boxH/2);ctx.scale(s,sy);ctx.rotate(cam.yaw);ctx.translate(-cx,-cy);
     const surveyed=model.fog?.knownTiles || tiles,halfW=boxW/(2*s),halfH=boxH/(2*sy);

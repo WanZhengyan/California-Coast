@@ -24,6 +24,8 @@ The left production drawer names the city and centers it on the exposed map. Pic
 
 The gold line with a dark outline marks the last playable hex in both map views. Leave at least **four hexes between city centers**, measured from center to center. A river or lake gives the fastest growth, including at river mouths. To add the first resident, store 6 food by fresh water, 8 on the coast or 10 inland. Add 2 food to the target for each subsequent resident. At a surplus of 2 per harvest, the first increase takes 3, 4 or 5 harvests with housing available. Open **View sites** to compare locations before moving.
 
+Before training a Settler, check its production card for a reachable site and the earliest estimated founding turn after deployment. If a Settler in the field has no suitable site in reach this turn, choose **Find distant sites**. The estimate uses explored land and water and may change as you gain sight. **Preview route** draws the path. **Review first leg** shows the move cost and asks for confirmation before the unit moves.
+
 Each project uses land assigned to the city that commissions it. Neighboring cities can share a border, and each works and builds on its own side. An adjacent water berth can join a city's territory through its own shore.
 
 ## City limits, conquest and construction costs
@@ -183,6 +185,8 @@ Open **Technology** or **Civics** on the left of the map and scroll down through
 
 Rocketry opens the same five Future technologies in Standard, Science and Conquest modes. In Conquest, even after the fifth discovery, your team must still eliminate every opposing civilization to win. The first costs 400 science. Each later stage costs 50% more than the previous one. Finishing Interstellar Navigation wins a Science or Standard campaign for that civilization and its allies. Future civics use a separate culture reserve and follow the same price curve. Each adds a permanent benefit to every city, including those you found later. The new per-city bonus doubles at each stage, counting both yields when a civic grants two.
 
+In Standard and Science, a **4/5** warning appears when a rival you have met completes the fourth Future technology. Select it to see which rivals are one discovery away from victory.
+
 | Technology | Science | Civic | Culture | Benefit per city |
 | --- | ---: | --- | ---: | --- |
 | Orbital Systems | 400 | Climate Adaptation Compacts | 240 | +2 food per turn |
@@ -242,7 +246,11 @@ Each unit in the city center, including civilians, loses 25% of the HP the city 
 
 **Clear the center.** At 0 HP, the battery falls silent and units inside fight under field combat rules. Defeat the combat unit first, then any remaining civilians. Ranged troops and ships stay on their own tile when firing. The city skips its next repair after a breach.
 
+The map label on a visible city at 0 HP shows whether a garrison or civilian still blocks entry, the center is open, or an occupation is awaiting a decision.
+
 **Enter the city.** Move a combat unit onto the empty city and confirm capture. This spends its remaining movement. A ship needs a navigable route into the center. A surviving melee attacker can enter immediately if its strike clears the tile. Choose **Keep** to transfer the city or **Raze** to remove it. A retained city starts at 1 HP and skips the next three owner harvests. From the fourth it repairs 20 HP per harvest, up to its maximum.
+
+The log tells you when you capture, recapture, lose or raze a city. A notice also flags a lost city and identifies your original capital.
 
 ## Explore California
 

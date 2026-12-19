@@ -1,4 +1,5 @@
 import {getMap} from './rules.js';
+import {cityTransferText} from './city-events.js';
 import {observedRank} from './combat-training.js';
 import {buildingWorks} from './operating-buildings.js';
 import {completedCityParcels} from './city-parcels.js';
@@ -13,6 +14,7 @@ import {actingPerspective,publicTeamPhase} from './team-turns.js';
 import {sameTeam} from './teams.js';
 import {NATURAL_WONDERS} from './natural-wonders.js';
 import {observedScenicWorks} from './scenic-works.js';
+import {allowsScience,FUTURE_TECH_IDS,FINAL_SCIENCE_TECH} from './victory-rules.js';
 // All regions use the same odd-row, point-up hex grid. Cached footprints contain
 // only public geometry; never cache occupancy, observations, or player data here.
 const footprints = new Map();
@@ -251,6 +253,17 @@ export function projectForSeat(state,seat) {
     ...(state.teamPhase ? {teamPhase:publicTeamPhase(state,seat)} : {}),
     actionsLeft:state.turn===seat?state.actionsLeft:0, board,players,cities,units,
     log:state.log.map(e=>observedEvent(e,seat,knownSeats)).filter(Boolean),intel:{seat,diplomacy,hasFoundedCapital,...(edgeChart.size && {edgeSight:[...edgeSight],edgeChart:[...edgeChart]}),...(state.teams ? {teamSurveyed:surveyed} : {}),visible:[...visible],explored:[...explored],battles:state.battleReports?.[seat] || []}};
+  // Publish the last milestone only to seats that have met the rival. Recompute
+  // on each projection so first contact, elimination and reloads need no log.
+  if(state.phase==='playing' && allowsScience(state) && !state.practice && !players[seat].eliminated){
+    const rivals=diplomacy.filter(row=>{
+      if(row.relation!=='rival' || row.eliminated)return false;
+      const known=state.players[row.seat].technologies;
+      return known && !known.includes(FINAL_SCIENCE_TECH) &&
+        FUTURE_TECH_IDS.every(id=>id===FINAL_SCIENCE_TECH || known.includes(id));
+    });
+    if(rivals.length)view.intel.scienceRivals=rivals.map(row=>row.seat);
+  }
   const scenicRegistry=observedScenicWorks(state,knownLandmarks);
   if (Object.keys(scenicRegistry).length) view.scenicRegistry=scenicRegistry;
   if (state.waterways) view.waterways=chartedWaterways(state.waterways,explored,getMap(state));
@@ -263,6 +276,12 @@ export function projectForSeat(state,seat) {
     const shown=entries=>(entries||[]).filter(e=>visible.has(e.tile))
       .map(e=>publicShape(e,['id','tile','type','hp','maxHp']));
     view.barbarians={camps:shown(state.barbarians.camps),parties:shown(state.barbarians.parties)};
+  }
+  // External seats read these projected strings directly, without the HUD.
+  for(const entry of view.log) {
+    if((entry.type!=='capture' && entry.type!=='raze') || (entry.seat!==seat && entry.from!==seat))continue;
+    const text=cityTransferText(view,entry,seat);
+    if(text)entry.text=text;
   }
   return view;
 }
