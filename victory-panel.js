@@ -1,6 +1,7 @@
 import {getResearchOptions} from './rules.js';
 import {TECHS} from './progression.js';
 import {CIVILIZATIONS} from './civilizations.js';
+import {getLanguage} from './i18n.js';
 import {modeDetails,modeLabels,traitLine} from './campaign-choices.js';
 import {allowsConquest,allowsScience,scienceProgress} from './victory-rules.js';
 import {sameTeam,teamLabel} from './teams.js';
@@ -12,6 +13,23 @@ function metric(name,value) {
 
 export function historicalConquestResult(state) {
   return state?.phase==='finished' && ['domination','survival'].includes(state.victoryReason);
+}
+
+// A missing signal (including an older room service) is not evidence of
+// progress. Never infer it from an era, a score or another player's research.
+export function rivalScienceAlert(state,seat,lang=getLanguage()) {
+  const intel=state?.intel;
+  if(intel?.seat!==seat || !Number.isInteger(seat) || !intel?.scienceRivals?.length ||
+     state.phase!=='playing' || !allowsScience(state) || state.practice || state.players[seat]?.eliminated)return null;
+  const seats=(intel.diplomacy || []).filter(row=>row.relation==='rival' && !row.eliminated &&
+    intel.scienceRivals.includes(row.seat) && !sameTeam(state,seat,row.seat) &&
+    state.players[row.seat] && !state.players[row.seat].eliminated).map(row=>row.seat);
+  if(!seats.length)return null;
+  const zh=lang==='zh-CN';
+  const names=seats.map(i=>CIVILIZATIONS[state.players[i].faction][zh?'nameZh':'name']).join(zh?'、':' · ');
+  return {seats,label:zh?'对手 4/5':'Rival 4/5',
+    title:zh?names+'已完成 4/5 项未来科技，再完成「星际导航」即获胜。':
+      names+' · 4/5 Future technologies complete. Interstellar Navigation wins the game.'};
 }
 
 export function victoryPanel(state,seat,escape) {
@@ -27,6 +45,9 @@ export function victoryPanel(state,seat,escape) {
       names.map(text).join(' · ')+'</p><p>'+cause[state.victoryReason]+'</p></section>';
   }else{
     html+='<p class="modal-copy">'+(state.practice ? modeDetails.science : modeDetails[state.victoryMode])+'</p>';
+    const alert=rivalScienceAlert(state,seat);
+    if(alert)html+='<section class="victory-result" translate="no"><h3>'+
+      (getLanguage()==='zh-CN'?'科技胜利预警':'Rival science alert')+'</h3><p>'+escape(alert.title)+'</p></section>';
   }
   if(allowsConquest(state)){
     html+='<h3 class="journal-heading">Conquest</h3>';

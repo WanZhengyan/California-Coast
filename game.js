@@ -1,6 +1,7 @@
 import {configuredApiOrigin} from './api-origin.js';
 import {cityCenterProject} from './fortifications.js';
 import {siteEventText} from './site-orders-ui.js';
+import {cityTransferText,cityLossTracker} from './city-events.js';
 import {governorCaptureOrder} from './city-capture.js';
 import {playerEconomicAccount} from './economic-account.js';
 import {economicBreakdown} from './economic-account-ui.js';
@@ -161,6 +162,7 @@ let lobbyStartAt=null,lobbyClockTimer;
 let spectatorHoldUntil=0,unchangedPolls=0,foregroundGalleryCheck=null;
 let inviteOpen = false, resultShown = '', guideTab = 'start';
 let renderedSource, renderedSeat, renderedView;
+const cityLosses=cityLossTracker();
 const spectating=()=>mode==='online' && room?.role==='spectator';
 function getState() {
   if(mode==='online' && (!room?.game || spectating()))return room?.game ?? null;
@@ -255,13 +257,16 @@ function emit() {
   const state = getState();
   soundtrack?.music.setScene(state ? getEra(state,currentSeat()).id : null);
   if (state) observeCityNames(state.cities || [], getMap(state).byId);
+  const session=mode==='solo' ? (tutorial?.id ?? solo.seed) : room?.code;
+  const losses=state ? cityLosses.update(state,currentSeat(),[mode,session]) : [];
   renderView?.({
-    state, seat: currentSeat(), room, session: mode==='solo' ? (tutorial?.id ?? solo.seed) : room?.code,
+    state, seat: currentSeat(), room, session,
     tutorial:mode==='solo' && Boolean(tutorial), tutorialId:mode==='solo' ? tutorial?.id : undefined,
     tutorialProgress:mode==='solo' ? tutorial?.progress : undefined,
     mode, roomStatus:mode==='online' ? (offline?'Reconnecting…':unconfirmedOrder && !pending?'Checking order…':'') : '',
     busy: pending || (mode==='online' && offline) || (mode==='online' && !!unconfirmedOrder) || (mode === 'solo' && playingBots) || (mode === 'online' && !room?.game)
   });
+  if(losses.length)toast?.(losses.map(eventText).join(' '));
 }
 function savedSeats(watching) {
   const seats=read(watching?WATCH_KEY:SEATS_KEY,{}) || {};
@@ -806,9 +811,8 @@ function eventText(entry) {
   if(entry.type==='raze' || (entry.type==='capture' && entry.from!=null)){
     const lang=getLanguage(), map=getMap(getState()), district=map.byId[entry.tile]?.name;
     const city=entry.cityName && entry.cityName!==district ? entry.cityName : translate(district||entry.tile,lang);
-    const faction=translate(FACTION_NAMES[seatFaction(entry.seat)],lang);
-    return lang==='zh-CN' ? faction+(entry.type==='raze'?'夷平了':'保留了')+city+'。' :
-      faction+(entry.type==='raze'?' razed ':' kept ')+city+'.';
+    const viewer=spectating()?null:currentSeat();
+    return cityTransferText(getState(),entry,viewer,lang,city,cityLosses) || entry.text;
   }
   const text = formationLogText(entry.text);
   if (!/[\u3400-\u9fff]/.test(text)) return text;

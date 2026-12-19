@@ -1,5 +1,6 @@
 import {pos} from './hex-survey.js';
-import {translate} from './i18n.js';
+import {getLanguage,translate} from './i18n.js';
+import {UNIT_TYPES} from './unit-types.js';
 
 export const cityFont = scale => '650 '+(scale<.6?12:scale<1.25?13:15)+'px system-ui, sans-serif';
 
@@ -22,9 +23,25 @@ export function cityLabelAt(marks,x,y,underlying,model) {
   return model.moveTiles.includes(underlying) || model.attackTiles.includes(underlying) ? null : tile;
 }
 
+// The combat and civilian slots both block entry. Never interpret missing
+// unit information or a pending occupation decision as an empty city.
+function breachBadge(city,units,lang) {
+  const zh=lang==='zh-CN';
+  if(city.occupiedBy!=null)return {text:zh?'占领中':'Occupied',short:zh?'占领中':'Occupied',ink:'#f6cf8d'};
+  if(!units)return null;
+  let civilian=false;
+  for(const u of units){
+    if(u.tile!==city.tile || !(u.hp>0))continue;
+    if(UNIT_TYPES[u.type]?.strength>0)return {text:zh?'仍有驻军':'Garrison holds',short:zh?'有驻军':'Guarded',ink:'#96e4d5'};
+    civilian=true;
+  }
+  if(civilian)return {text:zh?'平民阻挡':'Civilian blocks',short:zh?'有平民':'Civilian',ink:'#f6cf8d'};
+  return {text:zh?'可进城占领':'Open to capture',short:zh?'可占领':'Open',ink:'#ffac98'};
+}
+
 // Measurements, collision distances and viewport insets are in CSS pixels,
 // independent of the world transform or the physical screen's pixel ratio.
-export function planCityLabels({cities,byId,visible,seat,forecasts,selectedTile,project,view,scale,unitBoxes,measure,localize=translate}) {
+export function planCityLabels({cities,units,byId,visible,seat,forecasts,selectedTile,project,view,scale,unitBoxes,measure,localize=translate,lang=getLanguage()}) {
   const anchors=[];
   const right=view.left+view.width,bottom=view.top+view.height;
   for(const city of cities) {
@@ -39,7 +56,8 @@ export function planCityLabels({cities,byId,visible,seat,forecasts,selectedTile,
     const distance=(x-view.x)**2+(y-view.y)**2;
     const forecast=city.seat===seat ? forecasts?.get(city.id) : null;
     const border=forecast ? String(forecast.turns ?? '–') : '';
-    anchors.push({city,x,y,capital,selected,name,border,priority,distance,health:hasHealth?city.hp+'/'+city.maxHp:'',radius:capital?6:3.5});
+    const breach=hasHealth && (city.hp===0 || city.occupiedBy!=null) ? breachBadge(city,units,lang) : null;
+    anchors.push({city,x,y,capital,selected,name,border,priority,distance,breach,health:hasHealth?city.hp+'/'+city.maxHp:'',radius:capital?6:3.5});
   }
   anchors.sort((a,b)=>b.priority-a.priority || a.distance-b.distance || a.city.tile.localeCompare(b.city.tile));
   const occupied=[...unitBoxes,...anchors.map(({x,y,radius:r})=>[x-r,y-r,x+r,y+r])];
@@ -56,7 +74,12 @@ export function planCityLabels({cities,byId,visible,seat,forecasts,selectedTile,
       text=letters.join('')+'…';
     }
     const lock=numbered && mark.city.occupationHarvests>0 ? mark.city.occupationHarvests : 0;
-    const healthWidth=numbered?Math.ceil(measure(mark.health)*.88)+38+(lock?20:0):0;
+    let healthWidth=numbered?Math.ceil(measure(mark.health)*.88)+38+(lock?20:0):0;
+    if(mark.breach){
+      const fixed=measure(mark.health)+10+(lock?20:0);
+      if(compact || fixed+measure(mark.breach.text)>maxText)mark.breach.text=mark.breach.short;
+      healthWidth=fixed+measure(mark.breach.text);
+    }
     const width=Math.ceil(Math.max(measure(text)+badge,healthWidth))+16,hw=width/2,hh=height/2;
     if(width+4>view.width)continue;
     mark.numbered=numbered;mark.lock=lock;
@@ -78,7 +101,8 @@ export function planCityLabels({cities,byId,visible,seat,forecasts,selectedTile,
   // Retain a compact, tappable health plate at normal zoom in that case.
   for(const mark of anchors){
     if(mark.box || !mark.health || (compact && !mark.selected && mark.city.hp>1))continue;
-    const width=Math.min(view.width-4,Math.ceil(measure(mark.health)*.88)+22+(mark.lock?18:0)), height=17;
+    const statusWidth=mark.breach?measure(mark.breach.short)+6:0;
+    const width=Math.min(view.width-4,Math.ceil(measure(mark.health)*.88+statusWidth)+22+(mark.lock?18:0)), height=17;
     if(width<26 || view.height<height+4)continue;
     const bound=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
     const options=[[0,11],[0,-27],[22,9],[-22,9],[0,31],[0,-46],[0,51]];
@@ -123,14 +147,21 @@ export function paintCityLabels(g,marks,scale,colorForSeat) {
     g.strokeStyle=colorForSeat(city.seat);g.lineWidth=1.7;g.stroke();
     if(capital)capitalCrown(g,x,y);
   }
-  for(const {box,hpBox,text,border,city,selected,health,numbered,lock,x,y,radius} of marks) {
+  for(const {box,hpBox,text,border,city,selected,health,numbered,lock,breach,x,y,radius} of marks) {
     if(!box){
       if(hpBox){
         const [l,t,r,b]=hpBox;
         g.fillStyle='#14272e';g.fillRect(l,t,r-l,b-t);
         g.strokeStyle=selected?'#fff2c3':colorForSeat(city.seat);g.lineWidth=1;g.strokeRect(l,t,r-l,b-t);
         g.save();g.font='700 11px system-ui, sans-serif';g.textAlign='center';
-        g.fillStyle=city.hp<=1?'#ffac98':'#e5eee8';g.fillText(health,(l+r)/2-(lock?8:0),t+6.5);
+        if(breach){
+          const end=r-(lock?22:4),count=g.measureText(health).width;
+          g.fillStyle=breach.ink;g.textAlign='left';
+          g.fillText(breach.short,l+5,t+6.5,Math.max(1,end-l-count-10));
+          g.textAlign='right';g.fillStyle='#ffac98';g.fillText(health,end,t+6.5);g.textAlign='center';
+        }else{
+          g.fillStyle=city.hp<=1?'#ffac98':'#e5eee8';g.fillText(health,(l+r)/2-(lock?8:0),t+6.5);
+        }
         if(lock){
           g.strokeStyle='#ffd08a';g.lineWidth=1.3;g.beginPath();g.arc(r-14,t+5,2,Math.PI,0);g.stroke();
           g.fillStyle='#ffd08a';g.fillRect(r-17,t+5,6,5);g.fillText(String(lock),r-6,t+6.5);
@@ -164,7 +195,10 @@ export function paintCityLabels(g,marks,scale,colorForSeat) {
           meterX+=20;
         }
         const width=right-meterX-15-g.measureText(health).width;
-        healthMeter(g,city,meterX,bottom-11,width,5);
+        if(breach){
+          g.textAlign='left';g.fillStyle=breach.ink;g.fillText(breach.text,meterX,bottom-8,width);
+          g.textAlign='right';
+        }else healthMeter(g,city,meterX,bottom-11,width,5);
         g.fillStyle=city.hp<=1?'#ffac98':'#e5eee8';g.fillText(health,right-6,bottom-8);g.restore();
       }else healthMeter(g,city,left+7,bottom-6,right-left-13,3);
     }

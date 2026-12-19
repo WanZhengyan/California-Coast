@@ -4,7 +4,9 @@ import {onMapResolutionChange,setStandardMapResolution,standardMapResolution} fr
 import {tileEconomyRows,tileEconomyMarkup,siteItemNames,offlineInstallationRows} from './tile-economy-ui.js';
 import {cityRepairs,repairChoices,repairOrderFromControl} from './site-orders-ui.js';
 import {landCityId} from './city-territory.js';
-import {getPillageOffer} from './rules.js';
+import {getPillageOffer,getSettlementRoute} from './rules.js';
+import {rivalScienceAlert} from './victory-panel.js';
+import {settlementPreview,routeControls} from './settlement-preview.js';
 import {cityOccupantLoss,citySiegeReadout} from './city-siege-ui.js';
 import {capacityLabel,capacityWarning,mountCaptureDecision,parcelCityLabel} from './capture-decision-ui.js';
 import {getCityCapacity} from './city-capacity.js';
@@ -204,7 +206,7 @@ let updateExplorer,captureDecision;
 let view,atlas,battleReports,selectedTile,selectedUnit,kind="tile",order="",matchKey="",activeRoster="units",timer,productionCity=null;
 let moveBar,moveDraft=null,freightBar,freightTarget=null;
 let hoverId=null, battle=null, selectedOptions=null, feedbackTimer, previousEvent="";
-let surveyUnitId=null;
+let surveyUnitId=null,routeBar,routePreview=null;
 let survey=new Map(), explored=new Set(), visible=new Set();
 function toast(message){
   const status=el("toast");
@@ -216,7 +218,7 @@ function toast(message){
 }
 function select(tile,unit=null,city=false){
   if(!mapRegion.byId[tile])return;
-  moveDraft=null;freightTarget=null;order="";selectedTile=tile;
+  moveDraft=null;freightTarget=null;routePreview=null;order="";selectedTile=tile;
   const candidates=visible.has(tile)?view.state.units.filter(u=>u.tile===tile):[];
   const piece=candidates.find(u=>sameId(u.id,unit)) || (city ? null : candidates.find(u=>u.seat===view.seat)||candidates[0]);
   const place=cityAt(tile);
@@ -275,7 +277,7 @@ function onMapSelect(tileId,unitId,cityPlate=false,pointer="keyboard"){
   }
   if(options && (order==="move" || !targetUnit)){
     if(options.moves.includes(tileId) && order!=="attack"){
-      if(freightTarget || reviewPointerMove(pointer,compactMap(),view.tutorial && !view.tutorialProgress?.completed)){
+      if(routePreview || freightTarget || reviewPointerMove(pointer,compactMap(),view.tutorial && !view.tutorialProgress?.completed)){
         moveDraft=previewMove(view.state,unit,tileId);
         openMapOnMobile();
         updateMap();
@@ -302,14 +304,18 @@ function surveySummary(test,here){
 function updateSurvey(){
   const u=kind==="unit"?getUnit():null;
   survey=new Map();
-  surveyUnitId=u?.type==="settler" && u.seat===view.seat && mayOrder() && !isEmbarkedUnit(u,mapRegion) ? u.id:null;
+  surveyUnitId=u?.type==="settler" && u.seat===view.seat && mayOrder() ? u.id:null;
   if(surveyUnitId){
     for(const tile of [u.tile,...(selectedOptions?.moves||[])]){
       survey.set(tile,getSettlementAssessment(view.state,u.id,tile));
     }
   }
   el("settlement-key").hidden=!surveyUnitId;
-  if(surveyUnitId)text("survey-sites","View sites ("+[...survey.values()].filter(s=>s.status!=="invalid").length+")");
+  if(surveyUnitId){
+    const local=[...survey.values()].filter(s=>s.status!=="invalid").length;
+    el('survey-sites').translate=Boolean(local);
+    text("survey-sites",local?"View sites ("+local+")":getLanguage()==='zh-CN'?'查找远处城址':'Find distant sites');
+  }
   if(el("survey-modal").open)renderSurveyDialog();
 }
 function renderSurveyDialog(){
@@ -318,7 +324,10 @@ function renderSurveyDialog(){
   const source=survey.get(u.tile);
   const now=[...survey].filter(([,data])=>data.status==="now"),later=[...survey].filter(([,data])=>data.status==="next-turn");
   let html='<p class="survey-current"><strong>Current site · '+esc(mapRegion.byId[u.tile].name)+'</strong><span>'+esc(surveySummary(source,true))+'</span></p>';
-  if(!now.length && !later.length)html+='<p class="survey-empty">No suitable sites are within this turn’s movement range.</p>';
+  if(!now.length && !later.length){
+    html+='<p class="survey-empty">No suitable sites are within this turn’s movement range.</p>'+
+      settlementPreview(getSettlementRoute(view.state,view.seat,{unitId:u.id}),mapRegion,view.state.round,false,getLanguage());
+  }
   for(const [heading,sites] of [["Found this turn",now],["Found next turn",later]]){
     if(!sites.length)continue;
     html+='<h3 class="production-group">'+heading+'</h3><div class="survey-options-group">';
@@ -760,6 +769,57 @@ function currentFreightCourse(){
   const unit=getUnit();
   return freightTarget && unit?.seat===view.seat ? freightCourse(view.state,unit,freightTarget,selectedOptions?.moves || []) : null;
 }
+// A preview can only open the normal one-turn move confirmation. Changes
+// of the active seat, selected entity or map invalidate the old quote.
+function previewSettlement(source,button){
+  if(!mayOrder())return;
+  const route=getSettlementRoute(view.state,view.seat,source);
+  if(!route || route.tile!==button.dataset.settlementRoute){
+    if(source.cityId)productionOptions();else renderSurveyDialog();
+    return;
+  }
+  if(source.cityId)closeProduction();else el('survey-modal').close();
+  moveDraft=null;order='';freightTarget=null;
+  routePreview={source,route,state:view.state};
+  openMapOnMobile();updateMap();atlas.focus(route.tile);
+  routeBar.querySelector('[data-route-step],[data-route-close]')?.focus({preventScroll:true});
+}
+function currentSettlementRoute(){
+  const preview=routePreview;
+  if(!preview || !mayOrder() || order || parcelOrder || battle)return null;
+  const {source}=preview;
+  if(source.unitId?!sameId(surveyUnitId,source.unitId):!sameId(cityAt(selectedTile)?.id,source.cityId))return null;
+  if(preview.state!==view.state){
+    const fresh=getSettlementRoute(view.state,view.seat,source);
+    if(!fresh || fresh.tile!==preview.route.tile)return null;
+    preview.route=fresh;preview.state=view.state;
+  }
+  return preview.route;
+}
+function paintSettlementRoute(){
+  const route=currentSettlementRoute();
+  if(!route)routePreview=null;
+  routeBar.hidden=!route || Boolean(moveDraft);
+  moveBar.classList.toggle("settlement-leg",Boolean(route && moveDraft));
+  if(route && !moveDraft){
+    const markup=routeControls(route,mapRegion,view.state.round,Boolean(routePreview.source.cityId),getLanguage());
+    if(routeBar._markup!==markup){routeBar.innerHTML=markup;routeBar._markup=markup;}
+  }
+  return route;
+}
+function closeSettlementRoute(){
+  const cityId=routePreview?.source.cityId;
+  routePreview=null;updateMap();
+  if(cityId){
+    const city=ownCities().find(c=>c.id===cityId);
+    if(city){
+      openProduction(city);
+      el('production-options').querySelector('[data-settlement-route]')?.focus();
+      return;
+    }
+  }
+  atlas.focus(selectedTile);el('survey-sites').focus({preventScroll:true});
+}
 let updateCampaignLens;
 function updateMap(){
   paintMove();
@@ -780,6 +840,7 @@ function updateMap(){
       if(freightBar._markup!==html){freightBar.innerHTML=html;freightBar._markup=html;}
     }
   }
+  const settlementRoute=paintSettlementRoute();
   const campaignLens=updateCampaignLens?.(view.state,view.seat,selectedTile,matchKey);
   const batterySites=order==='city-fire' ? getBatteryTargets(view.state,view.seat,cityAt(selectedTile)?.id).map(t=>t.tile) : null;
   if(batterySites && !batterySites.length)order='';
@@ -787,7 +848,7 @@ function updateMap(){
   const workLandmark=scenic && discoveredNaturalWonders(view.state).find(site=>site.id===scenic.landmark)?.tile;
   const outlineCity=parcelOrder || productionCity ? view.state.cities.find(c=>c.id===(parcelOrder?.city || productionCity)) : kind==='city'?cityAt(selectedTile):null;
   const cityTerritoryHexes=outlineCity?.seat===view.seat ? cityTerritory(view.state,outlineCity) : [];
-  atlas.update({cityTerritoryHexes,workLandmark,campaignLens,frontierHexes:moveDraft?.frontier,reviewPath:moveDraft?.path ?? course?.path,campaignKey:matchKey,borderForecasts:expansionForecasts,workSites:parcelOptions.map(t=>t.id),workSelection:parcelOrder?.site,showResources:canSeeDeposits(view.state,view.seat),cityLabelPicking:!parcelOrder,settlementSites,state:view.state,selectedId:selectedTile,selectedUnitId:u?.id??null,moveTiles:ready && order!=="attack"?selectedOptions?.moves||[]:[],attackTiles:batterySites || (ready?selectedOptions?.attacks||[]:[]),targetId:battle?.tile??null});
+  atlas.update({cityTerritoryHexes,workLandmark,campaignLens,frontierHexes:moveDraft?.frontier,reviewPath:moveDraft?.path ?? settlementRoute?.path ?? course?.path,campaignKey:matchKey,borderForecasts:expansionForecasts,workSites:parcelOptions.map(t=>t.id),workSelection:parcelOrder?.site,showResources:canSeeDeposits(view.state,view.seat),cityLabelPicking:!parcelOrder,settlementSites,state:view.state,selectedId:selectedTile,selectedUnitId:u?.id??null,moveTiles:ready && order!=="attack"?selectedOptions?.moves||[]:[],attackTiles:batterySites || (ready?selectedOptions?.attacks||[]:[]),targetId:battle?.tile??null});
   el("inspect-map").setAttribute("aria-pressed",String(order==="inspect"));
   updateHint(hoverId);
 }
@@ -902,13 +963,15 @@ function productionOptions(){
       const desc=productDescription(o.item);
       const growth=settlerPopulationReason(c,o.item) ? getPopulationReport(view.state,c.id) : null;
       const lock=settlerPopulationCard(view.state,c,o.item);
+      const preview=o.item==='settler' && mayOrder() ?
+        settlementPreview(getSettlementRoute(view.state,view.seat,{cityId:c.id}),mapRegion,view.state.round,true,getLanguage()) : '';
       const fee=o.paidGrant ?? o.grant;
       const race=WONDERS[o.item] ? '<small><span>'+(o.paidGrant!=null?'Charter fee paid':'Charter fee')+'</span> · <span>'+fee+' capital</span> · <span>'+({open:'Available worldwide.',commissioned:'Under construction',complete:'Already opened'})[campusStatus(view.state,o.item)]+'</span></small>' :
         CIVIL_WONDERS[o.item] ? '<small><span>'+(o.paidGrant!=null?'Construction deposit paid':'Construction deposit')+'</span> · <span>'+fee+' capital</span> · <span>'+({open:'Available worldwide.',commissioned:'Under construction',complete:'Completed'})[campusStatus(view.state,o.item)]+'</span></small><small>'+esc(def.siteHint)+'</small>' :
         SCENIC_WORKS[o.item] ? '<small class="scenic-site">'+scenicLandmark(o.item)+'</small><small>'+scenicGate(o.item)+'</small>' : '';
       const timing=(def.era?esc(eraName(def.era))+' · ':'')+(o.turns===null?(o.productionRate===0?'Awaiting production income · ':''):esc(turnsText(o.turns))+' · ')+esc(o.required)+' production';
       return productionCard({item:o.item,icon:illustration(o.item),name:items[o.item]||o.label,description:desc,
-        race:race+(o.upgradeFrom?'<small><span>Upgrade from</span> · <span>'+esc(items[o.upgradeFrom])+'</span></small>':'')+trainingSummary(o)+(o.empireSurcharge ? '<small><span>Additional city costs</span> · +'+o.empireSurcharge+'%</small>' : ''),timing,upkeep:o.upkeep,controls:orderButtons(o,mayOrder(),growth),lock});
+        race:preview+race+(o.upgradeFrom?'<small><span>Upgrade from</span> · <span>'+esc(items[o.upgradeFrom])+'</span></small>':'')+trainingSummary(o)+(o.empireSurcharge ? '<small><span>Additional city costs</span> · +'+o.empireSurcharge+'%</small>' : ''),timing,upkeep:o.upkeep,controls:orderButtons(o,mayOrder(),growth),lock});
     }).join('')+'</div>'});
   el("production-options").innerHTML=repairChoices(c,cityRepairs(view.state,c),getLanguage(),mayOrder())+(c.queue?cityQueue(c)+'<p class="work-rules">Changing projects saves invested production in this city. Pausing a world wonder or university returns its deposit and releases its site.</p>':'')+
     '<p class="work-rules"><span>Standard purchase rate. Select a project to see its gold quote after construction credit.</span> '+purchaseRateMarkup(getEra(view.state,c.seat).id)+'</p>'+html.join('');
@@ -1202,6 +1265,14 @@ function locateTutorialOrder(lesson){
 }
 let turnResults,spectatorBoard,playerFullscreen;
 let expansionForecasts = new Map();
+function paintScienceAlert({state,seat}){
+  const notice=el('rival-science'),alert=rivalScienceAlert(state,seat,getLanguage());
+  notice.hidden=!alert;
+  text('rival-science',alert?.label || '');
+  notice.title=alert?.title || '';
+  if(alert)notice.setAttribute('aria-label',alert.title);
+  else notice.removeAttribute('aria-label');
+}
 function paint(next){
   if(next.spectating){
     playerFullscreen.leave();
@@ -1209,6 +1280,7 @@ function paint(next){
     economicHud(el('economy-total'),null,getLanguage());
     paintDiplomacy(next,null);
     view=null;
+    el('rival-science').hidden=true;
     spectatorBoard.paint(next);
     return;
   }
@@ -1255,6 +1327,7 @@ function paint(next){
   text("turn-owner",waiting?"Room lobby":finished?"Campaign over":teamStatus?teamStatus.owner:myTurn?"Your turn":activeContact?names[activeContact.faction]:document.documentElement.lang==="zh-CN"?"未知文明":"Unmet civilization");
   text("turn-number",'Turn '+String(state.round).padStart(2,'0'));
   el("turn-number").title=state.victoryMode?modeLabels[state.victoryMode]:'Up to '+MAX_ROUNDS+' turns';
+  paintScienceAlert(next);
   const trophy=el('score').closest('button');
   trophy.title=state.victoryMode?'Victory progress':'View faction standings';
   trophy.querySelector('.resource-label').textContent=state.victoryMode?'Victory':'Score';
@@ -1552,6 +1625,19 @@ function mount(){
   mountMapWorkspace();
   tutorialCoach=mountTutorialCoach({getView:()=>view,getLanguage,locate:locateTutorialOrder,
     saveProgress:patch=>Game.setTutorialProgress(patch)});
+  routeBar=document.createElement('section');
+  routeBar.className='move-review settlement-route';routeBar.hidden=true;routeBar.translate=false;
+  document.querySelector('.map-messages').prepend(routeBar);
+  routeBar.onclick=e=>{
+    if(e.target.closest('[data-route-close]'))return closeSettlementRoute();
+    if(!e.target.closest('[data-route-step]'))return;
+    const route=currentSettlementRoute(),u=getUnit();
+    if(!route?.firstStop || !u || !sameId(u.id,routePreview.source.unitId))return;
+    const draft=previewMove(view.state,u,route.firstStop);
+    if(!draft){closeSettlementRoute();return;}
+    moveDraft=draft;updateMap();atlas.focus(route.firstStop);
+    moveBar.querySelector('[data-move-confirm]')?.focus({preventScroll:true});
+  };
   moveBar=document.createElement("section");
   moveBar.className="move-review";moveBar.hidden=true;moveBar.setAttribute("aria-label","Movement preview");
   moveBar.innerHTML=`<div class="move-place"><strong id="move-place"></strong> <small id="move-coord"></small></div>
@@ -1623,6 +1709,8 @@ function mount(){
   el("close-survey").onclick=()=>el("survey-modal").close();
   el("survey-modal").onclick=e=>{if(e.target===el("survey-modal"))el("survey-modal").close()};
   el("survey-options").onclick=e=>{
+    const routeButton=e.target.closest('[data-settlement-route]');
+    if(routeButton && surveyUnitId)return previewSettlement({unitId:surveyUnitId},routeButton);
     const button=e.target.closest("[data-survey-site]"),u=getUnit();
     if(!button||button.disabled||!mayOrder()||!sameId(u?.id,surveyUnitId))return;
     const tile=button.dataset.surveySite,assessment=getSettlementAssessment(view.state,u.id,tile);
@@ -1719,12 +1807,12 @@ function mount(){
     if(!view || !getResearchOptions(view.state,view.seat).some(o=>o.item===item))return;
     delete routeOrigins.research;openCouncil('research');showCouncilGoal(item);
   });
-  document.addEventListener('civitas-language',()=>{if(!view)return;paintCouncilBalances(view,getStats(view.state,view.seat));if(el('production-modal').open)productionOptions();paintTurnButton(el('end-turn'),view,el('skip-turn'));roster();inspect();updateHint(hoverId);if(el('research-modal').open)paintResearch();else paintProjects()});
+  document.addEventListener('civitas-language',()=>{if(!view)return;paintScienceAlert(view);paintCouncilBalances(view,getStats(view.state,view.seat));if(el('production-modal').open)productionOptions();paintTurnButton(el('end-turn'),view,el('skip-turn'));roster();inspect();updateMap();if(el('research-modal').open)paintResearch();else paintProjects()});
   el("close-combat").onclick=closeCombat;el("cancel-combat").onclick=closeCombat;
   el("combat-modal").addEventListener("close",()=>{battle=null;updateMap()});
   el("combat-modal").onclick=e=>{if(e.target===el("combat-modal"))closeCombat()};
   el("confirm-combat").onclick=()=>{if(!battle||!drawCombat())return;const action=battle.shot || {type:"attack",unit:battle.unit,tile:battle.tile};closeCombat();order="";Game.doAction(action)};
-  document.addEventListener("keydown",e=>{if(!view)return;if(e.key==="Escape"){if(moveDraft){moveDraft=null;updateMap();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(parcelOrder){endPlacement();redraw();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(el("layers-menu").contains(document.activeElement))el("layers").focus();toggleLayers(false);if(order){order="";redraw()}}});
+  document.addEventListener("keydown",e=>{if(!view)return;if(e.key==="Escape"){if(routePreview && !moveDraft && !document.querySelector("dialog[open]")){closeSettlementRoute();return;}if(moveDraft){moveDraft=null;updateMap();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(parcelOrder){endPlacement();redraw();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(el("layers-menu").contains(document.activeElement))el("layers").focus();toggleLayers(false);if(order){order="";redraw()}}});
   el("close-production").onclick=closeProduction;
   el("production-modal").addEventListener("close",()=>{if(!el("production-modal").open)productionCity=null});
   el("production-modal").onclick=e=>{if(e.target===el("production-modal"))closeProduction()};
@@ -1732,6 +1820,7 @@ function mount(){
   el("production-options").onclick=e=>{
     const b=e.target.closest("button");
     if(!b||b.disabled||!productionCity)return;
+    if(b.hasAttribute('data-settlement-route'))return previewSettlement({cityId:productionCity},b);
     if(b.dataset.repairOrder){submitRepair(b);return;}
     if(b.hasAttribute('data-work-population')){
       const id=productionCity;closeProduction();cityProfile?.open(id,'growth');return;
