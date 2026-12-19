@@ -72,6 +72,11 @@ test('dragging, sliding and restoring keep the displayed value, presets and pref
   }, angle=>control.syncBearing(angle,'control'));
   const [trigger,panel] = control.element.nodes;
   const [,range,presets,rotationRow,rotation,north] = panel.nodes;
+  const [motion,motionText]=panel.nodes[6].nodes;
+  assert.equal(motionText.textContent,'Animate landscape');
+  assert.equal(motion.checked,true);
+  motion.checked=false;motion.onchange();
+  assert.equal(items.get('california-coast.landscape-motion'),'0');
   assert.equal(trigger.textContent,'3D · 32°');
   trigger.onclick();
   assert.equal(doc.activeElement,range);
@@ -109,6 +114,9 @@ test('dragging, sliding and restoring keep the displayed value, presets and pref
   assert.equal(rotationRow.nodes[0].textContent,'左右旋转');
   assert.equal(rotation.attrs.get('aria-valuetext'),'顺时针 61 度');
   assert.equal(north.textContent,'北向朝上');
+  assert.equal(motionText.textContent,'动态景观');
+  assert.equal(motion.checked,false);
+  motion.checked=true;motion.onchange();
   north.onclick();
   assert.equal(preferredMapBearing(),0);
   assert.equal(rotation.value,'0');

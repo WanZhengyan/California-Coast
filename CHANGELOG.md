@@ -1,5 +1,17 @@
 # Campaign updates
 
+## v7.4.3 — Wind, waves and wildlife
+
+- Watch waves run up the beach and cloud shadows drift across the mountains. Zoom in to see the wind bend the trees, fish flick their tails and gulls circle over open water.
+- In a campaign or spectator room, open **3D** and switch **Animate landscape** on or off. The setting stays on this device. Background tabs, reduced motion and software rendering keep the scenery still.
+- Each region now has a wider range of ridge profiles and softer terrain transitions. On a charted crossing the Golden Gate Bridge label follows the span.
+- The English and Chinese project pages open the game in the corresponding language. Updated previews show the current map, research panel and spectator view in both languages.
+
+## v7.4.2 — Minimap and terrain lighting
+
+- Click or drag the lower-left minimap to pan in a campaign or while spectating. On small screens tap the compass to open it. The chart stays north-up as the main view rotates and respects each seat’s sight.
+- The 3D map now shows coastal shallows, breaking surf, varied groves, hillside ridges and shadows cast by visible models. At regional zoom the renderer skips the shadow pass.
+
 ## v7.4.1 — Shared shores, team turns and construction costs
 
 - Inspect on short landscape touchscreens now makes room for coastal tiles while keeping View sites and both turn actions available. Selecting the next unit keeps its orders open.

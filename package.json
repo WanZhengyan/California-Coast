@@ -5,7 +5,7 @@
     "type": "git",
     "url": "https://github.com/WanZhengyan/California-Coast.git"
   },
-  "version": "7.4.1",
+  "version": "7.4.3",
   "private": true,
   "type": "module",
   "description": "California Coast is a bilingual turn-based strategy game set along the California coast and among the eight Channel Islands.",
@@ -18,6 +18,7 @@
     "playtest": "node scripts/playtest.mjs",
     "playtest:city": "node scripts/playtest-city.mjs",
     "playtest:sitebar": "node scripts/playtest-sitebar.mjs",
+    "playtest:minimap": "node scripts/playtest-minimap.mjs",
     "playtest:fullscreen": "node scripts/playtest-fullscreen.mjs",
     "capture:features": "node scripts/capture-features.mjs",
     "benchmark": "node benchmark/cli.mjs",

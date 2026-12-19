@@ -1,7 +1,8 @@
+import {createMinimap} from './minimap.js';
 import {unitMapModel} from './embarkation-ui.js';
 import {unitRank,militaryTraining,promotionOffer} from './combat-training.js';
 import {attackMode,witnessedMode} from './attack-mode.js';
-import {onMapResolutionChange,standardMapResolution} from './map-resolution.js';
+import {landscapeMotion,onMapResolutionChange,standardMapResolution} from './map-resolution.js';
 import {paintCitySiteBoundary,updateCitySiteBoundary} from './city-site-boundary.js';
 import {CIVILIZATIONS} from './civilizations.js';
 import {paintCampaignLens} from './campaign-lenses.js';
@@ -1068,7 +1069,8 @@ function paintChartLabels(g,tiles,model,scale,territories,unitBoxes,cityBoxes,vi
   for(const t of tiles){
     const place=getAtlasPlace(t,board[t.id],model.sites.get(t.id));
     if(!place || model.cityTiles.has(t.id))continue;
-    const [x,y]=tilePoint(model,t),owner=board[t.id]?.owner;
+    const span=place.landmark==='goldengate' && model.scene?.goldenGate;
+    const [x,y]=span?elevatedPoint(model,...span):tilePoint(model,t),owner=board[t.id]?.owner;
     const name=translate(place.name);
     const lx=x+(place.landmark==='hollywood'?-22:place.landmark==='griffith'?15:0);
     const ly=y+(place.landmark==='hollywood'?18:place.landmark==='griffith'?28:24);
@@ -1157,11 +1159,11 @@ import {unitLayer} from './unit-occupancy.js';
 import { drawUnitArt } from './unit-art.js';
 export function createAtlas(host, options = {}) {
   const canvas=document.createElement('canvas');
-  canvas.setAttribute('aria-label','Los Angeles strategy map. Use arrow keys to preview a district. Press Enter or Space to select it. Use plus and minus to zoom, and Home to reset the view.');
+  canvas.translate=false;
   canvas.setAttribute('role','group');canvas.tabIndex=0;
   Object.assign(canvas.style,{display:'block',height:'100%',width:'100%',touchAction:'none',cursor:'grab',position:'absolute',inset:'0'});
   host.appendChild(canvas);
-  const ctx=canvas.getContext('2d'), input=new AbortController(), pointers=new Map();
+  const screen=canvas.getContext('2d'), input=new AbortController(), pointers=new Map();
   let tiles=options.tiles||getMap('la').tiles, model={selectedId:options.selectedId||null,hoverId:null,board:{},players:[],units:[],cities:[],cityTiles:new Set(),sites:new Map(),clearedTiles:new Set(),siteRows:[],hitUnits:[],motions:[],selectedUnitId:null,haveState:false,moveTiles:[],attackTiles:[],byId:new Map(tiles.map(t=>[t.id,t]))};
   let replay=null,returnCamera=null,lastCameraInput=-Infinity,spectatorSpeed=1;
   let followPan=null,painted=false;
@@ -1180,6 +1182,17 @@ export function createAtlas(host, options = {}) {
   const camera=()=>({cx,cy,scale:base*zoom,pitch:model.pitch,yaw:model.yaw,width:boxW,height:boxH});
   syncProjection();
   let labels=true,showMarkers=true,territories=true,grid=true,fresh=true,pendingFocus=null,gesture=null,didDrag=false,disposed=false;
+  const gameMap=host.matches?.('#atlas, .watch-map');
+  let idleTimer=0,idleFrame=0,inView=false,overlay=null,elapsed=0,lastTick=null;
+  const reduced=gameMap && window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const minimap=gameMap ? createMinimap(host,{
+    signal:input.signal,schedule,color:seat=>factionColor(model,seat),
+    navigate(x,y){
+      if(gesture)return;
+      followPan=null;options.onNavigate?.();manualCamera();cancelAnimationFrame(tween);
+      centerAt(x,y);schedule();
+    }
+  }) : null;
   let frame=chartFrame(tiles), mesh=chartMesh(tiles), extent=chartExtent(tiles);
   let scenicBounds=surroundExtent(extent),rim=perimeterTiles(tiles),outside=exteriorPath(scenicBounds,frame);
   let fringe=scenicFringe(model.region,model.byId,scenicBounds),banks=null;
@@ -1201,6 +1214,73 @@ export function createAtlas(host, options = {}) {
     const region=model.region||getMap('la'),paper=region.waterways?getMap(region.id,region.mapSize):region;
     background=renderAtlas(paper.tiles,paper,landmarkTiles,!region.waterways,model.clearedTiles);
   }
+  // Only a visible, live board advances the landscape clock. A detached map,
+  // hidden tab, static preview or software renderer keeps its regular event-driven draws.
+  function moving(){
+    return !disposed && inView && landscapeMotion() && !document.hidden && !reduced?.matches &&
+      reliefView && model.state && renderer?.supportsMotion && boxW>1 && boxH>1;
+  }
+  function clock(now){
+    if(!moving()){lastTick=null;return elapsed;}
+    if(lastTick!=null)elapsed+=Math.max(0,now-lastTick)/1000;
+    lastTick=now;
+    return elapsed;
+  }
+  function cancelIdle(){
+    if(idleTimer)clearTimeout(idleTimer);
+    if(idleFrame)cancelAnimationFrame(idleFrame);
+    idleTimer=idleFrame=0;
+  }
+  function pause(){
+    cancelIdle();lastTick=null;
+    if(overlay){overlay.width=overlay.height=1;overlay=null;}
+  }
+  function visibility(){
+    if(moving())schedule();
+    else pause();
+  }
+  if(gameMap && typeof IntersectionObserver==='function'){
+    const watcher=new IntersectionObserver(entries=>{
+      const last=entries.at(-1);
+      inView=last.isIntersecting && last.intersectionRatio>0;
+      visibility();
+    },{threshold:[0,.01]});
+    watcher.observe(host);
+    input.signal.addEventListener('abort',()=>watcher.disconnect(),{once:true});
+    document.addEventListener('visibilitychange',visibility,{signal:input.signal});
+    document.addEventListener('coast-landscape-motion',visibility,{signal:input.signal});
+    reduced?.addEventListener?.('change',visibility,{signal:input.signal});
+  }
+  function paper(ctx,cam,dpi){
+    ctx.setTransform(dpi,0,0,dpi,0,0);
+    paintChartMargin(ctx,boxW,boxH,reliefView);
+    ctx.save();ctx.translate(boxW/2,boxH/2);ctx.scale(cam.scale,cam.scale*cam.pitch);ctx.rotate(cam.yaw);ctx.translate(-cam.cx,-cam.cy);
+    ctx.clip(frame);
+    paintMist(ctx,scenicBounds,banks);ctx.restore();
+  }
+  function stampOverlay(){
+    screen.setTransform(1,0,0,1,0,0);
+    screen.drawImage(overlay,0,0);
+  }
+  // While the camera and pieces are still, reuse the exact surveyed scene
+  // and transparent label layer. Any normal redraw preempts this idle work.
+  function animate(cam,instances,dpi,cost){
+    if(request || !moving())return;
+    const interval=standardMapResolution() || boxW<820 || boxH<510 || cam.scale<.45 || canvas.width*canvas.height>4e6 ? 90 : 50;
+    idleTimer=setTimeout(()=>{
+      idleTimer=0;
+      if(!moving())return;
+      idleFrame=requestAnimationFrame(()=>{
+        idleFrame=0;
+        if(!moving() || !overlay)return;
+        const now=performance.now();
+        paper(screen,cam,dpi);
+        renderer.draw(screen,cam,instances,{pixelRatio:dpi,time:clock(now),ambientOnly:true});
+        stampOverlay();
+        animate(cam,instances,dpi,performance.now()-now);
+      });
+    },Math.max(interval-cost,2*cost));
+  }
   function draw(){
     request=0;if(disposed||boxW<2||boxH<2)return;
     const now=performance.now();
@@ -1208,27 +1288,36 @@ export function createAtlas(host, options = {}) {
     painted=true;
     const poses=unitPoses(model,now),cam=camera();
     const dpi=canvas.width/boxW,s=base*zoom,sy=s*pitch();
-    ctx.setTransform(dpi,0,0,dpi,0,0);
-    paintChartMargin(ctx,boxW,boxH,reliefView);
-    ctx.save();ctx.translate(boxW/2,boxH/2);ctx.scale(s,sy);ctx.rotate(cam.yaw);ctx.translate(-cx,-cy);
-    ctx.clip(frame);
-    paintMist(ctx,scenicBounds,banks);ctx.restore();
+    paper(screen,cam,dpi);
+    let instances,ctx=screen;
     if(reliefView){
       renderer ||= createMeshRenderer({onInvalidate:schedule});
       const replayingParty=arrangeReplay(model,poses,replay,now);
-      const instances=scene.collect(cam,territories,grid,replayingParty);
+      instances=scene.collect(cam,territories,grid,replayingParty,renderer.supportsMotion);
       for(const pose of poses.paint)pose.color=pose.u.kind==='wild'?'#a65447':factionColor(model,pose.u.seat);
       instances.push(...spatialUnits(model,poses,now,cam));
-      renderer.draw(ctx,cam,instances,{pixelRatio:dpi});
+      renderer.draw(screen,cam,instances,{pixelRatio:dpi,time:clock(now)});
+      if(!request && !poses.active && !(gesture && didDrag) && moving() && instances.length){
+        overlay ||= document.createElement('canvas');
+        if(overlay.width!==canvas.width)overlay.width=canvas.width;
+        if(overlay.height!==canvas.height)overlay.height=canvas.height;
+        ctx=overlay.getContext('2d') || screen;
+        if(ctx!==screen){
+          ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
+          ctx.setTransform(dpi,0,0,dpi,0,0);
+        }
+      }
     }else ensureBackground();
     const groundProject=(x,y)=>cameraProject(cam,x,y);
     const project=reliefView?(x,y)=>projectMeshPoint(cam,x,y,scene.height(x,y)):groundProject;
     const unitBoxes=overlayUnitBoxes(model,s,poses),[u0,v0]=overlayPoint(model,cx,cy);
     const overlayScreen=(u,v)=>[boxW/2+(u-u0)*s,boxH/2+(v-v0)*sy];
     const screenOverlay=(x,y)=>[u0+(x-boxW/2)/s,v0+(y-boxH/2)/sy];
+    const view=clearView();
+    minimap?.(model,extent,cam,view,territories);
     ctx.font=cityFont(s);
     cityMarks=planCityLabels({forecasts:model.borderForecasts,cities:model.cities,byId:model.byId,visible:model.fog?.visible,seat:model.state?.intel?.seat,
-      selectedTile:model.selectedId,project,view:clearView(),scale:s,
+      selectedTile:model.selectedId,project,view,scale:s,
       unitBoxes:unitBoxes.map(([a,b,c,d])=>[...overlayScreen(a,b),...overlayScreen(c,d)]),measure:name=>ctx.measureText(name).width});
     cityCamera={s,cx,cy,boxW,boxH,pitch:cam.pitch,yaw:cam.yaw};
     const cityBoxes=cityMarks.flatMap(({x,y,radius,box})=>[[x-radius,y-radius,x+radius,y+radius],...(box?[box]:[])])
@@ -1323,15 +1412,22 @@ export function createAtlas(host, options = {}) {
     // A very light vignette holds together all the terrain colours at the edge of the atlas.
     const shadow=ctx.createRadialGradient(boxW*.49,boxH*.45,Math.min(boxW,boxH)*.34,boxW*.5,boxH*.49,Math.hypot(boxW,boxH)*.57);
     shadow.addColorStop(0,'#13212700');shadow.addColorStop(1,reliefView?'#15283222':'#15283236');ctx.fillStyle=shadow;ctx.fillRect(0,0,boxW,boxH);
+    if(ctx!==screen){
+      stampOverlay();
+      animate(cam,instances,dpi,performance.now()-now);
+    }
   }
-  function schedule(){if(!request&&!disposed)request=requestAnimationFrame(draw);}
-  function updateTiltHelp(){
+  function schedule(){cancelIdle();if(!request&&!disposed)request=requestAnimationFrame(draw);}
+  function updateMapHelp(){
+    // The spectator board manages its own translations and skips the DOM observer.
+    const region=model.region?.name || 'Los Angeles';
+    canvas.setAttribute('aria-label',translate(region+' strategy map. Use arrow keys to preview a district. Press Enter or Space to select it. Use plus and minus to zoom, and Home to reset the view.'));
     canvas.setAttribute('aria-description',!reliefView?'':getLanguage()==='zh-CN'
       ? '按住鼠标右键或按住 Shift 键拖动：左右旋转地图，上下调整倾角。触屏上用双指同向滑动可调整视角，捏合或张开可缩放。'
       : 'Right-drag or hold Shift and drag. Move left or right to rotate the map and up or down to tilt it. On touchscreens, slide two fingers together to turn and tilt, or pinch to zoom.');
   }
-  updateTiltHelp();
-  document.addEventListener('civitas-language',()=>{updateTiltHelp();schedule();},{signal:input.signal});
+  updateMapHelp();
+  document.addEventListener('civitas-language',()=>{updateMapHelp();schedule();},{signal:input.signal});
   function clearView(){
     return chartViewport(boxW,boxH,options.viewInsets?.());
   }
@@ -1390,7 +1486,7 @@ export function createAtlas(host, options = {}) {
   }
   function measure(){
     const rect=host.getBoundingClientRect();boxW=Math.round(rect.width);boxH=Math.round(rect.height);
-    if(boxW<2||boxH<2)return;
+    if(boxW<2||boxH<2){pause();return;}
     base=referenceScale();
     const dpr=Math.min(standardMapResolution()?1:2,window.devicePixelRatio||1);canvas.width=Math.round(dpr*boxW);canvas.height=Math.round(dpr*boxH);
     if(pendingFocus){
@@ -1577,6 +1673,7 @@ export function createAtlas(host, options = {}) {
     }else if(!pointers.size){
       gesture=null;canvas.style.cursor='grab';
       if(followPan){followPan.last=performance.now();schedule();}
+      else if(didDrag && moving())schedule();
     }
     if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
   }
@@ -1634,7 +1731,7 @@ export function createAtlas(host, options = {}) {
       model.campaignKey=o.campaignKey;
       if(region && region!==model.region){
         model.region=region;
-        canvas.setAttribute('aria-label',region.name+' strategy map. Use arrow keys to preview a district. Press Enter or Space to select it. Use plus and minus to zoom, and Home to reset the view.');
+        updateMapHelp();
       }
       const tilesChanged=nextTiles && nextTiles!==tiles;
       if(tilesChanged){
@@ -1814,7 +1911,8 @@ export function createAtlas(host, options = {}) {
       const next=Boolean(show);if(next===reliefView)return;
       manualCamera();cancelAnimationFrame(tween);
       const view=clearView(),point=toWorld(view.x,view.y);
-      reliefView=next;syncProjection();model.scene=next?scene:null;updateTiltHelp();
+      reliefView=next;syncProjection();model.scene=next?scene:null;updateMapHelp();
+      if(!next)pause();
       forgetBackground();cityCamera=null;model.hitUnits=[];
       base=referenceScale();zoom=clampZoom(zoom);centerAt(...point);
       options.onZoom?.(Math.round(zoom*100));schedule();
@@ -1827,7 +1925,7 @@ export function createAtlas(host, options = {}) {
     setResourceMarkers(show){showMarkers=Boolean(show);schedule();},
     setLabels(show){labels=Boolean(show);schedule();},
     setTerritories(show){territories=Boolean(show);schedule();},
-    destroy(){disposed=true;stopResolutionListener();observer.disconnect();input.abort();cancelAnimationFrame(request);cancelAnimationFrame(tween);cancelAnimationFrame(resizeFrame);canvas.remove();renderer?.destroy();forgetBackground();}
+    destroy(){disposed=true;pause();stopResolutionListener();observer.disconnect();input.abort();cancelAnimationFrame(request);cancelAnimationFrame(tween);cancelAnimationFrame(resizeFrame);canvas.remove();renderer?.destroy();forgetBackground();}
   };
   measure();options.onZoom?.(100);return api;
 }

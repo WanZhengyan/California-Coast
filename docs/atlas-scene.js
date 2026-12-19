@@ -6,11 +6,40 @@ import {buildDepositMesh,buildTerrainMesh,pickTerrainTile,terrainHeightAt,terrai
 import {buildSiteMesh} from './site-meshes.js';
 import {buildUnitMesh} from './unit-meshes.js';
 import {makeMesh} from './scene-mesh.js';
+import {material} from './surface-light.js';
 import {crossingMesh} from './coastal-crossings.js';
 import {eraFor} from './progression.js';
 
 const hostile='#a65447', neutral='#ab997b';
 const water=tile=>tile.terrain==='ocean'||Boolean(tile.waterway);
+
+// A single shared mesh for two gulls. Their flight and wing joints are
+// evaluated in world space on the GPU, without any simulation or hit targets.
+let gulls;
+function seabirds(){
+  if(gulls)return gulls;
+  const m=makeMesh().material(material.gull);
+  for(const flockIndex of [0,1]){
+    const id=[flockIndex,flockIndex,flockIndex];
+    const panel=(a,b,c,hue)=>m.triangle(a,b,c,hue,id);
+    for(const side of [-1,1]){
+      const at=(x,y,z)=>[x,y*side,z];
+      const shoulder=at(.95,.35,.32),aft=at(-1.7,.12,.14);
+      const wrist=at(1.33,2.98,.59),elbow=at(-.7,2.48,.31);
+      panel(at(2.38,0,.2),at(.9,0,.77),shoulder,'#ffe5a6');
+      panel(at(.9,0,.77),aft,shoulder,'#fffbec');
+      panel(aft,at(-2.9,.89,.36),at(-2.6,0,.43),'#d9e4e9');
+      panel(shoulder,wrist,elbow,'#f5f5ee');
+      panel(shoulder,elbow,aft,'#e1e9ed');
+      const primary=at(-.21,5.2,.11);
+      panel(wrist,primary,elbow,'#f8f9f7');
+      panel(elbow,primary,at(-1.68,6.38,-.35),'#435764');
+    }
+  }
+  // Keep the entire swept volume in the frustum while the camera is still.
+  gulls=Object.freeze({...m.finish(),airborne:true,bounds:Object.freeze([-27,-27,-12,27,27,9])});
+  return gulls;
+}
 
 // Ribbons belong to the shared edge datum. Buildings and figures naturally
 // occlude them wherever their silhouettes project across a frontier.
@@ -93,6 +122,7 @@ function pickSite(instance,wx,wy,kx,ky) {
 
 export function createAtlasScene(model,colorOf) {
   let references=[],cells=new Map(),campByTile=new Map(),occupied=new Set(),eras=[],crossings=[],mappedLandmarks=new Set();
+  let goldenGate=null;
   const armies=new Map();
   function army(kind,color,pose=0){
     const key=kind+color+pose;
@@ -150,7 +180,7 @@ export function createAtlasScene(model,colorOf) {
       if(t && visible(t) && !t.landmark && !hasDeposit && holding?.owner!=null && holding.level>0)occupied.add(id);
     }
     eras=model.players.map(p=>p?.era?.id||p?.era||eraFor(p?.technologies||[],p?.civics||[]).id);
-    crossings=[];mappedLandmarks=new Set();
+    crossings=[];mappedLandmarks=new Set();goldenGate=null;
     for(const c of model.region?.crossings||[]) {
       const a=model.byId.get(c.a),b=model.byId.get(c.b),via=model.byId.get(c.via);
       if(!a||!b||!explored(a)||!explored(b)||(c.via&&(!via||!explored(via))))continue;
@@ -161,6 +191,7 @@ export function createAtlasScene(model,colorOf) {
       // Larger surveys mark the scenic lookout several hexes inland from
       // the landing. Once the crossing is charted it owns the only span.
       if(c.name==='Golden Gate Bridge'){
+        goldenGate=[(x+xx)/2,(y+yy)/2,1];
         for(const t of model.byId.values())if(t.landmark==='goldengate' && explored(t))mappedLandmarks.add(t.id);
         for(const t of [a,b])if(t.terrain==='urban' && !t.landmark &&
           !(model.showResources && model.board[t.id]?.resource))mappedLandmarks.add(t.id);
@@ -173,20 +204,25 @@ export function createAtlasScene(model,colorOf) {
     if(cells.has(key))return cells.get(key);
     const isKnown=explored(tile),isLive=visible(tile),isBuilt=occupied.has(tile.id);
     const holding=model.board[tile.id];
-    let shoreMask=0,frontier=0;
+    let shoreMask=0,landMask=0,frontier=0;
     for(let i=0;i<6;i++) {
       const id=idFor(...adjacent(tile.q,tile.r,i)),next=model.byId.get(id);
       if(!next){
         const fringe=model.scenery?.get(id);
         if(fringe && water(fringe))shoreMask|=1<<i;
+        else if(fringe)landMask|=1<<i;
       }
       else {
-        if(isKnown && explored(next) && water(next))shoreMask|=1<<i;
+        // Shallows on a visible water cell must never reveal a hidden neighbor.
+        if(isKnown && explored(next)){
+          if(water(next))shoreMask|=1<<i;
+          else landMask|=1<<i;
+        }
         if(territories && isLive && holding?.owner!=null && visible(next) && model.board[next.id] && model.board[next.id].owner!==holding.owner)frontier|=1<<i;
       }
     }
     const resource=isKnown&&!isBuilt&&model.showResources?holding?.resource:null;
-    const params={region:model.region?.id||'la',occupied:isBuilt||mappedLandmarks.has(tile.id),unknown:!isKnown,resource,shoreMask,detail};
+    const params={region:model.region?.id||'la',occupied:isBuilt||mappedLandmarks.has(tile.id),unknown:!isKnown,resource,shoreMask,landMask,detail};
     const [x,y]=pos(tile.q,tile.r),light=isKnown&&!isLive?.65:1;
     const terrainTile=mappedLandmarks.has(tile.id)?{...tile,landmark:null}:tile;
     const terrain={mesh:buildTerrainMesh(terrainTile,params),x,y,z:0,light};
@@ -208,6 +244,8 @@ export function createAtlasScene(model,colorOf) {
   }
   return {
     army,contactShadow,
+    // Only expose a label anchor once the entire crossing is charted.
+    get goldenGate(){return goldenGate;},
     selectionRing(){
       if(ring)return ring;
       const m=makeMesh(),n=32;
@@ -218,7 +256,7 @@ export function createAtlasScene(model,colorOf) {
       }
       ring=m.finish();return ring;
     },
-    collect(camera,territories,showGrid,replayingParty=null) {
+    collect(camera,territories,showGrid,replayingParty=null,wildlife=false) {
       synchronize(territories);
       const instances=[],detail=camera.scale>.65,maxHeight=112;
       const bounds=cameraGroundBounds(camera,maxHeight);
@@ -242,14 +280,15 @@ export function createAtlasScene(model,colorOf) {
               const key=id+'s'+Number(detail);
               let ground=cells.get(key);
               if(!ground){
-                let shoreMask=0;
+                let shoreMask=0,landMask=0;
                 for(let k=0;k<6;k++){
                   const near=idFor(...adjacent(q,r,k)),parcel=model.byId.get(near);
                   const adjacentGround=model.scenery.get(near) || (parcel && explored(parcel) && parcel);
                   if(adjacentGround && water(adjacentGround))shoreMask|=1<<k;
+                  else if(adjacentGround)landMask|=1<<k;
                 }
                 const [x,y]=pos(q,r);
-                ground={x,y,z:0,light:shoreline.remembered?.65:.93,mesh:buildTerrainMesh(shoreline,{region:model.region?.id,shoreMask,detail})};
+                ground={x,y,z:0,light:shoreline.remembered?.65:.93,mesh:buildTerrainMesh(shoreline,{region:model.region?.id,shoreMask,landMask,detail})};
                 cells.set(key,ground);
               }
               instances.push(ground);
@@ -258,6 +297,10 @@ export function createAtlasScene(model,colorOf) {
           }
           if(!explored(tile))continue;
           const {terrain,building,target,grid,border}=cell(tile,detail,territories);instances.push(terrain);
+          if(wildlife && camera.scale>1 && !building && (q+5*r)%19===10 &&
+             visible(tile) && tile.terrain==='ocean' && !tile.waterway){
+            instances.push({mesh:seabirds(),x:terrain.x,y:terrain.y,z:28});
+          }
           if(showGrid)instances.push(grid);
           if(border)instances.push(border);
           if(building)instances.push(building);

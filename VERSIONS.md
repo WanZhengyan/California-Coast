@@ -8,6 +8,8 @@ git log --format="%h %s" --grep="^v7[.]0[.]"
 
 | Version | Feature |
 | --- | --- |
+| 7.4.3 | Watch the Pacific swell, circling gulls, moving cloud shadows and trees in the wind. Toggle landscape motion in the 3D menu |
+| 7.4.2 | Pan from a north-up minimap, follow visible units and cities, and explore sunlit ridges and shallow coastal water |
 | 7.4.1 | Navigate shared shores, skip or resume team turns, research Future technologies in Conquest, and balance production and gold for late buildings |
 | 7.4.0 | Train combat units at a Barracks, grow to five before recruiting Settlers, track civilization assets and finish five Future discoveries for science victory |
 | 7.0.1 | Search the campaign's charted places and jump to a named hex from the map |

@@ -1,4 +1,5 @@
 import {getLanguage} from './i18n.js';
+import {landscapeMotion,setLandscapeMotion} from './map-resolution.js';
 import {defaultMapTilt, maxMapTilt, minMapTilt, normalizeMapBearing, normalizeMapTilt} from './map-camera.js';
 
 const tiltKey = 'california-coast.camera-tilt';
@@ -97,7 +98,16 @@ export function createMapTiltControl(id, onTiltChange, onBearingChange) {
   north.id = id + '-north';
   north.className = 'tilt-north';
   north.onclick = () => onBearingChange(0);
-  panel.append(tilt.row, tilt.slider, choices, rotation.row, rotation.slider, north, hint);
+  const motionRow = document.createElement('label');
+  motionRow.className = 'tilt-motion';
+  const motion = document.createElement('input');
+  motion.type = 'checkbox';
+  motion.id = id + '-motion';
+  const motionText = document.createElement('span');
+  motionRow.append(motion,motionText);
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  motion.onchange = () => setLandscapeMotion(motion.checked);
+  panel.append(tilt.row, tilt.slider, choices, rotation.row, rotation.slider, north, motionRow, hint);
   wrap.append(trigger, panel);
 
   let angle = preferredMapTilt();
@@ -142,6 +152,11 @@ export function createMapTiltControl(id, onTiltChange, onBearingChange) {
     tilt.label.textContent = chinese ? '上下倾角' : 'Camera tilt';
     rotation.label.textContent = chinese ? '左右旋转' : 'Horizontal rotation';
     north.textContent = chinese ? '北向朝上' : 'North up';
+    motion.disabled = Boolean(reduce?.matches);
+    motion.checked = !motion.disabled && landscapeMotion();
+    motionText.textContent = motion.disabled
+      ? (chinese ? '系统已减少动态效果' : 'Reduced motion is on')
+      : (chinese ? '动态景观' : 'Animate landscape');
     const touch = window.matchMedia?.('(pointer: coarse)').matches;
     hint.textContent = chinese
       ? (touch ? '双指一起拖动，左右旋转、上下调倾角。' : '按住 Shift 或鼠标右键拖动，左右旋转、上下调倾角。')
@@ -198,6 +213,8 @@ export function createMapTiltControl(id, onTiltChange, onBearingChange) {
     }
   });
   document.addEventListener('civitas-language', localize);
+  document.addEventListener('coast-landscape-motion', localize);
+  reduce?.addEventListener?.('change', localize);
   localize();
   return {element:wrap, compass, trigger, sync, syncBearing, close};
 }

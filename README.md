@@ -1,17 +1,17 @@
 # ![California Coast](./media/california-coast-banner.webp)
 
-**[Play](https://wanzhengyan.github.io/California-Coast/)** · [Tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [Player guide](./PLAYER-GUIDE.md) · [Changelog](./CHANGELOG.md) · [简体中文](./README.zh-CN.md)
+**[Play](https://wanzhengyan.github.io/California-Coast/?lang=en)** · [Tutorial](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial&lang=en) · [Player guide](./PLAYER-GUIDE.md) · [Changelog](./CHANGELOG.md) · [简体中文](./README.zh-CN.md)
 
 California Coast is a turn-based 4X strategy game for the browser, available in English and Chinese. Start with one settler in Los Angeles, San Francisco Bay, San Diego or the Channel Islands. Build cities, explore the coast and win through science or conquest.
 
 <a id="your-first-campaign"></a>
 <a id="set-up-a-campaign"></a>
 
-[Play solo](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo) against the computer, [host a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=host) or [join with a code](https://wanzhengyan.github.io/California-Coast/game.html?setup=join). A room seats 2–8 players and up to two spectators. You can also [write a JavaScript agent](./AGENTS-PLAY.md) and watch it play.
+[Play solo](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo&lang=en) against the computer, [host a room](https://wanzhengyan.github.io/California-Coast/game.html?setup=host&lang=en) or [join with a code](https://wanzhengyan.github.io/California-Coast/game.html?setup=join&lang=en). A room seats 2–8 players and up to two spectators. You can also [write a JavaScript agent](./AGENTS-PLAY.md) and watch it play.
 
-[![A campaign on San Francisco Bay, looking across the Golden Gate Bridge toward the cities on both shores.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
+[![The Golden Gate Bridge at the entrance to San Francisco Bay. The minimap in the lower left outlines the area in view.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
 
-*San Francisco Bay in play.*
+*San Francisco Bay in 3D.* Zoom in to watch waves break along the shore, trees sway and cloud shadows drift over the hills. Click or drag the minimap in the lower left to move the camera. On a phone, tap the compass to open it.
 
 ## Run locally
 
@@ -23,7 +23,7 @@ cd California-Coast
 npm run dev
 ```
 
-Open [the local game](http://127.0.0.1:8080/California-Coast/). To try multiplayer on one machine, create a room and join it from a private window.
+Open [the local game](http://127.0.0.1:8080/California-Coast/?lang=en). To try multiplayer on one machine, create a room and join it from a private window.
 
 ## Play one move in Node.js
 

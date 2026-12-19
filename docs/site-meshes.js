@@ -1,4 +1,5 @@
 import { makeMesh } from './scene-mesh.js';
+import { material } from './surface-light.js';
 import {
   architecture,
   cityHall,
@@ -140,7 +141,8 @@ export function buildSiteMesh(site, tile = {}, options = {}) {
     contents = makeMesh();
   const color = options.color || palette.blue;
   const base = usesParcel(site) ? pavingHeight : 0;
-  if (base) parcel(model, tile.terrain, site.pillaged);
+  if (base) parcel(model.material(material.paving), tile.terrain, site.pillaged);
+  model.material(material.scenery);
   if (site.kind === 'city') buildCity(contents, site, color, options.era?.id || options.era || 'frontier');
   else if (site.kind !== 'works' && wallKinds.includes(site.item)) perimeter(contents, site.item);
   else builderFor(site)?.(contents, color);

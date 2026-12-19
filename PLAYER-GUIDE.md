@@ -88,6 +88,10 @@ Two world wonders give cities different reasons to compete for a site. The **Cal
 
 ## Reading the 3D map
 
+Open **3D** and use **Animate landscape** to pause or resume waves, wind, cloud shadows and wildlife. Zoom in along the coast to spot gulls. Your setting applies to both campaigns and spectator rooms on this device. The scenery stays still when the system requests reduced motion or the browser lacks support for instanced WebGL. The setting has no effect on turns or combat.
+
+Use the **Minimap** in the lower left to jump to another part of the region. Click or drag on the chart, or focus it and use the arrow keys. On a phone, tap the compass to expand it. North stays at the top. The pale outline shows the area in view, diamonds mark cities, and dots mark units. You keep a dim outline of explored land when it leaves sight. Panning on the minimap while watching a match pauses **Follow**.
+
 Select the four-corner **Enter fullscreen** button beside the game menu, or beside **Room** when spectating. Select it again or press **Esc** to return. On a phone in landscape, the map tools share the top row. Spectator controls float over the map. If your browser exits fullscreen when you rotate, tap the same button again. **Expand map** fills the available window when the browser cannot hide its own controls.
 
 To look around a hill or city wall, hold **Shift** and drag, or drag with the **right mouse button**. Drag left or right to rotate the map through **360°**, up or down to tilt, or diagonally to do both. On a touchscreen, slide **two fingers together** in the same direction. Pinch or spread them to zoom.
@@ -96,7 +100,7 @@ Open **3D** for separate rotation and tilt sliders. Use the arrow keys for one-d
 
 A finished site stands on the terrain of its hex. Look for rows of trees in an orchard, stepped rock faces in a quarry or the sawtooth roofs of a workshop. Select the hex to read the names of the site and its terrain. Select a city center for the list of buildings there.
 
-[![The Golden Gate Bridge spans the channel between Sausalito and the Presidio. Harbor cranes, workshops and artillery line the shallow edges of the bay.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
+[![The Golden Gate Bridge, San Francisco and the lower-left minimap viewed from above the bay.](./docs/art/coast-in-3d.webp)](./docs/art/coast-in-3d.webp)
 
 ## Improving, pillaging and repairing a tile
 

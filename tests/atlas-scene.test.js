@@ -148,7 +148,7 @@ test('an owned citrus grove keeps its fruit and its elevated crowns select the r
 });
 
 test('an inland Golden Gate lookout on a scaled chart yields its miniature to the explored span',()=>{
-  const {collect,model,tiles,id,parcel}=survey();
+  const {collect,model,tiles,id,parcel,scene}=survey();
   model.byId.set(id,{...model.byId.get(id),landmark:'goldengate'});
   const point=()=>parcel(collect())[0].mesh;
   const landmark=point();
@@ -156,11 +156,31 @@ test('an inland Golden Gate lookout on a scaled chart yields its miniature to th
   const known=new Set([id,'0,1','4,1']);
   model.fog={explored:known,visible:known};
   assert.equal(point(),landmark);
+  assert.equal(scene.goldenGate,null);
   assert.ok(!collect().some(instance=>instance.yaw!=null));
   model.fog={explored:new Set(tiles.map(t=>t.id)),visible:known};
   assert.notEqual(point(),landmark);
   assert.ok(point().bounds[5]<landmark.bounds[5]);
   const bridges=collect().filter(instance=>instance.yaw!=null);
   assert.equal(bridges.length,1);
+  assert.deepEqual(scene.goldenGate,[bridges[0].x,bridges[0].y,1]);
   assert.ok(bridges[0].mesh.bounds[5]>35);
+});
+
+test('seabirds are visual detail on live water only, excluded from terrain picking',()=>{
+  const {model,cam,scene}=survey(),id='0,2';
+  model.byId.set(id,{...model.byId.get(id),terrain:'ocean'});
+  const birds=(enabled=true)=>scene.collect(cam,false,false,null,enabled).filter(p=>p.mesh.airborne);
+  const [x,y]=pos(0,2),[u,v]=cameraProject(cam,x,y,0);
+  assert.equal(birds(false).length,0);
+  const target=scene.terrainAt(cam,u,v);
+  assert.equal(birds().length,1);
+  assert.deepEqual(scene.terrainAt(cam,u,v),target);
+  cam.scale=.62;
+  assert.equal(birds().length,0);
+  cam.scale=1.4;
+  model.fog={explored:new Set([id]),visible:new Set()};
+  assert.equal(birds().length,0);
+  model.fog={explored:new Set(),visible:new Set()};
+  assert.equal(birds().length,0);
 });

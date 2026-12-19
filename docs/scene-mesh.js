@@ -1,5 +1,6 @@
 // One format for terrain, architecture and miniatures. X/Y are atlas ground units;
-// Z is elevation. No textures or camera-facing model planes are involved.
+// Z is elevation. Surface detail is sampled in world space, never on billboards.
+import {material, surfaceVertex, surfaceFragment, shadowVertex, shadowFragment, surfaceFields, fieldSize} from './surface-light.js';
 const STRIDE = 9;
 const TAU = Math.PI * 2;
 const colors = new Map();
@@ -48,6 +49,11 @@ function faceNormal(a, b, c) {
 
 export function makeMesh() {
   const data = [];
+  let surfaces = null, kind = 0, rootHeight = 0;
+  function surfaceVertexData(type, depth) {
+    if (type && !surfaces) surfaces = Array(data.length / STRIDE * 2).fill(0);
+    if (surfaces) surfaces.push(type, depth);
+  }
   function quad(a, b, c, d, color) {
     builder.triangle(a, b, c, color);
     builder.triangle(a, c, d, color);
@@ -63,12 +69,30 @@ export function makeMesh() {
     }
   }
   const builder = {
-    triangle(a, b, c, color) {
+    material(type, base = 0) {
+      kind = type;
+      rootHeight = base;
+      return builder;
+    },
+    triangle(a, b, c, color, shore) {
       const normal = faceNormal(a, b, c);
       if (!normal) return builder;
-      const col = rgb(color);
-      for (const p of [a, b, c])
+      const gradient = Array.isArray(color);
+      const face = gradient ? null : rgb(color);
+      let j = 0;
+      for (const p of [a, b, c]) {
+        const col = gradient ? rgb(color[j]) : face;
+        if (kind || surfaces) {
+          // Every vertex at the root stays anchored, even on a steep ridge.
+          let weight = shore ? shore[j] : 0;
+          if (kind === material.foliage) weight = Math.min(255, Math.max(0, Math.round((p[2] - rootHeight) * 8)));
+          // Bake the tail's flexibility before the school is turned to face the current.
+          if (kind === material.fish) weight = Math.min(255, Math.max(0, Math.round((4.5 - p[0]) * 15.5)));
+          surfaceVertexData(kind, weight);
+        }
         data.push(p[0], p[1], p[2], normal[0], normal[1], normal[2], col[0], col[1], col[2]);
+        j++;
+      }
       return builder;
     },
     box(x, y, z, w, d, h, color) {
@@ -162,6 +186,10 @@ export function makeMesh() {
         sin = Math.sin(yaw),
         src = mesh.vertices;
       for (let i = 0; i < src.length; i += STRIDE) {
+        if (kind || surfaces || mesh.surfaces) {
+          const j = 2 * i / STRIDE;
+          surfaceVertexData(mesh.surfaces?.[j] || kind, mesh.surfaces?.[j+1] || 0);
+        }
         const px = src[i],
           py = src[i + 1],
           nx = src[i + 3],
@@ -192,6 +220,7 @@ export function makeMesh() {
       if (!vertices.length) bounds.fill(0);
       return Object.freeze({
         vertices,
+        surfaces: surfaces && new Uint8Array(surfaces),
         triangleCount: vertices.length / (3 * STRIDE),
         bounds: Object.freeze(bounds)
       });
@@ -202,7 +231,7 @@ export function makeMesh() {
 
 export {cameraProject as projectMeshPoint} from './map-camera.js';
 
-function prepareFrame(camera, instances) {
+function prepareFrame(camera, instances, shadows) {
   const pitch = camera.pitch ?? 1,
     lift = Math.sqrt(Math.max(0, 1 - pitch * pitch));
   const cos = Math.cos(camera.yaw || 0),
@@ -235,7 +264,11 @@ function prepareFrame(camera, instances) {
       ez = ((z1 - z0) * scale) / 2;
     const eu = Math.abs(ac) * ex + Math.abs(as) * ey,
       ev = Math.abs(as) * ex + Math.abs(ac) * ey;
-    if (Math.abs(u) - eu > halfW || Math.abs(v * pitch - mz * lift) - ev * pitch - ez * lift > halfH)
+    // Retain a caster just outside the frame when its shadow can still
+    // enter it. Models on the ground need no additional margin.
+    const reach = shadows ? Math.max(0, mz + ez) * 1.15 : 0;
+    if (Math.abs(u) - eu > halfW + reach ||
+        Math.abs(v * pitch - mz * lift) - ev * pitch - ez * lift > halfH + reach * (pitch + lift))
       continue;
     const near = v * lift + mz * pitch,
       extent = ev * lift + ez * pitch;
@@ -248,51 +281,8 @@ function prepareFrame(camera, instances) {
     }
     group.push({ x, y, z, scale, ca, sa, ac, as, originU, originV, light });
   }
-  return { groups, cos, sin, pitch, lift, eyeX: sin * lift, eyeY: cos * lift, minDepth, maxDepth };
+  return { groups, shadows, cos, sin, pitch, lift, eyeX: sin * lift, eyeY: cos * lift, minDepth, maxDepth };
 }
-
-// Use the same world-space sun on the GPU and in the software rasterizer.
-const VERTEX_SOURCE = `
-attribute vec3 aPosition;
-attribute vec3 aNormal;
-attribute vec3 aColor;
-attribute vec4 aPlacement;
-attribute vec3 aOrientation;
-uniform vec2 uCenter;
-uniform vec2 uScale;
-uniform vec4 uView;
-uniform vec2 uDepth;
-varying vec3 vColor;
-void main(){
-  vec2 rot=aOrientation.xy;
-  mat2 model=mat2(rot.x,rot.y,-rot.y,rot.x);
-  vec2 world=model*aPosition.xy*aPlacement.w+aPlacement.xy-uCenter;
-  float z=aPosition.z*aPlacement.w+aPlacement.z;
-  vec2 ground=mat2(uView.x,uView.y,-uView.y,uView.x)*world;
-  float height=ground.y*uView.z-z*uView.w;
-  float depth=ground.y*uView.w+z*uView.z;
-  gl_Position=vec4(vec2(ground.x,height)*uScale,(uDepth.x-depth)*uDepth.y,1.);
-  vec3 n=vec3(model*aNormal.xy,aNormal.z);
-  // A broad Pacific sky fills the shadow side. Keep a little reflected
-  // sunlight past the terminator to round out domes, sails and figures.
-  float sun=max(0.,dot(n,vec3(-0.62,-0.43,0.66))+0.09);
-  vec3 sky=vec3(0.54,0.595,0.69)+max(n.z,0.)*vec3(0.09,0.055,0.044)
-    +min(n.z,0.)*vec3(0.11,0.16,0.24);
-  // A grazing reflection picks out the silhouette. Horizontal sea and
-  // ground planes keep their colour when the player tilts the camera.
-  vec3 eye=vec3(uView.yx*uView.w,uView.z);
-  float grazing=1.-abs(dot(n,eye));
-  float rim=grazing*grazing*(1.-abs(n.z))*(0.11+0.14*sun);
-  // Ease the top end so adjacent slabs of ivory and canvas stay distinct.
-  vec3 lit=aColor*(sky+vec3(0.63,0.548,0.38)*sun+rim);
-  vec3 hot=max(lit-0.84,0.);
-  vColor=(lit-hot*hot/(hot+0.27))*aOrientation.z;
-}`;
-const FRAGMENT_SOURCE = `
-precision mediump float;
-varying vec3 vColor;
-void main(){gl_FragColor=vec4(vColor,1.);}
-`;
 
 function compile(gl, kind, source) {
   const shader = gl.createShader(kind);
@@ -304,12 +294,17 @@ function compile(gl, kind, source) {
   throw new Error(error || '3D shader compilation failed');
 }
 
-function initGPU(gl) {
+// Bind the common attributes once so the sun and eye passes can share the
+// same mesh buffers and instance offsets, even on WebGL 1.
+const attributes = {aPosition:0, aNormal:1, aColor:2, aPlacement:3, aOrientation:4, aSurface:5};
+
+function linkProgram(gl, vertex, fragment) {
   const program = gl.createProgram();
-  const vs = compile(gl, gl.VERTEX_SHADER, VERTEX_SOURCE),
-    fs = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SOURCE);
+  const vs = compile(gl, gl.VERTEX_SHADER, vertex),
+    fs = compile(gl, gl.FRAGMENT_SHADER, fragment);
   gl.attachShader(program, vs);
   gl.attachShader(program, fs);
+  for (const [name, index] of Object.entries(attributes)) gl.bindAttribLocation(program, index, name);
   gl.linkProgram(program);
   gl.deleteShader(vs);
   gl.deleteShader(fs);
@@ -318,15 +313,19 @@ function initGPU(gl) {
     gl.deleteProgram(program);
     throw new Error(error || '3D shader linking failed');
   }
-  const attributes = Object.fromEntries(
-    ['aPosition', 'aNormal', 'aColor', 'aPlacement', 'aOrientation'].map((n) => [
-      n,
-      gl.getAttribLocation(program, n)
-    ])
-  );
+  return program;
+}
+
+function initGPU(gl) {
+  const program = linkProgram(gl, surfaceVertex, surfaceFragment);
   const uniforms = Object.fromEntries(
-    ['uCenter', 'uScale', 'uView', 'uDepth'].map((n) => [n, gl.getUniformLocation(program, n)])
+    ['uCenter', 'uScale', 'uView', 'uDepth', 'uFields', 'uElevation', 'uSun', 'uTime'].map(n => [n, gl.getUniformLocation(program, n)])
   );
+  const fields = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, fields);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fieldSize, fieldSize, 0, gl.RGBA, gl.UNSIGNED_BYTE, surfaceFields());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
   const instanced = gl.getExtension('ANGLE_instanced_arrays');
   const placements = gl.createBuffer(),
     buffers = new Map();
@@ -336,7 +335,7 @@ function initGPU(gl) {
     attributes,
     uniforms,
     instanced,
-    placements,
+    placements, fields,
     buffers,
     usedBytes: 0,
     frame: 0,
@@ -344,6 +343,8 @@ function initGPU(gl) {
     maxSize: gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)
   };
   gl.useProgram(program);
+  gl.uniform1i(uniforms.uFields, 0);
+  gl.uniform1i(uniforms.uElevation, 1);
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   gl.clearColor(0, 0, 0, 0);
@@ -351,29 +352,71 @@ function initGPU(gl) {
   return settings;
 }
 
+// Allocate the sun target only on a detailed map. Portrait miniatures and
+// overview maps need no extra pass. A missing framebuffer disables shadows
+// independently of anti-aliasing, depth testing and material detail.
+function makeSunTarget(gl, size) {
+  const texture = gl.createTexture(), depth = gl.createRenderbuffer(), buffer = gl.createFramebuffer();
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, size, size);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+  const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.activeTexture(gl.TEXTURE0);
+  if (!complete) {
+    gl.deleteTexture(texture);
+    gl.deleteRenderbuffer(depth);
+    gl.deleteFramebuffer(buffer);
+    return null;
+  }
+  let program;
+  try {
+    program = linkProgram(gl, shadowVertex, shadowFragment);
+  } catch (error) {
+    gl.deleteTexture(texture);
+    gl.deleteRenderbuffer(depth);
+    gl.deleteFramebuffer(buffer);
+    throw error;
+  }
+  return { texture, depth, buffer, size, program, sun:gl.getUniformLocation(program,'uSun') };
+}
+
+function deleteMesh(gl, entry) {
+  gl.deleteBuffer(entry.buffer);
+  if (entry.surfaces) gl.deleteBuffer(entry.surfaces);
+}
+
 function discardGPU(gpu) {
   if (!gpu) return;
   const { gl } = gpu;
-  for (const { buffer } of gpu.buffers.values()) gl.deleteBuffer(buffer);
+  for (const entry of gpu.buffers.values()) deleteMesh(gl, entry);
+  gl.deleteTexture(gpu.fields);
+  if (gpu.sun) {
+    gl.deleteTexture(gpu.sun.texture);
+    gl.deleteProgram(gpu.sun.program);
+    gl.deleteRenderbuffer(gpu.sun.depth);
+    gl.deleteFramebuffer(gpu.sun.buffer);
+  }
   gl.deleteBuffer(gpu.placements);
   gl.deleteProgram(gpu.program);
   gpu.buffers.clear();
 }
 
-function drawGPU(gpu, surface, frame, camera) {
-  const { gl, program, attributes: a, uniforms: u, instanced, buffers } = gpu;
+function drawGPU(gpu, surface, frame, camera, time, reuse) {
+  const { gl, program, uniforms: u, instanced, buffers } = gpu;
   gpu.frame++;
-  gl.viewport(0, 0, surface.width, surface.height);
-  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.useProgram(program);
-  gl.uniform2f(u.uCenter, camera.cx, camera.cy);
-  gl.uniform2f(u.uScale, (2 * camera.scale) / camera.width, (-2 * camera.scale) / camera.height);
-  gl.uniform4f(u.uView, frame.cos, frame.sin, frame.pitch, frame.lift);
-  gl.uniform2f(u.uDepth, (frame.maxDepth + frame.minDepth) / 2, 2 / (frame.maxDepth - frame.minDepth + 2));
   // All repeated models share one placement buffer and one upload for the frame.
   // Moving the camera does not cause separate uploads for every grass or wall mesh.
-  let placementOffset = 0;
-  if (instanced) {
+  if (instanced && !reuse) {
     let needed = 0;
     for (const group of frame.groups.values()) if (group.length > 1) needed += group.length * 7;
     if (needed > 0) {
@@ -396,20 +439,109 @@ function drawGPU(gpu, surface, frame, camera) {
       gl.bufferData(gl.ARRAY_BUFFER, out.subarray(0, needed), gl.STREAM_DRAW);
     }
   }
+  // The world-space projection snaps to whole texels during a pan. Do not
+  // include hidden tiles or units in a second, independent scene traversal.
+  const detailed = frame.shadows && (reuse ? frame.light : [...frame.groups.keys()].some(mesh => mesh.surfaces));
+  if (detailed && gpu.sun === undefined) {
+    const limit = Math.min(gpu.maxSize, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    try {
+      gpu.sun = makeSunTarget(gl, Math.min(limit, camera.width < 960 ? 1024 : 1536));
+    } catch {
+      // A lost device or a driver shader error must not strand the main pass.
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gpu.sun = null;
+    }
+  }
+  const sun = detailed && gpu.sun;
+  let light = [0,0,0,0];
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, gpu.fields);
+  // The shadow map records fixed geometry in sunlight. Reuse it for idle
+  // motion, including foliage whose displacement is less than one map unit.
+  if (sun && reuse) {
+    light = frame.light;
+    gl.bindTexture(gl.TEXTURE_2D, sun.texture);
+  } else if (sun) {
+    const w = camera.width / camera.scale, h = camera.height / (camera.scale * frame.pitch);
+    const c = Math.abs(frame.cos), s = Math.abs(frame.sin);
+    const span = Math.max(w*c+h*s, w*s+h*c) + 240;
+    const unit = span/sun.size;
+    light = [Math.round(camera.cx/unit)*unit, Math.round(camera.cy/unit)*unit, 1/span, 1/sun.size];
+    frame.light = light;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sun.buffer);
+    gl.viewport(0,0,sun.size,sun.size);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(sun.program);
+    gl.uniform4f(sun.sun, ...light);
+    drawGroups(gpu, frame, true);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, sun.texture);
+  }
+  gl.activeTexture(gl.TEXTURE0);
+  gl.viewport(0, 0, surface.width, surface.height);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(program);
+  gl.uniform1f(u.uTime, time);
+  gl.uniform2f(u.uCenter, camera.cx, camera.cy);
+  gl.uniform2f(u.uScale, (2 * camera.scale) / camera.width, (-2 * camera.scale) / camera.height);
+  gl.uniform4f(u.uView, frame.cos, frame.sin, frame.pitch, frame.lift);
+  gl.uniform2f(u.uDepth, (frame.maxDepth + frame.minDepth) / 2, 2 / (frame.maxDepth - frame.minDepth + 2));
+  gl.uniform4f(u.uSun, ...light);
+  drawGroups(gpu, frame, false);
+  // An atlas can survive many campaigns. Never retain a history of rebuilt maps,
+  // town silhouettes, models that left sight or transient animation geometries.
+  for (const [mesh, entry] of buffers) {
+    if (
+      entry.lastUsed < gpu.frame &&
+      (entry.lastUsed < gpu.frame - 3 || gpu.usedBytes > 48 * 1024 * 1024 || buffers.size > 320)
+    ) {
+      deleteMesh(gl, entry);
+      buffers.delete(mesh);
+      gpu.usedBytes -= mesh.vertices.byteLength + (mesh.surfaces?.byteLength || 0);
+    }
+  }
+}
+
+function drawGroups(gpu, frame, sunPass) {
+  const { gl, attributes:a, instanced, buffers } = gpu;
+  let placementOffset = 0;
   for (const [mesh, group] of frame.groups) {
+    if (sunPass && mesh.airborne) {
+      if (instanced && group.length > 1) placementOffset += group.length * 28;
+      continue;
+    }
     let entry = buffers.get(mesh);
     if (!entry) {
       const buffer = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
-      entry = { buffer, lastUsed: gpu.frame };
+      let surfaces;
+      if (mesh.surfaces) {
+        surfaces = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, surfaces);
+        gl.bufferData(gl.ARRAY_BUFFER, mesh.surfaces, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      }
+      entry = { buffer, surfaces, lastUsed: gpu.frame };
       buffers.set(mesh, entry);
-      gpu.usedBytes += mesh.vertices.byteLength;
+      gpu.usedBytes += mesh.vertices.byteLength + (mesh.surfaces?.byteLength || 0);
     } else gl.bindBuffer(gl.ARRAY_BUFFER, entry.buffer);
     entry.lastUsed = gpu.frame;
-    for (const [i, attr] of [a.aPosition, a.aNormal, a.aColor].entries()) {
+    const count = sunPass ? 1 : 3;
+    for (let i = 0; i < count; i++) {
+      const attr = a.aPosition + i;
       gl.enableVertexAttribArray(attr);
       gl.vertexAttribPointer(attr, 3, gl.FLOAT, false, STRIDE * 4, i * 12);
+    }
+    if (!sunPass) {
+      if (entry.surfaces) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, entry.surfaces);
+        gl.enableVertexAttribArray(a.aSurface);
+        gl.vertexAttribPointer(a.aSurface, 2, gl.UNSIGNED_BYTE, false, 0, 0);
+      } else {
+        gl.disableVertexAttribArray(a.aSurface);
+        gl.vertexAttrib2f(a.aSurface, 0, 0);
+      }
     }
     if (instanced && group.length > 1) {
       gl.bindBuffer(gl.ARRAY_BUFFER, gpu.placements);
@@ -431,18 +563,6 @@ function drawGPU(gpu, surface, frame, camera) {
         gl.vertexAttrib3f(a.aOrientation, p.ca, p.sa, p.light);
         gl.drawArrays(gl.TRIANGLES, 0, mesh.triangleCount * 3);
       }
-    }
-  }
-  // An atlas can survive many campaigns. Never retain a history of rebuilt maps,
-  // town silhouettes, models that left sight or transient animation geometries.
-  for (const [mesh, entry] of buffers) {
-    if (
-      entry.lastUsed < gpu.frame &&
-      (entry.lastUsed < gpu.frame - 3 || gpu.usedBytes > 48 * 1024 * 1024 || buffers.size > 320)
-    ) {
-      gl.deleteBuffer(entry.buffer);
-      buffers.delete(mesh);
-      gpu.usedBytes -= mesh.vertices.byteLength;
     }
   }
 }
@@ -468,10 +588,11 @@ function packedColor(verts, i, normalX, normalY, brightness, frame) {
   const red = 0.54 + 0.09 * sky + 0.11 * ground + 0.63 * sun + rim;
   const green = 0.595 + 0.055 * sky + 0.16 * ground + 0.548 * sun + rim;
   const blue = 0.69 + 0.044 * sky + 0.24 * ground + 0.38 * sun + rim;
+  // Approximate blended terrain faces by sampling their centroid.
   const gain = brightness * 255;
-  const r = litByte(verts[i + 6] * red, gain);
-  const g = litByte(verts[i + 7] * green, gain);
-  const b = litByte(verts[i + 8] * blue, gain);
+  const r = litByte((verts[i + 6]+verts[i + 15]+verts[i + 24]) / 3 * red, gain);
+  const g = litByte((verts[i + 7]+verts[i + 16]+verts[i + 25]) / 3 * green, gain);
+  const b = litByte((verts[i + 8]+verts[i + 17]+verts[i + 26]) / 3 * blue, gain);
   return littleEndian ? r | (g << 8) | (b << 16) | (255 << 24) : (r << 24) | (g << 16) | (b << 8) | 255;
 }
 
@@ -637,11 +758,16 @@ export function createMeshRenderer({
     get mode() {
       return gpu ? 'webgl' : 'canvas';
     },
-    draw(context, camera, instances, { pixelRatio = 1 } = {}) {
+    get supportsMotion() {
+      return Boolean(gpu?.instanced);
+    },
+    draw(context, camera, instances, { pixelRatio = 1, time = 0, ambientOnly = false } = {}) {
       if (disposed || camera.width <= 0 || camera.height <= 0 || !instances.length) return;
-      const frame = prepareFrame(camera, instances);
-      if (!frame.groups.size) return;
       if (gpu && gl.isContextLost()) gpu = null;
+      const shadows = gpu && camera.width >= 240 && camera.scale > (camera.width < 650 ? .4 : .65);
+      const reuse = ambientOnly && gpu && gpu.camera === camera && gpu.instances === instances;
+      const frame = reuse ? gpu.prepared : prepareFrame(camera, instances, Boolean(shadows));
+      if (!frame.groups.size) return;
       const sizeLimit = gpu ? gpu.maxSize : 4096;
       const pixelBudget = gpu ? 10_000_000 : 3_000_000;
       const ratio = Math.min(
@@ -656,7 +782,10 @@ export function createMeshRenderer({
       if (gpu) {
         if (surface.width !== width) surface.width = width;
         if (surface.height !== height) surface.height = height;
-        drawGPU(gpu, surface, frame, camera);
+        drawGPU(gpu, surface, frame, camera, Number.isFinite(time) ? time : 0, reuse);
+        gpu.prepared = frame;
+        gpu.instances = instances;
+        gpu.camera = camera;
       } else {
         if (!softwareCanvas) {
           softwareCanvas = doc.createElement('canvas');

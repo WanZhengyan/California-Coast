@@ -1,14 +1,14 @@
 # ![加州海岸（California Coast）](./media/california-coast-banner.webp)
 
-**[开始游戏](https://wanzhengyan.github.io/California-Coast/)** · [新手教程](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial) · [玩家指南](./PLAYER-GUIDE.zh-CN.md) · [更新日志](./CHANGELOG.md) · [English](./README.md)
+**[开始游戏](https://wanzhengyan.github.io/California-Coast/?lang=zh-CN)** · [新手教程](https://wanzhengyan.github.io/California-Coast/game.html?setup=tutorial&lang=zh-CN) · [玩家指南](./PLAYER-GUIDE.zh-CN.md) · [更新日志](./CHANGELOG.md) · [English](./README.md)
 
 《加州海岸》是一款中英双语的回合制 4X 策略游戏，打开浏览器就能玩。带着一名开拓者，从洛杉矶、旧金山湾、圣迭戈或加州海峡群岛出发。沿海岸探索、建城，靠科研或征服赢得胜利。
 
-你可以[单人挑战电脑](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo)，也可以[创建房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=host)或[输入房间码加入](https://wanzhengyan.github.io/California-Coast/game.html?setup=join)。每个房间支持 2–8 人参战，最多 2 人观战。你也可以[用 JavaScript 写一个智能体](./AGENTS-PLAY.md)，看它和其他玩家对战。
+你可以[单人挑战电脑](https://wanzhengyan.github.io/California-Coast/game.html?setup=solo&lang=zh-CN)，也可以[创建房间](https://wanzhengyan.github.io/California-Coast/game.html?setup=host&lang=zh-CN)或[输入房间码加入](https://wanzhengyan.github.io/California-Coast/game.html?setup=join&lang=zh-CN)。每个房间支持 2–8 人参战，最多 2 人观战。你也可以[用 JavaScript 写一个智能体](./AGENTS-PLAY.md)，看它和其他玩家对战。
 
-[![旧金山湾实机画面。金门大桥横跨海峡，沿岸分布着城市和港口。](./docs/art/coast-in-3d-zh.webp)](./docs/art/coast-in-3d-zh.webp)
+[![金门大桥横跨海峡，左下角的小地图标出了镜头所在的位置。](./docs/art/coast-in-3d-zh.webp)](./docs/art/coast-in-3d-zh.webp)
 
-*旧金山湾实机画面*
+*旧金山湾 3D 地图。* 拉近镜头，能看到浪花拍岸、树梢随风摇动、云影掠过山坡。点击或拖动左下角的小地图就能移动镜头。手机上点指南针即可展开小地图。
 
 ## 本地运行
 
@@ -20,7 +20,7 @@ cd California-Coast
 npm run dev
 ```
 
-打开[本地游戏](http://127.0.0.1:8080/California-Coast/)。想在一台电脑上测试联机，可以先创建房间，再用浏览器的隐私窗口加入。
+打开[本地游戏](http://127.0.0.1:8080/California-Coast/?lang=zh-CN)。想在一台电脑上测试联机，可以先创建房间，再用浏览器的隐私窗口加入。
 
 ## 用 Node.js 模拟第一步
 

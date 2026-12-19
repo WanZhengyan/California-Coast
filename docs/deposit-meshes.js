@@ -1,6 +1,7 @@
 // Unworked deposits. Each prop is modeled in ground coordinates and can be
 // viewed from either side. The terrain renderer seats the cluster on its slope.
 import {makeMesh} from './scene-mesh.js';
+import {material} from './surface-light.js';
 
 function face(m,a,b,c,d,color) {
   m.triangle(a,b,c,color);
@@ -143,6 +144,8 @@ function prop(key,detail) {
   const id=key+(detail?':near':':far');
   if(sculptures.has(id))return sculptures.get(id);
   const mesh=makeMesh();
+  if(key==='fish')mesh.material(material.fish);
+  if(key==='citrus' || key==='timber' || key==='grain')mesh.material(material.foliage);
   artists[key](mesh,detail);
   const result=mesh.finish();
   sculptures.set(id,result);return result;

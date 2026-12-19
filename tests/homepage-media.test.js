@@ -82,8 +82,10 @@ test('each README has one stable changelog link in its introduction', () => {
 
 test('each project introduction connects play, its player guide and the other language', () => {
   for (const [language, readme] of readmes.entries()) {
-    for (const route of ['', 'game.html?setup=tutorial', 'game.html?setup=solo', 'game.html?setup=host']) {
-      assert.ok(readme.includes('](' + new URL(route, gameHome).href + ')'), route || gameHome);
+    for (const route of ['', 'game.html?setup=tutorial', 'game.html?setup=solo', 'game.html?setup=host', 'game.html?setup=join']) {
+      const link = new URL(route, gameHome);
+      link.searchParams.set('lang', language ? 'zh-CN' : 'en');
+      assert.ok(readme.includes('](' + link.href + ')'), link.href);
     }
     assert.ok(readme.includes('](./' + readmeNames[1 - language] + ')'));
     assert.ok(readme.includes('](./' + guideNames[language] + ')'));
