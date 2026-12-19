@@ -7,7 +7,16 @@ export function loadLanguage(storage) {
   try { return storage?.getItem(preference) === 'zh-CN' ? 'zh-CN' : 'en'; }
   catch { return 'en'; }
 }
-let language = loadLanguage(typeof window !== 'undefined' ? (()=>{try{return window.localStorage;}catch{return null;}})() : null);
+function initialLanguage() {
+  if (typeof window === 'undefined') return 'en';
+  const requested = new URLSearchParams(window.location?.search).get('lang');
+  let storage;
+  try { storage = window.localStorage; } catch { /* Storage is optional. */ }
+  if (requested !== 'en' && requested !== 'zh-CN') return loadLanguage(storage);
+  try { storage?.setItem(preference, requested); } catch { /* The link still sets the language. */ }
+  return requested;
+}
+let language = initialLanguage();
 export const getLanguage = () => language;
 
 // Map-generated city names can be localized. A renamed city is quoted as
@@ -175,6 +184,14 @@ export function setLanguage(next){
   if(!['en','zh-CN'].includes(next))return;
   language=next;
   try {window.localStorage.setItem(preference,next);} catch {/* Private browsing may disallow writes. */}
+  // A reload after switching languages must not restore an old README link.
+  if (typeof window !== 'undefined' && window.location?.href) {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang',next);
+      history.replaceState(history.state,'',url);
+    }
+  }
   document.documentElement.lang=next;
   translateTree(document.documentElement);
   document.dispatchEvent(new Event('civitas-language'));

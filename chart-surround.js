@@ -1,3 +1,4 @@
+import {surfaceFields,fieldSize} from './surface-light.js';
 import {W,H,ROW,dX,dY,adjacent,idFor,pos} from './hex-survey.js';
 
 // A radar-equipped port has the longest sight radius: four hexes. The outer
@@ -56,21 +57,26 @@ export function chartedScenery(fringe,byId,fog) {
   return result;
 }
 
-const tau=2*Math.PI;
 let fogPaper;
 function mistPaper(){
   if(fogPaper)return fogPaper;
-  const size=256;
+  const size=fieldSize*2,mask=fieldSize-1,noise=surfaceFields();
   const canvas=typeof OffscreenCanvas==='function'?new OffscreenCanvas(size,size):document.createElement('canvas');
   canvas.width=canvas.height=size;
   const g=canvas.getContext('2d'),pixels=g.createImageData(size,size);
+  // Fold several scales of the same periodic field into a marine cloud layer.
+  // It is drawn once and contains no samples of the game world.
+  const field=(x,y)=>noise[4*((Math.floor(x)&mask)+(Math.floor(y)&mask)*fieldSize)]/255;
   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-    const x=tau*i/size,y=tau*j/size;
-    const wind=Math.sin(x+.65*Math.cos(y))+.55*Math.sin(2*y-x)+.42*Math.cos(3*x+2*y+.6*Math.sin(y));
-    const cloud=wind*3.6+1.6*Math.cos(5*y+2*x+.9*wind);
-    const fiber=.9*Math.sin(25*x+16*y+.7*Math.cos(3*y))+.55*Math.cos(17*y-21*x);
+    const wind=field(i/2+66,j/2+39)-.5;
+    const x=i/2+wind*28,y=j/2+wind*20;
+    const wide=field(x,y),curl=field(2*x-y,2*y+x),wisp=field(6*x,6*y);
+    const density=.57*wide+.29*curl+.14*wisp;
+    const light=(density-.5)*67+(wide-field(x-5,y-3))*26;
     const k=(j*size+i)*4;
-    pixels.data[k]=53+cloud+fiber;pixels.data[k+1]=73+cloud+fiber;pixels.data[k+2]=81+cloud*.85+fiber;
+    pixels.data[k]=48+light;
+    pixels.data[k+1]=70+light;
+    pixels.data[k+2]=81+light*.9;
     pixels.data[k+3]=255;
   }
   g.putImageData(pixels,0,0);fogPaper=canvas;
@@ -101,7 +107,7 @@ export function paintMist(g,rect,banks){
   g.fillRect(rect.left,rect.top,rect.width,rect.height);
   if(banks){
     g.lineCap='round';g.lineJoin='round';
-    for(const [width,ink] of [[23,'#8fa29d14'],[13,'#b0bcb020'],[5,'#a8b9ad2c']]){
+    for(const [width,ink] of [[52,'#a1c0c108'],[33,'#93b4ba0c'],[21,'#a7c5c514'],[12,'#bbd2c921'],[5,'#cfdbcd2b']]){
       g.lineWidth=width;g.strokeStyle=ink;g.stroke(banks);
     }
   }

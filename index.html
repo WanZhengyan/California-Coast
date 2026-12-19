@@ -47,20 +47,21 @@
     "./architecture-mesh.js": "./architecture-mesh.js?asset=e60160356f7b",
     "./coast-showcase.js": "./coast-showcase.js?asset=0f82e8c8fb3d",
     "./coastal-crossings.js": "./coastal-crossings.js?asset=f424390531ae",
-    "./deposit-meshes.js": "./deposit-meshes.js?asset=01419403c359",
+    "./deposit-meshes.js": "./deposit-meshes.js?asset=f0e2de27f410",
     "./hex-survey.js": "./hex-survey.js?asset=f8d62dafcd68",
     "./landscape-site-mesh.js": "./landscape-site-mesh.js?asset=096fb71c629b",
     "./map-camera.js": "./map-camera.js?asset=ef3bb6622810",
-    "./scene-mesh.js": "./scene-mesh.js?asset=33b644c4123c",
-    "./site-meshes.js": "./site-meshes.js?asset=4fb703c1403a",
+    "./surface-light.js": "./surface-light.js?asset=5041123fcbe3",
+    "./scene-mesh.js": "./scene-mesh.js?asset=6bbb1ef2814a",
+    "./site-meshes.js": "./site-meshes.js?asset=125a17f96b4d",
     "./terrain-landmarks.js": "./terrain-landmarks.js?asset=59c2373549bf",
-    "./terrain-meshes.js": "./terrain-meshes.js?asset=b77c0de16b91",
+    "./terrain-meshes.js": "./terrain-meshes.js?asset=ddaa534fb4c9",
     "./tidal-shelf.js": "./tidal-shelf.js?asset=93bc1128d03a",
     "./unit-meshes.js": "./unit-meshes.js?asset=f040b9ceb9da"
   }
 }
   </script>
-  <script type="module" src="./official.js?asset=f1033b45420f"></script>
+  <script type="module" src="./official.js?asset=d37cf74c18cc"></script>
   <script type="module" src="./visitor-counts.js?asset=b8052acb5dca"></script>
 </head>
 <body>
@@ -71,10 +72,10 @@
       <nav aria-label="Main menu" data-zh-label="主导航">
         <a href="#first-turns" data-zh="游戏特色">Features</a>
         <a href="#regions" data-zh="地图">Maps</a>
-        <a href="./game.html?setup=guide&amp;ui=ea97a5f01006" data-zh="游戏指南">Field guide</a>
+        <a href="./game.html?setup=guide&amp;ui=8fa1e9b16195" data-zh="游戏指南">Field guide</a>
         <a class="version-link" href="https://github.com/WanZhengyan/California-Coast/blob/main/CHANGELOG.md" data-zh="更新报告">Changelog</a>
       </nav>
-      <a class="repository" href="https://github.com/WanZhengyan/California-Coast" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.23.75-.52v-2.06c-3.06.67-3.7-1.29-3.7-1.29-.5-1.27-1.22-1.61-1.22-1.61-1-.69.08-.67.08-.67 1.11.07 1.7 1.14 1.7 1.14.98 1.69 2.59 1.2 3.22.92.1-.72.39-1.21.7-1.49-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.92 0 0 .92-.3 3.03 1.13a10.4 10.4 0 0 1 5.5 0c2.1-1.43 3.02-1.13 3.02-1.13.6 1.52.22 2.64.11 2.92.71.77 1.14 1.75 1.14 2.95 0 4.23-2.58 5.16-5.03 5.43.4.34.75 1.01.75 2.04v3.03c0 .29.2.63.76.52A11 11 0 0 0 12 1Z"/></svg></a>
+      <a class="repository" href="https://github.com/WanZhengyan/California-Coast" data-zh-href="https://github.com/WanZhengyan/California-Coast/blob/main/README.zh-CN.md" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.23.75-.52v-2.06c-3.06.67-3.7-1.29-3.7-1.29-.5-1.27-1.22-1.61-1.22-1.61-1-.69.08-.67.08-.67 1.11.07 1.7 1.14 1.7 1.14.98 1.69 2.59 1.2 3.22.92.1-.72.39-1.21.7-1.49-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.92 0 0 .92-.3 3.03 1.13a10.4 10.4 0 0 1 5.5 0c2.1-1.43 3.02-1.13 3.02-1.13.6 1.52.22 2.64.11 2.92.71.77 1.14 1.75 1.14 2.95 0 4.23-2.58 5.16-5.03 5.43.4.34.75 1.01.75 2.04v3.03c0 .29.2.63.76.52A11 11 0 0 0 12 1Z"/></svg></a>
       <div class="language" role="group" aria-label="Language" data-zh-label="语言">
         <button type="button" data-language="en" lang="en" aria-pressed="true">EN</button>
         <button type="button" data-language="zh-CN" lang="zh-CN" aria-pressed="false">中文</button>
@@ -91,12 +92,12 @@
           <h1 id="hero-title"><span data-zh="加州">California </span><em data-zh="海岸">Coast</em></h1>
           <p class="intro" data-zh="带着一名开拓者，在加州海岸选址建城。率先完成五项未来科技，或与盟友一起征服对手。">Start with one settler on the California coast. Build your first city, then race to finish five Future technologies or lead your allies to conquest.</p>
           <nav class="hero-actions" aria-label="Play options" data-zh-label="游戏模式">
-            <a class="button primary" href="./game.html?setup=solo&amp;ui=ea97a5f01006"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17L20 12Z" fill="currentColor"/></svg><span data-zh="单人游戏">Play solo</span></a>
-            <a class="button glass host-choice" href="./game.html?setup=host&amp;ui=ea97a5f01006"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20v-2a6.5 5 0 0 1 13 0v2M16 5a3.2 3.2 0 0 1 0 6.2m2 2a5 5 0 0 1 4 5V20"/></svg><span data-zh="创建房间">Create room</span></a>
+            <a class="button primary" href="./game.html?setup=solo&amp;ui=8fa1e9b16195"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17L20 12Z" fill="currentColor"/></svg><span data-zh="单人游戏">Play solo</span></a>
+            <a class="button glass host-choice" href="./game.html?setup=host&amp;ui=8fa1e9b16195"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20v-2a6.5 5 0 0 1 13 0v2M16 5a3.2 3.2 0 0 1 0 6.2m2 2a5 5 0 0 1 4 5V20"/></svg><span data-zh="创建房间">Create room</span></a>
           </nav>
           <nav class="more-ways" aria-label="More ways to play" data-zh-label="更多玩法">
-            <a href="./game.html?setup=tutorial&amp;ui=ea97a5f01006" data-zh="新手教程">Play the tutorial</a>
-            <a href="./game.html?setup=join&amp;ui=ea97a5f01006" data-zh="输入房间码加入">Join with a code</a>
+            <a href="./game.html?setup=tutorial&amp;ui=8fa1e9b16195" data-zh="新手教程">Play the tutorial</a>
+            <a href="./game.html?setup=join&amp;ui=8fa1e9b16195" data-zh="输入房间码加入">Join with a code</a>
           </nav>
           <nav class="return-actions" aria-label="Resume play" data-zh-label="返回上次战局" hidden>
             <a id="continue-campaign" href="./game.html#campaign" data-zh="继续单人战役" hidden>Continue campaign</a>
@@ -119,10 +120,10 @@
           <p class="kicker" data-zh="城市与地形">Cities &amp; terrain</p>
           <h3 data-zh="沿河建城，靠海建港">A river town or a port?</h3>
           <p data-zh="河边的城市人口增长更快。靠海建城，可以修港口、造船，去海峡对岸寻找下一处落脚点。">A city by fresh water grows faster. Settle on the coast and you can build a harbor, launch ships and scout the far shore for your next city.</p>
-          <p data-zh="城市扩张后，每块地都有新的用途。在这座旧金山，果园、港口和两所大学共享一段海岸。">As your borders grow, choose how to use each hex. In this San Francisco campaign, citrus groves, a working harbor and two universities share one stretch of coast.</p>
+          <p data-zh="拉近镜头，能看到浪花拍岸、树梢随风摇动、云影掠过山坡。点击或拖动左下角的小地图，就能移到另一段海岸。">Zoom in on the 3D map to see waves break, trees sway and cloud shadows drift over the hills. Click or drag the minimap in the lower left to explore another stretch of coast.</p>
         </div>
         <figure>
-          <img src="./art/feature-city.webp?asset=e5d7c1cb8862" data-zh-src="./art/feature-city-zh.webp?asset=cc05ebf96d2d" width="1200" height="750" loading="lazy" alt="San Francisco with seven residents, Stanford, UCLA and a harbor beside the citrus groves." data-zh-alt="旧金山有七名居民，斯坦福大学、加州大学洛杉矶分校和港口坐落在果园旁。">
+          <img src="./art/feature-city.webp?asset=72300260ceb7" data-zh-src="./art/feature-city-zh.webp?asset=38631cab7f2e" width="1200" height="750" loading="lazy" alt="San Francisco and its waterfront in 3D, with the minimap in the lower left." data-zh-alt="旧金山城区与海岸的 3D 地图，左下角显示小地图。">
         </figure>
       </article>
 
@@ -134,7 +135,7 @@
           <p data-zh="想去外岛建城？从「近海航行」研究到「天文航海术」，开拓者就能登船出海。推行「港务委员会」后，每座拥有港口的城市还能多赚金币。">Follow Coastal Navigation with Celestial Navigation to send settlers across open water. Adopt Harbor Commissions to earn extra gold in every city with a harbor.</p>
         </div>
         <figure>
-          <img src="./art/feature-research.webp?asset=b0bacbe83a63" data-zh-src="./art/feature-research-zh.webp?asset=ffa09690d509" width="1200" height="750" loading="lazy" alt="The technology tree connects Coastal Navigation to Celestial Navigation and shows the next era of research." data-zh-alt="科技树上，「近海航行」连接到「天文航海术」，下方可见工业时代的研究项目。">
+          <img src="./art/feature-research.webp?asset=827cd1d6858d" data-zh-src="./art/feature-research-zh.webp?asset=af5e383c1a95" width="1200" height="750" loading="lazy" alt="The technology tree connects Coastal Navigation to Celestial Navigation and shows the next era of research." data-zh-alt="科技树上，「近海航行」连接到「天文航海术」，下方可见工业时代的研究项目。">
         </figure>
       </article>
 
@@ -143,10 +144,10 @@
           <p class="kicker" data-zh="联机与观战">Multiplayer &amp; spectators</p>
           <h3 data-zh="与好友组队，看 AI 交锋">Team up or watch the AI play</h3>
           <p data-zh="把房间码发给朋友，在同一张地图上交手，或结盟共享视野。每局有 2 至 8 个参战席，另有两个观战席。">Share a room code to play against friends or form a team and share vision. A match has room for two to eight players and up to two spectators.</p>
-          <p data-zh="坐上观战席，镜头会跟随行动平滑移动。拖动地图就能自由查看战局。全员由电脑或外部智能体控制时，最高可开到 32 倍速。">Follow the action as the camera pans across the map, or drag to explore on your own. When computers or external agents control every seat, spectators can speed up the match to 32×.</p>
+          <p data-zh="观战时，镜头会跟随行动平滑移动。在小地图上点选一处，即可暂停跟随，自由查看战局。全员由电脑或外部智能体控制时，最高可开到 32 倍速。">The camera follows the action as you watch. Click the minimap to pause tracking and look around. When computers or external agents control every seat, spectators can speed up the match to 32×.</p>
         </div>
         <figure>
-          <img src="./art/feature-watch.webp?asset=bf7ff2db1410" data-zh-src="./art/feature-watch-zh.webp?asset=b575d58e5786" width="1200" height="750" loading="lazy" alt="Three computer players contest San Francisco Bay in round 16, with Follow enabled at 4× speed." data-zh-alt="三名电脑玩家在旧金山湾交锋。观战席已开启跟随，正以四倍速观看第 16 回合。">
+          <img src="./art/feature-watch.webp?asset=3472b80fb040" data-zh-src="./art/feature-watch-zh.webp?asset=1b9423fa4dcb" width="1200" height="750" loading="lazy" alt="A spectator’s view of the battle at the Golden Gate in round 16." data-zh-alt="从观战视角看第 16 回合金门海峡附近的战斗。">
         </figure>
       </article>
     </section>
@@ -160,25 +161,25 @@
             <img src="./art/region-la.svg?asset=2e84f545d3d0" width="320" height="204" alt="" loading="lazy">
             <h3 data-zh="洛杉矶">Los Angeles</h3>
             <p data-zh="向西穿过盆地，抵达太平洋。也可以向山地扩张，争建威尔逊山天文台。">Cross the basin to reach the Pacific, or head into the hills to build Mount Wilson Observatory.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=la&amp;ui=ea97a5f01006" data-zh="在洛杉矶开局">Play Los Angeles</a>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=la&amp;ui=8fa1e9b16195" data-zh="在洛杉矶开局">Play Los Angeles</a>
           </article>
           <article class="region" data-region="sf">
             <img src="./art/region-sf.svg?asset=fb498f8e1a0d" width="320" height="204" alt="" loading="lazy">
             <h3 data-zh="旧金山湾">San Francisco Bay</h3>
             <p data-zh="造船往返两岸，或沿着南湾的盐沼向对岸扩张。">Connect the two shores by sea or expand around the salt marshes at the southern end of the bay.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=sf&amp;ui=ea97a5f01006" data-zh="在旧金山湾开局">Play San Francisco</a>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=sf&amp;ui=8fa1e9b16195" data-zh="在旧金山湾开局">Play San Francisco</a>
           </article>
           <article class="region" data-region="sd">
             <img src="./art/region-sd.svg?asset=fbf13aae28f9" width="320" height="204" alt="" loading="lazy">
             <h3 data-zh="圣迭戈湾">San Diego Bay</h3>
             <p data-zh="在银线沙洲内侧建港，派侦察兵去洛马角寻找潮池。">Build a harbor behind the Silver Strand and explore the tide pools at Point Loma.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=sd&amp;ui=ea97a5f01006" data-zh="在圣迭戈湾开局">Play San Diego</a>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=sd&amp;ui=8fa1e9b16195" data-zh="在圣迭戈湾开局">Play San Diego</a>
           </article>
           <article class="region" data-region="channel-islands">
             <img src="./art/region-channel-islands.svg?asset=bb8b1a880a20" width="320" height="204" alt="" loading="lazy">
             <h3 data-zh="加州海峡群岛">Channel Islands</h3>
             <p data-zh="先沿渡线去邻岛，学会远洋航行后，再为八座岛屿之间的往来开辟新航线。">Reach neighboring islands by ferry, then chart your own course across the eight islands.</p>
-            <a class="map-link" href="./game.html?setup=solo&amp;region=channel-islands&amp;ui=ea97a5f01006" data-zh="在群岛开局">Play the islands</a>
+            <a class="map-link" href="./game.html?setup=solo&amp;region=channel-islands&amp;ui=8fa1e9b16195" data-zh="在群岛开局">Play the islands</a>
           </article>
         </div>
       </div>
@@ -203,7 +204,7 @@
         <p data-zh="本项目是一款以加州为背景的独立、非官方回合制策略游戏，灵感来自《Sid Meier’s Civilization》系列及 Andrej Karpathy 的 USACiv 项目。本项目与 Firaxis Games、2K、Take-Two Interactive 或 Andrej Karpathy 无隶属、赞助或背书关系。Civilization 和 Sid Meier’s Civilization 为 Take-Two Interactive Software, Inc. 的商标。">This independent, unofficial turn-based strategy game is set in California and draws inspiration from the Sid Meier’s Civilization series and Andrej Karpathy’s USACiv project. This project has no affiliation with, sponsorship from, or endorsement by Firaxis Games, 2K, Take-Two Interactive, or Andrej Karpathy. Civilization and Sid Meier’s Civilization are trademarks of Take-Two Interactive Software, Inc.</p>
         <nav aria-label="Project links" data-zh-label="项目链接">
           <a href="./asset-credits.html#en" data-zh-href="./asset-credits.html#zh" data-zh="素材来源与许可证">Asset sources and licenses</a>
-          <a href="https://github.com/WanZhengyan/California-Coast" data-zh="在 GitHub 上查看项目">View project on GitHub</a>
+          <a href="https://github.com/WanZhengyan/California-Coast" data-zh-href="https://github.com/WanZhengyan/California-Coast/blob/main/README.zh-CN.md" data-zh="在 GitHub 上查看项目">View project on GitHub</a>
         </nav>
       </div>
     </div>

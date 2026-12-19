@@ -15,3 +15,15 @@ export function onMapResolutionChange(update){
   listeners.add(update);
   return ()=>listeners.delete(update);
 }
+
+// Keep visual preferences out of multiplayer actions, saves and replays.
+const motionKey='california-coast.landscape-motion';
+let motion=true;
+try{motion=globalThis.localStorage?.getItem(motionKey)!=='0';}catch{/* Default to normal playback. */}
+export function landscapeMotion(){return motion;}
+export function setLandscapeMotion(enabled){
+  if(motion===enabled)return;
+  motion=enabled;
+  try{globalThis.localStorage?.setItem(motionKey,enabled?'1':'0');}catch{/* Use this session's setting. */}
+  globalThis.document?.dispatchEvent(new Event('coast-landscape-motion'));
+}

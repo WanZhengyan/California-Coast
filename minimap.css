@@ -1,0 +1,96 @@
+/* The existing rotating compass sits on the minimap's fold tab. The chart
+   itself stays north-up, including in the spectator's manual camera mode. */
+.map-workspace,.watch-map {
+  --mini-width:var(--plan,clamp(160px,14vw,204px));
+  --mini-left:max(var(--gutter,10px),env(safe-area-inset-left));
+  --mini-bottom:calc(46px + env(safe-area-inset-bottom));
+  --mini-tab:32px;
+}
+.watch-map {--mini-bottom:10px}
+.atlas-minimap {
+  box-sizing:border-box;position:absolute;z-index:1;
+  bottom:var(--mini-bottom);left:var(--mini-left);width:var(--mini-width);
+  padding:4px 4px 0;border-radius:6px;
+  background:linear-gradient(155deg,#344548,#152329 80%);
+  border:1px solid #b29a6b;box-shadow:0 3px 14px #101d2270,inset 0 0 0 1px #101d22;
+  user-select:none;
+}
+.minimap-map {
+  display:block;width:100%;aspect-ratio:1.62;overflow:hidden;
+  border:1px solid #78847a;border-radius:3px;
+  background:
+    repeating-linear-gradient(0deg,#a1cbbb19 0 1px,transparent 1px 20%),
+    repeating-linear-gradient(90deg,#a1cbbb19 0 1px,transparent 1px 12.5%),
+    radial-gradient(ellipse at center,#28484d,#0c1b24);
+  touch-action:none;pointer-events:all;cursor:crosshair;
+}
+.minimap-map:active {cursor:grabbing}
+.minimap-map>* {pointer-events:none}
+.minimap-viewport {
+  fill:#fff2c214;stroke:#fff4ce;stroke-width:1.35;stroke-linejoin:round;
+  filter:drop-shadow(0 1px 1px #0b2029);
+}
+.atlas-minimap.collapsed {padding-top:0}
+.collapsed .minimap-map {display:none}
+.minimap-toggle {
+  display:block;position:relative;width:100%;height:var(--mini-tab);padding:0 22px 0 28px;
+  color:#e6d3a6;background:none;border:none;
+  font:600 11px/1 var(--sans,system-ui);letter-spacing:.06em;cursor:pointer;
+}
+.minimap-toggle::after {
+  content:'';position:absolute;right:9px;top:50%;width:7px;height:7px;
+  border-right:1.5px solid;border-bottom:1.5px solid;
+  transform:translateY(-70%) rotate(45deg);
+}
+.collapsed .minimap-toggle::after {transform:translateY(-22%) rotate(225deg)}
+.minimap-toggle:hover {color:#fff6c9}
+.atlas-minimap :focus-visible {outline:2px solid #f5cc81;outline-offset:1px}
+.map-workspace .map-frame .atlas-north,
+#spectator-board .watch-map .atlas-north {
+  z-index:2;pointer-events:none;left:calc(var(--mini-left) + 4px);
+  bottom:calc(var(--mini-bottom) + 1px);height:var(--mini-tab);width:32px;opacity:1;
+}
+
+@media(min-width:821px) and (min-height:511px){
+  .map-workspace .map-frame .chart-coordinate {
+    left:var(--mini-left);bottom:calc(26px + env(safe-area-inset-bottom));
+    width:var(--mini-width);padding:3px 0;text-align:center;font-size:9px;letter-spacing:.04em;
+  }
+  html:not(.game-map-expanded) .map-workspace:has(.atlas-minimap:not(.collapsed)) .strategy-rail {
+    max-height:calc(100% - var(--top) - env(safe-area-inset-top) - var(--mini-bottom) - var(--mini-width) * .62 - 54px);
+  }
+  .game-map-expanded .map-workspace {--mini-bottom:calc(88px + env(safe-area-inset-bottom))}
+  .game-map-expanded .map-workspace .map-frame .chart-coordinate {bottom:calc(68px + env(safe-area-inset-bottom))}
+}
+.map-workspace:has(.work-sitebar:not([hidden]),#production-modal[open]) :is(.atlas-minimap,.atlas-north,.chart-coordinate),
+.game-map-expanded .map-workspace:has(.drawer-plan:not([hidden])) :is(.atlas-minimap,.atlas-north,.chart-coordinate) {visibility:hidden}
+
+@media(max-width:820px),(max-height:510px){
+  .map-workspace,.watch-map {
+    --mini-width:clamp(136px,30vw,158px);
+    --mini-left:max(5px,env(safe-area-inset-left));
+    --mini-tab:44px;
+  }
+  .map-workspace {--mini-bottom:calc(var(--dock-bottom) + 55px)}
+  .watch-map {--mini-bottom:5px}
+  .atlas-minimap.collapsed {width:54px}
+  .atlas-minimap.collapsed .minimap-toggle {font-size:0;padding:0}
+  .collapsed .minimap-toggle::after {right:4px}
+  .map-workspace .minimap-map {max-height:max(46px,calc(100dvh - var(--mini-bottom) - 162px - env(safe-area-inset-top)))}
+  .map-workspace:has(.map-drawer:not([hidden]),.move-review:not([hidden])) :is(.atlas-minimap,.atlas-north) {visibility:hidden}
+  .map-workspace:not(:has(.move-review:not([hidden]),.work-sitebar:not([hidden]))) .map-messages {
+    padding-left:calc(var(--mini-left) + 54px);
+  }
+  .map-workspace:has(.atlas-minimap:not(.collapsed)):not(:has(.move-review:not([hidden]),.work-sitebar:not([hidden]))) .map-messages {
+    padding-left:calc(var(--mini-left) + var(--mini-width));
+  }
+}
+
+/* In phone fullscreen the spectator controls overlay the canvas. */
+.game-display-active .watch-compact .watch-map {
+  --mini-bottom:calc(102px + env(safe-area-inset-bottom));
+  --mini-left:var(--watch-left);
+}
+@media(max-height:490px) and (orientation:landscape){
+  .game-display-active .watch-compact .watch-map {--mini-bottom:calc(62px + env(safe-area-inset-bottom))}
+}
