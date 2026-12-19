@@ -1,5 +1,31 @@
 # Development notes
 
+## Reach West Adams without switching modes
+
+Start from `3011714`, Los Angeles, Large, Standard, seed 12, two seats. In Chromium touch emulation at 480 × 320 with 59 px on each side and 21 px below, tap (298, 216) with the initial settler selected. In both languages the turn panel intercepted the order. Inspect could identify 20,16 but did not offer a move. The minimap inset also squeezed the settlement key over the map center.
+
+Hypothesis: if both modes use the same single row of turn controls and the survey reserves space for the chart only where they overlap, the first tap will preview 20,16 without panning. Cancel must change nothing. Only confirmation may move the settler.
+
+Keep the change. The first tap now previews West Adams for 2 movement points, with 0 left. Both turn buttons measure at least 44 × 44 CSS px. Cancel preserved the solo save byte for byte. With an English host and Chinese guest in a local room, cancel preserved the revision, confirm advanced it once for both seats, and the distant guest could not see the moved settler. The existing Inspect and 19,16 routes still work.
+
+Sample the usable viewport every 10 CSS px, starting 5 px inside the edges. Count hits on the atlas, with the minimap folded. These measure exposed screen positions, not reachable hexes.
+
+| Viewport · side/bottom insets | Move EN | Move 中文 | Inspect EN | Inspect 中文 |
+| --- | --- | --- | --- | --- |
+| 480 × 320 · 59/21 | 393 → 438 | 419 → 472 | 465 → 438 | 498 → 472 |
+| 568 × 320 · 44/21 | 599 → 629 | 662 → 680 | 696 → 678 | 738 → 715 |
+| 844 × 390 · 47/21 | 1722 → 1794 | 1786 → 1858 | 1854 → 1839 | 1913 → 1898 |
+| 390 × 844 · 0/34 | 2116 unchanged | 2227 unchanged | 2116 unchanged | 2227 unchanged |
+
+Tradeoff: keeping the turn number visible and both buttons stationary costs some Inspect area. When space runs short, View sites replaces the flag legend and hint. A first layout exposed the destination but still lost overall movement area at 480 × 320, so it was discarded. No rules, save format or room protocol changed.
+
+Run `node scripts/playtest-landscape.mjs` with Playwright and Chromium. All 14 cases passed. Separate touch checks on all four maps in English and Chinese kept the center clear and opened View sites with the minimap folded and expanded, in ordinary and fullscreen play. LA also passed fullscreen move review, cancel and Skip turn. Fullscreen, minimap, construction and 50 city checks passed. Across eight openings, 48 supply images decoded and 64 production cards rendered artwork. All 56 enabled choices reached review or placement, Settler remained population locked and later projects stayed hidden. Staged incoming reports on classic LA and SF replayed 6/6 then 5/6 in both languages.
+
+All 1,178 checks in `npm test` passed, including frontier cutlines, fog, worked adjacent landmark bonuses and legacy saves. `npm run playtest` repeated all 18 fixed campaigns twice with identical results within each pair. One set totaled 906 rounds, 7,800 attacks and 274 captures.
+
+The touch checks used emulation. Next, can the flag meanings be shown inside View sites on narrow screens without obscuring the selected tile or moving either turn button?
+
+
 ## Inspect a coastal tile and return to orders
 
 On `517cdd9`, start Los Angeles, Large, Standard, seed 12, two seats. In Chromium touch emulation at 480 × 320, reserve 59 px on each side and 21 px below. Tap Inspect, then (298, 216) without dragging or zooming. The turn panel intercepted the tap in both languages. Separately, tapping Unit needs orders opened and then immediately closed the command drawer in the same click.

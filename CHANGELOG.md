@@ -2,6 +2,7 @@
 
 ## v7.4.3 — Wind, waves and wildlife
 
+- On short landscape touchscreens, tap the district above the turn buttons to preview a move. The turn number stays visible in Inspect, and View sites stays clear of the minimap. You still confirm before moving.
 - Watch waves run up the beach and cloud shadows drift across the mountains. Zoom in to see the wind bend the trees, fish flick their tails and gulls circle over open water.
 - In a campaign or spectator room, open **3D** and switch **Animate landscape** on or off. The setting stays on this device. Background tabs, reduced motion and software rendering keep the scenery still.
 - Each region now has a wider range of ridge profiles and softer terrain transitions. On a charted crossing the Golden Gate Bridge label follows the span.

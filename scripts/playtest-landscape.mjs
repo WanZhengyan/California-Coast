@@ -125,10 +125,16 @@ async function checkInspect(page) {
 }
 
 // LA seed 12, no pan or zoom. The turn panel used to intercept this district.
-async function inspectWestAdams(page) {
+async function narrowLandscape(page) {
   const cdp=await page.context().newCDPSession(page);
   await page.setViewportSize({width:480,height:320});
   await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:21}});
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  return cdp;
+}
+
+async function inspectWestAdams(page) {
+  const cdp=await narrowLandscape(page);
   await page.locator('#inspect-map').tap();
   await page.touchscreen.tap(298,216);
   const drawer=page.locator('.drawer-command');
@@ -149,6 +155,42 @@ async function inspectWestAdams(page) {
   await checkTarget(page,'.drawer-command .drawer-close');
   await drawer.locator('.drawer-close').tap();
 }
+
+async function previewWestAdams(page) {
+  await narrowLandscape(page);
+  assert.equal(await page.locator('#inspect-map').getAttribute('aria-pressed'),'false');
+  await page.locator('#turn-number').waitFor();
+  for(const selector of ['#skip-turn','#end-turn']){
+    await checkTarget(page,selector);
+    const bounds=await page.locator(selector).boundingBox();
+    assert.ok(bounds.height>=44 && bounds.width>=44);
+  }
+  for(const expanded of [false,true]){
+    if(expanded)await page.locator('.minimap-toggle').tap();
+    await checkTarget(page,'#survey-sites');
+    assert.ok(await page.evaluate(()=>document.elementFromPoint(innerWidth/2,innerHeight/2).closest('#atlas')!==null));
+    if(expanded)await page.locator('.minimap-toggle').tap();
+  }
+  await page.touchscreen.tap(298,216);
+  await page.locator('[data-move-confirm]').waitFor();
+  assert.equal(await page.locator('#move-coord').textContent(),'20 / 16');
+  assert.equal(await page.locator('#move-cost').textContent(),'2');
+  await checkTarget(page,'[data-move-confirm]');
+  await checkTarget(page,'[data-move-cancel]');
+  await page.locator('[data-move-cancel]').tap();
+  await page.locator('[data-move-confirm]').waitFor({state:'hidden'});
+}
+
+for(const locale of ['en','zh-CN'])test(locale+' move to West Adams without panning or entering Inspect',async t=>{
+  const page=await enter(t,'la',locale);
+  const save=()=>page.evaluate(key=>localStorage.getItem(key),SOLO_KEY);
+  const before=await save();
+  await previewWestAdams(page);
+  assert.equal(await save(),before);
+  await page.touchscreen.tap(298,216);
+  await page.locator('[data-move-confirm]').tap();
+  await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).units[0].tile==='20,16',SOLO_KEY);
+});
 
 async function move(page) {
   // LA seed 12. Two steps south to West Adams, without adjusting the camera.
@@ -198,7 +240,7 @@ for(const {id} of CAMPAIGN_MAPS)for(const locale of ['en','zh-CN']) {
   });
 }
 
-test('two seats share the move revision without revealing the distant settler',async t=>{
+for(const target of ['19,16','20,16'])test('two seats share the move revision to '+target+' without revealing the distant settler',async t=>{
   const fixture=roomFixture(t);
   const host=await fixture.call('POST',{op:'create',name:'Pacific',mapId:'la',mapSize:'large',victoryMode:'standard'},null,201);
   const code=host.room.code;
@@ -209,20 +251,27 @@ test('two seats share the move revision without revealing the distant settler',a
   const other=await enter(t,'la','zh-CN',{fixture,code,token:guest.token});
   await checkTarget(page,'#survey-sites');
   await checkTarget(other,'.delegate-seal');
-  await inspectWestAdams(page);
+  if(target==='20,16')await previewWestAdams(page);
+  else await inspectWestAdams(page);
   assert.equal((await fixture.call('GET',{code},host.token)).room.revision,room.revision);
-  for(const seat of [page,other]){
-    const cdp=await seat.context().newCDPSession(seat);
-    await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,right:44,bottom:21}});
-    await checkDock(seat);
+  if(target==='20,16'){
+    await page.touchscreen.tap(298,216);
+    await page.locator('[data-move-confirm]').tap();
+    await page.locator('[data-move-confirm]').waitFor({state:'hidden'});
+  }else{
+    for(const seat of [page,other]){
+      const cdp=await seat.context().newCDPSession(seat);
+      await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:44,right:44,bottom:21}});
+      await checkDock(seat);
+    }
+    await move(page);
   }
-  await move(page);
   const read=async token=>(await fixture.call('GET',{code},token)).room;
   const a=await read(host.token),b=await read(guest.token);
   assert.equal(a.revision,room.revision+1);
   assert.equal(b.revision,a.revision);
-  assert.ok(a.game.units.some(u=>u.tile==='19,16'));
-  assert.ok(!b.game.units.some(u=>u.tile==='19,16'));
+  assert.ok(a.game.units.some(u=>u.tile===target));
+  assert.ok(!b.game.units.some(u=>u.tile===target));
   await rotateAndCheck(page,await page.context().newCDPSession(page),568,320,44);
   await rotateAndCheck(other,await other.context().newCDPSession(other),932,430,59);
 });

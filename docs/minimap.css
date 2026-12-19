@@ -94,3 +94,27 @@
 @media(max-height:490px) and (orientation:landscape){
   .game-display-active .watch-compact .watch-map {--mini-bottom:calc(62px + env(safe-area-inset-bottom))}
 }
+
+/* The landscape survey already starts inside the safe area. Its key fits
+   above the folded tab. In fullscreen it also fits above the open chart. */
+@media (orientation:landscape) and (max-height:400px) and (min-width:480px) and (hover:none) {
+  .map-workspace:not(:has(.move-review:not([hidden]),.work-sitebar:not([hidden]))) .map-messages:has(>#settlement-key:not([hidden])) {
+    container:survey-space / inline-size;
+    padding-left:0;
+    & .map-intel {margin-left:58px;max-width:calc(100% - 58px)}
+  }
+  html:not(.game-display-active) .map-workspace:has(.atlas-minimap:not(.collapsed)) .map-messages:has(>#settlement-key:not([hidden])):not(:has(>.move-review:not([hidden]),.work-sitebar:not([hidden]))) {
+    right:max(7px,env(safe-area-inset-right));justify-items:end;
+  }
+  :is(.game-display-active .map-workspace,.map-workspace:has(.atlas-minimap:not(.collapsed))) {
+    & #settlement-key :is(.survey-key-title,.survey-key-item),
+    & #settlement-key:not([hidden]) + .map-intel {display:none}
+    & #survey-sites {min-height:44px}
+  }
+}
+@container survey-space (width < 220px) {
+  #settlement-key:not([hidden]) + .map-intel {display:none}
+}
+@container survey-space (width < 184px) {
+  #settlement-key .survey-key-item {display:none}
+}
