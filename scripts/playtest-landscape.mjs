@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {after,before,test} from 'node:test';
-import {CAMPAIGN_MAPS,createGame} from '../docs/rules.js';
+import {CAMPAIGN_MAPS,campaignView,createGame,getSettlementAssessment,getUnitOptions} from '../docs/rules.js';
+import {previewMove,sameMove} from '../docs/move-review.js';
 import {SOLO_KEY} from '../docs/solo-saves.js';
 import {roomFixture} from '../tests/room-fixture.js';
 
@@ -133,6 +134,52 @@ async function narrowLandscape(page) {
   return cdp;
 }
 
+// Review both flag colors without issuing orders. Check the quoted tile
+// against the rules, independently of how the list sorts its rows.
+async function reviewSites(page,game,locale) {
+  const state=campaignView(game,0),unit=state.units[0];
+  const sites=getUnitOptions(state,unit.id).moves.map(id=>({id,...getSettlementAssessment(state,unit.id,id)}))
+    .filter(site=>site.status!=='invalid');
+  const dialog=page.locator('#survey-modal');
+  await page.locator('#survey-sites').tap();
+  const texts=locale==='en'?['Found this turn','Found next turn']:['本回合可建城','下回合可建城'];
+  assert.deepEqual(await dialog.locator('.survey-key-item').allTextContents(),texts);
+  const targets=[sites.find(s=>s.status==='now'),sites.findLast(s=>s.status==='next-turn')];
+  assert.ok(targets.every(Boolean),'fixture needs a site for each timing');
+  for(const site of targets){
+    const row=dialog.locator('[data-survey-site="'+site.id+'"]');
+    await row.tap();
+    await page.locator('.survey-move:not([hidden])').waitFor();
+    assert.equal(await page.locator('#move-coord').textContent(),site.id.replace(',',' / '));
+    assert.equal(await page.locator('#move-cost').textContent(),String(site.moveCost));
+    assert.equal(await page.locator('#move-site').textContent(),texts[site.status==='now'?0:1]);
+    const gap=await page.evaluate(()=>document.querySelector('.survey-move').getBoundingClientRect().top-
+      document.querySelector('.map-heading').getBoundingClientRect().bottom);
+    assert.ok(gap>=44,'leave room for the destination above its quote');
+    await checkTarget(page,'[data-move-confirm]');
+    await checkTarget(page,'[data-move-cancel]');
+    await page.locator('[data-move-cancel]').tap();
+    await dialog.waitFor();
+    assert.ok(await row.evaluate(b=>document.activeElement===b));
+    await checkTarget(page,site.id,row);
+  }
+  return targets.at(-1).id;
+}
+
+for(const {id} of CAMPAIGN_MAPS)for(const locale of ['en','zh-CN']){
+  test(id+' '+locale+' settlement review returns to the chosen row',async t=>{
+    const page=await enter(t,id,locale);
+    await narrowLandscape(page);
+    const save=()=>page.evaluate(key=>localStorage.getItem(key),SOLO_KEY);
+    const before=await save();
+    const tile=await reviewSites(page,opening(id,true),locale);
+    assert.equal(await save(),before);
+    await page.locator('[data-survey-site="'+tile+'"]').tap();
+    await page.locator('[data-move-confirm]').tap();
+    await page.waitForFunction(([key,tile])=>JSON.parse(localStorage.getItem(key)).units[0].tile===tile,[SOLO_KEY,tile]);
+  });
+}
+
 async function inspectWestAdams(page) {
   const cdp=await narrowLandscape(page);
   await page.locator('#inspect-map').tap();
@@ -240,22 +287,56 @@ for(const {id} of CAMPAIGN_MAPS)for(const locale of ['en','zh-CN']) {
   });
 }
 
-for(const target of ['19,16','20,16'])test('two seats share the move revision to '+target+' without revealing the distant settler',async t=>{
+async function settlementRoom(t){
   const fixture=roomFixture(t);
   const host=await fixture.call('POST',{op:'create',name:'Pacific',mapId:'la',mapSize:'large',victoryMode:'standard'},null,201);
   const code=host.room.code;
   const guest=await fixture.call('POST',{op:'join',code,name:'Sierra'});
   const {room}=await fixture.launch(code,host.token);
-  fixture.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(opening('la',false)),code);
+  const game=opening('la',false);
+  fixture.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(game),code);
+  return {fixture,code,host,guest,room,game};
+}
+
+test('an ownership change withdraws the settlement preview even if movement is still legal',async t=>{
+  const {fixture,code,host,room,game}=await settlementRoom(t);
+  const page=await enter(t,'la','en',{fixture,code,token:host.token});
+  const tile='20,16',before=campaignView(game,0);
+  await page.locator('#survey-sites').tap();
+  await page.locator('[data-survey-site="'+tile+'"]').tap();
+  await page.locator('.survey-move:not([hidden])').waitFor();
+
+  // Inject a new territory snapshot without changing the settler's route.
+  game.board[tile].owner=1;
+  const after=campaignView(game,0);
+  assert.equal(getSettlementAssessment(after,after.units[0].id,tile).status,'invalid');
+  assert.ok(sameMove(previewMove(before,before.units[0],tile),previewMove(after,after.units[0],tile)));
+  fixture.sqlite.prepare('UPDATE game_rooms SET game=?, revision=revision+1 WHERE code=?').run(JSON.stringify(game),code);
+  await page.locator('[data-move-confirm]').waitFor({state:'hidden',timeout:16000});
+  const fresh=(await fixture.call('GET',{code},host.token)).room;
+  assert.equal(fresh.revision,room.revision+1);
+  assert.equal(fresh.game.units[0].tile,'19,14');
+});
+
+for(const [target,fromList] of [['19,16',false],['20,16',false],['20,16',true]])
+test('two seats share the move revision to '+target+(fromList?' from View sites':' from the map')+' without revealing the distant settler',async t=>{
+  const {fixture,code,host,guest,room,game}=await settlementRoom(t);
   const page=await enter(t,'la','en',{fixture,code,token:host.token});
   const other=await enter(t,'la','zh-CN',{fixture,code,token:guest.token});
   await checkTarget(page,'#survey-sites');
   await checkTarget(other,'.delegate-seal');
-  if(target==='20,16')await previewWestAdams(page);
-  else await inspectWestAdams(page);
+  if(target==='20,16'){
+    await narrowLandscape(page);
+    assert.equal(await reviewSites(page,game,'en'),target);
+    if(!fromList){
+      await page.locator('#close-survey').tap();
+      await previewWestAdams(page);
+    }
+  }else await inspectWestAdams(page);
   assert.equal((await fixture.call('GET',{code},host.token)).room.revision,room.revision);
   if(target==='20,16'){
-    await page.touchscreen.tap(298,216);
+    if(fromList)await page.locator('[data-survey-site="'+target+'"]').tap();
+    else await page.touchscreen.tap(298,216);
     await page.locator('[data-move-confirm]').tap();
     await page.locator('[data-move-confirm]').waitFor({state:'hidden'});
   }else{

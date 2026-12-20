@@ -1,5 +1,22 @@
 # Development notes
 
+## Compare settlement sites before spending movement
+
+On `c36cc59`, open Los Angeles, Large, Standard, seed 12, two seats. Select the settler at 19,14 and open View sites on a 480 × 320 touch screen with 59 px side and 21 px bottom insets. West Adams at 19,16 and 20,16 showed the same terrain, two-point cost and growth. The flag legend was hidden. In English and Chinese, tapping the last row immediately moved the settler to 20,16 and spent both points. The same tile on the map required confirmation.
+
+Hypothesis: showing the flag and timing together in the list headings and on a map preview will let players check the exact destination and return to the same row without spending movement. Only Confirm move should issue a move. Found city on the current tile should stay a single action.
+
+Keep the change. Preview move now focuses the quoted tile above the controls. Back to sites and Escape restore the list, original camera and inspection mode. An early implementation left the camera at the destination. After closing the list the original (298, 216) tap missed West Adams. Restoring the camera made that tap work again.
+
+In Chromium touch emulation, check every other listed site in each fixed opening, in both languages. Compare coordinates, movement cost and flag timing with the seat's settlement assessment. Return after each preview and compare the saved game with its starting bytes. All 102 previews passed (13 LA, 14 SF, 13 San Diego and 11 Channel Islands per language). Giving long names their own line raised the smallest gap between toolbar and quote from 43 to 54 CSS px at 480 × 320. At 320 × 568 the actions stack below the quote. Inspect, preview and Escape also passed at phone fullscreen and 1280 × 800.
+
+Run `node scripts/playtest-landscape.mjs` with Playwright and Chromium. The local room used an English host and Chinese guest. Review and return left the revision unchanged. Confirmation advanced both seats once and preserved the guest's fog. In a separate injected ownership change, the move was still legal but the site became invalid. The obsolete quote closed without sending an order.
+
+Across the eight map/language pairs, returning from preview and founding in place opened the supply and production checks. All 48 supply pictures decoded, all 64 opening cards had artwork, the 56 enabled choices reached review or placement and later unlocks stayed hidden. Staged LA and SF incoming reports replayed 6/6 then 5/6 in both languages. Fullscreen, minimap, site placement and 50 city checks passed. All 1,178 checks in `npm test` passed, including private discovery, worked landmark bonuses, frontier cutlines and old saves. `npm run playtest` ran 18 fixed campaigns twice. Each pair matched. One set totaled 906 rounds, 7,800 attacks and 274 captures.
+
+Tradeoff: choosing a different site now costs one more tap. Timing describes the current board and cannot promise that a tile will remain available next turn. No rules, save format or network protocol changed. Next, can the water and growth estimate stay visible during preview without covering the destination on a small screen?
+
+
 ## Reach West Adams without switching modes
 
 Start from `3011714`, Los Angeles, Large, Standard, seed 12, two seats. In Chromium touch emulation at 480 × 320 with 59 px on each side and 21 px below, tap (298, 216) with the initial settler selected. In both languages the turn panel intercepted the order. Inspect could identify 20,16 but did not offer a move. The minimap inset also squeezed the settlement key over the map center.
