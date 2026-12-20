@@ -638,3 +638,28 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
     right:calc(190px + env(safe-area-inset-right));justify-items:center;
   }
 }
+
+/* Settlement quotes use the same flags as the map. Keep the row's action
+   reachable and the destination visible above the preview on short screens. */
+#survey-options .survey-option button {min-height:44px}
+#move-site:empty {display:none}
+#move-site {display:flex;flex-basis:100%;color:#f1ebd8}
+@media (max-width:480px) {
+  #survey-options .survey-option {gap:6px;padding:7px}
+  #survey-options .survey-option button {padding-inline:7px}
+}
+@media (orientation:landscape) and (max-height:400px) {
+  .map-messages>.survey-move {padding:4px 6px;gap:2px 6px}
+  .survey-move .move-controls button {font-size:12px;padding-inline:5px}
+  .survey-move .move-place {font-size:12px}
+  .survey-move .move-budget {font-size:11px;line-height:1.15}
+}
+@media (orientation:landscape) and (min-width:461px) and (max-width:620px) and (max-height:400px) {
+  .survey-move .move-place {grid-column:1/-1}
+  .survey-move .move-controls {grid-area:2/2}
+}
+@media (max-width:460px) {
+  .map-messages>.survey-move {grid-template-columns:minmax(0,1fr);gap:5px;width:100%}
+  .survey-move .move-controls {grid-area:auto}
+  .survey-move .move-controls button {flex:1}
+}

@@ -318,6 +318,11 @@ function updateSurvey(){
   }
   if(el("survey-modal").open)renderSurveyDialog();
 }
+// Reuse the map legend even when the compact layout hides it.
+function surveyTiming(status){
+  const key=status==='now'?'survey-now':'survey-later';
+  return el('settlement-key').querySelector('.'+key).outerHTML;
+}
 function renderSurveyDialog(){
   const u=getUnit();
   if(!u || !sameId(surveyUnitId,u.id)){el("survey-modal").close();return}
@@ -328,15 +333,15 @@ function renderSurveyDialog(){
     html+='<p class="survey-empty">No suitable sites are within this turn’s movement range.</p>'+
       settlementPreview(getSettlementRoute(view.state,view.seat,{unitId:u.id}),mapRegion,view.state.round,false,getLanguage());
   }
-  for(const [heading,sites] of [["Found this turn",now],["Found next turn",later]]){
+  for(const sites of [now,later]){
     if(!sites.length)continue;
-    html+='<h3 class="production-group">'+heading+'</h3><div class="survey-options-group">';
+    html+='<h3 class="production-group">'+surveyTiming(sites[0][1].status)+'</h3><div class="survey-options-group">';
     for(const [id,data] of sites){
       const here=u.tile===id;
-      const label=here?(data.status==="now"?"Found city":"Wait here"):"Move here";
+      const label=here?(data.status==="now"?"Found city":"Wait here"):"Preview move";
       const cost=here?"Current hex":data.moveCost+" movement";
       const prospects=data.naturalWonderProspects.map(prospect=>'<div class="survey-prospect"><strong>'+esc(prospect.name)+'</strong><small>'+prospect.districts+' nearby '+(prospect.districts===1?'district':'districts')+'</small><small>'+esc(prospect.effect)+'</small></div>').join('');
-      html+='<div class="survey-option"><div><strong>'+esc(mapRegion.byId[id].name)+'</strong><small>'+esc(cost)+' · '+esc(terrain[mapRegion.byId[id].terrain])+'</small>'+
+      html+='<div class="survey-option"><div><strong>'+esc(mapRegion.byId[id].name)+'</strong><small><span>'+esc(id.replace(',', ' / '))+'</span> · <span>'+esc(cost)+'</span> · <span>'+esc(terrain[mapRegion.byId[id].terrain])+'</span></small>'+
         '<small>'+esc(settlementGrowth(data.water))+'</small><small>'+esc(nearestCityText(data))+'</small>'+prospects+'</div><button class="modal-secondary" data-survey-site="'+esc(id)+'" '+(here && data.status!=="now"?"disabled":"")+'>'+label+'</button></div>';
     }
     html+='</div>';
@@ -741,6 +746,7 @@ function currentMove(){
   const unit=getUnit();
   if(!moveDraft || unit?.seat!==view.seat || !mayOrder())return null;
   if(order==="inspect" || order==="attack" || parcelOrder || battle)return null;
+  if(moveDraft.survey && getSettlementAssessment(view.state,unit.id,moveDraft.tile).status!==moveDraft.survey.status)return null;
   if(moveDraft.freightBerth && currentFreightCourse()?.leg!==moveDraft.tile)return null;
   return previewMove(view.state,unit,moveDraft.tile);
 }
@@ -751,6 +757,7 @@ function paintMove(){
     toast("The route has changed. Choose a destination again.");
   }
   moveBar.hidden=!moveDraft;
+  moveBar.classList.toggle('survey-move',Boolean(moveDraft?.survey));
   if(!moveDraft)return;
   const tile=mapRegion.byId[moveDraft.tile];
   const occupation=moveDraft.capture!=null ? cityAt(moveDraft.tile) : null;
@@ -758,6 +765,8 @@ function paintMove(){
   text("move-place",occupation?.name || tile.name);
   text("move-coord",tile.q+" / "+tile.r);
   text("move-cost",moveDraft.cost);
+  el('move-site').innerHTML=moveDraft.survey?surveyTiming(moveDraft.survey.status):'';
+  moveBar.querySelector('[data-move-cancel]').textContent=translate(moveDraft.survey?'Back to sites':'Cancel');
   const unit=getUnit(),transfer=shoreOrder(unit,mapRegion,tile);
   const allowance=transfer==='Disembark' ? UNIT_TYPES[unit.type].moves : mapMoveAllowance(unit,tile);
   text("move-left",moveDraft.left+" / "+allowance);
@@ -1190,9 +1199,10 @@ function openPendingTask(task){
     el("production-options").querySelector("[data-produce]:enabled")?.focus();
   }
 }
-function reviewDestination(unit,target){
+function reviewDestination(unit,target,surveyStatus){
   const draft=previewMove(view.state,unit,target);
   if(!draft){toast('The route has changed. Choose a destination again.');return;}
+  if(surveyStatus)draft.survey={status:surveyStatus,camera:atlas.cameraView(),inspect:order==='inspect'};
   moveDraft=draft;order="";openMapOnMobile();updateMap();atlas.focus(target);
   moveBar.querySelector('[data-move-confirm]').focus({preventScroll:true});
 }
@@ -1643,6 +1653,7 @@ function mount(){
   moveBar.innerHTML=`<div class="move-place"><strong id="move-place"></strong> <small id="move-coord"></small></div>
     <div class="move-budget" aria-live="polite"><span>Move cost</span> <b id="move-cost"></b>
     <span>Remaining movement</span> <b id="move-left"></b>
+    <span id="move-site"></span>
     <span id="move-frontier" hidden><span>Newly charted hexes</span> <b id="move-new"></b></span></div>
     <div class="move-controls"><button data-move-cancel type="button">Cancel</button>
     <button data-move-confirm type="button">Confirm move</button></div>`;
@@ -1654,6 +1665,16 @@ function mount(){
     const valid=commit && sameMove(draft,currentMove());
     moveDraft=null;updateMap();
     el("atlas").querySelector("canvas")?.focus({preventScroll:true});
+    if(!commit && draft?.survey && sameId(surveyUnitId,draft.unit) && mayOrder()){
+      if(draft.survey.inspect){order='inspect';updateMap();}
+      atlas.restoreCamera(draft.survey.camera);
+      renderSurveyDialog();
+      el('survey-modal').showModal();
+      const row=el('survey-options').querySelector('[data-survey-site="'+draft.tile+'"]');
+      row?.focus();
+      row?.closest('.survey-option').scrollIntoView({block:'center'});
+      return;
+    }
     if(valid)Game.doAction({type:"move",unit:draft.unit,tile:draft.tile,...(draft.capture!=null && {capture:draft.capture})});
     else if(commit)toast("The route has changed. Choose a destination again.");
   };
@@ -1715,8 +1736,13 @@ function mount(){
     if(!button||button.disabled||!mayOrder()||!sameId(u?.id,surveyUnitId))return;
     const tile=button.dataset.surveySite,assessment=getSettlementAssessment(view.state,u.id,tile);
     if(assessment.status==="invalid" || (tile===u.tile && assessment.status!=="now"))return;
-    const action=tile===u.tile?{type:"found",unit:u.id}:{type:"move",unit:u.id,tile};
-    el("survey-modal").close();order="";Game.doAction(action);
+    el("survey-modal").close();
+    if(tile!==u.tile){
+      routePreview=null;
+      reviewDestination(u,tile,assessment.status);
+      return;
+    }
+    order="";Game.doAction({type:"found",unit:u.id});
   };
   for(const id of Object.keys(councilTypes)){
     el(id+"-card").onclick=()=>openCouncil(id);
@@ -1812,7 +1838,13 @@ function mount(){
   el("combat-modal").addEventListener("close",()=>{battle=null;updateMap()});
   el("combat-modal").onclick=e=>{if(e.target===el("combat-modal"))closeCombat()};
   el("confirm-combat").onclick=()=>{if(!battle||!drawCombat())return;const action=battle.shot || {type:"attack",unit:battle.unit,tile:battle.tile};closeCombat();order="";Game.doAction(action)};
-  document.addEventListener("keydown",e=>{if(!view)return;if(e.key==="Escape"){if(routePreview && !moveDraft && !document.querySelector("dialog[open]")){closeSettlementRoute();return;}if(moveDraft){moveDraft=null;updateMap();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(parcelOrder){endPlacement();redraw();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(el("layers-menu").contains(document.activeElement))el("layers").focus();toggleLayers(false);if(order){order="";redraw()}}});
+  document.addEventListener("keydown",e=>{if(!view)return;if(e.key==="Escape"){
+    if(moveDraft?.survey && !document.querySelector("dialog[open]")){
+      e.preventDefault();
+      moveBar.querySelector('[data-move-cancel]').click();
+      return;
+    }
+    if(routePreview && !moveDraft && !document.querySelector("dialog[open]")){closeSettlementRoute();return;}if(moveDraft){moveDraft=null;updateMap();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(parcelOrder){endPlacement();redraw();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(el("layers-menu").contains(document.activeElement))el("layers").focus();toggleLayers(false);if(order){order="";redraw()}}});
   el("close-production").onclick=closeProduction;
   el("production-modal").addEventListener("close",()=>{if(!el("production-modal").open)productionCity=null});
   el("production-modal").onclick=e=>{if(e.target===el("production-modal"))closeProduction()};

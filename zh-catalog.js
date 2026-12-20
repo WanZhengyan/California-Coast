@@ -346,6 +346,8 @@ section(`
 The route has changed. Choose a destination again.|路线已改变，请重新选择目的地。
 Cancel|取消
 Movement preview|移动预览
+Preview move|预览移动
+Back to sites|返回选址
 Move cost|消耗移动力
 Remaining movement|剩余移动力
 Confirm move|确认移动
