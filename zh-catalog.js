@@ -350,6 +350,8 @@ Preview move|预览移动
 Back to sites|返回选址
 Move cost|消耗移动力
 Remaining movement|剩余移动力
+Moves left|剩余移动力
+Water access unknown|水源尚未探明
 Confirm move|确认移动
 Tap a highlighted hex to preview movement.|轻点高亮地块，预览路线与移动力。
 Naval patrol unit|海上巡逻单位

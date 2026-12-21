@@ -642,7 +642,8 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
 /* Settlement quotes use the same flags as the map. Keep the row's action
    reachable and the destination visible above the preview on short screens. */
 #survey-options .survey-option button {min-height:44px}
-#move-site:empty {display:none}
+#move-site:empty,#move-growth:empty {display:none}
+#move-growth {flex-basis:100%;color:#a9dfd3}
 #move-site {display:flex;flex-basis:100%;color:#f1ebd8}
 @media (max-width:480px) {
   #survey-options .survey-option {gap:6px;padding:7px}
