@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {after,before,test} from 'node:test';
-import {CAMPAIGN_MAPS,campaignView,createGame,getSettlementAssessment,getUnitOptions} from '../docs/rules.js';
+import {CAMPAIGN_MAPS,campaignView,createGame,getMap,getPopulationReport,getSettlementAssessment,getUnitOptions} from '../docs/rules.js';
 import {previewMove,sameMove} from '../docs/move-review.js';
 import {SOLO_KEY} from '../docs/solo-saves.js';
 import {roomFixture} from '../tests/room-fixture.js';
@@ -148,11 +148,21 @@ async function reviewSites(page,game,locale) {
   assert.ok(targets.every(Boolean),'fixture needs a site for each timing');
   for(const site of targets){
     const row=dialog.locator('[data-survey-site="'+site.id+'"]');
+    const listed=await row.evaluate(button=>button.closest('.survey-option').innerText);
     await row.tap();
     await page.locator('.survey-move:not([hidden])').waitFor();
     assert.equal(await page.locator('#move-coord').textContent(),site.id.replace(',',' / '));
     assert.equal(await page.locator('#move-cost').textContent(),String(site.moveCost));
     assert.equal(await page.locator('#move-site').textContent(),texts[site.status==='now'?0:1]);
+    const growth=page.locator('#move-growth');
+    await growth.waitFor();
+    if(site.water){
+      const offer=await growth.innerText();
+      assert.match(offer,/food to grow|新增人口需/);
+      assert.ok(listed.includes(offer),'water and growth must match the chosen row');
+    }else{
+      assert.equal(await growth.innerText(),locale==='en'?'Water access unknown':'水源尚未探明');
+    }
     const gap=await page.evaluate(()=>document.querySelector('.survey-move').getBoundingClientRect().top-
       document.querySelector('.map-heading').getBoundingClientRect().bottom);
     assert.ok(gap>=44,'leave room for the destination above its quote');
@@ -179,6 +189,32 @@ for(const {id} of CAMPAIGN_MAPS)for(const locale of ['en','zh-CN']){
     await page.waitForFunction(([key,tile])=>JSON.parse(localStorage.getItem(key)).units[0].tile===tile,[SOLO_KEY,tile]);
   });
 }
+
+for(const [map,tile,water,food,width,height] of [
+  ['la','18,14','fresh',6,320,568],['sf','21,9','coast',8,480,320],['la','18,13','inland',10,1280,800]
+])for(const locale of ['en','zh-CN'])test(water+' '+locale+' first growth agrees with preview',async t=>{
+  const page=await enter(t,map,locale);
+  await page.setViewportSize({width,height});
+  if(width===480)await page.locator('#game-fullscreen').tap();
+  await page.locator('#survey-sites').tap();
+  await page.locator('[data-survey-site="'+tile+'"]').tap();
+  await page.locator('#move-growth').waitFor();
+  assert.deepEqual(await page.locator('#atlas canvas').first().boundingBox(),{x:0,y:0,width,height});
+  const estimate=await page.locator('#move-growth').innerText();
+  assert.ok(estimate.includes(locale==='en'?food+' food to grow':'新增人口需 '+food+' 份存粮'));
+  await checkTarget(page,'[data-move-confirm]');
+  await checkTarget(page,'[data-move-cancel]');
+  await page.locator('[data-move-confirm]').tap();
+  await page.waitForFunction(([key,tile])=>JSON.parse(localStorage.getItem(key)).units[0].tile===tile,[SOLO_KEY,tile]);
+  await page.locator('#survey-sites').tap();
+  await page.locator('[data-survey-site="'+tile+'"]').tap();
+  await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).cities.length>0,SOLO_KEY);
+  const state=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),SOLO_KEY);
+  const city=state.cities.find(c=>c.tile===tile);
+  const report=getPopulationReport(state,city.id);
+  assert.equal(report.water,water);
+  assert.equal(report.threshold,food);
+});
 
 async function inspectWestAdams(page) {
   const cdp=await narrowLandscape(page);
@@ -222,6 +258,7 @@ async function previewWestAdams(page) {
   await page.locator('[data-move-confirm]').waitFor();
   assert.equal(await page.locator('#move-coord').textContent(),'20 / 16');
   assert.equal(await page.locator('#move-cost').textContent(),'2');
+  assert.ok(await page.locator('#move-growth').isHidden(),'a normal move must not inherit a site estimate');
   await checkTarget(page,'[data-move-confirm]');
   await checkTarget(page,'[data-move-cancel]');
   await page.locator('[data-move-cancel]').tap();
@@ -297,6 +334,31 @@ async function settlementRoom(t){
   fixture.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(game),code);
   return {fixture,code,host,guest,room,game};
 }
+
+test('a live settlement quote waits for the local chart before revealing water access',async t=>{
+  const {fixture,code,host,guest,room,game}=await settlementRoom(t);
+  const page=await enter(t,'la','en',{fixture,code,token:host.token});
+  const tile='17,14',unit=game.units[0];
+  assert.equal(getSettlementAssessment(game,unit.id,tile).water,'inland');
+  assert.equal(getSettlementAssessment(campaignView(game,0),unit.id,tile).water,null);
+  await page.locator('#survey-sites').tap();
+  await page.locator('[data-survey-site="'+tile+'"]').tap();
+  const estimate=page.locator('#move-growth');
+  await estimate.waitFor();
+  assert.equal(await estimate.innerText(),'Water access unknown');
+
+  // Simulate the host charting the missing neighbors, leaving the route intact.
+  const missing=getMap(game).neighbors(tile).filter(id=>!Object.hasOwn(game.exploration[0],id));
+  const guestBefore=(await fixture.call('GET',{code},guest.token)).room.game.intel.explored;
+  for(const id of missing)game.exploration[0][id]=null;
+  fixture.sqlite.prepare('UPDATE game_rooms SET game=?, revision=revision+1 WHERE code=?').run(JSON.stringify(game),code);
+  await estimate.filter({hasText:'Inland · 10 food to grow'}).waitFor({timeout:16000});
+  await page.locator('[data-move-cancel]').tap();
+  const fresh=(await fixture.call('GET',{code},host.token)).room;
+  assert.equal(fresh.revision,room.revision+1);
+  assert.equal(fresh.game.units[0].tile,'19,14');
+  assert.deepEqual((await fixture.call('GET',{code},guest.token)).room.game.intel.explored,guestBefore);
+});
 
 test('an ownership change withdraws the settlement preview even if movement is still legal',async t=>{
   const {fixture,code,host,room,game}=await settlementRoom(t);

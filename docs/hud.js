@@ -766,6 +766,10 @@ function paintMove(){
   text("move-coord",tile.q+" / "+tile.r);
   text("move-cost",moveDraft.cost);
   el('move-site').innerHTML=moveDraft.survey?surveyTiming(moveDraft.survey.status):'';
+  // Only the seat's survey knows which neighboring water has been charted.
+  const site=moveDraft.survey && survey.get(moveDraft.tile);
+  text('move-left-label',translate(site?'Moves left':'Remaining movement'));
+  text('move-growth',site ? (site.water ? settlementGrowth(site.water) : translate('Water access unknown')) : '');
   moveBar.querySelector('[data-move-cancel]').textContent=translate(moveDraft.survey?'Back to sites':'Cancel');
   const unit=getUnit(),transfer=shoreOrder(unit,mapRegion,tile);
   const allowance=transfer==='Disembark' ? UNIT_TYPES[unit.type].moves : mapMoveAllowance(unit,tile);
@@ -1652,8 +1656,8 @@ function mount(){
   moveBar.className="move-review";moveBar.hidden=true;moveBar.setAttribute("aria-label","Movement preview");
   moveBar.innerHTML=`<div class="move-place"><strong id="move-place"></strong> <small id="move-coord"></small></div>
     <div class="move-budget" aria-live="polite"><span>Move cost</span> <b id="move-cost"></b>
-    <span>Remaining movement</span> <b id="move-left"></b>
-    <span id="move-site"></span>
+    <span id="move-left-label">Remaining movement</span> <b id="move-left"></b>
+    <span id="move-site"></span><span id="move-growth"></span>
     <span id="move-frontier" hidden><span>Newly charted hexes</span> <b id="move-new"></b></span></div>
     <div class="move-controls"><button data-move-cancel type="button">Cancel</button>
     <button data-move-confirm type="button">Confirm move</button></div>`;

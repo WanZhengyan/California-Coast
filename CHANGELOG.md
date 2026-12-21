@@ -2,6 +2,7 @@
 
 ## v7.4.3 — Wind, waves and wildlife
 
+- In **View sites**, preview a move to see the water source and how much food the new city needs for its first population increase. If nearby terrain is still unexplored, the preview marks uncertain water access as unknown.
 - In **View sites**, preview a settler’s move on the map before spending movement. A solid gold flag means you can found a city this turn. An outlined blue flag means next turn. **Back to sites** and Escape return to the same row and restore the camera.
 - On short landscape touchscreens, tap the district above the turn buttons to preview a move. The turn number stays visible in Inspect, and View sites stays clear of the minimap. You still confirm before moving.
 - Watch waves run up the beach and cloud shadows drift across the mountains. Zoom in to see the wind bend the trees, fish flick their tails and gulls circle over open water.

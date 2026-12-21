@@ -1,5 +1,20 @@
 # Development notes
 
+## Keep water access visible when confirming a settlement move
+
+In `9e7004c`, open Los Angeles, Large, Standard, seed 12, two seats. From 19,14 compare 18,14 and 18,13 in View sites. Both cost one move and allow founding this turn. The list shows a river or lake at the first site and inland terrain at the second. Both previews drop the growth information, so checking it requires going back.
+
+Hypothesis: use the active seat's settlement assessment at confirmation. A player should be able to read the first growth threshold without reopening the list. Do not infer water from unexplored neighbors. Keep the same space for the destination and both touch controls.
+
+Keep the change. In Chromium touch emulation at 480 × 320 with 59 px side and 21 px bottom insets, preview every alternative site in English and Chinese, then return. Per language there were 13 in LA, 14 in SF, 13 in San Diego and 11 in the Channel Islands. Before, none of the 102 previews showed a water assessment. Now 50 match the list's known source and food threshold and 52 explicitly say the source is unknown. No save bytes changed. The smallest gap between the toolbar and preview stayed at 54 CSS px. The English movement label is shorter to fit a third line. A tighter layout leaves less room for longer translations.
+
+Run `node scripts/playtest-landscape.mjs`. All 31 cases passed. In both languages, confirm movement, found the city and read its population report. LA 18,14 needed 6 stored food for its first new resident, SF 21,9 needed 8 and LA 18,13 needed 10. The checks span 320 × 568 portrait, 480 × 320 fullscreen and 1280 × 800. In a local room, 17,14 stayed unknown until a simulated chart update for the host. The open preview changed to inland and 10 food without issuing a move or expanding the guest's chart. Separately, moving into an unsurveyed site and reopening View sites revealed the correct growth cost on all eight map and language pairs.
+
+All 48 opening supply images decoded. All 64 production cards had artwork, 56 enabled choices reached review or placement and later unlocks were absent. Staged incoming reports on classic LA and SF replayed 6/6 then 5/6 in both languages. Fullscreen, minimap, placement and 50 city checks passed. All 1,178 checks in `npm test` passed, including private discovery, worked landmark bonuses, frontier cutlines and legacy saves. `npm run playtest` ran 18 fixed campaigns twice. Each pair matched. One set totaled 906 rounds, 7,800 attacks and 274 captures.
+
+Only View sites previews show the estimate. It describes stored food for the first new resident, not an arrival turn. No rules, save format or room protocol changed. A separate SF check on both builds found that at 480 × 320 without cutouts all five resource totals fit in ordinary play but the fullscreen resource strip is only 10 px wide in either language. Next, can players read all five totals in fullscreen without giving up map controls or covering the selected hex?
+
+
 ## Compare settlement sites before spending movement
 
 On `c36cc59`, open Los Angeles, Large, Standard, seed 12, two seats. Select the settler at 19,14 and open View sites on a 480 × 320 touch screen with 59 px side and 21 px bottom insets. West Adams at 19,16 and 20,16 showed the same terrain, two-point cost and growth. The flag legend was hidden. In English and Chinese, tapping the last row immediately moved the settler to 20,16 and spent both points. The same tile on the map required confirmation.
