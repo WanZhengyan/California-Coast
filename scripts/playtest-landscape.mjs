@@ -55,6 +55,50 @@ async function checkTarget(page,selector,element=page.locator(selector).first())
   assert.equal(hits,9,selector+' at '+page.viewportSize().width+'px');
 }
 
+// Seed 12 starts with five totals. Previously only a 10px strip was left
+// beside the map tools at 480px, and cutouts could push Menu off screen.
+async function checkFullscreenHeader(page,inset=0,canOrder=true) {
+  const {width,height}=page.viewportSize();
+  const result=await page.evaluate(({inset,canOrder})=>{
+    const canvas=document.querySelector('#atlas canvas');
+    const {x,y,width,height}=canvas.getBoundingClientRect();
+    const totals=['gold','economy-value','science-balance','culture-balance','influence']
+      .map(id=>document.getElementById(id).closest('.resource'));
+    const controls=['#inspect-map','.map-tilt','#layers','#zoom-out','#zoom-in','#recenter',
+      '.delegate-seal','.multiplayer','#game-fullscreen','.masthead .menu'];
+    if(canOrder)controls.push('#survey-sites');
+    const blocked=[];
+    for(const button of [...totals,...controls.map(s=>document.querySelector(s))]){
+      const r=button.getBoundingClientRect();
+      const hit=x=>[r.top+4,r.y+r.height/2,r.bottom-4].every(y=>button.contains(document.elementFromPoint(x,y)));
+      if(r.left<inset || r.right>innerWidth-inset || ![r.left+4,r.x+r.width/2,r.right-4].every(hit))
+        blocked.push(button.id || button.className);
+    }
+    return {x,y,width,height,blocked,center:canvas===document.elementFromPoint(innerWidth/2,innerHeight/2),
+      values:totals.filter(b=>/\d/.test(b.querySelector('strong').innerText)).length};
+  },{inset,canOrder});
+  assert.deepEqual(result,{x:0,y:0,width,height,blocked:[],center:true,values:5});
+}
+
+for(const locale of ['en','zh-CN'])test('SF '+locale+' fullscreen totals and map tools share the safe area',async t=>{
+  const page=await enter(t,'sf',locale);
+  const cdp=await page.context().newCDPSession(page);
+  await page.locator('#game-fullscreen').tap();
+  for(const [width,inset] of [[480,0],[568,0],[640,0],[844,0],[844,47],[568,44],[480,59]]){
+    await page.setViewportSize({width,height:320});
+    await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:inset,right:inset,bottom:inset?21:0}});
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    await checkFullscreenHeader(page,inset);
+  }
+  await page.locator('.masthead [data-open="supplies"]').tap();
+  await page.locator('.cargo-row').first().waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('.dock-button[aria-controls="map-panel-plan"]').tap();
+  await checkTarget(page,'.drawer-plan>.drawer-close');
+  await page.locator('.drawer-plan>.drawer-close').tap();
+  await page.locator('#game-fullscreen').tap();
+});
+
 // Chromium sets the CSS insets but still dispatches taps inside a cutout.
 // Verify the physical bounds as well as hit testing after rotation.
 async function rotateAndCheck(page,cdp,width,height,inset) {
@@ -397,7 +441,17 @@ test('two seats share the move revision to '+target+(fromList?' from View sites'
   }else await inspectWestAdams(page);
   assert.equal((await fixture.call('GET',{code},host.token)).room.revision,room.revision);
   if(target==='20,16'){
-    if(fromList)await page.locator('[data-survey-site="'+target+'"]').tap();
+    if(fromList) {
+      await page.locator('#close-survey').tap();
+      for(const seat of [page,other]){
+        await seat.locator('#game-fullscreen').tap();
+        await checkFullscreenHeader(seat,seat===page?59:0,seat===page);
+      }
+      await page.locator('#survey-sites').tap();
+      await page.locator('[data-survey-site="'+target+'"]').tap();
+      await checkTarget(page,'[data-move-confirm]');
+      await checkTarget(page,'[data-move-cancel]');
+    }
     else await page.touchscreen.tap(298,216);
     await page.locator('[data-move-confirm]').tap();
     await page.locator('[data-move-confirm]').waitFor({state:'hidden'});
@@ -415,6 +469,7 @@ test('two seats share the move revision to '+target+(fromList?' from View sites'
   assert.equal(b.revision,a.revision);
   assert.ok(a.game.units.some(u=>u.tile===target));
   assert.ok(!b.game.units.some(u=>u.tile===target));
+  if(fromList)for(const seat of [page,other])await seat.locator('#game-fullscreen').tap();
   await rotateAndCheck(page,await page.context().newCDPSession(page),568,320,44);
   await rotateAndCheck(other,await other.context().newCDPSession(other),932,430,59);
 });

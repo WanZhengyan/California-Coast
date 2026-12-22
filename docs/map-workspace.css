@@ -508,6 +508,56 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   .game-display-active .map-workspace .multiplayer svg {display:block}
 }
 
+/* Short landscape phones need the full header for the five totals. Share
+   the existing row below it between tools, View sites and diplomacy. */
+@media (orientation:landscape) and (max-height:510px) and (max-width:990px) {
+  .game-display-active body:not(.on-title) .map-workspace {
+    --tools-left:max(4px,env(safe-area-inset-left));
+    --tools-right:max(8px,env(safe-area-inset-right));
+    --survey-space:0px;
+    --usable:calc(100vw - var(--tools-left) - var(--tools-right));
+    --tools-width:min(316px,calc(var(--usable) - var(--survey-space) - 62px));
+  }
+  .game-display-active body:not(.on-title) .map-workspace:has(#settlement-key:not([hidden])) {--survey-space:96px}
+  .game-display-active .map-workspace .masthead .nav-inner {padding-left:var(--tools-left)}
+  .game-display-active .map-workspace .masthead .resources {justify-content:safe center;container:fullscreen-totals / inline-size}
+  .game-display-active .map-workspace .map-heading {
+    top:calc(var(--top) + env(safe-area-inset-top) + 4px);
+    z-index:4;background:var(--glass);border-color:var(--line);padding-inline:2px;
+    container:fullscreen-tools / inline-size;
+  }
+  .game-display-active .map-workspace .map-drawer {max-height:min(50dvh,calc(100dvh - var(--top) - env(safe-area-inset-top) - var(--dock-bottom) - 96px))}
+  .game-display-active .map-workspace .map-head-tools {gap:1px}
+  .game-display-active .map-workspace .map-tilt {padding-inline:4px;font-size:12px}
+  .game-display-active .map-workspace :is(#inspect-map,#layers) svg {display:none}
+  .game-display-active .map-workspace :is(#inspect-map,#layers) {padding-inline:3px;font-size:12px}
+  .game-display-active .map-workspace .diplomatic-ribbon {
+    right:var(--tools-right);min-width:54px;
+    max-width:calc(var(--usable) - var(--tools-width) - var(--survey-space) - 6px);
+  }
+  .game-display-active .map-workspace .delegate-label {display:none}
+  .game-display-active .map-workspace .map-messages:has(.settlement-key:not([hidden])):not(:has(.move-review:not([hidden]),.work-sitebar:not([hidden]))) {
+    left:calc(var(--tools-left) + var(--tools-width) + 4px);right:auto;width:calc(var(--survey-space) - 6px);
+  }
+  .game-display-active .map-workspace .map-messages>#settlement-key {padding:0}
+  .game-display-active .map-workspace #survey-sites {min-height:44px;font-size:11px;padding-inline:4px}
+  .game-display-active .map-workspace #settlement-key :is(.survey-key-title,.survey-key-item),
+  .game-display-active .map-workspace #settlement-key:not([hidden]) + .map-intel {display:none}
+}
+@container fullscreen-tools (width < 298px) {
+  .game-display-active .map-workspace .map-head-tools :is(#inspect-map,#layers) {font-size:0;width:30px;justify-content:center;gap:0}
+  .game-display-active .map-workspace .map-head-tools :is(#inspect-map,#layers) svg {display:block;width:17px;height:17px}
+}
+@container fullscreen-tools (width < 252px) {
+  .game-display-active .map-workspace #map-zoom {display:none}
+  .game-display-active .map-workspace .map-buttons {padding:0;margin:0}
+  .game-display-active .map-workspace .map-tilt::after {display:none}
+}
+@container fullscreen-totals (width < 270px) {
+  .game-display-active .map-workspace .masthead .resources .resource {padding-inline:2px}
+  .game-display-active .map-workspace .masthead .resources .economy-flow-label {display:none}
+}
+
 /* Incoming alerts and replays share the diplomacy row, even with both desktop panels open. */
 .map-workspace:has(.battle-dispatch:not([hidden])) .diplomatic-ribbon{display:none}
 @media (max-width:820px),(max-height:510px){
