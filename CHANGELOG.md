@@ -2,6 +2,7 @@
 
 ## v7.4.3 — Wind, waves and wildlife
 
+- After checking victory progress or the treasury, press Escape to return to your planned move or building site. Back on the map, press Escape again to leave the preview.
 - In landscape fullscreen on phones, check all five opening balances along the top. Map controls now sit beside View sites and diplomacy. On narrow screens, look for the pointer and stacked layers icons to inspect tiles or change map layers.
 - In **View sites**, preview a move to see the water source and how much food the new city needs for its first population increase. If nearby terrain is still unexplored, the preview marks uncertain water access as unknown.
 - In **View sites**, preview a settler’s move on the map before spending movement. A solid gold flag means you can found a city this turn. An outlined blue flag means next turn. **Back to sites** and Escape return to the same row and restore the camera.

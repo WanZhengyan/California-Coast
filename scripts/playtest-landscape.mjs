@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {after,before,test} from 'node:test';
 import {CAMPAIGN_MAPS,campaignView,createGame,getMap,getPopulationReport,getSettlementAssessment,getUnitOptions} from '../docs/rules.js';
 import {previewMove,sameMove} from '../docs/move-review.js';
+import {FUTURE_TECH_IDS} from '../docs/victory-rules.js';
 import {SOLO_KEY} from '../docs/solo-saves.js';
 import {roomFixture} from '../tests/room-fixture.js';
 
@@ -16,7 +17,7 @@ after(async()=>{await browser?.close();});
 const opening=(map,solo)=>createGame([{name:'Pacific'},{name:'Sierra',bot:solo}],map,
   {seed:12,mapSize:'large',victoryMode:'standard'});
 
-async function enter(t,map,locale,seat) {
+async function enter(t,map,locale,seat,initial) {
   const page=await browser.newPage({viewport:{width:568,height:320},hasTouch:true,isMobile:true});
   t.after(()=>page.close());
   page.setDefaultTimeout(5000);
@@ -24,7 +25,7 @@ async function enter(t,map,locale,seat) {
     localStorage.setItem(key,JSON.stringify(value));
     localStorage.setItem('civitas.language',locale);
   },{key:seat?'angel-basin.room-seats.v1':SOLO_KEY,
-    value:seat?{[seat.code]:seat.token}:opening(map,true),locale});
+    value:seat?{[seat.code]:seat.token}:(initial ?? opening(map,true)),locale});
   await page.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url());
     if(seat && url.pathname==='/api/room') {
@@ -176,6 +177,50 @@ async function narrowLandscape(page) {
   await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:59,right:59,bottom:21}});
   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
   return cdp;
+}
+
+// A met rival has four Future technologies. Keep the actual seed's terrain,
+// legal moves and sight so this also exercises a real settlement quote.
+for(const {id} of CAMPAIGN_MAPS)for(const locale of ['en','zh-CN']){
+  test(id+' '+locale+' closing the science warning preserves the selected move',async t=>{
+    const game=opening(id,true);
+    game.round=70;
+    game.contacts[0][1]={firstMetRound:8};
+    game.players[1].technologies=['rocketry',...FUTURE_TECH_IDS.slice(0,4)];
+    Object.assign(game.players[0],{capital:1248,science:1137,culture:873,influence:317});
+    const page=await enter(t,id,locale,null,game);
+    await narrowLandscape(page);
+    await page.locator('#game-fullscreen').tap();
+    await page.locator('#game-fullscreen[aria-pressed="true"]').waitFor();
+    const save=()=>page.evaluate(key=>localStorage.getItem(key),SOLO_KEY);
+    const before=await save();
+    const alert=page.locator('#rival-science'),modal=page.locator('#modal');
+    const preview=page.locator('.survey-move:not([hidden])');
+    await page.locator('#survey-sites').tap();
+    const row=page.locator('[data-survey-site]:not([data-survey-site="'+game.units[0].tile+'"])').first();
+    const tile=await row.getAttribute('data-survey-site');
+    await row.tap();
+    const quote=await preview.innerText();
+    for(const dismiss of ['button','Escape']){
+      await alert.tap();
+      assert.match(await modal.locator('.victory-result').innerText(),/4\/5/);
+      if(dismiss==='button')await modal.locator('.modal-close').tap();
+      else await page.keyboard.press('Escape');
+      await modal.waitFor({state:'hidden'});
+      assert.equal(await preview.isVisible(),true,dismiss+' discarded the pending order');
+      assert.equal(await preview.innerText(),quote);
+      await checkTarget(page,'[data-move-confirm]');
+      await checkTarget(page,'[data-move-cancel]');
+      assert.equal(await save(),before);
+    }
+    await page.keyboard.press('Escape');
+    await row.waitFor();
+    assert.ok(await row.evaluate(b=>b===document.activeElement));
+    assert.equal(await save(),before);
+    await row.tap();
+    await page.locator('[data-move-confirm]').tap();
+    await page.waitForFunction(([key,tile])=>JSON.parse(localStorage.getItem(key)).units[0].tile===tile,[SOLO_KEY,tile]);
+  });
 }
 
 // Review both flag colors without issuing orders. Check the quoted tile
@@ -412,6 +457,10 @@ test('an ownership change withdraws the settlement preview even if movement is s
   await page.locator('[data-survey-site="'+tile+'"]').tap();
   await page.locator('.survey-move:not([hidden])').waitFor();
 
+  await page.locator('.masthead [data-open="supplies"]').tap();
+  await page.locator('.cargo-row').first().waitFor();
+  assert.ok(await page.locator('.survey-move:not([hidden])').count());
+
   // Inject a new territory snapshot without changing the settler's route.
   game.board[tile].owner=1;
   const after=campaignView(game,0);
@@ -419,6 +468,9 @@ test('an ownership change withdraws the settlement preview even if movement is s
   assert.ok(sameMove(previewMove(before,before.units[0],tile),previewMove(after,after.units[0],tile)));
   fixture.sqlite.prepare('UPDATE game_rooms SET game=?, revision=revision+1 WHERE code=?').run(JSON.stringify(game),code);
   await page.locator('[data-move-confirm]').waitFor({state:'hidden',timeout:16000});
+  await page.keyboard.press('Escape');
+  await page.locator('#modal').waitFor({state:'hidden'});
+  assert.equal(await page.locator('[data-move-confirm]').isVisible(),false);
   const fresh=(await fixture.call('GET',{code},host.token)).room;
   assert.equal(fresh.revision,room.revision+1);
   assert.equal(fresh.game.units[0].tile,'19,14');
@@ -445,10 +497,17 @@ test('two seats share the move revision to '+target+(fromList?' from View sites'
       await page.locator('#close-survey').tap();
       for(const seat of [page,other]){
         await seat.locator('#game-fullscreen').tap();
+        await seat.locator('#game-fullscreen[aria-pressed="true"]').waitFor();
         await checkFullscreenHeader(seat,seat===page?59:0,seat===page);
       }
       await page.locator('#survey-sites').tap();
       await page.locator('[data-survey-site="'+target+'"]').tap();
+      await page.locator('.masthead [data-open="supplies"]').tap();
+      await page.locator('.cargo-row').first().waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('#modal').waitFor({state:'hidden'});
+      assert.equal((await fixture.call('GET',{code},host.token)).room.revision,room.revision);
+      assert.ok(await page.locator("[data-move-confirm]").isVisible(),"supplies dismissed the movement preview");
       await checkTarget(page,'[data-move-confirm]');
       await checkTarget(page,'[data-move-cancel]');
     }

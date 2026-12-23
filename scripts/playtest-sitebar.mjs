@@ -109,6 +109,17 @@ for(const [map,locale,site,parcel] of [['la','en','10,7','Pico-Union'],['sf','zh
         assert.deepEqual(await bar.evaluate(readReview),review);
       }
 
+      // Check the treasury before paying the charter fee. Closing it must
+      // leave the same site and the same confirmation button under the pointer.
+      const treasury=page.locator('.masthead [data-open="supplies"]');
+      if(mobile)await treasury.tap();
+      else await treasury.click();
+      await page.locator('.cargo-row').first().waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('#modal').waitFor({state:'hidden'});
+      assert.ok(await bar.isVisible());
+      assert.deepEqual(await bar.evaluate(readReview),review);
+
       // Raw coordinates prevent Playwright from scrolling the button into view.
       if(mobile)await page.touchscreen.tap(review.x,review.y);
       else await page.mouse.click(review.x,review.y);
