@@ -1842,13 +1842,29 @@ function mount(){
   el("combat-modal").addEventListener("close",()=>{battle=null;updateMap()});
   el("combat-modal").onclick=e=>{if(e.target===el("combat-modal"))closeCombat()};
   el("confirm-combat").onclick=()=>{if(!battle||!drawCombat())return;const action=battle.shot || {type:"attack",unit:battle.unit,tile:battle.tile};closeCombat();order="";Game.doAction(action)};
-  document.addEventListener("keydown",e=>{if(!view)return;if(e.key==="Escape"){
-    if(moveDraft?.survey && !document.querySelector("dialog[open]")){
+  document.addEventListener("keydown",e=>{
+    // Let the foreground dialog handle Escape without cancelling the map order underneath.
+    if(!view || e.key!=="Escape" || e.defaultPrevented || document.querySelector("dialog[open]"))return;
+    if(moveDraft?.survey){
       e.preventDefault();
       moveBar.querySelector('[data-move-cancel]').click();
       return;
     }
-    if(routePreview && !moveDraft && !document.querySelector("dialog[open]")){closeSettlementRoute();return;}if(moveDraft){moveDraft=null;updateMap();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(parcelOrder){endPlacement();redraw();el("atlas").querySelector("canvas")?.focus({preventScroll:true});return;}if(el("layers-menu").contains(document.activeElement))el("layers").focus();toggleLayers(false);if(order){order="";redraw()}}});
+    if(routePreview && !moveDraft){closeSettlementRoute();return;}
+    if(moveDraft){
+      moveDraft=null;updateMap();
+      el("atlas").querySelector("canvas")?.focus({preventScroll:true});
+      return;
+    }
+    if(parcelOrder){
+      endPlacement();redraw();
+      el("atlas").querySelector("canvas")?.focus({preventScroll:true});
+      return;
+    }
+    if(el("layers-menu").contains(document.activeElement))el("layers").focus();
+    toggleLayers(false);
+    if(order){order="";redraw();}
+  });
   el("close-production").onclick=closeProduction;
   el("production-modal").addEventListener("close",()=>{if(!el("production-modal").open)productionCity=null});
   el("production-modal").onclick=e=>{if(e.target===el("production-modal"))closeProduction()};
