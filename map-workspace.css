@@ -553,9 +553,25 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   .game-display-active .map-workspace .map-buttons {padding:0;margin:0}
   .game-display-active .map-workspace .map-tilt::after {display:none}
 }
-@container fullscreen-totals (width < 270px) {
-  .game-display-active .map-workspace .masthead .resources .resource {padding-inline:2px}
-  .game-display-active .map-workspace .masthead .resources .economy-flow-label {display:none}
+/* Let the warning and safe areas determine how much room remains. Stack
+   income under the balance before trading labels for the familiar icons. */
+@container fullscreen-totals (width < 300px) {
+  .game-display-active .map-workspace .masthead .resources {
+    & .resource {flex:1 0 auto;justify-content:center;min-height:44px;padding:0 2px;text-align:center}
+    & .resource-icon {display:none}
+    & .resource-label {display:block;font-size:10px;line-height:1;margin-bottom:2px;text-align:center}
+    & .resource-value span {display:inline;font-size:11px;line-height:1.2}
+    & .resource-value {display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.12}
+  }
+}
+@container fullscreen-totals (width < 224px) {
+  .game-display-active .map-workspace .masthead .resources {
+    & .resource {flex-direction:column;min-width:26px;gap:1px}
+    & .resource-icon {display:grid;place-items:center;width:15px;height:15px}
+    & .resource-label {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    & .resource-value strong {font-size:13px}
+    & .resource-value .economy-flow-label {display:none}
+  }
 }
 
 /* Incoming alerts and replays share the diplomacy row, even with both desktop panels open. */
