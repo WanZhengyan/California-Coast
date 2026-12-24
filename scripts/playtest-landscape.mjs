@@ -21,6 +21,8 @@ async function enter(t,map,locale,seat,initial) {
   const page=await browser.newPage({viewport:{width:568,height:320},hasTouch:true,isMobile:true});
   t.after(()=>page.close());
   page.setDefaultTimeout(5000);
+  // Loading the full local asset set can take longer than an individual tap.
+  page.setDefaultNavigationTimeout(30000);
   await page.addInitScript(({key,value,locale})=>{
     localStorage.setItem(key,JSON.stringify(value));
     localStorage.setItem('civitas.language',locale);
@@ -179,6 +181,24 @@ async function narrowLandscape(page) {
   return cdp;
 }
 
+// A locator tap may silently scroll a clipped account into view. Use the
+// current screen coordinates and check the strip again after each dismissal.
+async function openBalances(page){
+  const strip=page.locator('.masthead .resources');
+  const accounts=[['gold','modal'],['economy-value','modal'],['science-balance','research-modal'],
+    ['culture-balance','research-modal'],['influence','influence-panel']];
+  for(const [id,dialog] of accounts){
+    const button=page.locator('.masthead .resource:has(#'+id+')');
+    const box=await button.boundingBox();
+    assert.ok(box.height>=44 && box.width>=24,id+' touch size');
+    await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
+    await page.locator('#'+dialog+'[open]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#'+dialog).waitFor({state:'hidden'});
+    assert.ok(await strip.evaluate(e=>e.scrollLeft===0 && e.scrollWidth===e.clientWidth),id+' overflow');
+  }
+}
+
 // A met rival has four Future technologies. Keep the actual seed's terrain,
 // legal moves and sight so this also exercises a real settlement quote.
 for(const {id} of CAMPAIGN_MAPS)for(const locale of ['en','zh-CN']){
@@ -194,6 +214,8 @@ for(const {id} of CAMPAIGN_MAPS)for(const locale of ['en','zh-CN']){
     await page.locator('#game-fullscreen[aria-pressed="true"]').waitFor();
     const save=()=>page.evaluate(key=>localStorage.getItem(key),SOLO_KEY);
     const before=await save();
+    await checkFullscreenHeader(page,59);
+    await checkTarget(page,'#rival-science');
     const alert=page.locator('#rival-science'),modal=page.locator('#modal');
     const preview=page.locator('.survey-move:not([hidden])');
     await page.locator('#survey-sites').tap();
@@ -201,6 +223,10 @@ for(const {id} of CAMPAIGN_MAPS)for(const locale of ['en','zh-CN']){
     const tile=await row.getAttribute('data-survey-site');
     await row.tap();
     const quote=await preview.innerText();
+    if(id==='sf'){
+      await openBalances(page);
+      assert.equal(await preview.innerText(),quote);
+    }
     for(const dismiss of ['button','Escape']){
       await alert.tap();
       assert.match(await modal.locator('.victory-result').innerText(),/4\/5/);
