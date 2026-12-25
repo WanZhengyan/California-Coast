@@ -1302,9 +1302,14 @@ function content() {
         actions(button('supplies',zh?'返回金库':'Back to treasury'),allowed?button('confirm-retirement',zh?'确认退役':'Retire this unit','primary'):'')};
   }
   if(modal==='economy'){
-    const lang=getLanguage(),zh=lang==='zh-CN';
+    const lang=getLanguage(),zh=lang==='zh-CN',seat=currentSeat();
+    const stats=spectating()?null:getStats(state,seat);
+    const account=stats && playerEconomicAccount(state,seat,stats);
     return {kicker:zh?'经济':'Economy',title:zh?'经济账目':'Economic account',
-      body:economicBreakdown(spectating()?null:playerEconomicAccount(state,currentSeat()),lang,escapeHTML)};
+      body:economicBreakdown(account,lang,escapeHTML,account && {
+        capital:state.players[seat].capital,maintenanceArrears:state.players[seat].maintenanceArrears,
+        income:stats.capitalIncome,upkeep:stats.unitMaintenance
+      })};
   }
   if (modal === 'trade-market') return {kicker:getLanguage()==='zh-CN'?'经济':'Economy',title:getLanguage()==='zh-CN'?'城际货运市场':'Intercity freight exchange',body:freightExchange(state,currentSeat(),pending || playingBots || (mode==='online' && (offline || !!unconfirmedOrder)),escapeHTML)};
   if(modal==='gazetteer')return gazetteerContent(gazetteer,getLanguage(),mode==='home'?null:state);

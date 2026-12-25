@@ -343,6 +343,14 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
 .economic-account dl>div,.economic-account li {display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #475750;list-style:none}
 .economic-account dt {overflow-wrap:anywhere}
 .economic-account dd {flex:none;margin:0;font-variant-numeric:tabular-nums;font-weight:650}
+.economic-account .economy-overview {padding:7px 14px}
+.economic-account .economy-overview dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.economic-account .economy-overview dl>div {display:block;border:0;padding:0}
+.economy-overview dt {font-size:13px;color:#c4d3cc}
+.economy-overview dd {font-size:16px;color:#d8dfbd;overflow-wrap:anywhere}
+.economy-overview div:nth-child(n+3) dd {color:#f3ce89}
+.economic-account .economy-overview p {text-wrap:balance;border-top:1px solid #475750;margin:7px 0 0;padding-top:5px;font-size:13px}
+.economy-overview p span {display:inline-block;overflow-wrap:anywhere}
 .economic-account small {display:block;color:#b9c8be}
 .economic-account details {margin-top:8px}
 .economic-account summary {cursor:pointer;padding:4px 0;color:#d4dfb9;text-decoration:underline;text-underline-offset:2px}
