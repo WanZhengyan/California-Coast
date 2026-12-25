@@ -2,6 +2,7 @@
 
 ## v7.4.3 — Wind, waves and wildlife
 
+- Tap Assets to compare output points with gold you can spend. The account now shows net gold per turn and your estimated balance after unit upkeep and unpaid bills.
 - In landscape fullscreen, narrow resource bars now show income below each balance. On the smallest screens, tap the resource icons beside the rival science warning to open each account.
 - After checking victory progress or the treasury, press Escape to return to your planned move or building site. Back on the map, press Escape again to leave the preview.
 - In landscape fullscreen on phones, check all five opening balances along the top. Map controls now sit beside View sites and diplomacy. On narrow screens, look for the pointer and stacked layers icons to inspect tiles or change map layers.

@@ -93,3 +93,33 @@ test('gross output adds per-city food and production, civilization harvests and 
     assert.ok(economicSummary(own,lang).includes('data-act="economy"'));
   }
 });
+
+test('account separates output points from net gold and previews unpaid bills without settling them',()=>{
+  for(const deficit of [false,true]){
+    const game=createClassicGame(['A','B']);
+    const player=game.players[0];
+    player.capital=deficit?0:1248;
+    player.maintenanceArrears=2.125;
+    if(deficit){
+      const unit=game.units.find(u=>u.type==='melee' && u.seat===0);
+      for(const tile of Object.keys(game.board).slice(0,5))game.units.push({...unit,id:'extra'+tile,tile,type:'armor'});
+    }
+    const stats=getStats(game,0),own=account(game);
+    assert.equal(stats.capitalIncome<0,deficit);
+    const treasury=Object.freeze({capital:player.capital,maintenanceArrears:player.maintenanceArrears,
+      income:stats.capitalIncome,upkeep:stats.unitMaintenance});
+    const actual=applyAction(game,0,{type:'end'}).players[0];
+    const fmt=n=>n.toLocaleString('en-US');
+    for(const lang of ['en','zh-CN']){
+      const zh=lang==='zh-CN';
+      const html=economicBreakdown(own,lang,String,treasury).split('</section>')[0];
+      assert.ok(html.includes(zh?'每回合总产出':'Gross output / turn'));
+      assert.ok(html.includes((zh?'每回合金币净收入':'Net gold / turn')+'</dt><dd>'+(deficit?'':'+')+fmt(stats.capitalIncome)+'</dd>'));
+      assert.ok(html.includes('<strong>'+fmt(actual.capital)+'</strong>'));
+      assert.ok(html.includes('2.125'+(zh?' 欠费':' owed')));
+      assert.equal(html.includes(zh?'仍欠 ':'Still owed '),deficit);
+      if(deficit)assert.ok(html.includes((zh?'仍欠 ':'Still owed ')+fmt(actual.maintenanceArrears)));
+      assert.ok(!economicBreakdown(null,lang,String,treasury).includes('economy-overview'));
+    }
+  }
+});

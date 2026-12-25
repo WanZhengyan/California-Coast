@@ -574,3 +574,39 @@ for(const locale of ['en','zh-CN'])test(locale+' portrait controls with long vis
   const last=await summary.locator('[data-visit-count="day"]').boundingBox();
   assert.ok(last.x>=0 && last.x+last.width<=390 && last.y+last.height<=844-34);
 });
+
+for(const locale of ['en','zh-CN'])test('LA '+locale+' separates gross output from spendable gold on the first screen',async t=>{
+  const game=opening('la',true);
+  game.players[0].capital=1248;
+  const page=await enter(t,'la',locale,null,game);
+  await narrowLandscape(page);
+  await page.locator('#game-fullscreen').tap();
+  await page.locator('#game-fullscreen[aria-pressed="true"]').waitFor();
+  await page.locator('#inspect-map').tap();
+  await page.locator('#survey-sites').tap();
+  await page.locator('[data-survey-site="'+game.units[0].tile+'"]').tap();
+  await page.locator('#gold-rate').filter({hasText:'+7'}).waitFor();
+  assert.equal(await page.locator('#economy-output').innerText(),'20.3');
+  await page.locator('#economy-total').tap();
+  const overview=page.locator('#modal[open] .economy-overview');
+  await overview.waitFor();
+  const points=locale==='en'?' pts':' 点';
+  assert.deepEqual(await overview.locator('dd').allInnerTexts(),['14'+points,'20.3'+points,'1,248','+7']);
+  assert.equal(await overview.locator('strong').innerText(),'1,255');
+  assert.ok(await overview.evaluate(el=>[...el.querySelectorAll('dt,dd,strong')].every(node=>{
+    const r=node.getBoundingClientRect();
+    return [r.top+2,r.bottom-2].every(y=>node.contains(document.elementFromPoint(r.x+r.width/2,y)));
+  })));
+
+  // A scout costs gold and adds upkeep, but gross output stays the same.
+  await page.keyboard.press('Escape');
+  await page.locator('.dock-button[aria-controls="map-panel-plan"]').tap();
+  await page.locator('[data-watch]').first().tap();
+  await page.locator('[data-buy="scout"]').tap();
+  await page.locator('[data-work-confirm]').tap();
+  await page.locator('#gold').filter({hasText:'1220'}).waitFor();
+  await page.locator('#economy-total').tap();
+  await overview.waitFor();
+  assert.deepEqual(await overview.locator('dd').allInnerTexts(),['21'+points,'20.3'+points,'1,220','+6']);
+  assert.equal(await overview.locator('strong').innerText(),'1,226');
+});

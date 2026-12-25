@@ -1,5 +1,21 @@
 # Development notes
 
+## Separate output points from gold after upkeep
+
+On `9ed8923`, start seed 12 with two seats, Large, Standard, LA. Stage round 70, a known rival with four Future technologies and balances of 1248 gold, 1137 science, 873 culture and 317 influence. Found the city on the starting tile. At 480 × 320 with 59 px side and 21 px bottom insets the assets icon showed 14 over +20.3, just like a balance and its increment. The 20.3 measures gross output. The treasury gains 7 gold. Tapping Assets opened a list of holdings with output below the fold.
+
+Hypothesis — remove the misleading plus sign from the output index and put points, cash and payroll together above the breakdown. A player should see the effect of recruiting without scrolling or switching accounts. Keep the change. In both languages, buying a scout raised assets from 14 to 21, left output at 20.3, reduced gold from 1,248 to 1,220 and lowered net income from +7 to +6. The estimate fell from 1,255 to 1,226. LA and SF retained all five figures after reload. For this check the harness seeded empty storage only, after an initial harness reset the save on every navigation.
+
+In a local two-seat LA room, stage eight residents, four buildings, one scout and 2.125 gold owed. Before the change, the first screen showed 133 asset points and three components. With the same snapshot, both languages showed 133 assets, 47.7 output, 1,248 gold, +16 net and 1,261.875 after payroll without scrolling. Gross gold was 17 and upkeep was 1. The other seat saw its own 812 gold. Reading either account left the room at revision 5. Skipping the turn moved it to 6, cleared the bill and settled exactly 1,261.875. Distant units and private balances stayed hidden.
+
+With no gold and 42.125 owed, the same seat saw 0 after payroll with 26.125 still owed. Keep amounts and their labels together when the line wraps. Both languages fit at 480 × 320.
+
+All 1,179 checks in `npm test` passed, including shaped borders, hidden landmarks, adjacent worked yields and old saves. Both runs in `npm run playtest` matched across 18 fixed campaigns. One set totaled 906 rounds, 7,800 attacks and 274 captures, matching the previous baseline. All 43 landscape, four rotation and four site-placement checks passed. The targeted LA checks also covered buying a scout in both languages. Across the four maps and two languages, all eight opening menus contained only the expected projects. We decoded 48 resource images, checked 64 production illustrations and opened all 56 enabled choices for review or placement. Staged incoming attacks in LA and SF replayed from 6/6 to 5/6 with 95 → 69 HP in both languages.
+
+Tradeoff — itemized holdings now start lower. At the narrowest width the bar still omits the GDP label. The estimate uses current recurring income and outstanding maintenance. It excludes later orders, trades and one-off payouts. These are Chromium touch and rules checks, not a player comprehension study. No save, balance or room protocol changes.
+
+Next question — on a short screen with more debt than income, would a link from the unpaid bill to the unit maintenance list help a player understand and clear the recruitment block?
+
 ## Read balances alongside the rival science warning
 
 On `aff5a1a`, open a Large, Standard, two-seat campaign with seed 12. Stage round 70 on the opening terrain with a known rival at four Future discoveries. Set gold, science, culture and influence to 1248, 1137, 873 and 317. At 480 × 320 with 59 px side and 21 px bottom insets, the warning left 153 CSS px for the English accounts and 159 for Chinese. Culture was cut off and influence was out of view. Both failed the nine-point tap check on every map in both languages. At 568 × 320 with 44 px side insets only four balances fit on SF.
