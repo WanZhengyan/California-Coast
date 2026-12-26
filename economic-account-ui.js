@@ -44,15 +44,18 @@ function overview(account,treasury,L){
   settlePayroll(after,income);
   const metric=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>';
   const net=(income>=0?'+':'')+gold.format(income);
+  const review=maintenanceArrears>0 || after.maintenanceArrears>0;
   return '<section class="economy-overview"><dl>'+
     metric(L('Assets now','当前资产'),amount(account.value)+L(' pts',' 点'))+
     metric(L('Gross output / turn','每回合总产出'),amount(account.output)+L(' pts',' 点'))+
     metric(L('Gold now','当前金币'),gold.format(capital))+
     metric(L('Net gold / turn','每回合金币净收入'),net)+
-    '</dl><p>'+L('Est. gold after payroll','预计结算后金币')+' <strong>'+gold.format(after.capital)+'</strong> · '+
+    '</dl><div class="payroll-forecast"><p>'+L('Est. gold after payroll','预计结算后金币')+' <strong>'+gold.format(after.capital)+'</strong> · '+
     '<span>'+gold.format(account.flow.gold)+L(' income',' 收入')+'</span> <span>− '+gold.format(upkeep)+L(' upkeep',' 维护费')+'</span>'+
     (maintenanceArrears?' <span>− '+gold.format(maintenanceArrears)+L(' owed',' 欠费')+'</span>':'')+
-    (after.maintenanceArrears?' <span>· '+L('Still owed ','仍欠 ')+gold.format(after.maintenanceArrears)+'</span>':'')+'</p></section>';
+    (after.maintenanceArrears?' <span>· '+L('Still owed ','仍欠 ')+gold.format(after.maintenanceArrears)+'</span>':'')+'</p>'+
+    (review?'<button type="button" data-act="view-upkeep">'+L('Upkeep','维护费')+' <span aria-hidden="true">›</span></button>':'')+
+    '</div></section>';
 }
 
 export function economicBreakdown(account,lang,esc,treasury){

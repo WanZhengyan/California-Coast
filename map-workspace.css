@@ -349,7 +349,16 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
 .economy-overview dt {font-size:13px;color:#c4d3cc}
 .economy-overview dd {font-size:16px;color:#d8dfbd;overflow-wrap:anywhere}
 .economy-overview div:nth-child(n+3) dd {color:#f3ce89}
-.economic-account .economy-overview p {text-wrap:balance;border-top:1px solid #475750;margin:7px 0 0;padding-top:5px;font-size:13px}
+.payroll-forecast {display:flex;align-items:center;gap:8px;border-top:1px solid #475750;margin-top:7px;padding-top:5px}
+.economic-account .payroll-forecast p {text-wrap:balance;margin:0;font-size:13px;overflow-wrap:anywhere}
+.payroll-forecast button {flex:none;min-height:44px;padding:0 8px;border:1px solid #a48c57;border-radius:5px;background:#403523;color:#ffdf9a;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.payroll-forecast button:focus-visible,.payroll h4:focus-visible {outline:2px solid #dfc389;outline-offset:2px}
+@media(max-height:360px){
+  .economic-account .economy-overview:has(.payroll-forecast button) dl {line-height:1.22}
+}
+@media(max-width:380px){
+  .payroll-forecast {flex-direction:column;align-items:stretch}
+}
 .economy-overview p span {display:inline-block;overflow-wrap:anywhere}
 .economic-account small {display:block;color:#b9c8be}
 .economic-account details {margin-top:8px}
