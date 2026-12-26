@@ -1,5 +1,19 @@
 # Development notes
 
+## Reach unit upkeep directly from an unpaid bill
+
+On `ca51e96`, use seed 12, Large, Standard, two seats, LA. Found the opening city and buy one scout. Stage eight residents, an academy, shop, printing house and barracks, 0 gold and 42.125 in arrears. At 480 × 320 the account projected 26.125 still owed. To see the hiring restriction, close the account, open the treasury and scroll. The notice started at y=450 in English and y=463 in Chinese. Following the treasury link back to Assets carried over 96 or 102 pixels of scroll, hiding the top of the account.
+
+Hypothesis — when arrears exist or the next payroll would create them, one tap should bring maintenance into view without issuing an order. Keep the shortcut. In Chromium touch checks, the notice now started at y=187 and 200 respectively, the heading had focus and the full restriction was visible. The account reopened at scroll zero. The first layout clipped the lower edge of the Chinese button. Tighter metric spacing on short screens kept the 44 px button inside the dialog. Both languages passed on 480 × 320, 320 × 568 and 1280 × 800.
+
+In a local LA room, opening the review and dismissing it preserved revision 5, the scout and both private balances. Only ending the turn advanced to revision 6, leaving 26.125 unpaid. The other seat saw 812 gold, no shortcut and no opponent bill. With a 17 gold bill instead, compare keeping and retiring the scout. After both seats ended their turns, keeping it left 1 unpaid and training blocked. Explicit retirement raised net income to 17, cleared the bill at harvest and restored training. Check on the owner's next turn because turn order independently blocks production.
+
+All 1,180 checks in `npm test` passed, including shaped edges, frontier paths, private exploration, adjacent landmark yields and older saves. Both runs of all 18 fixed campaigns in `npm run playtest` matched. One set totaled 906 rounds, 7,800 attacks and 274 captures, unchanged from the prior baseline. All 45 landscape, four rotation and four site-placement checks passed. Across four maps and two languages, the shortcut appeared for the debt fixture and stayed hidden at solvent openings. We decoded 48 supply images, checked 64 opening production illustrations, verified the expected eight projects per menu and opened all 56 enabled choices for review or placement. Staged incoming attacks on LA and SF replayed from 6/6 to 5/6 in both languages with HP falling from 95 to 69.
+
+Tradeoff — the button takes space beside the estimate or stacks below it in portrait. Longer amounts may wrap. The shortcut explains the bill but does not compare possible remedies. Tests measure navigation and settlement, not comprehension or play on physical phones. No economy, save or network protocol changes.
+
+Next question — would showing the projected unpaid balance in the retirement confirmation let players tell whether losing that unit actually clears the recruitment block next harvest?
+
 ## Separate output points from gold after upkeep
 
 On `9ed8923`, start seed 12 with two seats, Large, Standard, LA. Stage round 70, a known rival with four Future technologies and balances of 1248 gold, 1137 science, 873 culture and 317 influence. Found the city on the starting tile. At 480 × 320 with 59 px side and 21 px bottom insets the assets icon showed 14 over +20.3, just like a balance and its increment. The 20.3 measures gross output. The treasury gains 7 gold. Tapping Assets opened a list of holdings with output below the fold.

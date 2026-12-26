@@ -74,13 +74,13 @@ export function ledgerBody(state, seat, accounts, selectedCity, busy, esc, stats
   const lines=[...counts].map(([type,count])=>'<li>'+esc(label(type))+' × '+count+' · '+(count*unitUpkeep(type))+'</li>').join('');
   const options=roster.map(u=>'<option value="'+esc(u.id)+'">'+esc(label(u.type))+' · '+esc(u.tile)+' · '+unitUpkeep(u.type)+'</option>').join('');
   const capacity=getCityCapacity(state,seat),penalty=getRazePenalty(state,seat);
-  const ledger=Number.isFinite(stats?.unitMaintenance)?'<section class="payroll" translate="no"><h4>'+L('Unit maintenance','单位维护费')+'</h4>'+
+  const ledger=Number.isFinite(stats?.unitMaintenance)?'<section class="payroll" translate="no"><h4 tabindex="-1">'+L('Unit maintenance','单位维护费')+'</h4>'+
     '<p>'+L('Income before upkeep','扣除维护费前收入')+' '+stats.grossCapitalIncome+' · '+L('Roster upkeep','部队维护费')+' '+stats.unitMaintenance+'</p>'+
+    (player.maintenanceArrears?'<p><strong>'+L('Outstanding maintenance','拖欠维护费')+' '+player.maintenanceArrears+'</strong> · '+
+      L('Income pays arrears at the next harvest. New paid recruits and higher-cost upgrades wait.','下次收获优先偿还欠费。偿清前暂停招募需付费的单位和提高维护费的升级。')+'</p>':'')+
     (capacity?.overBy?'<p>'+capacityLabel(capacity,getLanguage())+'</p>':'')+
     (penalty.turns?'<p>'+L('Razing penalty this turn','本回合夷城惩罚')+' · −'+penalty.gold+' '+L('gold','金币')+' · −'+penalty.influence+' '+L('influence','影响力')+'</p>':'')+
     (lines?'<details><summary>'+L('Costs by unit type','按兵种查看费用')+'</summary><ul>'+lines+'</ul></details>':'')+
-    (player.maintenanceArrears?'<p><strong>'+L('Outstanding maintenance','拖欠维护费')+' '+player.maintenanceArrears+'</strong> · '+
-      L('Income pays arrears at the next harvest. New paid recruits and higher-cost upgrades wait.','下次收获优先偿还欠费。偿清前暂停招募需付费的单位和提高维护费的升级。')+'</p>':'')+
     (roster.length?'<label class="cargo-destination">'+L('Review a unit for retirement','查看可退役的单位')+'<select name="payroll-unit">'+options+'</select></label> '+
       '<button type="button" class="modal-secondary" data-act="review-retirement"'+(busy || !seatMayOrder(state,seat)?' disabled':'')+'>'+L('Review retirement','查看退役详情')+'</button>':'')+
     '</section>':'';

@@ -774,7 +774,7 @@ function open(kind, tab, code) {
     else dialog.showModal();
   }
   updateSetupAddress();
-  if (changed && ['campaign-atlas','restart','about','menu'].includes(kind)) dialog.querySelector('.modal-body').scrollTop=0;
+  if (changed && ['campaign-atlas','restart','about','menu','economy'].includes(kind)) dialog.querySelector('.modal-body').scrollTop=0;
   if (changed) dialog.querySelector('.modal-title')?.focus({preventScroll:setupPageVisible()});
 }
 function dismissDialog() {
@@ -1496,6 +1496,13 @@ function modalAction(act) {
   if(act==='restart-tutorial' && mode==='solo' && tutorial){open('restart-tutorial');return}
   if(act==='confirm-tutorial' && modal==='restart-tutorial' && tutorial){enterTutorial(true);return}
   if(act==='trade-market'){open('trade-market');return}
+  if(act==='view-upkeep' && modal==='economy'){
+    open('supplies');
+    const heading=dialog.querySelector('.payroll h4');
+    heading?.focus({preventScroll:true});
+    heading?.scrollIntoView({block:'start'});
+    return;
+  }
   if(act==='review-retirement' && modal==='supplies'){
     const id=dialog.querySelector('[name="payroll-unit"]')?.value;
     const u=getState().units.find(u=>u.id===id && u.seat===currentSeat() && unitUpkeep(u.type)>0);

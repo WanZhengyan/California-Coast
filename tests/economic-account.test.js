@@ -123,3 +123,19 @@ test('account separates output points from net gold and previews unpaid bills wi
     }
   }
 });
+
+test('maintenance shortcut covers current and projected arrears without exposing another seat',()=>{
+  const state=createClassicGame(['A','B']),view=campaignView(state,0);
+  const own=playerEconomicAccount(view,0);
+  for(const lang of ['en','zh-CN']){
+    for(const [capital,maintenanceArrears,income,show] of [
+      [2,0,-2,false], [1,0,-2,true], [10,1,3,true], [0,2,1,true], [0,0,1,false]
+    ]){
+      const quote={capital,maintenanceArrears,income,upkeep:own.flow.gold-income};
+      const html=economicBreakdown(own,lang,String,quote);
+      assert.equal(html.includes('data-act="view-upkeep"'),show);
+      if(show)assert.ok(html.includes(lang==='en'?'Upkeep':'维护费'));
+      assert.ok(!economicBreakdown(playerEconomicAccount(view,1),lang,String,quote).includes('view-upkeep'));
+    }
+  }
+});
