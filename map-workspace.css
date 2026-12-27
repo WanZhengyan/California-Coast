@@ -349,6 +349,19 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
 .economy-overview dt {font-size:13px;color:#c4d3cc}
 .economy-overview dd {font-size:16px;color:#d8dfbd;overflow-wrap:anywhere}
 .economy-overview div:nth-child(n+3) dd {color:#f3ce89}
+.retirement-forecast p {margin:0 0 10px;color:#c9d2dc}
+.retirement-forecast dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.retirement-forecast dl>div {background:#273332;border:1px solid #52645b;border-radius:6px;padding:6px 10px}
+.retirement-forecast dt {color:#c4d3cc;font-size:13px}
+.retirement-forecast dd {color:#d8dfbd;font-weight:650;font-variant-numeric:tabular-nums;margin:0;overflow-wrap:anywhere}
+.retirement-forecast .unpaid {color:#ffcc87}
+.retirement-forecast + .modal-actions button {min-height:44px}
+@media(max-height:390px){
+  #modal .modal-shell:has(.retirement-forecast) .modal-head {padding:9px 16px}
+  #modal .modal-shell:has(.retirement-forecast) .modal-title {font-size:23px;margin-top:2px}
+  #modal .modal-body:has(.retirement-forecast) {padding:10px 16px;line-height:1.3}
+  .retirement-forecast p {font-size:13px}
+}
 .payroll-forecast {display:flex;align-items:center;gap:8px;border-top:1px solid #475750;margin-top:7px;padding-top:5px}
 .economic-account .payroll-forecast p {text-wrap:balance;margin:0;font-size:13px;overflow-wrap:anywhere}
 .payroll-forecast button {flex:none;min-height:44px;padding:0 8px;border:1px solid #a48c57;border-radius:5px;background:#403523;color:#ffdf9a;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}

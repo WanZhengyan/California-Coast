@@ -35,13 +35,37 @@ export function economicSummary(account,lang){
     copy(lang,'Gross output per turn','每回合经济总产出')+' '+amount(account.output)+'</p><button type="button" class="modal-secondary" data-act="economy">'+copy(lang,'View economic account','查看经济账目')+'</button></section>';
 }
 
-// Payroll mutates its argument. Project only recurring income on a detached
-// balance, before trades, one-off rewards or further orders.
+// Project recurring income on a detached balance. Orders and one-off
+// transfers between now and harvest can change the actual settlement.
+function projection({capital,maintenanceArrears=0},income){
+  const after={capital,maintenanceArrears};
+  settlePayroll(after,income);
+  return after;
+}
+
+export function retirementForecast(player,income,saving,lang){
+  const L=(en,zh)=>copy(lang,en,zh);
+  const keep=projection(player,income);
+  const retire=projection(player,income+saving);
+  const outstanding=player.maintenanceArrears>0;
+  const outcome=(label,after)=>{
+    const debt=after.maintenanceArrears;
+    const cash=gold.format(after.capital)+L(' gold',' 金币');
+    const value=debt ? gold.format(debt)+L(' gold owed',' 金币未还') :
+      outstanding ? L('Paid up · ','已还清 · ')+cash : cash;
+    return '<div><dt>'+label+'</dt><dd'+(debt?' class="unpaid"':'')+'>'+value+'</dd></div>';
+  };
+  return '<section class="retirement-forecast" translate="no"><p>'+
+    L('Next harvest estimate','下次收获预估')+' · '+L('Save '+saving+' gold/turn','退役每回合省 '+saving+' 金币')+
+    '</p><dl>'+outcome(L('Keep','保留'),keep)+outcome(L('Retire','退役'),retire)+'</dl>'+
+    '<p>'+(keep.maintenanceArrears?L('Arrears block recruitment of units with upkeep.','仍有欠费时，无法招募需要维护费的单位。')+'<br>':'')+
+    L('Unit and cargo permanently lost. No refund.','退役会永久移除单位和所携物资，不退还金币。')+'</p></section>';
+}
+
 function overview(account,treasury,L){
   if(!treasury)return '';
   const {capital,maintenanceArrears=0,income,upkeep}=treasury;
-  const after={capital,maintenanceArrears};
-  settlePayroll(after,income);
+  const after=projection(treasury,income);
   const metric=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>';
   const net=(income>=0?'+':'')+gold.format(income);
   const review=maintenanceArrears>0 || after.maintenanceArrears>0;
