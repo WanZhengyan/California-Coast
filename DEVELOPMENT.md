@@ -1,5 +1,17 @@
 # Development notes
 
+## Read granite ridges, iron seams and limestone beds from the map
+
+On `394e5f6`, found the first city in LA Large, Standard, seed 254. Inspect the mountain at 12,7, iron at 14,9 and stone at 14,6 and 13,8. At 300% the ridge enclosed a hollow and each deposit repeated a single shape five times. The stone looked like finished blocks. Iron had a continuous painted stripe.
+
+Hypothesis — distinct stepped silhouettes and shaded joints can separate the resources at a glance without moving the target on zoom or hiding the next order. Compare the same four hexes at 165% and 300%, rotate the camera and build both improvements. Keep the shared crest heights, limit survey geometry and require that the visible crags accept taps.
+
+Kept the offset granite ridges, broken limestone beds and rusty, reflective iron seams. The quarry now has cut benches and a derrick. A mine has a braced headframe and a loaded rail cart. An early crest blocked a neighboring hex at low pitch. Lowering the outer bluffs restored the pick. The visible cliff edge uses the same triangle intersection as the site models. The tests check all 512 profile and bank combinations and a pixel above the previous pick surface.
+
+In Chromium, 128 rotated selections and 32 other selections hit the intended hex across English and Chinese, including a local two-seat room and an 844 × 390 touch viewport. The guest could not see the deposits. Each staged builder's last charge raised production from 5 to 8 and showed one corresponding stock per harvest. Four regional openings in both languages retained their production gates and illustrations. Incoming attack replay, fullscreen and landscape checks passed. All 1,184 checks in `npm test` passed. All 18 campaigns in `npm run playtest` matched twice and agreed with the baseline, totaling 906 rounds, 7,800 attacks and 274 captures per pass.
+
+Tradeoff — more geometry up close, up to 693 triangles for the eight dry mountain profiles and 426 per raw mineral cluster. The corresponding distant models use 174 and 126 triangles. Canvas retains the baked shadows without WebGL reflections. Saves and room messages are unchanged. Next check whether a dense ridge line causes dropped frames during a long orbit on a physical phone.
+
 ## Compare the cost of keeping and retiring a unit
 
 On `dd2de16`, use LA seed 12, Large, Standard, two seats. Found the starting city, buy a scout and stage eight residents, an academy, shop, printing house and barracks. With 0 gold, compare bills of 17 and 42.125. Both retirement dialogs showed exactly the same one-gold saving per turn, although only one bill could be paid off. On a solvent save with a scout and builder, reviewing the second unit then returning also reset the selection to the first in both languages.

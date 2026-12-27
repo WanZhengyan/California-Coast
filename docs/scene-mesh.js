@@ -208,6 +208,41 @@ export function makeMesh() {
       }
       return builder;
     },
+    // Estimate how much sky is blocked by nearby stone in each octant.
+    // Bake once into vertex colors, so small crevices also shade in Canvas.
+    shadeRock() {
+      if (!surfaces) return builder;
+      const corners = new Map();
+      for (let i = 0; i < data.length; i += STRIDE) {
+        if (surfaces[2*i/STRIDE] !== material.stone) continue;
+        const x = data[i], y = data[i+1], z = data[i+2];
+        const key = x + ',' + y + ',' + z;
+        if (!corners.has(key)) corners.set(key, {x,y,z,offsets:[]});
+        corners.get(key).offsets.push(i);
+      }
+      const points = [...corners.values()], skyline = new Float32Array(8);
+      for (const p of points) {
+        if (p.z === 0) continue; // shared shoreline and hex rim
+        skyline.fill(0);
+        for (const q of points) {
+          const dz = q.z-p.z;
+          if (dz < .25) continue;
+          const dx=q.x-p.x, dy=q.y-p.y, d2=dx*dx+dy*dy;
+          if (d2 > 256) continue;
+          const sector = (dx<0 ? 4 : 0) + (dy<0 ? 2 : 0) + (Math.abs(dx)<Math.abs(dy) ? 1 : 0);
+          const slope = dz*dz/(d2+dz*dz) * (1-d2/256);
+          skyline[sector] = Math.max(skyline[sector], slope);
+        }
+        let shadow = 0;
+        for (const s of skyline) shadow += s;
+        for (const i of p.offsets) {
+          data[i+6] *= 1-.071*shadow;
+          data[i+7] *= 1-.065*shadow;
+          data[i+8] *= 1-.053*shadow;
+        }
+      }
+      return builder;
+    },
     finish() {
       const vertices = new Float32Array(data);
       const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
@@ -227,6 +262,27 @@ export function makeMesh() {
     }
   };
   return builder;
+}
+
+// Intersect the screen ray with triangles in the mesh's own XY coordinates.
+// (kx,ky) gives the XY distance along the ray per unit of world height.
+export function meshHitHeight(instance,wx,wy,kx,ky) {
+  const {mesh,x,y,z}=instance,px=wx-x+kx*z,py=wy-y+ky*z;
+  const [l,t,b,r,f,h]=mesh.bounds;
+  if(px<l-Math.max(kx*b,kx*h) || px>r-Math.min(kx*b,kx*h) ||
+     py<t-Math.max(ky*b,ky*h) || py>f-Math.min(ky*b,ky*h))return -Infinity;
+  const v=mesh.vertices;
+  let best=-Infinity;
+  for(let i=0;i<v.length;i+=27) {
+    const az=v[i+2],bz=v[i+11]-az,cz=v[i+20]-az;
+    const ax=v[i]-kx*az,ay=v[i+1]-ky*az;
+    const bx=v[i+9]-v[i]-kx*bz,by=v[i+10]-v[i+1]-ky*bz;
+    const cx=v[i+18]-v[i]-kx*cz,cy=v[i+19]-v[i+1]-ky*cz,denom=bx*cy-by*cx;
+    if(Math.abs(denom)<1e-7)continue;
+    const dx=px-ax,dy=py-ay,u=(dx*cy-dy*cx)/denom,w=(bx*dy-by*dx)/denom;
+    if(u>=0&&w>=0&&u+w<=1)best=Math.max(best,z+az+u*bz+w*cz);
+  }
+  return best;
 }
 
 export {cameraProject as projectMeshPoint} from './map-camera.js';

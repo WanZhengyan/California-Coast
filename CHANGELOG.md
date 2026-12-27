@@ -2,6 +2,8 @@
 
 ## v7.4.3 — Wind, waves and wildlife
 
+- Mountains now have broken granite faces and pine groves. Look for rust-red seams with steel-blue edges on iron deposits and pale split beds on stone. Zoom in to see the quarry derrick and the mine cart.
+- 山地新增断崖、岩棱和山脚松林。锈红色矿脉和灰蓝色断面标出铁矿，浅色层岩标出石料。放大地图还能看到采石场吊架和矿场轨道上的矿车。
 - Before retiring a unit, compare how much gold you would have or still owe at the next harvest if you keep it or retire it. Back to treasury keeps the same unit selected.
 - If you owe upkeep or expect a shortfall, tap Upkeep in Assets to review unit costs. Returning to Assets now brings your balance and forecast back into view.
 - Tap Assets to compare output points with gold you can spend. The account now shows net gold per turn and your estimated balance after unit upkeep and unpaid bills.

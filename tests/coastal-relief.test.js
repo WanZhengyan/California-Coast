@@ -51,3 +51,25 @@ test('sand and outcrops at every tidal inlet stay inside the surveyed hex',()=>{
   }
   assert.ok(rocks>0);
 });
+
+test('every granite profile remains single-valued across shoreline cuts',()=>{
+  // A folded triangle can paint a cliff above a different selection surface.
+  // Exercise each of the eight profiles against all 64 bank masks.
+  for(let mask=0;mask<64;mask++){
+    const seen=new Set();
+    for(let q=0;q<64;q++){
+      const tile={terrain:'mountains',q,r:3,sharedWaterway:true,shoreEdges:mask};
+      const faces=terrainFaces(tile);
+      if(seen.has(faces))continue;
+      seen.add(faces);
+      let area=0;
+      for(const [a,b,c] of faces){
+        const cross=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);
+        assert.ok(cross>=0,'overlapping slope at '+q+' mask '+mask);
+        area+=cross/2;
+      }
+      assert.ok(Math.abs(area-W*H*.75)<1e-6,'relief and bank should cover exactly one hex');
+    }
+    assert.equal(seen.size,8);
+  }
+});

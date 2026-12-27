@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {getMap} from '../docs/rules.js';
 import {RESOURCES} from '../docs/resources.js';
 import {dX,dY,pos,W,H,idFor,chartHit} from '../docs/hex-survey.js';
+import {material} from '../docs/surface-light.js';
 import {makeMesh,projectMeshPoint} from '../docs/scene-mesh.js';
 import {sculptLandmark} from '../docs/terrain-landmarks.js';
 import {buildTerrainMesh,buildDepositMesh,terrainFaces,terrainSurface,terrainHeightAt,terrainMeshKey,pickTerrainTile} from '../docs/terrain-meshes.js';
@@ -182,4 +183,38 @@ test('the silver backs and ore crests face the sky under directional light',()=>
     }
     assert.ok(up>0 && up>down,name);
   }
+});
+
+test('mineral seams simplify at survey scale without moving their highest outcrop',()=>{
+  for(const [kind,id] of [['urban','stone'],['hills','stone'],['hills','iron']]){
+    const seen=new Set();
+    for(let q=0;q<24;q++)for(let r=0;r<8;r++){
+      const t=tile(kind,q,r),close=buildDepositMesh(t,id,true);
+      if(seen.has(close))continue;
+      seen.add(close);
+      const far=buildDepositMesh(t,id,false);
+      assert.ok(far.triangleCount<close.triangleCount/2 && close.triangleCount<430);
+      assert.equal(far.bounds[5],close.bounds[5]);
+      for(const mesh of [close,far]){
+        const v=mesh.vertices;
+        for(let i=0;i<v.length;i+=9){
+          assert.equal(mesh.surfaces[2*i/9],material.stone);
+          const x=Math.abs(v[i]),y=Math.abs(v[i+1]);
+          assert.ok(x<=W/2 && y<=H/2-x*H/(2*W));
+        }
+      }
+    }
+    assert.ok(seen.size>=4);
+  }
+});
+
+test('a protruding edge of the Brentwood ridge is selectable only when drawn',()=>{
+  // LA seed 254. This pixel is outside the base slope at the same pitch.
+  const ridge=tile('mountains',12,7),cells=new Map([[ridge.id,ridge]]);
+  const [cx,cy]=pos(12,7);
+  const cam={cx,cy,width:400,height:400,pitch:.49,yaw:0,scale:3};
+  assert.equal(pickTerrainTile(cam,146,120,cells),ridge.id);
+  assert.equal(pickTerrainTile(cam,146,120,cells,{isExplored:()=>false}),null);
+  assert.equal(pickTerrainTile(cam,146,120,cells,{isOccupied:()=>true}),null);
+  assert.equal(pickTerrainTile({...cam,scale:.5},191,200-80/6,cells),null);
 });

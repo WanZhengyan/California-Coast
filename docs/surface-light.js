@@ -220,10 +220,21 @@ void main(){
         paint+=vec3(.23,.106,-.015)*(patches-.5);
         paint*=.945+detail+.18*(grit.r-.5);
       }else if(kind<2.5){
-        float strata=fract(vWorld.z*.23+f.r*2.1+grit.g*.38);
-        float crack=1.-smoothstep(.02,.16,abs(strata-.5));
-        paint*=.94+detail*1.14+.38*(patches-.5)-crack*.11;
-        paint+=vec3(.12,.116,.105)*smoothstep(18.,34.,vWorld.z+8.*(f.g-.5));
+        // A dipping seam continues across separate faces. A second family
+        // of fractures cuts across it. Both stay put as the view rotates.
+        vec2 fault=vec2(dot(vWorld,vec3(.048,-.079,.134)),
+                        dot(vWorld,vec3(.123,.079,.031)));
+        vec4 rock=texture2D(uFields,fault.yx*vec2(.075,.038));
+        vec2 split=fract(fault+rock.rg*vec2(1.83,.86)+.41*grit.rg)-.5;
+        float joint=(1.-smoothstep(.01,.102,min(abs(split.x),abs(split.y)*1.8)))
+          *smoothstep(.31,.68,rock.g+.5*(grit.r-.5));
+        float sunEdge=(1.-smoothstep(.01,.091,abs(split.x-.11)))*smoothstep(.4,.63,rock.r);
+        float grain=detail+.64*(rock.g-.5)+.38*(patches-.5);
+        float metal=smoothstep(.005,.06,paint.b-paint.r);
+        paint*=.98+grain-.325*joint+.17*sunEdge;
+        paint+=vec3(.13,.123,.11)*smoothstep(19.,37.,vWorld.z+11.*(rock.r-.5));
+        float sheen=pow(max(0.,dot(n,normalize(eye+vec3(-.62,-.43,.66)))),16.);
+        paint+=metal*vec3(.21,.26,.29)*(sheen+.32*smoothstep(.6,.75,grit.g));
       }else if(kind<3.5){
         paint*=.99+.62*detail+.17*(patches-.5);
       }else if(kind>6.5 && kind<7.5){

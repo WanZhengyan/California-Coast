@@ -1,4 +1,5 @@
 import { palette, house, flatHall, roof, evergreen, tree } from './architecture-mesh.js';
+import { material } from './surface-light.js';
 
 // The shape of the land and the type of public work are independent: e.g. the
 // boardwalk goes on an adjacent buildable parcel, not on the wetland itself.
@@ -101,18 +102,67 @@ function farmhouse(m) {
   for (const x of [-10, 1])
     m.beam([x - 3.5, 11.5, 4.6], [x + 3.5, 11.5, 4.6], 2.6, '#e8ad42', 7);
 }
-function quarry(m) {
-  // Three broad cut faces step down into the loading yard. Leave dark joints
-  // between neighbouring blocks so the terraced limestone survives zoom-out.
-  for (const [y, width, height] of [[-10, 30, 13], [-2, 38, 8.3], [5.8, 35, 4.3]]) {
-    const block = width / 3;
-    for (const i of [-1, 0, 1]) {
-      m.box(i * block, y, 0, block - 0.65, 8.1, height - 3.1, '#a99f85');
-      m.box(i * block, y, height - 3.1, block - 0.65, 8.1, 3.3, i ? '#f0dfb7' : '#d7c8a8');
+// Trace the same seam around every face. The quarry has nearly level cuts,
+// while the iron lode dips sharply through a broken ridge.
+function rockLayers(m, x, y, w, d, h, outline, layers) {
+  let lower;
+  for (const [height, scale, color] of layers) {
+    const upper = outline.map(([u, v, rise]) => {
+      const shift = rise * height * .5;
+      return [x + w * (u * scale + shift), y + d * (v * scale - shift), h * height * (1 + rise)];
+    });
+    if (lower) {
+      for (let i = 0; i < upper.length; i++) {
+        const j = (i + 1) % upper.length;
+        m.triangle(lower[i], lower[j], upper[i], color);
+        m.triangle(upper[i], lower[j], upper[j], color);
+      }
     }
+    lower = upper;
   }
-  for (const [x, y, z] of [[-7, 14, 0], [2, 14, 0], [-4.4, 14, 3.5]])
+  const top = layers.at(-1)[2];
+  for (let i = 0; i < lower.length; i++)
+    m.triangle(lower[i], lower[(i + 1) % lower.length], [x, y, h], top);
+}
+
+function tailings(m, x, y, size, color) {
+  // Loose angular spalls tipped onto the yard below the working face.
+  const apex = [x + .32 * size, y - .17 * size, size];
+  const foot = [[-1,-.2],[-.12,-.81],[.76,-.55],[1,.32],[-.21,.75]]
+    .map(([u,v]) => [x + size * u, y + size * v, 0]);
+  for (let i = 0; i < foot.length; i++) m.triangle(foot[i], foot[(i + 1) % foot.length], apex, color);
+}
+
+function quarry(m) {
+  m.material(material.stone);
+  // Each bench is split along vertical saw cuts. The setback at right
+  // leaves the derrick a clear swing from the cut face to the stacked blocks.
+  const cut = [[-1,-.68,0],[-.72,-1,.06],[.89,-1,.02],[1,.72,-.02],
+    [.64,1,-.035],[-.79,1,.01],[-1,.59,-.065]];
+  for (const [x, y, w, d, h, lip] of [
+    [-9,-10,6.5,4.7,13.1,'#e9d9b9'],[2,-10.5,4.3,5.1,15.2,'#fff0ce'],[10,-9,3.5,4.8,11.5,'#e6d4b5'],
+    [-13,-1,5.8,5.8,9.6,'#ffebc7'],[.1,-1.5,7,4.6,8.7,'#e9daba'],[12.4,-1,5,5.4,9.4,'#f7e3be'],
+    [-12,7.3,5.1,3.4,5.2,'#ead4b0'],[-.1,6.1,6.5,3.5,3.7,'#f6e7ce']
+  ]) {
+    rockLayers(m, x, y, w, d, h, cut, [
+      [0,1], [.57,.98,'#b9a682'], [.65,.95,'#7f6949'], [.89,.97,'#e8cd9a'], [1,.84,lip]
+    ]);
+  }
+  for (const [x,y,size] of [[-15,10,2.3],[-13,11.7,1.34],[-12,10.6,1.8],[-16.3,9.5,1.25],[7.9,6,2.2],[7.4,8,1.2]]) {
+    tailings(m, x, y, size, '#f7e6bc');
+  }
+  for (const [x, y, z] of [[-7, 14, 0], [2, 14, 0], [-4.4, 14, 3.5]]) {
     m.box(x, y, z, 8.1, 4.8, 3.4, '#ecdcbb');
+    m.box(x, y, z + 3.4, 7.8, 4.4, .1, '#fff0cd');
+  }
+  m.shadeRock().material(material.scenery);
+  const crown = [13, 9, 18], boom = [2, 14, 13];
+  for (const foot of [[10,7,0],[16,7,0],[12,13,0]]) m.beam(foot, crown, .85, palette.timber, 4);
+  m.box(13,9,0,3,3,4,'#765637');
+  m.beam([13,9,3], boom, .9, '#bc8747', 4);
+  m.beam(crown, boom, .31, palette.dark, 4);
+  m.beam(boom, [2,14,4.5], .25, palette.dark, 4);
+  m.box(2,14,3.5,1.6,1.6,1.4,palette.iron);
 }
 function campfire(m) {
   for (let i = 0; i < 7; i++) {
@@ -172,9 +222,19 @@ export const improvements = {
     m.box(0, 16.3, 3.3, 7.9, 4.3, 0.75, '#ec9637');
   },
   mine(m) {
-    stone(m, -9, -5, 1.7, 12, 9, 12.5, '#6a5651');
-    stone(m, -14, 1.6, 1.4, 7.5, 6, 9.5, '#a85938');
-    stone(m, -4, -7.6, 1.1, 8, 7, 10, '#96563f');
+    m.material(material.stone);
+    const fault = [[-1,-.12,-.14],[-.54,-.83,.17],[.22,-1,.09],[1,-.33,-.08],
+      [.71,.55,-.19],[.24,.98,.07],[-.45,.65,-.19],[-.92,.61,.12]];
+    for (const [x,y,w,d,h] of [[-9,-5,11,9,15],[-13,3,7,7,7.7],[3,-9,10,6,11.5],[12,-3,6,7,8]]) {
+      rockLayers(m, x, y, w, d, h, fault, [
+        [0,1], [.31,.79,'#4f4340'], [.49,.87,'#ad4323'], [.56,.74,'#f08c46'],
+        [.93,.51,'#3f434b'], [1,.37,'#94a1a6']
+      ]);
+    }
+    for (const [x,y,size] of [[-10,8,3.5],[-14,10,1.8],[-8,11,1.5],[13,5,3.8],[15,7,2.2],[11,8,1.65],[8,11,1.1]]) {
+      tailings(m, x, y, size, size > 2.5 ? '#4f4241' : '#c66a39');
+    }
+    m.shadeRock().material(material.scenery);
     // Sloping headframe and a dark portal over the ore-cart tracks.
     const back = -5, front = 3.8;
     for (const x of [-4.2, 7.2]) {
@@ -183,13 +243,21 @@ export const improvements = {
     }
     m.box(1.5, back, 18.8, 14.7, 4.2, 2.6, '#c28855');
     m.beam([-3, back, 21.8], [6, back, 21.8], 2.4, palette.iron, 8);
+    for (const x of [-3,6]) m.beam([x-.43, back, 21.8], [x+.43, back, 21.8], 3, '#a3a8a5', 8);
+    for (const x of [-4.2,7.2]) m.beam([x,0,10.5],[3-x,back,19.3],.54,'#cd9254',4);
     m.box(1.5, 0.4, 0, 9.8, 4.1, 9.3, palette.dark);
     for (const x of [-4.2, 7.2]) m.box(x, front, 0, 2, 3.3, 9.6, '#a16c45');
     m.box(1.5, front, 9.2, 14.1, 3.3, 2.2, '#bc8a59');
     for (const y of [7, 11, 15]) m.box(1.5, y, 0.2, 10.5, 1.3, 0.8, palette.timber);
     for (const x of [-1.5, 4.5]) m.box(x, 10.8, 1, 1, 15.2, 0.65, palette.iron);
-    m.box(1.5, 12.6, 1.75, 7.5, 5, 3.3, '#69594d');
-    stone(m, 1.5, 12.8, 5, 3, 2, 2.7, '#b9613a');
+    for (const x of [-1.5,4.5]) for (const y of [11,14.3])
+      m.beam([x-.56,y,2.6],[x+.56,y,2.6],1,'#303538',6);
+    m.box(1.5, 12.6, 2.8, 7.5, 5, 2.9, '#69594d');
+    m.box(1.5, 12.6, 5.5, 8, 5.5, .55, '#98a1a0');
+    m.material(material.stone);
+    stone(m, 1, 12.8, 6, 3, 2, 2.7, '#b9613a');
+    stone(m, 3.6, 12.2, 6, 1.55, 1.8, 2.2, '#4a4750');
+    m.material(material.scenery);
   },
   lumberCamp(m) {
     house(m, -5, -7, 16, 10, 6.8, palette.timber, palette.slate);
