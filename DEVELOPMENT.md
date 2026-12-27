@@ -1,5 +1,19 @@
 # Development notes
 
+## Compare the cost of keeping and retiring a unit
+
+On `dd2de16`, use LA seed 12, Large, Standard, two seats. Found the starting city, buy a scout and stage eight residents, an academy, shop, printing house and barracks. With 0 gold, compare bills of 17 and 42.125. Both retirement dialogs showed exactly the same one-gold saving per turn, although only one bill could be paid off. On a solvent save with a scout and builder, reviewing the second unit then returning also reset the selection to the first in both languages.
+
+Hypothesis — compare both outcomes at the next payroll before the player gives up a unit. Keep the change if the amounts match actual settlement, reviewing is read-only and both choices remain reachable on a short screen. The preview uses the existing payroll calculation on two detached balances. It includes current gold, net recurring income and unpaid maintenance. Returning to the treasury keeps the reviewed unit selected if it is still listed.
+
+In eight local two-seat room checks (two languages, two bills, keep or retire), all forecasts matched. With 17 owed, keeping the scout left 1 unpaid and training blocked. Retirement cleared the bill with 0 gold left. With 42.125 owed, keeping left 26.125 and retirement left 25.125. Neither restored training. We checked production after both seats ended their turns. Viewing the quote left the room revision unchanged and the guest could not see the bill. While the review was open, a staged room update changed the prediction, then removal of the scout withdrew the confirmation button. A solvent two-unit save showed 979 versus 980 gold in both languages. Returning kept the second unit selected.
+
+All 1,181 checks in `npm test` passed, including private exploration, shaped edges, frontier paths, discovered wonders and adjacent worked yields. Both runs of all 18 fixed campaigns in `npm run playtest` matched. One set totaled 906 rounds, 7,800 attacks and 274 captures, unchanged from the previous baseline. All 46 landscape, four rotation and four site placement checks passed. On four maps in both languages the retirement forecasts matched the rules and both controls passed hit testing without scrolling at 480 × 320, 320 × 568 and 1280 × 800. We decoded 48 supply images, verified 64 opening production illustrations, checked the eight expected choices per menu and opened all 56 enabled choices for review or placement. Staged incoming attacks in LA and SF replayed from 6/6 to 5/6 with HP dropping from 95 to 69 in both languages.
+
+Tradeoff — the extra forecast takes more space. The compact layout reduces heading size and padding in short windows. Very long names and balances may still require scrolling. Chromium touch checks do not establish usability on physical phones. The estimate excludes subsequent orders, one-off payouts and the tactical cost of losing a unit. No changes to payroll rules, saves or room messages.
+
+Next question — when reviewing a garrison, would showing the city defense lost alongside the savings prevent players from accidentally leaving a threatened city exposed?
+
 ## Reach unit upkeep directly from an unpaid bill
 
 On `ca51e96`, use seed 12, Large, Standard, two seats, LA. Found the opening city and buy one scout. Stage eight residents, an academy, shop, printing house and barracks, 0 gold and 42.125 in arrears. At 480 × 320 the account projected 26.125 still owed. To see the hiring restriction, close the account, open the treasury and scroll. The notice started at y=450 in English and y=463 in Chinese. Following the treasury link back to Assets carried over 96 or 102 pixels of scroll, hiding the top of the account.

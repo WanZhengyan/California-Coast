@@ -4,7 +4,7 @@ import {siteEventText} from './site-orders-ui.js';
 import {cityTransferText,cityLossTracker} from './city-events.js';
 import {governorCaptureOrder} from './city-capture.js';
 import {playerEconomicAccount} from './economic-account.js';
-import {economicBreakdown} from './economic-account-ui.js';
+import {economicBreakdown,retirementForecast} from './economic-account-ui.js';
 import {unitUpkeep} from './unit-upkeep.js';
 import {newGazetteer,gazetteerContent,gazetteerAction,bindGazetteer,districtProfiles} from './gazetteer.js';
 import {fieldGuideOrders} from './campaign-field-guide.js';
@@ -253,7 +253,7 @@ function emit() {
     renderView?.({state:room.game,room,mode,session:room.code,seat:null,spectating:true,busy:pending,roomStatus:offline?'Reconnecting…':''});
     return;
   }
-  if (['supplies','trade-market'].includes(modal) && dialog?.open) drawDialog();
+  if (['supplies','trade-market','retirement'].includes(modal) && dialog?.open) drawDialog();
   const state = getState();
   soundtrack?.music.setScene(state ? getEra(state,currentSeat()).id : null);
   if (state) observeCityNames(state.cities || [], getMap(state).byId);
@@ -774,7 +774,7 @@ function open(kind, tab, code) {
     else dialog.showModal();
   }
   updateSetupAddress();
-  if (changed && ['campaign-atlas','restart','about','menu','economy'].includes(kind)) dialog.querySelector('.modal-body').scrollTop=0;
+  if (changed && ['campaign-atlas','restart','about','menu','economy','retirement'].includes(kind)) dialog.querySelector('.modal-body').scrollTop=0;
   if (changed) dialog.querySelector('.modal-title')?.focus({preventScroll:setupPageVisible()});
 }
 function dismissDialog() {
@@ -1290,14 +1290,13 @@ function content() {
         '</div>'+actions(link,mode==='home'?'':button('menu',zh?'返回游戏菜单':'Back to game menu'))};
   }
   if (modal==='retirement') {
-    const zh=getLanguage()==='zh-CN';
-    const u=state.units.find(u=>u.seat===currentSeat() && u.id===retirement?.id && u.type===retirement.type);
-    const allowed=u && roomSeatTurn(state,currentSeat())==='active' && !pending && !playingBots && !(mode==='online' && (offline || unconfirmedOrder));
-    const name=u?translate(UNIT_TYPES[u.type].name):'';
-    return {kicker:zh?'金库':'Treasury',title:zh?'确认单位退役':'Review unit retirement',
-      body:(u?desc(escapeHTML(name+' · '+u.tile))+
-        muted(zh?'退役会移除该单位和它携带的物资，且不退还金币。每回合可节约 '+unitUpkeep(u.type)+' 金币。':
-          'Retirement removes this unit and its cargo with no refund. Future harvests save '+unitUpkeep(u.type)+' gold each.'):
+    const lang=getLanguage(),zh=lang==='zh-CN',seat=currentSeat();
+    const u=state.units.find(u=>u.seat===seat && u.id===retirement?.id && u.type===retirement.type);
+    const allowed=u && roomSeatTurn(state,seat)==='active' && !pending && !playingBots && !(mode==='online' && (offline || unconfirmedOrder));
+    const name=u?escapeHTML(translate(UNIT_TYPES[u.type].name,lang)):'';
+    return {kicker:(zh?'金库':'Treasury')+(u?' · '+escapeHTML(u.tile):''),
+      title:u?(zh?'退役'+name+'？':'Retire '+name+'?'):(zh?'单位退役':'Unit retirement'),
+      body:(u?retirementForecast(state.players[seat],getStats(state,seat).capitalIncome,unitUpkeep(u.type),lang):
         muted(zh?'该单位现已不可用。':'This unit is no longer available.'))+
         actions(button('supplies',zh?'返回金库':'Back to treasury'),allowed?button('confirm-retirement',zh?'确认退役':'Retire this unit','primary'):'')};
   }
@@ -1513,7 +1512,18 @@ function modalAction(act) {
     const {id,type}=retirement;retirement=null;open('supplies');
     doAction({type:'retireUnit',unit:id,expectedType:type});return;
   }
-  if(act==='supplies'){open('supplies');return}
+  if(act==='supplies'){
+    const reviewed=modal==='retirement' && retirement;
+    retirement=null;
+    open('supplies');
+    const roster=dialog.querySelector('.payroll select');
+    if(reviewed && roster && Array.from(roster.options).some(o=>o.value===reviewed.id)){
+      roster.value=reviewed.id;
+      roster.focus({preventScroll:true});
+      roster.scrollIntoView({block:'center'});
+    }
+    return;
+  }
   if(act.startsWith('cargo-')){
     const [,resource,market]=act.split('-');
     const city=dialog.querySelector('[name=supply-city]')?.value;

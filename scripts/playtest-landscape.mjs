@@ -648,6 +648,37 @@ for(const locale of ['en','zh-CN'])test('LA '+locale+' opens maintenance from ar
   await page.locator('[data-act="economy"]').tap();
   assert.equal(await page.locator('#modal .modal-body').evaluate(e=>e.scrollTop),0);
   await checkTarget(page,shortcut);
+  await page.locator(shortcut).tap();
+  await ledger.locator('[data-act="review-retirement"]').tap();
+  const forecast=page.locator('.retirement-forecast');
+  await forecast.waitFor();
+  assert.deepEqual(await forecast.locator('dd').allInnerTexts(),locale==='en'?
+    ['26.125 gold owed','25.125 gold owed']:['26.125 金币未还','25.125 金币未还']);
+  assert.match(await forecast.innerText(),/No refund|不退还金币/);
+  await checkTarget(page,'[data-act="confirm-retirement"]');
+  await checkTarget(page,'#modal [data-act="supplies"]');
   await page.keyboard.press('Escape');
   assert.equal(await save(),before);
+});
+
+test('returning from a retirement estimate keeps the reviewed unit selected',async t=>{
+  const start=opening('la',true);
+  let game=applyAction(start,0,{type:'found',unit:start.units.find(u=>u.seat===0).id});
+  game.players[0].capital=1000;
+  for(const item of ['scout','builder']){
+    const city=game.cities.find(c=>c.seat===0);
+    const {gold}=getProductionOptions(game,city.id).find(o=>o.item===item);
+    game=applyAction(game,0,{type:'buyProduction',item,city:city.id,gold,expected:city.productionRevision||0});
+  }
+  const page=await enter(t,'la','en',null,game);
+  await page.setViewportSize({width:320,height:568});
+  await page.locator('.masthead [data-open="supplies"]').tap();
+  const roster=page.locator('.payroll select');
+  await roster.selectOption({index:1});
+  const chosen=await roster.inputValue();
+  await page.locator('[data-act="review-retirement"]').tap();
+  await page.locator('#modal [data-act="supplies"]').tap();
+  assert.equal(await roster.inputValue(),chosen);
+  assert.ok(await roster.evaluate(el=>el===document.activeElement));
+  await checkTarget(page,'.payroll select');
 });

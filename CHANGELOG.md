@@ -2,6 +2,7 @@
 
 ## v7.4.3 — Wind, waves and wildlife
 
+- Before retiring a unit, compare how much gold you would have or still owe at the next harvest if you keep it or retire it. Back to treasury keeps the same unit selected.
 - If you owe upkeep or expect a shortfall, tap Upkeep in Assets to review unit costs. Returning to Assets now brings your balance and forecast back into view.
 - Tap Assets to compare output points with gold you can spend. The account now shows net gold per turn and your estimated balance after unit upkeep and unpaid bills.
 - In landscape fullscreen, narrow resource bars now show income below each balance. On the smallest screens, tap the resource icons beside the rival science warning to open each account.

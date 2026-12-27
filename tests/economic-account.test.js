@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {BUILDINGS,UNIT_TYPES,applyAction,campaignView,createGame,getCityYield,getMap,getProductionOptions,getStats} from '../docs/rules.js';
 import {getEconomicAccount,playerEconomicAccount} from '../docs/economic-account.js';
-import {economicBreakdown,economicSummary} from '../docs/economic-account-ui.js';
+import {economicBreakdown,economicSummary,retirementForecast} from '../docs/economic-account-ui.js';
 import {galleryGame} from '../lib/room-gallery.js';
 import {createClassicGame} from './classic-game.js';
 
@@ -136,6 +136,33 @@ test('maintenance shortcut covers current and projected arrears without exposing
       assert.equal(html.includes('data-act="view-upkeep"'),show);
       if(show)assert.ok(html.includes(lang==='en'?'Upkeep':'维护费'));
       assert.ok(!economicBreakdown(playerEconomicAccount(view,1),lang,String,quote).includes('view-upkeep'));
+    }
+  }
+});
+
+test('retirement review matches both harvests without changing the saved treasury',()=>{
+  for(const type of ['melee','armor']){
+    const game=createClassicGame(['A','B']);
+    const unit=game.units.find(u=>u.seat===0 && u.type==='melee');
+    unit.type=type;
+    const income=getStats(game,0).capitalIncome;
+    const order={type:'retireUnit',unit:unit.id,expectedType:type};
+    const saving=getStats(applyAction(game,0,order),0).capitalIncome-income;
+    assert.equal(saving,type==='armor'?6:1);
+    for(const debt of [0,income+saving,income+saving+0.125]){
+      const player=game.players[0];
+      Object.assign(player,{capital:debt?0:1248,maintenanceArrears:debt});
+      const treasury=Object.freeze({...player});
+      const results=[game,applyAction(game,0,order)].map(s=>applyAction(s,0,{type:'end'}).players[0]);
+      for(const lang of ['en','zh-CN']){
+        const html=retirementForecast(treasury,income,saving,lang);
+        const values=[...html.matchAll(/<dd[^>]*>([^<]+)<\/dd>/g)].map(m=>m[1]);
+        const zh=lang==='zh-CN';
+        assert.deepEqual(values,results.map(p=>p.maintenanceArrears?
+          p.maintenanceArrears.toLocaleString('en-US')+(zh?' 金币未还':' gold owed'):
+          (debt?(zh?'已还清 · ':'Paid up · '):'')+p.capital.toLocaleString('en-US')+(zh?' 金币':' gold')));
+        assert.equal(html.includes(zh?'无法招募':'block recruitment'),Boolean(results[0].maintenanceArrears));
+      }
     }
   }
 });
