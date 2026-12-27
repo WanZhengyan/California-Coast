@@ -76,39 +76,105 @@ function deadwood(m) {
   m.beam([-2,0,2.3],[-1,-2,4.8],.95,'#80543a',4);
 }
 
-function stone(m,detail) {
-  // Flat limestone bedding with an exposed dark horizontal joint. Rounded-off
-  // corners and an uneven, light top distinguish it from the iron ridges.
-  const outline=[[-9,-3],[-5.5,-6.4],[4,-5.4],[9,-1.8],[7.2,4.7],[-3,6.2],[-9.1,2.6]];
-  const ring=(scale,z)=>outline.map(([x,y])=>[x*scale,y*scale,z+x*.10+y*.05]);
-  const foot=ring(.97,-2),ledge=ring(1,4.6),joint=ring(.96,5.45),cap=ring(.81,9.0);
-  for(let i=0;i<outline.length;i++){
-    const j=(i+1)%outline.length;
-    if(detail){
-      face(m,foot[i],foot[j],ledge[j],ledge[i],i%2?'#bab4a2':'#c7bdac');
-      face(m,ledge[i],ledge[j],joint[j],joint[i],'#848579');
-    }else face(m,foot[i],foot[j],joint[j],joint[i],'#b9b4a6');
-    face(m,joint[i],joint[j],cap[j],cap[i],i%2?'#dad3c0':'#e4ddcb');
-    m.triangle(cap[i],cap[j],[-.8,.4,9.5],i<2?'#ffefce':'#ede6cf');
-  }
-}
+// Broken limestone beds and hematite ribs. Broad faces share a dip within a
+// seam, but have separate fracture planes, bevels and individual buried feet.
+// [x, y, half-length, half-width, rise, strike] in ground units, before tile rotation.
+const beds=[
+  [-11,-9,14,8,12,-.40],[6,-13,8,6,9,-.16],[-16,4,8,5,6,-.65],
+  [11,6,12,8,9,.19],[6,14,10,4,5,.08],[-10,16,6,4,4,-.33],
+  [19,-7,5,3,4,-.84],[-21,11,3,2,2,.35]
+];
+const lodes=[
+  [-8,-10,14,9,15,-.32],[7,-12,8,6,8,.5],[-16,3,9,6,7,-1.25],
+  [11,5,11,9,11,-.91],[1,10,7,5,8,-.52],[-12,15,7,5,4,.19],
+  [20,-7,5,3,5,-.87],[10,16,4,3,3,.37]
+];
+const fracture=[[-1,-.18],[-.72,-.84],[.22,-1],[.98,-.47],[.83,.52],[.04,.93],[-.8,.64]];
+const limestone={foot:'#736958',wall:'#b5a997',edge:'#d4c4a9',seam:'#786b5b',lip:'#f3dfbb',top:'#e3d9c4',split:'#bcad95'};
+const hematite={foot:'#512f2b',wall:'#873f2e',edge:'#d06133',seam:'#d98043',lip:'#ffb770',top:'#737e8a',split:'#272d38'};
 
-function iron(m,detail) {
-  // The vein wraps around the full outcrop. Walk each ring counterclockwise
-  // so the facets catch sunlight from above at every camera angle.
-  const rim=[[-8,-3],[4,-6],[9,1],[6,5],[-4,4]];
-  const layer=(k,z)=>rim.map(([x,y])=>[x*k,y*k,z+.18*x-.14*y]);
-  const foot=layer(1,-2),stripe=layer(.78,5.3),ledge=layer(.72,7.4);
-  for(let i=0;i<rim.length;i++){
-    const n=(i+1)%rim.length;
-    face(m,foot[i],foot[n],stripe[n],stripe[i],i%2?'#63392d':'#494253');
-    face(m,stripe[i],stripe[n],ledge[n],ledge[i],i%2?'#f4ad4c':'#d7753b');
-    m.triangle(ledge[i],ledge[n],[-1,.7,14.5],['#a04e39','#d0794e','#825249','#99523b','#ac674a'][i]);
+function minerals(m,iron,ground,turn,scale,ox,oy,detail,variant){
+  const colors=iron?hematite:limestone,cs=Math.cos(turn),sn=Math.sin(turn);
+  m.material(material.stone);
+  for(const [i,[px,py,rx,ry,h,yaw]] of (iron?lodes:beds).entries()){
+    if(!detail && i>=6)break;
+    const shift=variant*2.1+i*5;
+    const u=px+1.9*Math.cos(shift),v=py+2.2*Math.sin(shift);
+    const x=ox+scale*(u*cs-v*sn),y=oy+scale*(v*cs+u*sn);
+    const z=ground(x,y),angle=turn+yaw+.31*Math.sin(shift),dx=Math.cos(angle),dy=Math.sin(angle);
+    const point=(u,v,w)=>[x+scale*(dx*rx*u-dy*ry*v),y+scale*(dy*rx*u+dx*ry*v),z+scale*h*w];
+    const section=[],large=i<5;
+    for(const [j,[a,b]] of fracture.entries()){
+      const r=Math.sin(17*i+5*j+variant),s=Math.cos(9*j-i*2+variant);
+      const u=a*(1+.14*r),v=b*(1+.18*s);
+      const foot=point(u,v,0);
+      foot[2]=Math.min(z,ground(foot[0],foot[1]))-scale;
+      const lift=(iron?.34:.14)*u+.09*v+.09*r;
+      const split=.43+.15*v+.09*s+.07*u;
+      const taper=iron?.74+.11*r:.89;
+      section.push({foot,
+        joint:point(u*.95,v*.95,split),
+        shelf:point(u*(.92+.07*s),v*(.92+.07*s),split+.09+.06*r),
+        brow:point(u*taper+.07,v*taper,.82+lift*.64),
+        crest:point(u*(taper-.19)+.13,v*(taper-.23),.92+lift)});
+    }
+    const spine=point(.27,-.12,iron?1.19:1.03);
+    // Split each large top along a broken seam. The ledge and inset edge
+    // meet the same rim at low detail, but catch light at different angles.
+    const crowns=detail && (i===0 || i===1 || i===3);
+    if(crowns)for(const [j,corner] of section.entries()){
+      // The joint pinches out along the strike. Vary its width on
+      // opposite sides, so that it never reads as a ring from above.
+      const dip=Math.sin(j*1.65+i*3+variant);
+      const t=.46+.32*dip;
+      const mid=corner.crest.map((v,axis)=>v+(spine[axis]-v)*t);
+      const gap=scale*h*(iron?.26:.155)*Math.max(0,dip+.24);
+      corner.cleft=[mid[0],mid[1],mid[2]-gap];
+      corner.blade=mid.map((v,axis)=>v+(spine[axis]-v)*.23);
+      corner.blade[2]=Math.min(Math.max(corner.crest[2],spine[2]),mid[2]+gap*.28);
+    }
+    for(const [j,a] of section.entries()){
+      const b=section[(j+1)%section.length],band=(i+j*3+variant)%5;
+      const top=large?'crest':'brow';
+      if(crowns){
+        const chip=band===1 || band===4;
+        m.triangle(a.foot,b.foot,b.joint,[colors.foot,colors.foot,colors.wall]);
+        m.triangle(a.foot,b.joint,a.joint,[colors.foot,colors.wall,colors.edge]);
+        face(m,a.joint,b.joint,b.shelf,a.shelf,chip?colors.wall:colors.seam);
+        m.triangle(a.shelf,b.shelf,b.brow,chip?colors.edge:iron?colors.split:colors.wall);
+        m.triangle(a.shelf,b.brow,a.brow,band===0?colors.lip:iron && band===2?colors.top:colors.edge);
+        face(m,a.brow,b.brow,b.crest,a.crest,iron?(chip?colors.split:colors.wall):(chip?colors.top:colors.edge));
+      }else{
+        m.triangle(a.foot,b.foot,b[top],colors.wall);
+        m.triangle(a.foot,b[top],a[top],[colors.foot,colors.edge,colors.edge]);
+      }
+      if(crowns){
+        const ore=band===0 || band===3;
+        const cap=iron?(ore?'#8b9da7':'#424754'):(ore?'#e8d6b6':'#f4ecdd');
+        const wall=iron?(ore?'#c86836':'#853e29'):'#a08a70';
+        // Two shells divided by a real step, with a cut shadow underneath.
+        m.triangle(a.crest,b.crest,b.cleft,[colors.top,cap,ore?colors.split:cap]);
+        m.triangle(a.crest,b.cleft,a.cleft,[colors.top,ore?colors.split:cap,ore?wall:colors.top]);
+        m.triangle(a.cleft,b.cleft,b.blade,[colors.split,wall,colors.lip]);
+        m.triangle(a.cleft,b.blade,a.blade,[wall,colors.lip,cap]);
+        m.triangle(a.blade,b.blade,spine,[cap,colors.top,ore?colors.lip:cap]);
+      }else m.triangle(a[top],b[top],spine,[band===1?colors.lip:colors.top,band===3?colors.split:colors.top,iron && band===0?colors.edge:colors.top]);
+    }
+    // Fragments at the downhill edge break up the silhouette without adding
+    // another tall object to the unit's footprint. Drop them at survey zoom.
+    if(detail && i<6)for(const side of [-1,1]){
+      const a=angle+side*1.38,rr=scale*(ry+1.7);
+      const cx=x+rr*Math.cos(a),cy=y+rr*Math.sin(a),cz=ground(cx,cy);
+      const w=scale*(1.8+.74*Math.sin(i*4+side));
+      const tip=[cx,cy,cz+w];
+      const rim=[[1,.3],[-.16,.86],[-1.3,-.27],[.3,-1]].map(([p,q])=>{
+        const bx=cx+p*w,by=cy+q*w;
+        return [bx,by,Math.min(cz,ground(bx,by))-.3];
+      });
+      for(let j=0;j<4;j++)m.triangle(rim[j],rim[(j+1)%4],tip,j===2?colors.edge:colors.top);
+    }
   }
-  if(detail){
-    const tooth=[2,-.9,10.1],a=[5,2,3.3],b=[5,5,1],c=[1,5,1];
-    m.triangle(a,b,tooth,'#b26348');m.triangle(b,c,tooth,'#69413a');m.triangle(c,a,tooth,'#dda25f');
-  }
+  m.shadeRock();
 }
 
 function fish(m,detail) {
@@ -138,7 +204,7 @@ function fish(m,detail) {
 
 // Cache an individual tree, clump or fish. Different terrain presentations
 // arrange these same props rather than generating and storing duplicate models.
-const artists={grain,citrus,timber,deadwood,stone,iron,fish};
+const artists={grain,citrus,timber,deadwood,fish};
 const sculptures=new Map();
 function prop(key,detail) {
   const id=key+(detail?':near':':far');
@@ -157,18 +223,18 @@ const groups={
   grain:[[-15,-8,.98,-.36],[2,-17,1.06,.15],[17,-2,.90,-.3],[-5,6,1.1,.44],[11,15,.88,-.22],[-19,13,.79,.5]],
   citrus:[[-15,-8,1,.06],[14,-8,.94,2.25],[-2,15,.88,-1.1]],
   timber:[[-16,-6,1.0,.24],[1,-16,.89,1.2],[16,1,1.04,-.6],[-9,16,1.04,.65]],
-  stone:[[-11,-11,1.14,.27],[11,-5,1.03,-.62],[-15,8,.89,-.35],[6,14,1.09,.71],[21,8,.53,1.22]],
-  iron:[[-12,-10,1.09,.45],[10,-7,1.04,-1.1],[-14,10,.84,1.7],[7,13,1.02,-.56],[20,7,.59,.65]],
   fish:[[-14,-9,.93,.30],[9,-13,.84,.52],[-3,5,1.04,.62],[19,10,.73,.40],[-15,16,.66,.66]]
 };
 
 export function sculptDepositGroup(m,resource,ground,variant,detail,landmark) {
-  if(!Object.hasOwn(groups,resource))return;
+  const mineral=resource==='iron' || resource==='stone';
+  if(!mineral && !Object.hasOwn(groups,resource))return;
   const poses=groups[resource];
   // On landmark hexes the architecture occupies the center. Reserve a compact
   // patch beside it instead of planting the full cluster through the landmark.
   const groupScale=landmark ? .46 : 1,offsetX=landmark?20:0,offsetY=landmark?8:0;
   const turn=[-.20,.12,-.08,.26][variant],cos=Math.cos(turn),sin=Math.sin(turn);
+  if(mineral)return minerals(m,resource==='iron',ground,turn,groupScale,offsetX,offsetY,detail,variant);
   for(const [i,[px,py,size,yaw]] of poses.entries()){
     const x=offsetX+groupScale*(px*cos-py*sin),y=offsetY+groupScale*(px*sin+py*cos);
     const key=resource==='timber' && i===3?'deadwood':resource;

@@ -5,7 +5,7 @@ import {W,H,ROW,dX,dY,adjacent,idFor,pos,chartHit} from './hex-survey.js';
 import {buildDepositMesh,buildTerrainMesh,pickTerrainTile,terrainHeightAt,terrainSurface} from './terrain-meshes.js';
 import {buildSiteMesh} from './site-meshes.js';
 import {buildUnitMesh} from './unit-meshes.js';
-import {makeMesh} from './scene-mesh.js';
+import {makeMesh,meshHitHeight} from './scene-mesh.js';
 import {material} from './surface-light.js';
 import {crossingMesh} from './coastal-crossings.js';
 import {eraFor} from './progression.js';
@@ -95,27 +95,6 @@ export function armyHit(hit,wx,wy) {
     if(Math.abs(det)<1e-6)continue;
     const u=(dx*cy-dy*cx)/det,w=(bx*dy-by*dx)/det;
     if(u>=0 && w>=0 && u+w<=1)best=Math.max(best,hit.z+hit.factor*(points[i+2]+u*(points[i+5]-points[i+2])+w*(points[i+8]-points[i+2])));
-  }
-  return best;
-}
-
-// Intersect the screen ray with triangles in the site's own XY coordinates.
-// (kx,ky) gives the XY distance along the ray per unit of world height.
-function pickSite(instance,wx,wy,kx,ky) {
-  const {mesh,x,y,z}=instance,px=wx-x+kx*z,py=wy-y+ky*z;
-  const [l,t,b,r,f,h]=mesh.bounds;
-  if(px<l-Math.max(kx*b,kx*h) || px>r-Math.min(kx*b,kx*h) ||
-     py<t-Math.max(ky*b,ky*h) || py>f-Math.min(ky*b,ky*h))return -Infinity;
-  const v=mesh.vertices;
-  let best=-Infinity;
-  for(let i=0;i<v.length;i+=27) {
-    const az=v[i+2],bz=v[i+11]-az,cz=v[i+20]-az;
-    const ax=v[i]-kx*az,ay=v[i+1]-ky*az;
-    const bx=v[i+9]-v[i]-kx*bz,by=v[i+10]-v[i+1]-ky*bz;
-    const cx=v[i+18]-v[i]-kx*cz,cy=v[i+19]-v[i+1]-ky*cz,denom=bx*cy-by*cx;
-    if(Math.abs(denom)<1e-7)continue;
-    const dx=px-ax,dy=py-ay,u=(dx*cy-dy*cx)/denom,w=(bx*dy-by*dx)/denom;
-    if(u>=0&&w>=0&&u+w<=1)best=Math.max(best,z+az+u*bz+w*cz);
   }
   return best;
 }
@@ -328,7 +307,7 @@ export function createAtlasScene(model,colorOf) {
       const kx=k*Math.sin(camera.yaw||0),ky=k*Math.cos(camera.yaw||0);
       let result=null,front=0;
       for(const site of siteHits){
-        const z=pickSite(site,wx,wy,kx,ky);
+        const z=meshHitHeight(site,wx,wy,kx,ky);
         if(z>front){front=z;result=site.tile;}
       }
       if(result && ground && result!==groundId && front+.3<accurateHeight(ground,wx+kx*front,wy+ky*front))return null;

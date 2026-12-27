@@ -1,7 +1,7 @@
 import {W,H,ROW,dX,dY,idFor,pos} from './hex-survey.js';
 import {shorelineMask,tidalShelf} from './tidal-shelf.js';
 import {cameraUnproject} from './map-camera.js';
-import {makeMesh,projectMeshPoint} from './scene-mesh.js';
+import {makeMesh,meshHitHeight,projectMeshPoint} from './scene-mesh.js';
 import {material} from './surface-light.js';
 import {sculptLandmark} from './terrain-landmarks.js';
 import {sculptDepositGroup} from './deposit-meshes.js';
@@ -39,6 +39,39 @@ function shade(hex,factor){
   colorCache.set(key,c);return c;
 }
 
+// The spine follows one side of the pass. Near the crest, broad shoulders
+// alternate with narrow spurs. Only the apron reaches the shared tile rim.
+const massifs=[
+  [11,2,38,.72],[2,11,32,.65],[10,0,40,.83],[0,9,41,.59],
+  [1,3,37,.78],[10,7,34,.68],[9,11,39,.9],[2,5,36,.62]
+];
+function massifSection(x,y,i,k,z){
+  const [peak,spur,height,ratio]=massifs[k];
+  const distance=j=>Math.min(Math.abs(i-j),12-Math.abs(i-j));
+  const a=distance(peak),b=distance(spur);
+  const shoulder=Math.max(0,1-a*.32,ratio*(1-b*.34));
+  const tooth=Math.max(0,1-a*.42,ratio*(1-b*.47));
+  const fold=Math.sin(i*11.7+k*3.4),rift=Math.cos(i*3.04-k*.79);
+  const crest=height*(.52*shoulder+.48*tooth);
+  const ledge=height*shoulder*(.38+.14*rift);
+  const high=crest+(1-shoulder)*(6+fold*2);
+  // A harder band survives erosion on one side of each broken summit.
+  const ledges=i===(peak+(k%2?11:1))%12 || i===(spur+1)%12;
+  const brow=ledges ? Math.max(high, height*(a===1?.84:.79*ratio)) : high;
+  const radius=.346+.038*fold+.046*(b===0);
+  // A short, tilted crown breaks the triangular profile. Shear the spurs
+  // across the fall line, tapering the offset before the shared rim.
+  const row=(r,h,t)=>[(x-t*y)*r,(y+t*x)*r,h];
+  return [
+    row(.13+.018*fold,z+crest*(.28+.135*fold)+rift,.068*fold),
+    row(radius-.09,brow*(.94+.054*rift),.06*rift),
+    row(radius,ledges ? brow*.93 : high,.055*rift),
+    row(.54+.021*rift,high*(.72+.2*fold),-.054*rift),
+    row(.68+.045*fold,3.6+ledge+fold,.038*fold),
+    row(.86+.045*fold,2+ledge*(.35+.12*rift),.033*rift)
+  ];
+}
+
 // Borders are fixed at Z=0 and cells meet vertex for vertex. A level platform
 // surrounds each piece anchor. Natural ridges break up its shoulders, while
 // worked parcels widen the platform to support an entire building footprint.
@@ -55,8 +88,8 @@ function capTerrain(type,variant,graded,shelf=0){
     const ring=rocky || shelf?twelve:six;
     const shoreline=shelf && tidalShelf(shelf).shore;
     const mountain=type==='mountains';
-    const rings=Array.from({length:rocky?(mountain?6:4):3},()=>[]);
-    const peaks=mountain?[30,29,27,32,31,24,35,28]:[11,9,13,8,10,12,9,11];
+    const rings=Array.from({length:rocky?(mountain?7:4):3},()=>[]);
+    const peaks=[11,9,13,8,10,12,9,11];
     const primary=[11,2,9,0,1,10,8,3][variant];
     const secondary=(primary+[4,8,3,8,9,5,4,7][variant])%12;
     const proximity=(i,j)=>Math.min(Math.abs(i-j),12-Math.abs(i-j));
@@ -65,31 +98,21 @@ function capTerrain(type,variant,graded,shelf=0){
       // around it, then break into gentler foothills at the shared edge.
       const land=shoreline ? shoreline[i] : 1;
       x*=land;y*=land;
-      if(rocky){
+      if(rocky && mountain){
+        massifSection(x,y,i,variant,z).forEach((p,j)=>rings[j].push(p));
+      }else if(rocky){
         const a=proximity(i,primary),b=proximity(i,secondary);
         const ridge=Math.max(0,1-a/(2.6+.4*(variant%3)),(.36+.13*(variant%4))*Math.max(0,1-b/2.5));
         const jitter=Math.sin(i*13.1+variant*3.73);
         const crag=Math.cos(i*4.7+variant);
         const inner=.23+.027*jitter,mid=.53+.075*crag;
         const high=peaks[variant]*ridge;
-        const saddle=z*(.83+.065*jitter)+high*(mountain?.07:.55);
+        const saddle=z*(.83+.065*jitter)+high*.55;
         rings[0].push([x*inner,y*inner,saddle]);
         const summit=z*(.63+.16*jitter)+high;
-        if(mountain){
-          // Fractured granite ridges. A steep scarp opens onto a ledge
-          // which breaks up along the slope into an apron of scree.
-          const shoulder=.355+.035*crag,lip=mid+.088+.032*jitter;
-          const ledge=z*.39+high*(.43+.11*crag);
-          rings[1].push([x*shoulder,y*shoulder,saddle*.68+summit*(.51+.16*jitter)]);
-          rings[2].push([x*mid,y*mid,summit]);
-          rings[3].push([x*lip,y*lip,ledge]);
-          const toe=.79+.045*jitter;
-          rings[4].push([x*toe,y*toe,ledge*(.66+.21*jitter)]);
-        }else{
-          rings[1].push([x*mid,y*mid,summit]);
-          const toe=.79+.043*jitter;
-          rings[2].push([x*toe,y*toe,Math.max(1,z*.38+high*(.28+.105*jitter))]);
-        }
+        rings[1].push([x*mid,y*mid,summit]);
+        const toe=.79+.043*jitter;
+        rings[2].push([x*toe,y*toe,Math.max(1,z*.38+high*(.28+.105*jitter))]);
       }else{
         const inner=graded?.83:.34,mid=graded?.92:.72;
         rings[0].push([x*inner,y*inner,z]);
@@ -342,10 +365,97 @@ function neighborhood(m,tile,k,detail){
     else oak(m,a,b,z,10,'#688239',false);
   }
 }
+// Fractures that run down the cliff catch light on just one lip. All three
+// corners lie on the underlying facet, so the ribs grow out of the face.
+function graniteRibs(m,tile){
+  m.material(material.stone);
+  for(const face of terrainFaces(tile)){
+    const [a,b,c]=[...face].sort((p,q)=>q[2]-p[2]);
+    const drop=a[2]-c[2];
+    if(drop<10 || a[2]<19)continue;
+    const t=.5+.19*Math.sin(a[0]+b[1]);
+    const point=(u,v,h=0)=>a.map((w,i)=>w+(b[i]-w)*u+(c[i]-w)*v+(i===2?h:0));
+    const head=point(.09,.06),left=point(.53,.29),toe=point(.08,.86);
+    const crown=point(.21,t*.67,Math.min(3.3,drop*.16));
+    const cap=a[2]>31?'#d9cfb9':'#b2a591';
+    // Height sorting can reverse the winding of the supporting triangle.
+    const flipped=(b[0]-a[0])*(c[1]-a[1])<(b[1]-a[1])*(c[0]-a[0]);
+    const lip=(p,q,from,to,high)=>flipped ? m.triangle(q,p,crown,[to,from,high]) : m.triangle(p,q,crown,[from,to,high]);
+    lip(head,left,cap,'#8c7963',cap);
+    lip(left,toe,'#908579','#695b4b','#a69982');
+    lip(toe,head,'#70624d','#968b80','#827465');
+  }
+  m.material(material.scenery);
+}
+// A secondary bluff breaks out of the upper slope. The partly buried foot
+// tracks the ground under each corner, including across narrow tidal banks.
+function bluff(m,tile,k,index){
+  const j=(index+12)%12,[u,v]=twelve[j],angle=Math.atan2(v,u)+.32;
+  const cos=Math.cos(angle),sin=Math.sin(angle),dx=u*.46,dy=v*.46;
+  const base=terrainHeightAt(tile,dx,dy);
+  if(base<10 || base>massifs[k][2]-8)return;
+  const foot=[],rim=[],end=[];
+  const rock=[[1,-.35],[.76,.74],[.11,1],[-.72,.68],[-.88,-.37],[.16,-.91]];
+  const rise=6.8+1.8*Math.sin(k*4+j);
+  for(const [i,[a,b]] of rock.entries()){
+    const x=a*7*cos-b*4*sin,y=a*7*sin+b*4*cos;
+    const h=Math.min(massifs[k][2]-7,base+rise-3.9*a+1.7*b);
+    foot.push([dx+x,dy+y,Math.min(base-7,terrainHeightAt(tile,dx+x,dy+y)-1.2)]);
+    rim.push([dx+x*.81,dy+y*.81,h-2.1+.76*Math.sin(4*i+k)]);
+    end.push([dx+x*.55-cos,dy+y*.55-sin,h]);
+  }
+  m.material(material.stone);
+  for(let i=0;i<6;i++){
+    const j=(i+1)%6;
+    m.triangle(foot[i],foot[j],rim[j],['#554c43','#665b4b','#928773']);
+    m.triangle(foot[i],rim[j],rim[i],['#625548','#a49a89','#b5a997']);
+    quad(m,rim[i],rim[j],end[j],end[i],i%2?'#c7bba4':'#958678');
+    if(i && j)m.triangle(end[0],end[i],end[j],'#d6c7ab');
+  }
+  m.material(material.scenery);
+}
+// Share the raised rock faces between lighting and ray casting. The ground
+// profile identifies both the ridge and its shoreline cut.
+const crags=new WeakMap();
+function mountainRock(tile){
+  const surface=terrainFaces(tile);
+  if(!crags.has(surface)){
+    const m=makeMesh(),k=paintVariant(tile),[peak,spur]=massifs[k];
+    graniteRibs(m,tile);
+    bluff(m,tile,k,peak);
+    bluff(m,tile,k,peak+(k%2?1:-1));
+    bluff(m,tile,k,spur);
+    crags.set(surface,m.finish());
+  }
+  return crags.get(surface);
+}
+
+// Trace the foot of each spur. Small groves in the passes give the high
+// granite walls a scale cue. Bare talus follows the steeper drainage lines.
+function foothills(m,tile,k,detail){
+  if(detail)m.append(mountainRock(tile));
+  const [peak,spur]=massifs[k];
+  for(let i=0;i<12;i++){
+    const j=(i+peak)%12,[dx,dy]=twelve[j];
+    const distance=Math.min(Math.abs(j-spur),12-Math.abs(j-spur));
+    const a=.66+.13*Math.sin(i*3+k),x=dx*a,y=dy*a,z=terrainHeightAt(tile,x,y);
+    if(z<1)continue;
+    if(i===6 || (detail && i>=4 && i<=8 && distance>1 && z<10)){
+      pine(m,x,y,z,7.2+2.8*Math.sin(i*4+k),i%2?'#466444':'#365844',false);
+      if(detail)pine(m,x+3,y-2,terrainHeightAt(tile,x+3,y-2),5.3,'#5d7847',false);
+    }else if(detail){
+      const angle=Math.atan2(y,x);
+      const size=3.4+1.9*Math.cos(i*4.8+k);
+      outcrop(m,tile,x,y,size,size*1.18,'#917e69',angle);
+      outcrop(m,tile,x*1.045+1.6,y*1.045-1.6,2.4,2.7,'#b2a58b',angle+.48);
+    }
+  }
+}
 function scenery(m,tile,type,region,k,detail){
   if(type==='urban'){neighborhood(m,tile,k,detail);return;}
-  const forest=type==='forest',cliff=type==='mountains',coast=type==='coast';
-  const count=forest?(detail?10:5):cliff?3:detail?5:2;
+  if(type==='mountains'){foothills(m,tile,k,detail);return;}
+  const forest=type==='forest',coast=type==='coast';
+  const count=forest?(detail?10:5):detail?5:2;
   for(let i=0;i<count;i++){
     // The same five primary trees remain at survey scale. Smaller trees
     // gather around them in pairs, leaving the middle clear for armies.
@@ -358,7 +468,7 @@ function scenery(m,tile,type,region,k,detail){
       const conifer=region==='sf'?n%6!==1:n%3===0;
       if(conifer)pine(m,x,y,z,i>=5?h*1.1:h+13,n%2?'#32674d':'#46794f',detail && i<5);
       else oak(m,x,y,z,i>=5?h*.73:h+3,n%2?'#49733d':'#68873f',detail && i<5);
-    }else if(cliff || (type==='hills' && i===1)){
+    }else if(type==='hills' && i===1){
       const r=4.55+.55*(n%4);
       outcrop(m,tile,x,y,r,r*.94,'#928475',angle);
       if(detail)outcrop(m,tile,x-3,y+2,r*.8,r*.55,'#b3a48b',angle+.3);
@@ -469,7 +579,7 @@ function sculptTerrain(tile,options){
       const inland=Math.abs(x)<W/2 && Math.abs(y)+Math.abs(x)*H/(2*W)<H/2;
       return inland?'#d8be85':rim;
     }
-    if(type==='mountains')return z>27?'#c4bcab':z>17?'#a39a8b':z>8?'#8e8274':z>4?'#867e61':'#8a935e';
+    if(type==='mountains')return z>31?'#eee1c7':z>21?'#b3ab9c':z>13?'#8e8075':z>7?'#766956':z>4?'#7b8050':'#939957';
     if(type==='hills')return z>13?'#c0a971':z>7?'#ae9c61':'#98a05a';
     return shaded;
   };
@@ -486,6 +596,7 @@ function sculptTerrain(tile,options){
     const stone=(type==='mountains' && h>5)||(type==='hills' && h>10);
     m.material(stone?material.stone:ground).triangle(...f,f.map(groundTint));
   }
+  if(type==='mountains' && !graded)m.shadeRock();
   const wetEdges=(options.shoreMask||0)&63;
   if(isWater)water(m,type,wetEdges,k,detail && !occupied,Boolean(options.resource));
   else if(shorelineMask(tile)){
@@ -520,7 +631,7 @@ export function pickTerrainTile(camera,sx,sy,byId,{isExplored,isOccupied,scenery
   if(!(pitch>0 && scale>0) || !byId)return null;
   const yaw=camera.yaw||0,cos=Math.cos(yaw),sin=Math.sin(yaw);
   const [x0,y0]=cameraUnproject(camera,sx,sy);
-  const travel=44*Math.sqrt(Math.max(0,1-pitch*pitch))/pitch;
+  const ray=Math.sqrt(Math.max(0,1-pitch*pitch))/pitch,travel=44*ray;
   const x1=x0+travel*sin,y1=y0+travel*cos;
   const minRow=Math.ceil((Math.min(y0,y1)-H)/ROW),maxRow=Math.floor(Math.max(y0,y1)/ROW);
   const left=Math.min(x0,x1),right=Math.max(x0,x1);
@@ -534,7 +645,13 @@ export function pickTerrainTile(camera,sx,sy,byId,{isExplored,isOccupied,scenery
       const [cx,cy]=pos(q,r);
       // A mountain outside the survey can occlude a playable slope. It takes
       // part in the depth comparison without ever becoming a tile order.
-      const faces=parcel && isExplored && !isExplored(parcel)?capTerrain('unknown',0,false):terrainFaces(tile,parcel && isOccupied?.(tile));
+      const hidden=parcel && isExplored && !isExplored(parcel);
+      const graded=!hidden && parcel && isOccupied?.(tile);
+      const faces=hidden?capTerrain('unknown',0,false):terrainFaces(tile,graded);
+      if(!hidden && !graded && scale>.65 && kindOf(tile)==='mountains' && !tile.landmark){
+        const z=meshHitHeight({mesh:mountainRock(tile),x:cx,y:cy,z:0},x0,y0,ray*sin,ray*cos);
+        if(z>front+1e-7){front=z;hit=parcel?id:null;}
+      }
       const projected=new Map();
       function project(p){
         if(!projected.has(p))projected.set(p,projectMeshPoint(camera,cx+p[0],cy+p[1],p[2]));
