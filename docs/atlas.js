@@ -18,7 +18,7 @@ import {atlasSites,atlasFoundationKind} from './atlas-sites.js';
 import {W,H,ROW,dX,dY,pos,idFor,adjacent,chartHit,chartExtent,chartFrame,paintChartMargin,inkChartFrame,chartMesh,inkHexGrid,regionOverviewZoom,chartViewport,atlasRasterLayout} from './hex-survey.js';
 import {politicalPaths, inkPolitics} from './political-borders.js';
 import {drawResource} from './resource-art.js';
-import {resourceMarkers,paintResourceMarkers} from './resource-markers.js';
+import {resourceMarkers,paintResourceMarkers,resourceMarkerAt} from './resource-markers.js';
 import {drawCampus} from './campus-art.js';
 import {WONDERS,CIVIL_WONDERS} from './wonders.js';
 import {getLanguage,translate} from './i18n.js';
@@ -1394,6 +1394,7 @@ export function createAtlas(host, options = {}) {
     if(showMarkers && model.showResources){
       const markers=resourceMarkers(model,surveyed,s,(x,y)=>elevatedPoint(model,x,y),occupied,viewport);
       paintResourceMarkers(ctx,markers,s,model.pitch);
+      cityCamera.markers=markers;
     }
     if(model.fog && !reliefView){ctx.fillStyle='#24333c9c';ctx.fill(model.fog.memory);}
     ctx.restore();
@@ -1551,6 +1552,16 @@ export function createAtlas(host, options = {}) {
     const available=model.moveTiles.includes(tile)||model.attackTiles.includes(tile)||model.workSites?.includes?.(tile);
     const site=reliefView && !available ? scene.siteAt(camera(),...toWorld(x,y),tile) : null;
     if(unit && (!site || piece.depth>=site.depth))return {id:unit.tile,unit};
+    // Signs sit over the relief. Keep the underlying hex for every order,
+    // including taps just outside a highlighted move or construction site.
+    if(current && cityCamera.markers?.length && showMarkers && model.showResources &&
+      model.cityLabelPicking!==false && !model.moveTiles.length && !model.attackTiles.length && !model.workSites?.length){
+      const [wx,wy]=toWorld(x,y);
+      const marker=resourceMarkerAt(cityCamera.markers,...overlayPoint(model,wx,wy),cityCamera.s,cityCamera.pitch);
+      // The signs share the chart's flat coastline and exploration clips.
+      if(marker && chartHit(wx,wy,id=>model.byId.has(id) && (!model.fog || model.fog.explored.has(id))))
+        return {id:marker.id};
+    }
     return {id:site?.tile||tile,city:Boolean(site && model.cityTiles.has(site.tile))};
   }
   function overviewZoom(){return mapFitZoom(clearView(),extent,base,pitch(),model.yaw);}
@@ -1731,6 +1742,7 @@ export function createAtlas(host, options = {}) {
   const stopResolutionListener=onMapResolutionChange(measure);
   const api={
     update(o={}){
+      if(cityCamera)cityCamera.markers=null;
       const region=o.state?getMap(o.state):model.region;
       const nextTiles=o.tiles||region?.tiles;
       const sameSurvey=Boolean(region?.waterways && model.region?.waterways && o.campaignKey &&

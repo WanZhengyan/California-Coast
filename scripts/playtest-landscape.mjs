@@ -14,11 +14,11 @@ let browser;
 before(async()=>{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});});
 after(async()=>{await browser?.close();});
 
-const opening=(map,solo)=>createGame([{name:'Pacific'},{name:'Sierra',bot:solo}],map,
-  {seed:12,mapSize:'large',victoryMode:'standard'});
+const opening=(map,solo,seed=12)=>createGame([{name:'Pacific'},{name:'Sierra',bot:solo}],map,
+  {seed,mapSize:'large',victoryMode:'standard'});
 
-async function enter(t,map,locale,seat,initial) {
-  const page=await browser.newPage({viewport:{width:568,height:320},hasTouch:true,isMobile:true});
+async function enter(t,map,locale,seat,initial,viewport={width:568,height:320}) {
+  const page=await browser.newPage({viewport,hasTouch:true,isMobile:true});
   t.after(()=>page.close());
   page.setDefaultTimeout(5000);
   // Loading the full local asset set can take longer than an individual tap.
@@ -439,13 +439,12 @@ for(const {id} of CAMPAIGN_MAPS)for(const locale of ['en','zh-CN']) {
   });
 }
 
-async function settlementRoom(t){
+async function settlementRoom(t,game=opening('la',false)){
   const fixture=roomFixture(t);
   const host=await fixture.call('POST',{op:'create',name:'Pacific',mapId:'la',mapSize:'large',victoryMode:'standard'},null,201);
   const code=host.room.code;
   const guest=await fixture.call('POST',{op:'join',code,name:'Sierra'});
   const {room}=await fixture.launch(code,host.token);
-  const game=opening('la',false);
   fixture.sqlite.prepare('UPDATE game_rooms SET game=? WHERE code=?').run(JSON.stringify(game),code);
   return {fixture,code,host,guest,room,game};
 }
@@ -682,3 +681,38 @@ test('returning from a retirement estimate keeps the reviewed unit selected',asy
   assert.ok(await roster.evaluate(el=>el===document.activeElement));
   await checkTarget(page,'.payroll select');
 });
+
+// At low pitch the upper rim of the stone sign projects over the farm at
+// 13,7. The translated labels leave different space for the sign.
+for(const locale of ['en','zh-CN'])for(const online of [false,true]){
+  test('LA '+locale+(online?' room':' solo')+' tapping the rotated stone sign inspects its quarry',async t=>{
+    const start=opening('la',!online,254);
+    const game=applyAction(start,0,{type:'found',unit:start.units[0].id});
+    const lobby=online && await settlementRoom(t,game);
+    const seat=online && {fixture:lobby.fixture,code:lobby.code,token:lobby.host.token};
+    const page=await enter(t,'la',locale,seat,game,{width:844,height:390});
+    const painted=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    await page.locator('#inspect-map').tap();
+    await painted();
+    for(let i=0;i<3;i++){
+      await page.mouse.move(422,190);
+      await page.mouse.down({button:'right'});
+      await page.mouse.move(580,100);
+      await page.mouse.up({button:'right'});
+      await painted();
+    }
+    const english=locale==='en';
+    await page.touchscreen.tap(...(english?[489,209]:[507,226]));
+    const report=await page.locator('.drawer-command').innerText();
+    assert.match(report,/14 \/ 06/);
+    assert.match(report,english?/Stone/:/石料/);
+    assert.match(report,english?/Quarry/:/采石场/);
+    if(online){
+      const {fixture,code,guest,room}=lobby;
+      const other=(await fixture.call('GET',{code},guest.token)).room;
+      assert.equal(other.revision,room.revision);
+      assert.equal(other.game.board['14,6'].resource,undefined);
+      assert.ok(!other.game.intel.explored.includes('14,6'));
+    }
+  });
+}

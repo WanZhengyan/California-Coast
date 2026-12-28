@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {resourceMarkers,paintResourceMarkers} from '../docs/resource-markers.js';
+import {resourceMarkers,paintResourceMarkers,resourceMarkerAt} from '../docs/resource-markers.js';
 import {RESOURCES} from '../docs/resources.js';
 import {pos} from '../docs/hex-survey.js';
 import {translate} from '../docs/i18n.js';
@@ -72,4 +72,15 @@ test('unit plates, city names, route endpoints, settlement flags and work select
   assert.ok(Math.hypot(endpoint.x-x,(endpoint.y-y-4)*model.pitch)>endpoint.radius/1.65+5.4);
   model.workSelection=first;
   assert.ok(!plan(model).some(m=>m.id===first));
+});
+
+test('a tilted resource sign picks its visible disc, leaving the corners to the terrain',()=>{
+  const sign={x:40,y:60,radius:8};
+  for(const pitch of [.5,1])for(const scale of [.5,2]){
+    const pick=(dx,dy)=>resourceMarkerAt([sign],40+dx/scale,60+dy/(scale*pitch),scale,pitch);
+    assert.equal(pick(0,-8),sign);
+    assert.equal(pick(8,0),sign);
+    assert.equal(pick(6,6),undefined);
+    assert.equal(pick(0,9),undefined);
+  }
 });

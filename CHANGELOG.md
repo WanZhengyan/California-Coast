@@ -2,6 +2,8 @@
 
 ## v7.4.3 — Wind, waves and wildlife
 
+- In Inspect mode, tap a resource icon to open its own district and improvement preview, even when the camera tilts the icon over a neighboring hex. Hide the icons to select the ground beneath them.
+- 在查看模式下，即使斜视时资源图标跨过格线，点图标也能查看对应地块和改良收益。关闭资源图层后，可直接点选下方的地块。
 - Mountains now have broken granite faces and pine groves. Look for rust-red seams with steel-blue edges on iron deposits and pale split beds on stone. Zoom in to see the quarry derrick and the mine cart.
 - 山地新增断崖、岩棱和山脚松林。锈红色矿脉和灰蓝色断面标出铁矿，浅色层岩标出石料。放大地图还能看到采石场吊架和矿场轨道上的矿车。
 - Before retiring a unit, compare how much gold you would have or still owe at the next harvest if you keep it or retire it. Back to treasury keeps the same unit selected.

@@ -113,6 +113,12 @@ export function resourceMarkers(model,tiles,scale,project,occupied,view){
   return markers;
 }
 
+// Marker centers use the rotated chart plane. Radii stay circular in CSS pixels.
+export function resourceMarkerAt(markers,u,v,scale,pitch){
+  return markers.findLast(({x,y,radius})=>
+    ((x-u)*scale)**2+((y-v)*scale*pitch)**2<=radius**2);
+}
+
 export function paintResourceMarkers(g,markers,scale,pitch){
   for(const {resource,x,y,radius,memory} of markers){
     g.save();

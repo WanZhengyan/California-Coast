@@ -1,5 +1,19 @@
 # Development notes
 
+## Inspect the deposit under a rotated resource icon
+
+On `eb410bf`, found the first city in LA Large, Standard, seed 254. In English at 844 × 390, enter Inspect and drag the right mouse button from (422,190) to (580,100) three times. A touch at (489,209) on the upper edge of the stone icon for 14,6 selected 13,7 and suggested a farm. The deposit supports a quarry.
+
+Hypothesis — picking the painted circle in the current camera should eliminate these wrong previews without redirecting orders. Reuse only the last painted signs, with the same chart and exploration clips. Keep units and city plates first and bypass the signs during movement, attacks and construction. Discard the list on state updates. The change touches neither saved games nor room messages.
+
+Kept after paired Chromium probes. On the same opening in LA, SF, San Diego and the Channel Islands in both languages, sample the center and eight points at 80% radius on icons over the canvas. Rotate ten views per opening, zoom out three steps before views five and eight and wait for the camera to settle. Compare the previous picker with the new one on each frame. Mismatches fell from 29 to 0 across 2,439 samples (LA 21, SF 4, San Diego 4, islands 0). These are geometry probes, not independent player sessions.
+
+The touch regression in `scripts/playtest-landscape.mjs` opened the stone and quarry in both languages, solo and in local two-seat rooms. The guest retained fog and the room revision stayed put. Switching icons off restored the farm and switching them back on restored the quarry. Across those four maps and two languages, 48 supply images and 62 production cards rendered on tap and the menus matched the unlocked options. A staged incoming militia attack replayed 40 damage and 25 counterdamage in both languages.
+
+All 1,185 checks in `npm test` passed, including private discovery and worked-neighbor wonder yields. The landscape, fullscreen and construction site browser suites passed all 58 cases. The unchanged rules in `npm run playtest` reproduced 18 campaigns twice with the previous totals of 906 rounds, 7,800 attacks and 274 captures per pass.
+
+Tradeoff — the ground directly behind an icon now needs a tap beside it or a layer toggle. The first sweep during animated zoom found taps where the drawn and live cameras differed. Those taps still fall through to the terrain to avoid selecting stale signs. No physical phone was available. Next question — would using the last displayed frame for inspection during zoom fix those misses without changing the next move?
+
 ## Read granite ridges, iron seams and limestone beds from the map
 
 On `394e5f6`, found the first city in LA Large, Standard, seed 254. Inspect the mountain at 12,7, iron at 14,9 and stone at 14,6 and 13,8. At 300% the ridge enclosed a hollow and each deposit repeated a single shape five times. The stone looked like finished blocks. Iron had a continuous painted stripe.
