@@ -2,6 +2,8 @@
 
 ## v7.4.3 — Wind, waves and wildlife
 
+- Tap a resource while zooming with the map buttons or +/− keys to stop at the scale you see. Inspect now opens the deposit shown under your finger, even on a slow frame.
+- 用地图按钮或加减键缩放时，点按地图会停在眼前的比例。即使画面刷新较慢，在查看模式下点资源图标也能打开对应地块。
 - In Inspect mode, tap a resource icon to open its own district and improvement preview, even when the camera tilts the icon over a neighboring hex. Hide the icons to select the ground beneath them.
 - 在查看模式下，即使斜视时资源图标跨过格线，点图标也能查看对应地块和改良收益。关闭资源图层后，可直接点选下方的地块。
 - Mountains now have broken granite faces and pine groves. Look for rust-red seams with steel-blue edges on iron deposits and pale split beds on stone. Zoom in to see the quarry derrick and the mine cart.

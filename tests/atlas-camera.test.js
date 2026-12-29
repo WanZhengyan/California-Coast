@@ -99,7 +99,7 @@ function harness(t,{width=1100,height=760,pixelRatio=1,reliefView=true,insets={l
   };
   const project=(x,y)=>point(matrix(),x,y);
   const underlying=(x,y)=>{const m=matrix();return chartHit((x-m[4])/m[0],(y-m[5])/m[3],id=>allTiles.some(tile=>tile.id===id));};
-  const drawOnce=()=>{const batch=[...frames.values()];frames.clear();for(const draw of batch)draw(performance.now());return frames.size>0;};
+  const drawOnce=(now=performance.now())=>{const batch=[...frames.values()];frames.clear();for(const draw of batch)draw(now);return frames.size>0;};
   return {canvas:visibleCanvas,atlas,flush,drawOnce,emit,click,matrix,project,underlying,selected,hovered,zooms,tiles:allTiles,
     view:chartViewport(width,height,insets),calls:visibleCanvas.context.calls,events,captures,get removed(){return removed;}};
 }
@@ -129,6 +129,26 @@ test('the one-times resolution option changes only the backing pixels and preser
   }finally{setStandardMapResolution(false);}
   h.flush();
   assert.deepEqual([canvas.width,canvas.height],[2000,1200]);
+});
+
+test('a tap during button zoom stops at the scale of the painted frame',t=>{
+  const h=harness(t);
+  window.matchMedia=()=>({matches:false});
+  h.atlas.focus('3,3',true);h.flush();
+  const start=h.atlas.cameraView().zoom,base=h.matrix()[0]/start;
+  const now=performance.now();
+  h.calls.length=0;
+  h.atlas.setGrid(false);
+  h.atlas.zoomBy(.8);
+  h.drawOnce(now+80);
+  const stopped=h.atlas.cameraView().zoom;
+  assert.ok(stopped<start && stopped>start*.8);
+  assert.ok(Math.abs(h.matrix()[0]-base*stopped)<1e-8,'hit testing must use the displayed scale');
+  h.click(...h.project(...pos(5,3)));h.flush();
+  assert.equal(h.selected.at(-1)[0],'5,3');
+  assert.equal(h.atlas.cameraView().zoom,stopped);
+  h.atlas.zoomBy(1.25);h.flush();
+  assert.ok(Math.abs(h.atlas.cameraView().zoom-stopped*1.25)<1e-8);
 });
 
 test('actual atlas focus, mouse selection and keyboard navigation agree in relief and flat views',t=>{

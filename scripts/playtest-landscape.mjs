@@ -684,8 +684,9 @@ test('returning from a retirement estimate keeps the reviewed unit selected',asy
 
 // At low pitch the upper rim of the stone sign projects over the farm at
 // 13,7. The translated labels leave different space for the sign.
-for(const locale of ['en','zh-CN'])for(const online of [false,true]){
-  test('LA '+locale+(online?' room':' solo')+' tapping the rotated stone sign inspects its quarry',async t=>{
+for(const locale of ['en','zh-CN'])for(const online of [false,true])for(const zooming of [false,true]){
+  const timing=zooming?' during zoom':' at rest';
+  test('LA '+locale+(online?' room':' solo')+' tapping the rotated stone sign'+timing+' inspects its quarry',async t=>{
     const start=opening('la',!online,254);
     const game=applyAction(start,0,{type:'found',unit:start.units[0].id});
     const lobby=online && await settlementRoom(t,game);
@@ -702,8 +703,19 @@ for(const locale of ['en','zh-CN'])for(const online of [false,true]){
       await painted();
     }
     const english=locale==='en';
-    await page.touchscreen.tap(...(english?[489,209]:[507,226]));
-    const report=await page.locator('.drawer-command').innerText();
+    if(zooming){
+      // Pause after the first zoom frame so the tap cannot race the next paint.
+      const startTime=Date.now();
+      await page.clock.install({time:new Date(startTime)});
+      await page.clock.pauseAt(new Date(startTime+2000));
+      await page.clock.runFor(128);
+      const button=await page.locator('#zoom-out').boundingBox();
+      await page.touchscreen.tap(button.x+button.width/2,button.y+button.height/2);
+      await page.clock.runFor(16);
+    }
+    await page.touchscreen.tap(...(english?[489,209]:[zooming?505:507,226]));
+    if(zooming)await page.clock.runFor(350);
+    const report=await page.locator('.drawer-command:visible').innerText();
     assert.match(report,/14 \/ 06/);
     assert.match(report,english?/Stone/:/石料/);
     assert.match(report,english?/Quarry/:/采石场/);

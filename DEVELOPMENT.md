@@ -1,5 +1,19 @@
 # Development notes
 
+## Keep taps aligned with the map during zoom
+
+Reproduce on `6ae033a` with LA Large, Standard, seed 254, at 844 × 390. Found the first city, enter Inspect, then right-drag from (422,190) to (580,100) three times. Tap zoom out. On the first 16 ms frame, tapping (489,209) in English opened 13,7 and suggested a farm instead of the stone quarry at 14,6. This occurred in solo play and in a local two-seat room. A second-frame tap at (344,200) on timber also opened a neighboring mine.
+
+Hypothesis — advancing zoom in the draw callback should make the scale used for picking agree with the canvas on each frame, including when a tap interrupts the animation. Keep the existing easing, duration, sight and order priorities. The previous animation callback advanced the live camera and requested a redraw for the following frame.
+
+Kept after Chromium comparisons in both languages across LA, SF, San Diego and the Channel Islands. For each opening, sample ten 16 ms frames and separately two 80 ms frames with the browser clock. The painted and live scales disagreed in 88 of 96 frames before and none after. For a paired test, compare the same visible 16 ms frame, allowing the old camera to advance another 80 ms before its queued paint catches up. Verify identical screen coordinates, resource IDs and scales. Of 306 center and rim probes over the canvas, wrong selections fell from 33 (9 LA, 8 SF, 16 San Diego) to zero. These are controlled samples of interrupted zoom, not a player error rate.
+
+The landscape test uses actual touchscreen events with a controlled clock. The stone and quarry opened at rest and during zoom in both languages, solo and in local rooms. Inspecting did not advance the room revision or reveal the resource to the guest. No save data, game rules or network messages changed.
+
+All 1,186 tests in `npm test` and 65 browser cases for landscape, fullscreen, minimap and construction passed. Separate checks covered keyboard zoom and reduced motion on all four maps in both languages. After zooming in, all 48 supply images and 62 opening production cards rendered and the list agreed with the unlocked options. Private discovery and adjacent worked yields passed. In English and Chinese a staged attack replay showed 40 damage and 25 counterdamage. The unchanged rules in `npm run playtest` repeated 18 campaigns twice, matching the previous 906 rounds, 7,800 attacks and 274 captures per pass.
+
+Tradeoff — the first scale change now appears one paint earlier and a delayed frame can still skip intermediate scales. A physical phone and its GPU timing were not measured. On both builds the 568 × 320 battle report hides zoom buttons. A direct tap test timed out in both languages on the candidate. Closing the report restored zoom and Inspect. Next question — can compact replay controls keep the attacker and defender visible and zoom accessible throughout the report?
+
 ## Inspect the deposit under a rotated resource icon
 
 On `eb410bf`, found the first city in LA Large, Standard, seed 254. In English at 844 × 390, enter Inspect and drag the right mouse button from (422,190) to (580,100) three times. A touch at (489,209) on the upper edge of the stone icon for 14,6 selected 13,7 and suggested a farm. The deposit supports a quarry.

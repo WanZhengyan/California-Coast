@@ -1168,7 +1168,8 @@ export function createAtlas(host, options = {}) {
   let replay=null,returnCamera=null,lastCameraInput=-Infinity,spectatorSpeed=1;
   let followPan=null,painted=false;
   function manualCamera(){returnCamera=null;lastCameraInput=performance.now();}
-  let background=null,boxW=1,boxH=1,base=1,zoom=1,cx=0,cy=0,request=0,resizeFrame=0,tween=0;
+  let background=null,boxW=1,boxH=1,base=1,zoom=1,cx=0,cy=0,request=0,resizeFrame=0;
+  let zoomAnimation=null;
   let reliefView=options.reliefView!==false,tilt=normalizeMapTilt(options.tilt),bearing=normalizeMapBearing(options.bearing);
   const pitch=()=>reliefView?Math.cos(tilt*Math.PI/180):1;
   function syncProjection(){
@@ -1189,7 +1190,7 @@ export function createAtlas(host, options = {}) {
     signal:input.signal,schedule,color:seat=>factionColor(model,seat),
     navigate(x,y){
       if(gesture)return;
-      followPan=null;options.onNavigate?.();manualCamera();cancelAnimationFrame(tween);
+      followPan=null;options.onNavigate?.();manualCamera();zoomAnimation=null;
       centerAt(x,y);schedule();
     }
   }) : null;
@@ -1281,9 +1282,18 @@ export function createAtlas(host, options = {}) {
       });
     },Math.max(interval-cost,2*cost));
   }
-  function draw(){
+  function draw(frameTime){
     request=0;if(disposed||boxW<2||boxH<2)return;
     const now=performance.now();
+    // Advance the camera only in the frame that paints it. A separate
+    // animation callback left the picker one zoom step ahead of the canvas.
+    if(zoomAnimation){
+      const {from,to,start,x,y}=zoomAnimation;
+      const f=Math.max(0,Math.min(1,(frameTime-start)/145));
+      if(f===1)zoomAnimation=null;
+      else schedule();
+      applyZoom(from+(to-from)*(1-(1-f)**3),x,y);
+    }
     if(followPan)advanceFollow(now);
     painted=true;
     const poses=unitPoses(model,now),cam=camera();
@@ -1566,18 +1576,21 @@ export function createAtlas(host, options = {}) {
   }
   function overviewZoom(){return mapFitZoom(clearView(),extent,base,pitch(),model.yaw);}
   function clampZoom(target){return Math.max(Math.min(.75,overviewZoom()),Math.min(3,target));}
-  function setZoom(target,x=boxW/2,y=boxH/2) {
+  function applyZoom(target,x=boxW/2,y=boxH/2) {
     if(options.centerZoom?.()){const view=clearView();x=view.x;y=view.y;}
-    const next=zoomedCamera(camera(),base*clampZoom(target),x,y);zoom=clampZoom(target);
-    cx=next.cx;cy=next.cy;
-    bound();options.onZoom?.(Math.round(zoom*100));schedule();
+    const level=clampZoom(target),next=zoomedCamera(camera(),base*level,x,y);
+    zoom=level;cx=next.cx;cy=next.cy;
+    bound();options.onZoom?.(Math.round(zoom*100));
+  }
+  function setZoom(target,x,y) {
+    zoomAnimation=null;
+    applyZoom(target,x,y);
+    schedule();
   }
   function animateZoom(target,x,y) {
-    cancelAnimationFrame(tween);
-    const from=zoom,to=clampZoom(target),start=performance.now();
-    if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){setZoom(to,x,y);return;}
-    function tick(now){const f=Math.min(1,(now-start)/145);setZoom(from+(to-from)*(1-(1-f)**3),x,y);if(f<1)tween=requestAnimationFrame(tick);}
-    tween=requestAnimationFrame(tick);
+    if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){setZoom(target,x,y);return;}
+    zoomAnimation={from:zoom,to:clampZoom(target),start:performance.now(),x,y};
+    schedule();
   }
   function on(name,fn,extra={}){canvas.addEventListener(name,fn,{...extra,signal:input.signal});}
   function setCameraAngles(tiltDegrees,bearingDegrees,source){
@@ -1641,7 +1654,7 @@ export function createAtlas(host, options = {}) {
     if(mouse && e.button!==0 && !orbitDrag)return;
     // Don't combine mouse/stylus button gestures with a touch already in progress.
     if(pointers.size && (e.pointerType!=='touch' || !gesture?.touch))return;
-    const xy=local(e);pointers.set(e.pointerId,xy);cancelAnimationFrame(tween);
+    const xy=local(e);pointers.set(e.pointerId,xy);zoomAnimation=null;
     canvas.setPointerCapture(e.pointerId);hoverTile(null);
     if(pointers.size===1){
       didDrag=orbitDrag;
@@ -1699,7 +1712,7 @@ export function createAtlas(host, options = {}) {
   on('lostpointercapture',e=>finishPointer(e,false));
   on('contextmenu',e=>{if(reliefView && e.button===2 && (!e.pointerType || e.pointerType==='mouse'))e.preventDefault();});
   on('pointerleave',()=>hoverTile(null));
-  on('wheel',e=>{e.preventDefault();manualCamera();const xy=local(e);cancelAnimationFrame(tween);setZoom(zoom*Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.0019),...xy);},{passive:false});
+  on('wheel',e=>{e.preventDefault();manualCamera();const xy=local(e);setZoom(zoom*Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.0019),...xy);},{passive:false});
   on('keydown',e=>{
     manualCamera();
     const home=model.units.find(unit=>unit.seat===model.state?.intel?.seat);
@@ -1760,7 +1773,7 @@ export function createAtlas(host, options = {}) {
           scenicBounds=surroundExtent(extent);outside=exteriorPath(scenicBounds,frame);
           model.motions=[];model.haveState=false;model.units=[];model.hitUnits=[];model.previewPath=[];model.hoverId=null;
           pendingFocus=null;followPan=null;painted=false;returnCamera=null;replay=null;cityCamera=null;
-          base=referenceScale();zoom=1;resetCenter();options.onZoom?.(100);
+          zoomAnimation=null;base=referenceScale();zoom=1;resetCenter();options.onZoom?.(100);
         }
       }
       const state=o.state||o;if(o.state)model.state=o.state;
@@ -1879,7 +1892,7 @@ export function createAtlas(host, options = {}) {
       replay={report,...points,still,pinned:manual,color:player ? factionColor(model,report.attacker.seat) : '#d58a6c',start:performance.now(),duration};
       const [x,y]=points.to;
       const outside=obscured(x,y,48);
-      if(manual){cancelAnimationFrame(tween);centerAt(x,y);}
+      if(manual){zoomAnimation=null;centerAt(x,y);}
       else if(recenter && outside && !still && !gesture && performance.now()-lastCameraInput>2600){
         if(!returnCamera)returnCamera=[cx,cy];
         centerAt(x,y);
@@ -1889,14 +1902,14 @@ export function createAtlas(host, options = {}) {
     stopBattle(){replay=null;if(returnCamera){[cx,cy]=returnCamera;returnCamera=null;bound();}schedule();},
     zoomBy(factor){manualCamera();if(Number.isFinite(factor)&&factor>0){const view=clearView();animateZoom(zoom*factor,view.x,view.y);}},
     stopTracking(){followPan=null;},
-    reset(){followPan=null;options.onNavigate?.();manualCamera();cancelAnimationFrame(tween);zoom=overviewZoom();resetCenter();options.onZoom?.(Math.round(zoom*100));schedule();},
+    reset(){followPan=null;options.onNavigate?.();manualCamera();zoomAnimation=null;zoom=overviewZoom();resetCenter();options.onZoom?.(Math.round(zoom*100));schedule();},
     focus(id,optionsOrOpening=false){
       const tile=model.byId.get(id);
       if(!tile)return;
       const opening=optionsOrOpening===true;
       if(!optionsOrOpening?.track) {
         if(!opening)manualCamera();
-        cancelAnimationFrame(tween);
+        zoomAnimation=null;
       }
       const minimumZoom=optionsOrOpening?.minimumZoom;
       if(opening || (Number.isFinite(minimumZoom) && zoom<minimumZoom)){
@@ -1919,7 +1932,7 @@ export function createAtlas(host, options = {}) {
     restoreCamera(view){
       if(!Number.isFinite(view?.zoom) || view.zoom<=0)return;
       followPan=null;
-      cancelAnimationFrame(tween);
+      zoomAnimation=null;
       setCameraAngles(view.tilt,view.bearing,'restore');
       const area=clearView();
       setZoom(view.zoom,area.x,area.y);
@@ -1928,7 +1941,7 @@ export function createAtlas(host, options = {}) {
     },
     setReliefView(show){
       const next=Boolean(show);if(next===reliefView)return;
-      manualCamera();cancelAnimationFrame(tween);
+      manualCamera();zoomAnimation=null;
       const view=clearView(),point=toWorld(view.x,view.y);
       reliefView=next;syncProjection();model.scene=next?scene:null;updateMapHelp();
       if(!next)pause();
@@ -1944,7 +1957,7 @@ export function createAtlas(host, options = {}) {
     setResourceMarkers(show){showMarkers=Boolean(show);schedule();},
     setLabels(show){labels=Boolean(show);schedule();},
     setTerritories(show){territories=Boolean(show);schedule();},
-    destroy(){disposed=true;pause();stopResolutionListener();observer.disconnect();input.abort();cancelAnimationFrame(request);cancelAnimationFrame(tween);cancelAnimationFrame(resizeFrame);canvas.remove();renderer?.destroy();forgetBackground();}
+    destroy(){disposed=true;pause();stopResolutionListener();observer.disconnect();input.abort();cancelAnimationFrame(request);zoomAnimation=null;cancelAnimationFrame(resizeFrame);canvas.remove();renderer?.destroy();forgetBackground();}
   };
   measure();options.onZoom?.(100);return api;
 }
