@@ -791,3 +791,23 @@ test('a full orbit preserves a hillside focus and keeps both stacked troop plate
   const restored=h.atlas.cameraView();
   for(const key of ['x','y','zoom','bearing','tilt'])assert.ok(Math.abs(restored[key]-saved[key])<1e-7,key);
 });
+
+test('manual replay frames both visible ends of a shot without hinting at an unknown origin',t=>{
+  const h=harness(t,{width:568,height:320,insets:{left:0,right:290,top:100,bottom:80}});
+  h.atlas.focus('3,3');h.flush();
+  const initial=h.atlas.cameraView();
+  const target={kind:'unit',tile:'2,3',seat:0,type:'melee'};
+  const attacker={kind:'unit',tile:'5,3',seat:1,type:'artillery'};
+  const play=source=>h.atlas.playBattle({attacker:source,target,damage:79,retaliation:0,attackMode:'ranged'},true,2350);
+  play(attacker);
+  const both=h.atlas.cameraView();
+  assert.ok(Math.abs(both.x-(pos(2,3)[0]+pos(5,3)[0])/2)<1e-7);
+  assert.equal(both.zoom,initial.zoom);
+  play({kind:'unknown'});
+  assert.ok(Math.abs(h.atlas.cameraView().x-pos(2,3)[0])<1e-7);
+  h.atlas.stopBattle();
+  assert.deepEqual(h.atlas.cameraView(),initial);
+  h.atlas.restoreCamera({...initial,zoom:3});
+  play(attacker);
+  assert.ok(Math.abs(h.atlas.cameraView().x-pos(2,3)[0])<1e-7,'when both cannot fit, keep the target in view');
+});

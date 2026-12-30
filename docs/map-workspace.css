@@ -615,6 +615,48 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   .map-workspace .battle-dispatch{top:calc(var(--top) + 4px);max-height:calc(100% - var(--top) - 118px)}
 }
 
+/* Reserve one side for manual battle review. Keep the map and its zoom
+   controls together, clear of the report and the bottom command dock. */
+@media (orientation:landscape) and (max-height:430px) and (min-width:440px) {
+  .map-workspace .battle-dispatch.reviewing {
+    --battle-edge:right;
+    top:calc(var(--top) + env(safe-area-inset-top) + 5px);
+    left:auto;right:max(6px,env(safe-area-inset-right));transform:none;
+    width:clamp(min(54vw,262px),49vw,346px);max-width:none;max-height:none;
+    bottom:calc(var(--dock-bottom) + 55px);
+    grid-template-rows:minmax(0,1fr) auto;gap:5px;padding:6px 9px;
+    overflow:hidden;text-align:left;
+  }
+  .map-workspace .battle-dispatch.reviewing .battle-dispatch-copy {
+    align-self:stretch;min-height:0;align-content:start;grid-auto-rows:max-content;
+    gap:2px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  }
+  .battle-dispatch.reviewing .battle-review-health {text-wrap:balance}
+  .map-workspace .battle-dispatch.reviewing .battle-dispatch-actions {
+    flex-wrap:nowrap;gap:4px;
+  }
+  .battle-dispatch.reviewing .battle-dispatch-actions:has(button:disabled + button:disabled) button:disabled {display:none}
+  .map-workspace .battle-dispatch.reviewing button {
+    flex:1;min-width:0;min-height:38px;padding:4px 2px;white-space:normal;
+  }
+  .map-workspace .battle-dispatch.reviewing :is(.battle-earlier,.battle-later) {
+    flex:0 0 36px;font-size:0;
+  }
+  .battle-dispatch.reviewing .battle-earlier::before {content:"‹";font:22px/1 var(--sans)}
+  .battle-dispatch.reviewing .battle-later::before {content:"›";font:22px/1 var(--sans)}
+  .battle-dispatch.reviewing .battle-dispatch-copy strong {font-size:13px;line-height:1.25}
+  .battle-dispatch.reviewing .battle-detail {line-height:1.25;text-wrap:pretty}
+  .map-workspace:has(.battle-dispatch.reviewing:not([hidden])) .map-heading {
+    visibility:visible;left:max(6px,env(safe-area-inset-left));right:auto;transform:none;
+  }
+}
+@media (orientation:landscape) and (max-height:430px) and (min-width:440px) and (max-width:760px) {
+  .map-workspace:has(.battle-dispatch.reviewing:not([hidden])) .map-heading {width:max-content;min-height:46px;container-type:normal}
+  .map-workspace:has(.battle-dispatch.reviewing:not([hidden])) .map-head-tools > :not(.map-buttons) {display:none}
+  .map-workspace:has(.battle-dispatch.reviewing:not([hidden])) .map-buttons {margin:0;padding:0;border:0}
+  .map-workspace:has(.battle-dispatch.reviewing:not([hidden])) .map-buttons button {width:40px;min-height:40px}
+}
+
 /* Leave the center of a short landscape map free for the selected unit.
    Expanded mode already has a separate layout for tools and diplomacy. */
 @media (orientation:landscape) and (max-height:400px) and (min-width:480px) and (max-width:600px) {

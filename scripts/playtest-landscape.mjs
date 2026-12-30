@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {after,before,test} from 'node:test';
-import {CAMPAIGN_MAPS,applyAction,campaignView,createGame,getProductionOptions,getMap,getPopulationReport,getSettlementAssessment,getUnitOptions} from '../docs/rules.js';
+import {CAMPAIGN_MAPS,UNIT_TYPES,applyAction,campaignView,createGame,getProductionOptions,getMap,getPopulationReport,getSettlementAssessment,getUnitOptions} from '../docs/rules.js';
 import {previewMove,sameMove} from '../docs/move-review.js';
 import {FUTURE_TECH_IDS} from '../docs/victory-rules.js';
 import {SOLO_KEY} from '../docs/solo-saves.js';
@@ -725,6 +725,58 @@ for(const locale of ['en','zh-CN'])for(const online of [false,true])for(const zo
       assert.equal(other.revision,room.revision);
       assert.equal(other.game.board['14,6'].resource,undefined);
       assert.ok(!other.game.intel.explored.includes('14,6'));
+    }
+  });
+}
+
+// The dispatch used to cover both sides of the attack and hide the zoom bar.
+for(const locale of ['en','zh-CN'])for(const online of [false,true]){
+  test('LA '+locale+(online?' room':' solo')+' zoom and browse a battle on a short landscape map',async t=>{
+    const start=opening('la',!online,254);
+    let game=applyAction(start,0,{type:'found',unit:start.units[0].id});
+    const {moves,maxHp}=UNIT_TYPES.melee;
+    const militia=(id,seat,tile)=>({id,seat,tile,type:'melee',moves,maxMoves:moves,hp:maxHp,maxHp});
+    game.units.push(militia('guard',0,'13,7'),militia('north',1,'14,6'),militia('south',1,'13,8'));
+    game.turn=1;
+    for(const unit of ['north','south'])game=applyAction(game,1,{type:'attack',unit,tile:'13,7'});
+    game.turn=0;
+    const reports=campaignView(game,0).intel.battles;
+    const lobby=online && await settlementRoom(t,game);
+    const seat=online && {fixture:lobby.fixture,code:lobby.code,token:lobby.host.token};
+    const width=online?480:568,height=320;
+    const page=await enter(t,'la',locale,seat,game,{width,height});
+    await page.locator('#battle-reports-button').tap();
+    await page.locator('[data-report="'+reports[0].id+'"]').tap();
+    const card=page.locator('.battle-dispatch.reviewing');
+    await card.waitFor();
+    assert.match(await card.innerText(),locale==='en'?/Under attack/i:/我方遇袭/);
+    const text=await card.locator('.battle-detail').innerText();
+    assert.ok(text.includes(String(reports[0].damage)) && text.includes(String(reports[0].retaliation)));
+    assert.deepEqual(await page.locator('#atlas canvas').first().boundingBox(),{x:0,y:0,width,height});
+    for(const selector of ['#zoom-out','#zoom-in','.battle-later','.battle-dismiss'])await checkTarget(page,selector);
+    assert.ok(await card.evaluate(node=>{
+      const r=node.getBoundingClientRect(),copy=node.querySelector('.battle-dispatch-copy');
+      return copy.getBoundingClientRect().bottom<=node.querySelector('.battle-dispatch-actions').getBoundingClientRect().top &&
+        r.bottom<document.querySelector('.map-dock').getBoundingClientRect().top &&
+        document.elementFromPoint(r.left/2,r.top+r.height*.6).closest('#atlas');
+    }));
+    await page.locator('#zoom-out').tap();
+    await page.waitForFunction(()=>document.querySelector('#map-zoom').textContent==='132%');
+    await card.locator('.battle-dispatch-copy').evaluate(el=>{el.scrollTop=el.scrollHeight;});
+    await card.locator('.battle-later').tap();
+    assert.match(await card.innerText(),/2 \/ 2/);
+    assert.equal(await card.locator('.battle-dispatch-copy').evaluate(el=>el.scrollTop),0);
+    await card.locator('.battle-earlier').tap();
+    await page.locator('#zoom-in').tap();
+    await page.waitForFunction(()=>document.querySelector('#map-zoom').textContent==='165%');
+    await card.locator('.battle-dismiss').tap();
+    await page.locator('#inspect-map').tap();
+    assert.equal(await page.locator('#inspect-map').getAttribute('aria-pressed'),'true');
+    if(online){
+      const {fixture,code,guest,room}=lobby;
+      const other=(await fixture.call('GET',{code},guest.token)).room;
+      assert.equal(other.revision,room.revision);
+      assert.deepEqual(other.game.intel.explored,campaignView(game,1).intel.explored);
     }
   });
 }

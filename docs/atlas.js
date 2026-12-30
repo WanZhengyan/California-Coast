@@ -1892,8 +1892,17 @@ export function createAtlas(host, options = {}) {
       replay={report,...points,still,pinned:manual,color:player ? factionColor(model,report.attacker.seat) : '#d58a6c',start:performance.now(),duration};
       const [x,y]=points.to;
       const outside=obscured(x,y,48);
-      if(manual){zoomAnimation=null;centerAt(x,y);}
-      else if(recenter && outside && !still && !gesture && performance.now()-lastCameraInput>2600){
+      if(manual){
+        zoomAnimation=null;
+        centerAt(x,y);
+        // Only a witnessed firing position may affect framing. Preserve the
+        // chosen zoom and prioritize the defender if the shot cannot fit.
+        if(points.from && obscured(...points.from,24)){
+          const [sx,sy]=points.from;
+          centerAt((x+sx)/2,(y+sy)/2);
+          if(obscured(x,y,24) || obscured(sx,sy,24))centerAt(x,y);
+        }
+      }else if(recenter && outside && !still && !gesture && performance.now()-lastCameraInput>2600){
         if(!returnCamera)returnCamera=[cx,cy];
         centerAt(x,y);
       }

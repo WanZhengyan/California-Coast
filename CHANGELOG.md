@@ -2,6 +2,8 @@
 
 ## v7.4.3 — Wind, waves and wildlife
 
+- Reviewing a battle on a short landscape screen now puts the report beside the fighting. Zoom without closing it, scroll the details and use the arrows to step between reports. When both positions fit, the camera also shows where a visible shot came from.
+- 手机横屏回放时，战报移到地图右侧。无需退出回放即可缩放地图，上下滚动查看战报详情，用左右箭头切换交战记录。若已看见炮位且画面放得下，镜头会同时显示攻击方和受击方。
 - Tap a resource while zooming with the map buttons or +/− keys to stop at the scale you see. Inspect now opens the deposit shown under your finger, even on a slow frame.
 - 用地图按钮或加减键缩放时，点按地图会停在眼前的比例。即使画面刷新较慢，在查看模式下点资源图标也能打开对应地块。
 - In Inspect mode, tap a resource icon to open its own district and improvement preview, even when the camera tilts the icon over a neighboring hex. Hide the icons to select the ground beneath them.
