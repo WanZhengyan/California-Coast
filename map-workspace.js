@@ -123,7 +123,10 @@ export function chartViewInsets() {
   const bottomSheet=placement && getComputedStyle(placement).getPropertyValue('--sitebar-edge').trim()==='bottom';
   const left=placement && !bottomSheet ? bounds(placement).right-viewport.left+6 :
     overlayDrawers() ? 0 : bounds(panels.get('plan').panel).right-viewport.left;
-  const right=overlayDrawers() ? 0 : viewport.right-bounds(panels.get('command').panel).left;
+  const review=app.querySelector('.battle-dispatch.reviewing:not([hidden])');
+  const sideReview=review && getComputedStyle(review).getPropertyValue('--battle-edge').trim()==='right';
+  const right=sideReview ? viewport.right-bounds(review).left+6 :
+    overlayDrawers() ? 0 : viewport.right-bounds(panels.get('command').panel).left;
   const top=bounds(app.querySelector('.map-heading')).bottom-viewport.top+4;
   // Center a settlement preview in the visible space above its controls.
   const route=app.querySelector(':is(.settlement-route,.settlement-leg,.survey-move):not([hidden])');

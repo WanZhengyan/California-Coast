@@ -148,7 +148,7 @@ export function mountBattleReports(atlas) {
   const reading=make('span','battle-review-health');
   copy.append(heading,line,detail,reading);
   const actions=make('div','battle-dispatch-actions'), locate=button('battle-link'), history=button('battle-link'), dismiss=button('battle-dismiss');
-  const earlier=button('battle-link'),later=button('battle-link');
+  const earlier=button('battle-link battle-earlier'),later=button('battle-link battle-later');
   actions.append(locate,earlier,later,history,dismiss);strip.append(copy,actions);frame.before(strip);
   const entry=button('text-btn battle-entry');entry.id='battle-reports-button';entry.setAttribute('translate','no');
   document.querySelector('.chronicle-head [data-open="log"]').before(entry);
@@ -180,6 +180,10 @@ export function mountBattleReports(atlas) {
     locate.textContent=text('replay');locate.hidden=Boolean(review);
     earlier.hidden=later.hidden=reading.hidden=!review;
     earlier.textContent=text('earlier');later.textContent=text('later');
+    for(const step of [earlier,later]){
+      step.title=step.textContent;
+      step.setAttribute('aria-label',step.textContent);
+    }
     dismiss.textContent=review?text('back'):'×';
     dismiss.setAttribute('aria-label',text(review?'back':'dismiss'));dismiss.title=dismiss.getAttribute('aria-label');
     if(!notice){strip.hidden=true;return;}
@@ -263,7 +267,7 @@ export function mountBattleReports(atlas) {
       persist();
     }
     recent=recent.filter(report=>report.id!==notice.id);
-    renderNotice();strip.scrollTop=0;atlas.playBattle(notice,true,exposure);
+    renderNotice();strip.scrollTop=0;copy.scrollTop=0;atlas.playBattle(notice,true,exposure);
     if(document.activeElement===earlier && earlier.disabled)later.focus({preventScroll:true});
     if(document.activeElement===later && later.disabled)earlier.focus({preventScroll:true});
   }
