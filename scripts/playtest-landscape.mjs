@@ -780,3 +780,67 @@ for(const locale of ['en','zh-CN'])for(const online of [false,true]){
     }
   });
 }
+
+for(const locale of ['en','zh-CN'])for(const online of [false,true]){
+  test('LA '+locale+(online?' room':' solo')+' incoming alert leaves zoom and the pending move accessible',async t=>{
+    let game=opening('la',!online,12);
+    const {moves,maxHp}=UNIT_TYPES.melee;
+    const militia=(id,seat,tile)=>({id,seat,tile,type:'melee',moves,maxMoves:moves,hp:maxHp,maxHp});
+    game.units.push(militia('guard',0,'21,14'),militia('enemy',1,'21,13'));
+    game.turn=1;
+    game=applyAction(game,1,{type:'attack',unit:'enemy',tile:'21,14'});
+    game.turn=0;
+    const lobby=online && await settlementRoom(t,game);
+    const seat=online && {fixture:lobby.fixture,code:lobby.code,token:lobby.host.token};
+    const page=await enter(t,'la',locale,seat,game);
+    const card=page.locator('.battle-dispatch:not(.reviewing)');
+    await card.waitFor();
+    await narrowLandscape(page);
+    if(online)await page.locator('#game-fullscreen').tap();
+    const alert=card.locator('.battle-quick');
+    assert.match(await alert.innerText(),locale==='en'?/Under attack/i:/我方遇袭/);
+    assert.match(await alert.innerText(),/−40/);
+    assert.ok(await alert.locator('.battle-meta').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    assert.deepEqual(await page.locator('#atlas canvas').first().boundingBox(),{x:0,y:0,width:480,height:320});
+    for(const selector of ['#zoom-out','#zoom-in','#survey-sites','.battle-dismiss','.battle-dispatch .battle-link'])await checkTarget(page,selector);
+    await page.locator('#survey-sites').tap();
+    await page.locator('[data-survey-site="20,16"]').tap();
+    const confirm=page.locator('[data-move-confirm]');
+    await confirm.waitFor();
+    const quote=await page.locator('.survey-move').innerText();
+    for(const [button,value] of [['#zoom-out','132%'],['#zoom-in','165%']]){
+      await page.locator(button).tap();
+      await page.waitForFunction(v=>document.querySelector('#map-zoom').textContent===v,value);
+      assert.equal(await page.locator('.survey-move').innerText(),quote);
+    }
+    await card.locator('.battle-dismiss').tap();
+    assert.ok(await card.isHidden());
+    assert.equal(await page.locator('.survey-move').innerText(),quote);
+    assert.equal(await page.locator('#move-coord').textContent(),'20 / 16');
+    assert.equal(await page.locator('#move-cost').textContent(),'2');
+    await checkTarget(page,'[data-move-confirm]');
+    if(online){
+      const other=(await lobby.fixture.call('GET',{code:lobby.code},lobby.guest.token)).room;
+      assert.equal(other.revision,lobby.room.revision);
+      assert.deepEqual(other.game.intel.explored,campaignView(game,1).intel.explored);
+    }
+    const response=online && page.waitForResponse(r=>r.url().includes('/api/room') && r.request().method()==='POST');
+    await confirm.tap();
+    if(online){
+      const {room}=await (await response).json();
+      assert.equal(room.revision,lobby.room.revision+1);
+      assert.equal(room.game.units[0].tile,'20,16');
+    }else{
+      await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).units[0].tile==='20,16',SOLO_KEY);
+      // At this height the turn controls stack. Their second row used to
+      // intercept Return to map even though the button was visible.
+      await page.setViewportSize({width:932,height:430});
+      await page.locator('#battle-reports-button').tap();
+      await page.locator('[data-report]').first().tap();
+      await page.locator('.battle-dispatch.reviewing').waitFor();
+      await checkTarget(page,'.battle-dismiss');
+      await page.locator('.battle-dismiss').tap();
+      await page.locator('.battle-dispatch').waitFor({state:'hidden'});
+    }
+  });
+}

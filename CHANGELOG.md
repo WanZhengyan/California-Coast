@@ -2,6 +2,8 @@
 
 ## v7.4.3 — Wind, waves and wildlife
 
+- On short landscape screens, incoming attacks now show damage and the known attacker beside the zoom controls. Tap Replay for the full report or dismiss the alert to continue a pending move. View sites and Return to map stay clear of the alert and turn controls.
+- 手机横屏时，遇袭提示在缩放按钮旁显示伤害和已知攻击方。点“回放”查看完整战报，或收起提示继续确认移动。选址和返回地图按钮也避开了战报与回合面板。
 - Reviewing a battle on a short landscape screen now puts the report beside the fighting. Zoom without closing it, scroll the details and use the arrows to step between reports. When both positions fit, the camera also shows where a visible shot came from.
 - 手机横屏回放时，战报移到地图右侧。无需退出回放即可缩放地图，上下滚动查看战报详情，用左右箭头切换交战记录。若已看见炮位且画面放得下，镜头会同时显示攻击方和受击方。
 - Tap a resource while zooming with the map buttons or +/− keys to stop at the scale you see. Inspect now opens the deposit shown under your finger, even on a slow frame.

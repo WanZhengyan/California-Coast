@@ -1,5 +1,21 @@
 # Development notes
 
+## Keep zoom and movement available during incoming attacks
+
+On `83cfdc7`, open LA Large, Standard, seed 12 with the starting settler. Stage an enemy militia strike from 21,13 against a friendly militia at 21,14, then return control to the settler. The automatic report hid both zoom buttons at 480 × 320, 568 × 320 and 640 × 360. The settlement legend also covered some attack details. At 844 × 390 the buttons were accessible. Dismissing an alert already preserved the pending move.
+
+Hypothesis — putting the alert beside zoom and keeping View sites below it should let a player check the map, dismiss the alert and confirm the same move without an extra order. Keep the change. In English and Chinese the pair of zoom buttons was reachable in 2 of 8 views before and 8 of 8 after. The 568 × 320 English notification shrank from 112 px to 48 px high. The detailed account stays available through Replay and the battle journal. The compact text uses only the seat's report. No save, visibility, rules or network format changed.
+
+The first layout truncated the damage on a screen with cutouts. Fullscreen View sites also intercepted Replay, and at 932 × 430 the stacked turn controls intercepted Return to map. Put damage first, compact the replay label when needed, move the survey below zoom and reserve space for stacked turn controls. Chromium checked 440, 480, 568, 640, 760, 761, 844 and 932 px widths, with and without 59 px side insets, in normal and fullscreen layouts, in both languages. All 64 views kept the full map canvas, a readable damage line and nine hit points per control for zoom, survey, replay and dismiss. A separate 16-case check on LA, SF, San Diego and Channel Islands opened the automatic report, replayed the strike, returned to the map and entered Inspect in both languages, solo and in local two-seat rooms. The guest's exploration and room revision did not change.
+
+Fourteen targeted tests in `scripts/playtest-landscape.mjs` covered West Adams, rotated stone icons during zoom, multiple strikes and incoming alerts. With the alert present at 480 × 320, select West Adams through View sites, zoom from 165% to 132% and back, then dismiss. The two-point quote for 20,16 survived. Confirming moved the settler and advanced the room revision exactly once. On the four maps, tapped 48 resource illustrations and 62 opening production cards in English and Chinese. Each image decoded or drew nonempty pixels and production matched the unlocked list.
+
+Also used two independent Chromium sessions with candidate assets and the live https://angel-basin-civilization.gifteddream3.chatgpt.site/api/room endpoint. Founded a city, queued a granary, chose a technology and civic, and passed the turn. After reload both seats retained the expected turn, city ownership, research and explored tiles at revision 10. Zoom worked on each seat. Staged attacks used local fixtures.
+
+All 1,187 checks in `npm test` passed, including regional shape, visible borders, private wonder discovery and adjacent worked yields. The unchanged rules in `npm run playtest` reproduced all 18 campaigns twice, matching the previous 906 rounds, 7,800 attacks and 274 captures per pass.
+
+Tradeoff — some tools and the settlement legend wait until dismissal. Long attacker names may be shortened. The location, target, retaliation and garrison breakdown take a tap to read. Checks used Chromium touch emulation, without a physical device. Next question — can a player distinguish two attacks on different targets by the same unit type without opening each full replay?
+
 ## Keep battle reports beside the fighting on short landscape screens
 
 On `089a925`, found the starting city in LA Large, Standard, seed 254. Stage a militia strike from 14,6 to 13,7 and replay it from the defender's journal. At 568 × 320 the English report ran from y=52 to y=198. The attacker at (314,135) sat behind the report text and the defender at (284,168) behind a button. The height rule also hid the zoom bar.

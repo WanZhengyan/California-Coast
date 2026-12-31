@@ -19,7 +19,7 @@ const labels={
   history:['Battle reports','战报'], incoming:['Under attack','我方遇袭'], outgoing:['Your attack','我方进攻'],
   witnessed:['Observed battle','目击交战'], unidentified:['Unidentified attacker','未辨明的攻击者'],
   replayAgain:['Replay again','再次回放'],
-  replay:['Replay on map','在地图上回放'], dismiss:['Dismiss','收起'], close:['Close battle reports','关闭战报'],
+  shortReplay:['Replay','回放'], replay:['Replay on map','在地图上回放'], dismiss:['Dismiss','收起'], close:['Close battle reports','关闭战报'],
   empty:['No battles have been reported.','目前没有战报。'], city:['City','城市'], unit:['Unit','部队'],
   destroyed:['Defender defeated','守方被击败'], occupied:['City occupied','城市被占领'], captured:['City captured','城市被占领'], repelled:['Raid repelled','劫掠被击退'],
   raided:['City raided','城市遭劫掠'], lost:['Attacker defeated','攻方被击败'], held:['No damage','未受伤害']
@@ -146,9 +146,13 @@ export function mountBattleReports(atlas) {
   const copy=make('div','battle-dispatch-copy');copy.setAttribute('role','status');copy.setAttribute('aria-atomic','true');
   const heading=make('span','battle-meta'), line=make('strong'), detail=make('span','battle-detail');
   const reading=make('span','battle-review-health');
-  copy.append(heading,line,detail,reading);
-  const actions=make('div','battle-dispatch-actions'), locate=button('battle-link'), history=button('battle-link'), dismiss=button('battle-dismiss');
+  const quick=make('span','battle-quick'),summary=make('span','battle-meta'),source=make('strong');
+  quick.setAttribute('aria-hidden','true');quick.append(summary,source);
+  copy.append(heading,line,detail,reading,quick);
+  const actions=make('div','battle-dispatch-actions'), locate=button('battle-link'), history=button('battle-link battle-list'), dismiss=button('battle-dismiss');
   const earlier=button('battle-link battle-earlier'),later=button('battle-link battle-later');
+  const fullLabel=make('span','battle-full-label'),shortLabel=make('span','battle-short-label');
+  locate.append(fullLabel,shortLabel);
   actions.append(locate,earlier,later,history,dismiss);strip.append(copy,actions);frame.before(strip);
   const entry=button('text-btn battle-entry');entry.id='battle-reports-button';entry.setAttribute('translate','no');
   document.querySelector('.chronicle-head [data-open="log"]').before(entry);
@@ -177,7 +181,8 @@ export function mountBattleReports(atlas) {
     title.textContent=text('history');close.setAttribute('aria-label',text('close'));
     strip.classList.toggle('reviewing',Boolean(review));
     history.textContent=review?text('list'):text('history')+count;
-    locate.textContent=text('replay');locate.hidden=Boolean(review);
+    fullLabel.textContent=text('replay');shortLabel.textContent=text('shortReplay');
+    locate.setAttribute('aria-label',text('replay'));locate.hidden=Boolean(review);
     earlier.hidden=later.hidden=reading.hidden=!review;
     earlier.textContent=text('earlier');later.textContent=text('later');
     for(const step of [earlier,later]){
@@ -188,6 +193,9 @@ export function mountBattleReports(atlas) {
     dismiss.setAttribute('aria-label',text(review?'back':'dismiss'));dismiss.title=dismiss.getAttribute('aria-label');
     if(!notice){strip.hidden=true;return;}
     const d=describe(notice);
+    summary.textContent=(notice.damage>0?'−'+notice.damage+(locale==='zh-CN'?' 生命':' HP')+' · ':'')+d.category;
+    source.textContent=d.source;
+    quick.title=[d.action,d.details,d.location].join(' · ');
     heading.textContent=d.category+'  ·  '+d.turn;line.textContent=d.action;
     detail.textContent=d.details+'  ·  '+d.location;strip.hidden=false;
     if(review){
