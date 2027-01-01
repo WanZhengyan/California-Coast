@@ -17,7 +17,7 @@ after(async()=>{await browser?.close();});
 const opening=(map,solo,seed=12)=>createGame([{name:'Pacific'},{name:'Sierra',bot:solo}],map,
   {seed,mapSize:'large',victoryMode:'standard'});
 
-async function enter(t,map,locale,seat,initial,viewport={width:568,height:320}) {
+async function enter(t,map,locale,seat,initial,viewport={width:568,height:320},prepare) {
   const page=await browser.newPage({viewport,hasTouch:true,isMobile:true});
   t.after(()=>page.close());
   page.setDefaultTimeout(5000);
@@ -39,6 +39,7 @@ async function enter(t,map,locale,seat,initial,viewport={width:568,height:320}) 
     if(url.hostname!=='coast.test'||url.pathname.startsWith('/api/'))return route.abort();
     return route.fulfill({path:fileURLToPath(new URL('../docs'+url.pathname,import.meta.url))});
   });
+  if(prepare)await prepare(page);
   await page.goto('https://coast.test/game.html'+(seat?'?room='+seat.code:'#campaign'));
   await page.locator('#atlas canvas').first().waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'),locale);
@@ -841,6 +842,77 @@ for(const locale of ['en','zh-CN'])for(const online of [false,true]){
       await checkTarget(page,'.battle-dismiss');
       await page.locator('.battle-dismiss').tap();
       await page.locator('.battle-dispatch').waitFor({state:'hidden'});
+    }
+  });
+}
+
+// A short automatic notice can change before the page finishes loading.
+// Record the rendered text as each attack arrives, without slowing playback.
+async function observeAlerts(page){
+  await page.addInitScript(()=>{
+    window.strikes=[];
+    const observer=new MutationObserver(()=>{
+      const compact=document.querySelector('.battle-quick');
+      if(!compact?.getClientRects().length)return;
+      const detail=document.querySelector('.battle-detail').textContent;
+      if(!detail || window.strikes.at(-1)?.detail===detail)return;
+      const summary=compact.querySelector('.battle-meta');
+      window.strikes.push({detail,text:compact.innerText,fits:summary.scrollWidth<=summary.clientWidth});
+      if(window.strikes.length===2)observer.disconnect();
+    });
+    observer.observe(document,{subtree:true,childList:true});
+  });
+}
+
+for(const locale of ['en','zh-CN'])for(const online of [false,true]){
+  test('LA '+locale+(online?' room':' solo')+' same damage at different sites stays distinct before replay',async t=>{
+    let game=opening('la',!online,12);
+    const unit=(id,seat,tile,type='melee')=>{
+      const {moves,maxHp}=UNIT_TYPES[type];
+      return {id,seat,tile,type,moves,maxMoves:moves,hp:maxHp,maxHp};
+    };
+    for(const x of [21,17]){
+      const tile=x+',14';
+      game.units.push(unit('guard'+x,0,tile));
+      if(online){
+        // The enemy can see our defenders, but both guns are in fog.
+        const direction=x===21?1:-1;
+        game.units.push(unit('spotter'+x,1,(x+direction)+',14'),
+          unit('enemy'+x,1,(x+3*direction)+',14','artillery'));
+      }else game.units.push(unit('enemy'+x,1,x+',13'));
+      game.turn=1;
+      game=applyAction(game,1,{type:'attack',unit:'enemy'+x,tile});
+    }
+    game.turn=0;
+    const lobby=online && await settlementRoom(t,game);
+    const seat=online && {fixture:lobby.fixture,code:lobby.code,token:lobby.host.token};
+    const viewport={width:online?480:568,height:320};
+    const page=await enter(t,'la',locale,seat,game,viewport,async p=>{
+      if(online)await narrowLandscape(p);
+      await observeAlerts(p);
+    });
+    await page.waitForFunction(()=>window.strikes.length===2,null,{timeout:16000});
+    const strikes=await page.evaluate(()=>window.strikes);
+    for(const [index,coord] of ['21, 14','17, 14'].entries()){
+      const {text,fits}=strikes[index];
+      assert.ok(fits && text.includes(coord) && text.includes(online?'−79':'−40'));
+      if(online){
+        assert.match(text,locale==='en'?/Unidentified attacker/:/未辨明的攻击者/);
+        assert.doesNotMatch(text,/24, 14|14, 14/);
+      }else assert.match(text,locale==='en'?/Pico-/:/皮科/);
+    }
+    await checkTarget(page,'#zoom-out');
+    await checkTarget(page,'.battle-dismiss');
+    await page.locator('.battle-dispatch .battle-link').first().tap();
+    const detail=page.locator('.battle-dispatch.reviewing .battle-detail');
+    assert.equal(await detail.textContent(),strikes[1].detail);
+    await page.locator('.battle-earlier').tap();
+    assert.equal(await detail.textContent(),strikes[0].detail);
+    await page.locator('.battle-dismiss').tap();
+    if(online){
+      const other=(await lobby.fixture.call('GET',{code:lobby.code},lobby.guest.token)).room;
+      assert.equal(other.revision,lobby.room.revision);
+      assert.deepEqual(other.game.intel.explored,campaignView(game,1).intel.explored);
     }
   });
 }

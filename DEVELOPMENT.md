@@ -1,5 +1,21 @@
 # Development notes
 
+## Distinguish incoming attacks on different tiles
+
+Start on `ace12e0`, LA Large, Standard, seed 12. Keep the starting settler. Stage two enemy militia strikes from 21,13 to 21,14 (Pico-Union) and from 17,13 to 17,14 (Pico-Robertson). Each hit did 40 damage with 25 counterdamage. The full reports distinguished them. The visible compact alerts in English both read “−40 HP · Under attack” and “Valley Coalition · Militia”. Both Chinese alerts also matched. The first alert can change before a loaded page is ready for input, so observe the rendered text from navigation onward.
+
+Hypothesis — pinning the witnessed target coordinates beside the damage should distinguish these attacks before replay, without taking another row or disclosing the firing tile. Compare the two visible messages in both languages at 568 × 320 solo and 480 × 320 in local two-seat rooms. None of four pairs differed before. All four differed after. Both notices stayed 48 px high. A first draft used a slash between coordinates, which could read as current and maximum HP. The final pin uses the journal's comma notation. The attacker stays on the second line and the live region retains the full description.
+
+Repeat with equal-damage attacks on SF (24,9 and 25,9), San Diego (21,11 and 19,11) and Channel Islands (21,31 and 22,31). All 32 alerts in 16 bilingual solo and local room cases showed their target without clipping the coordinates. The latest replay and the preceding replay matched the two reports. The other seat's exploration and room revision were unchanged.
+
+Keep the change. The 18 targeted cases in `scripts/playtest-landscape.mjs` also exercised the original one-hit notification, West Adams orders, rotating and zooming over stone and multi-report playback. In the new room regression, guns at 24,14 and 14,14 outside our sight struck the same two LA defenders for 79 each. Both languages identified the victims' tiles but neither firing position. The attacker stayed unidentified. In a separate layout sweep across 440–932 px, all 64 combinations of size, language, fullscreen and safe-area settings kept the map full-window and the coordinate, zoom buttons, survey, replay and dismiss clear.
+
+All 1,187 checks in `npm test` passed, including border visibility, regional shape, private discovery and worked tiles beside natural wonders. Across four maps and both languages, tapped 48 resource illustrations and 62 opening production cards. Each image decoded or drew pixels and each production menu matched the unlocked list.
+
+In `npm run playtest`, all 18 campaigns reproduced on the second run. Per-pass totals matched the previous 906 rounds, 7,800 attacks and 274 captures. The staged strikes used local room fixtures. Separately, two Chromium sessions used candidate assets with https://angel-basin-civilization.gifteddream3.chatgpt.site/api/room. Founding, production, research, civic and passing the turn reached revision 10. Each seat matched its own city, research and exploration state after reload and could zoom.
+
+Tradeoff — while several attacks are pending the pin replaces the generic warning text. Narrow alerts omit the district. Long names can still truncate. Single alerts, saves, rules and room messages are unchanged. These were Chromium touch tests, without physical phone measurements. Next question — when identical units hit the same tile twice, would showing remaining defender HP help players distinguish a second hit from a repeated notification?
+
 ## Keep zoom and movement available during incoming attacks
 
 On `83cfdc7`, open LA Large, Standard, seed 12 with the starting settler. Stage an enemy militia strike from 21,13 against a friendly militia at 21,14, then return control to the settler. The automatic report hid both zoom buttons at 480 × 320, 568 × 320 and 640 × 360. The settlement legend also covered some attack details. At 844 × 390 the buttons were accessible. Dismissing an alert already preserved the pending move.

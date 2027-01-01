@@ -2,6 +2,8 @@
 
 ## v7.4.3 — Wind, waves and wildlife
 
+- When several attacks are pending on a short landscape screen, each alert shows the struck tile beside the damage. Wider alerts also show the district. Tap Replay for the full account.
+- 手机横屏时，若有多条遇袭提示待查看，每条提示都会在伤害旁标出受击地块的坐标。空间足够时还会显示地名。点“回放”可查看完整战报。
 - On short landscape screens, incoming attacks now show damage and the known attacker beside the zoom controls. Tap Replay for the full report or dismiss the alert to continue a pending move. View sites and Return to map stay clear of the alert and turn controls.
 - 手机横屏时，遇袭提示在缩放按钮旁显示伤害和已知攻击方。点“回放”查看完整战报，或收起提示继续确认移动。选址和返回地图按钮也避开了战报与回合面板。
 - Reviewing a battle on a short landscape screen now puts the report beside the fighting. Zoom without closing it, scroll the details and use the arrows to step between reports. When both positions fit, the camera also shows where a visible shot came from.
