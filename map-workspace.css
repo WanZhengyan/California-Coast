@@ -635,6 +635,16 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   .battle-dispatch:not(.reviewing) .battle-short-label {display:block}
   .battle-quick > * {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .battle-quick .battle-meta {font-size:11px}
+  .battle-quick .battle-sequence {display:flex;align-items:center;gap:6px;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+  .battle-sequence .battle-tile {
+    display:inline-flex;align-items:center;gap:4px;flex:none;padding:0 4px;
+    border-radius:3px;background:#564638;color:#fff3d8;
+  }
+  .battle-sequence .battle-tile::before {
+    content:"";width:8px;height:8px;border:2px solid currentColor;
+    border-radius:50% 50% 50% 0;transform:translateY(-1px) rotate(-45deg);
+  }
+  .battle-sequence .battle-district {overflow:hidden;text-overflow:ellipsis;color:#e8d7c7}
   .battle-dispatch:not(.reviewing) .battle-dispatch-actions {gap:4px}
   .battle-dispatch:not(.reviewing) button {min-width:40px;min-height:40px;padding:4px 6px}
   .battle-dispatch:not(.reviewing) .battle-link {font-size:13px}
@@ -650,6 +660,9 @@ body:not(.on-title):has(.map-workspace) #visitor-counts {z-index:4}
   .map-workspace .battle-dispatch:not(.reviewing,[hidden]) {
     --alert-reserve:143px;
   }
+}
+@container attack-alert (max-width:235px) {
+  .battle-sequence .battle-district {display:none}
 }
 @container attack-alert (max-width:265px) {
   .battle-dispatch:not(.reviewing) .battle-short-label {font-size:0}

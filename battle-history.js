@@ -42,7 +42,8 @@ export function describeBattle(report,players,region,seat,locale=getLanguage()) 
   const source=combatant(report.attacker,players,locale), target=combatant(report.target,players,locale);
   const disposition=incoming(report,seat)?'incoming':report.attacker.seat===seat?'outgoing':'witnessed';
   const district=region.byId[report.target.tile]?.name;
-  const location=[district && translate(district,locale),'('+report.target.tile.split(',').join(', ')+')'].filter(Boolean).join(' ');
+  const districtLabel=district && translate(district,locale);
+  const location=[districtLabel,'('+report.target.tile.split(',').join(', ')+')'].filter(Boolean).join(' ');
   const details=[];
   if(report.siegeStage==='garrison' && report.cityName){
     const name=report.cityName===district ? translate(report.cityName,locale) : report.cityName;
@@ -71,7 +72,7 @@ export function describeBattle(report,players,region,seat,locale=getLanguage()) 
   }
   if(report.garrison)details.push(zh?translate(report.garrison,locale)+'驻军':'Garrison of '+translate(report.garrison,locale));
   if(!details.length)details.push(words('held',locale));
-  return {category:words(disposition,locale),turn:turn(report.round,zh),source,target,location,
+  return {category:words(disposition,locale),turn:turn(report.round,zh),source,target,location,districtLabel,
     action:zh?source+' 攻击了 '+target:source+' attacked '+target,details:details.join(' · ')};
 }
 
@@ -193,7 +194,15 @@ export function mountBattleReports(atlas) {
     dismiss.setAttribute('aria-label',text(review?'back':'dismiss'));dismiss.title=dismiss.getAttribute('aria-label');
     if(!notice){strip.hidden=true;return;}
     const d=describe(notice);
-    summary.textContent=(notice.damage>0?'−'+notice.damage+(locale==='zh-CN'?' 生命':' HP')+' · ':'')+d.category;
+    const damage=notice.damage>0?'−'+notice.damage+(locale==='zh-CN'?' 生命':' HP'):'';
+    // Consecutive hits can have identical damage and source. Only use the
+    // target the player witnessed, even if the attacker was never in sight.
+    const sequence=!review && outstandingIncoming(records,view.seat,dismissed,lastRound).length>1;
+    summary.classList.toggle('battle-sequence',sequence);
+    if(sequence){
+      const tile=make('span','battle-tile',notice.target.tile.replace(',', ', '));
+      summary.replaceChildren(damage || text('held'),tile,make('span','battle-district',d.districtLabel));
+    }else summary.textContent=[damage,d.category].filter(Boolean).join(' · ');
     source.textContent=d.source;
     quick.title=[d.action,d.details,d.location].join(' · ');
     heading.textContent=d.category+'  ·  '+d.turn;line.textContent=d.action;
